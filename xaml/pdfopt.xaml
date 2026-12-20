@@ -1,0 +1,54 @@
+﻿<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Cer IT - Izvoz u PDF" Width="600" SizeToContent="Height" ResizeMode="NoResize"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+        Background="{DynamicResource BgBrush}" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="13"
+        TextElement.Foreground="{DynamicResource TextBrush}" UseLayoutRounding="True" SnapsToDevicePixels="True">
+  <Window.Resources>__RES__</Window.Resources>
+  <!-- Izvoz tabele u PDF: oblik ispisa (Show-PdfOptions) - standard za cijelu aplikaciju -->
+  <Grid Margin="24,20,24,20">
+    <StackPanel>
+      <TextBlock Text="Izvoz u PDF" FontSize="22" FontWeight="Bold"/>
+      <TextBlock x:Name="PoInfo" Style="{StaticResource Hint}" Margin="0,4,0,14" TextWrapping="Wrap"/>
+      <TextBlock Text="Naslov" Style="{StaticResource Label}"/>
+      <TextBox x:Name="PoTitle" MaxLength="120"/>
+      <!-- 3.45.0: jedan fajl ili vise PDF fajlova razdvojenih po koloni (npr. Primarna klasifikacija) -->
+      <TextBlock x:Name="PoSplitLbl" Text="Fajlovi" Style="{StaticResource Label}" Margin="0,12,0,6"/>
+      <ComboBox x:Name="PoSplit" Height="34" ToolTip="Jedan fajl ili poseban PDF za svaku vrijednost izabrane kolone"/>
+      <TextBlock x:Name="PoSplitHint" Visibility="Collapsed" Margin="2,6,0,0" FontSize="11" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"/>
+      <!-- 3.46.0: pravilo za nazive fajlova (Initialize-CerSplitNameUi) -->
+      <StackPanel x:Name="PoSplitName" Visibility="Collapsed" Margin="0,10,0,0"/>
+      <TextBlock Text="Oblik ispisa" Style="{StaticResource Label}" Margin="0,14,0,6"/>
+      <StackPanel x:Name="PoShapes"/>
+      <TextBlock Text="Dodatno" Style="{StaticResource Label}" Margin="0,10,0,6"/>
+      <CheckBox x:Name="PoFirm" Content="Logo i naziv firme u zaglavlju (Podešavanja - Kompanija)"/>
+      <CheckBox x:Name="PoZebra" Content="Naizmjenično osjenčeni redovi" Margin="0,6,0,0"/>
+      <CheckBox x:Name="PoLines" Content="Linije između kolona (uokvirene ćelije)" Margin="0,6,0,0"/>
+      <!-- 3.32.0: izgled tabele u PDF-u - grupe po koloni (traka sa nazivom grupe) ili svaka grupa na novoj strani -->
+      <TextBlock Text="Izgled tabele" Style="{StaticResource Label}" Margin="0,14,0,6"/>
+      <Grid>
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="1.2*"/>
+          <ColumnDefinition Width="12"/>
+          <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+        <ComboBox x:Name="PoGroup" Height="34"/>
+        <ComboBox x:Name="PoGroupCol" Grid.Column="2" Height="34" ToolTip="Kolona po kojoj se grupišu redovi"/>
+      </Grid>
+      <CheckBox x:Name="PoGroupSum" Content="Zbir brojčanih kolona po grupi i UKUPNO na kraju" Margin="0,8,0,0"/>
+      <TextBlock Visibility="Collapsed" x:Name="PoGroupHint" Margin="2,6,0,0" FontSize="11" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"/>
+      <!-- slike artikala (3.37.0): velicina slike u redu; samo kad tabela ima kolonu Slika -->
+      <StackPanel x:Name="PoPicPanel" Visibility="Collapsed" Margin="0,12,0,0">
+        <TextBlock Text="Slike artikala (veličina u redu)" Style="{StaticResource Label}" Margin="0,0,0,4"/>
+        <ComboBox x:Name="PoPicSize" Height="34" Style="{StaticResource EditCombo}" IsEditable="True"
+                  ToolTip="Izaberi ili upiši veličinu u pikselima (24 - 400), npr. 150"/>
+        <TextBlock x:Name="PoPicHint" Margin="2,6,0,0" FontSize="11" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"/>
+      </StackPanel>
+      <TextBlock x:Name="PoMsg" Margin="0,12,0,0" TextWrapping="Wrap" FontSize="12"/>
+      <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
+        <Button x:Name="PoOk" Style="{StaticResource AccentButton}" Height="38" Padding="18,0" Margin="0,0,10,0" Content="Sačuvaj PDF..."/>
+        <Button x:Name="PoCancel" Height="38" Width="110" Content="Otkaži" IsCancel="True"/>
+      </StackPanel>
+    </StackPanel>
+  </Grid>
+</Window>

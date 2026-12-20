@@ -1,0 +1,97 @@
+﻿<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Cer IT - Tipovi izvještaja" Width="900" Height="640" MinWidth="760" MinHeight="500" ResizeMode="CanResize"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+        Background="{DynamicResource BgBrush}" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="13"
+        TextElement.Foreground="{DynamicResource TextBrush}" UseLayoutRounding="True" SnapsToDevicePixels="True">
+  <Window.Resources>__RES__</Window.Resources>
+  <!-- Tipovi izvjestaja (3.30.0): naziv, ikonica i boja bedza za svaki tip (dbo._Izvjestaji_Tipovi). Lijevo spisak tipova,
+       desno izmjena izabranog. Vlastiti tipovi (Vlastiti upit) se preimenuju u svim pravilima tog tipa. -->
+  <Grid>
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto"/>
+      <RowDefinition Height="*"/>
+      <RowDefinition Height="Auto"/>
+    </Grid.RowDefinitions>
+    <StackPanel Margin="24,20,24,12">
+      <TextBlock Text="Tipovi izvještaja" FontSize="22" FontWeight="Bold"/>
+    </StackPanel>
+    <Grid Grid.Row="1" Margin="24,0,24,0">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="310"/>
+        <ColumnDefinition Width="16"/>
+        <ColumnDefinition Width="*"/>
+      </Grid.ColumnDefinitions>
+      <Grid>
+        <Grid.RowDefinitions>
+          <RowDefinition Height="*"/>
+          <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+        <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1" CornerRadius="8">
+          <ListBox x:Name="TyList" BorderThickness="0" Background="Transparent" Margin="4" ScrollViewer.HorizontalScrollBarVisibility="Disabled"/>
+        </Border>
+        <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,10,0,0">
+          <Button x:Name="TyNew" Height="34" Padding="12,0" Margin="0,0,8,0" Content="Novi tip"
+                  ToolTip="Novi vlastiti tip (za Vlastiti upit) - bira se pri novom izvještaju"/>
+          <Button x:Name="TyDel" Height="34" Padding="12,0" Content="Obriši"/>
+        </StackPanel>
+      </Grid>
+      <Border Grid.Column="2" Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1" CornerRadius="8">
+        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+          <StackPanel Margin="18,14,18,16">
+            <TextBlock Text="Bedž" Style="{StaticResource Label}"/>
+            <Border x:Name="TyPreview" HorizontalAlignment="Left" CornerRadius="12" Padding="12,4" Margin="0,2,0,0" Background="#5B6B7F">
+              <StackPanel Orientation="Horizontal">
+                <TextBlock x:Name="TyPreviewIcon" FontFamily="{StaticResource IconFont}" FontSize="13" Foreground="#FFFFFF" VerticalAlignment="Center" Margin="0,0,7,0"/>
+                <TextBlock x:Name="TyPreviewText" FontSize="13" FontWeight="SemiBold" Foreground="#FFFFFF" VerticalAlignment="Center"/>
+              </StackPanel>
+            </Border>
+            <TextBlock x:Name="TyKind" FontSize="11.5" Margin="0,6,0,0" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"/>
+            <TextBlock Text="Naziv" Style="{StaticResource Label}" Margin="0,14,0,4"/>
+            <TextBox x:Name="TyName" MaxLength="60"/>
+            <TextBlock Text="Ikonica" Style="{StaticResource Label}" Margin="0,14,0,4"/>
+            <WrapPanel x:Name="TyIcons"/>
+            <TextBlock Text="Boja bedža" Style="{StaticResource Label}" Margin="0,10,0,4"/>
+            <WrapPanel x:Name="TyColors"/>
+            <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+              <TextBlock Text="ili upiši boju (#RRGGBB)" VerticalAlignment="Center" Margin="0,0,10,0" Foreground="{DynamicResource MutedBrush}"/>
+              <TextBox x:Name="TyHex" Width="110" MaxLength="9"/>
+            </StackPanel>
+            <Button x:Name="TyReset" HorizontalAlignment="Left" Height="34" Padding="12,0" Margin="0,16,0,0" Content="Vrati podrazumijevano"/>
+          </StackPanel>
+        </ScrollViewer>
+      </Border>
+    </Grid>
+    <Grid Grid.Row="2" Margin="24,12,24,18">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="*"/>
+        <ColumnDefinition Width="Auto"/>
+      </Grid.ColumnDefinitions>
+      <TextBlock x:Name="TyStatus" TextWrapping="Wrap" FontSize="12" VerticalAlignment="Center" Margin="0,0,16,0"/>
+      <StackPanel Grid.Column="1" Orientation="Horizontal">
+        <Button x:Name="TySave" Style="{StaticResource AccentButton}" Height="38" Padding="18,0" Margin="0,0,10,0" Content="Sačuvaj"/>
+        <Button x:Name="TyCancel" Height="38" Width="110" Content="Otkaži" IsCancel="True"/>
+      </StackPanel>
+    </Grid>
+    <!-- Indikator ucitavanja (dok upit traje u pozadini) -->
+    <Border x:Name="LoaderPanel" Grid.RowSpan="20" Grid.ColumnSpan="20" Background="#40000000"
+            Visibility="Collapsed" Panel.ZIndex="1000">
+      <Border HorizontalAlignment="Center" VerticalAlignment="Center" Padding="26,18" CornerRadius="10"
+              Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1">
+        <StackPanel Orientation="Horizontal">
+          <Grid Width="34" Height="34">
+            <Ellipse Stroke="{DynamicResource ControlStrokeBrush}" StrokeThickness="4"/>
+            <Path x:Name="LoaderArc" Width="34" Height="34" Stroke="{DynamicResource AccentBrush}" StrokeThickness="4"
+                  StrokeStartLineCap="Round" StrokeEndLineCap="Round" Data="M 17,2 A 15,15 0 0 1 32,17" RenderTransformOrigin="0.5,0.5">
+              <Path.RenderTransform>
+                <RotateTransform Angle="0"/>
+              </Path.RenderTransform>
+            </Path>
+          </Grid>
+          <TextBlock x:Name="LoaderText" Text="Učitavam..." Margin="16,0,0,0" VerticalAlignment="Center" FontSize="14"/>
+          <Button x:Name="LoaderCancel" Height="34" Padding="14,0" Margin="22,0,0,0" Content="Prekini" Visibility="Collapsed"/>
+        </StackPanel>
+      </Border>
+    </Border>
+  </Grid>
+</Window>

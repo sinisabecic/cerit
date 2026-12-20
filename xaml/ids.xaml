@@ -1,0 +1,71 @@
+﻿<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Cer IT - Spisak ID-eva" Width="780" Height="640" MinWidth="560" MinHeight="440"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+        Background="{DynamicResource BgBrush}" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="13"
+        TextElement.Foreground="{DynamicResource TextBrush}" UseLayoutRounding="True" SnapsToDevicePixels="True">
+  <Window.Resources>__RES__</Window.Resources>
+  <!-- 3.43.0: veliko polje za spisak ID-eva artikala (dugme Prosiri u polju Samo ovi ID-evi) sa formaterom i provjerom u bazi -->
+  <Grid Margin="24,20,24,20">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto"/>
+      <RowDefinition Height="Auto"/>
+      <RowDefinition Height="*"/>
+      <RowDefinition Height="Auto"/>
+      <RowDefinition Height="Auto"/>
+    </Grid.RowDefinitions>
+    <StackPanel>
+      <TextBlock x:Name="IdTitle" Text="Spisak ID-eva" FontSize="22" FontWeight="Bold"/>
+      <TextBlock Style="{StaticResource Hint}" Margin="0,4,0,0"
+                 Text="Zalijepi spisak iz Excela, e-maila ili izvještaja: zadržavaju se samo ispravni ID-evi (npr. 824383, 26-991C, obrazac 26-1001-%), jedan po redu. Riječi, klasifikacije (P09-04-06-02), datumi i brojevi kao 1 artikal se zanemaruju."/>
+    </StackPanel>
+    <WrapPanel Grid.Row="1" Margin="0,14,0,0">
+      <Button x:Name="IdFormat" Height="32" Padding="14,0" Margin="0,0,8,0" Content="Formatiraj"
+              ToolTip="Samo ispravni ID-evi, bez duplikata, jedan po redu (redoslijed ostaje)"/>
+      <Button x:Name="IdSort" Height="32" Padding="14,0" Margin="0,0,8,0" Content="Sortiraj"
+              ToolTip="Formatiraj i poređaj (brojevi po veličini, ostalo abecedno)"/>
+      <Button x:Name="IdCheck" Height="32" Padding="14,0" Margin="0,0,8,0" Content="Provjeri u bazi"
+              ToolTip="Koji ID-evi postoje u šifarniku artikala (obrasci sa % se ne provjeravaju)"/>
+      <Button x:Name="IdRemoveMiss" Height="32" Padding="14,0" Margin="0,0,8,0" Content="Ukloni nepostojeće" IsEnabled="False"
+              ToolTip="Ukloni iz spiska ID-eve kojih nema u šifarniku artikala (poslije Provjeri u bazi)"/>
+      <Button x:Name="IdClear" Height="32" Padding="14,0" Content="Isprazni"/>
+    </WrapPanel>
+    <TextBox x:Name="IdText" Grid.Row="2" Margin="0,12,0,0" Style="{StaticResource MultiLineBox}"
+             FontFamily="Consolas, Cascadia Mono, Segoe UI" FontSize="14"/>
+    <TextBlock x:Name="IdBad" Grid.Row="3" Margin="2,10,0,0" FontSize="12" TextWrapping="Wrap" MaxHeight="52"
+               TextTrimming="CharacterEllipsis" Foreground="{DynamicResource MutedBrush}" Visibility="Collapsed"/>
+    <Grid Grid.Row="4" Margin="0,14,0,0">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="*"/>
+        <ColumnDefinition Width="Auto"/>
+      </Grid.ColumnDefinitions>
+      <TextBlock x:Name="IdInfo" VerticalAlignment="Center" FontSize="12" TextWrapping="Wrap" Margin="0,0,12,0"
+                 Foreground="{DynamicResource MutedBrush}"/>
+      <StackPanel Grid.Column="1" Orientation="Horizontal">
+        <Button x:Name="IdCancel" Height="40" Width="110" Margin="0,0,10,0" Content="Otkaži" IsCancel="True"/>
+        <Button x:Name="IdOk" Style="{StaticResource AccentButton}" Height="40" Width="130" Content="Primijeni"
+                ToolTip="Ispravni ID-evi idu u polje (Ctrl+Enter)"/>
+      </StackPanel>
+    </Grid>
+    <!-- Indikator ucitavanja (dok upit traje u pozadini) -->
+    <Border x:Name="LoaderPanel" Grid.RowSpan="20" Grid.ColumnSpan="20" Margin="-24,-20,-24,-20" Background="#40000000"
+            Visibility="Collapsed" Panel.ZIndex="1000">
+      <Border HorizontalAlignment="Center" VerticalAlignment="Center" Padding="26,18" CornerRadius="10"
+              Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1">
+        <StackPanel Orientation="Horizontal">
+          <Grid Width="34" Height="34">
+            <Ellipse Stroke="{DynamicResource ControlStrokeBrush}" StrokeThickness="4"/>
+            <Path x:Name="LoaderArc" Width="34" Height="34" Stroke="{DynamicResource AccentBrush}" StrokeThickness="4"
+                  StrokeStartLineCap="Round" StrokeEndLineCap="Round" Data="M 17,2 A 15,15 0 0 1 32,17" RenderTransformOrigin="0.5,0.5">
+              <Path.RenderTransform>
+                <RotateTransform Angle="0"/>
+              </Path.RenderTransform>
+            </Path>
+          </Grid>
+          <TextBlock x:Name="LoaderText" Text="Učitavam..." Margin="16,0,0,0" VerticalAlignment="Center" FontSize="14"/>
+          <Button x:Name="LoaderCancel" Height="34" Padding="14,0" Margin="22,0,0,0" Content="Prekini" Visibility="Collapsed"/>
+        </StackPanel>
+      </Border>
+    </Border>
+  </Grid>
+</Window>

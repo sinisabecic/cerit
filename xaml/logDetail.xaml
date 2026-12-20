@@ -1,0 +1,127 @@
+﻿<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Cer IT - Detalji radnje u Pantheonu" Width="1120" Height="860" MinWidth="780" MinHeight="540" ResizeMode="CanResize"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+        Background="{DynamicResource BgBrush}" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="13"
+        TextElement.Foreground="{DynamicResource TextBrush}" UseLayoutRounding="True" SnapsToDevicePixels="True">
+  <Window.Resources>__RES__</Window.Resources>
+  <!-- Cer IT 3.55.0: Operacije - Logovi, dvoklik na red. Sta je uradjeno (ko, kada, gdje), sta je tacno promijenjeno
+       (staro -> novo, iz _Undo tabela Pantheona) i istorija istog zapisa (klik na red istorije pokazuje njegove promjene).
+       Kod: Show-OLogDetail (41-Logovi-detalji.ps1). Novije / Starije = sljedeci red tabele Logovi. -->
+  <Grid Margin="24,18,24,18">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto"/>
+      <RowDefinition Height="*"/>
+      <RowDefinition Height="Auto"/>
+    </Grid.RowDefinitions>
+
+    <DockPanel>
+      <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top" Margin="16,2,0,0">
+        <Button x:Name="LdNewer" Height="32" Padding="10,0" ToolTip="Novija radnja (red iznad u tabeli Logovi) - Alt+strelica gore">
+          <StackPanel Orientation="Horizontal">
+            <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE70E;" FontSize="11" Margin="0,1,7,0" VerticalAlignment="Center"/>
+            <TextBlock Text="Novije" VerticalAlignment="Center"/>
+          </StackPanel>
+        </Button>
+        <TextBlock x:Name="LdPos" MinWidth="80" TextAlignment="Center" VerticalAlignment="Center" FontSize="12" Foreground="{DynamicResource MutedBrush}"/>
+        <Button x:Name="LdOlder" Height="32" Padding="10,0" ToolTip="Starija radnja (red ispod) - Alt+strelica dolje">
+          <StackPanel Orientation="Horizontal">
+            <TextBlock Text="Starije" VerticalAlignment="Center"/>
+            <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE70D;" FontSize="11" Margin="7,1,0,0" VerticalAlignment="Center"/>
+          </StackPanel>
+        </Button>
+      </StackPanel>
+      <StackPanel>
+        <Border x:Name="LdBadge" CornerRadius="11" Padding="10,3,12,4" HorizontalAlignment="Left">
+          <StackPanel Orientation="Horizontal">
+            <Ellipse x:Name="LdBadgeDot" Width="9" Height="9" Margin="0,1,7,0" VerticalAlignment="Center"/>
+            <TextBlock x:Name="LdBadgeText" FontWeight="SemiBold" FontSize="12" VerticalAlignment="Center"/>
+          </StackPanel>
+        </Border>
+        <TextBlock x:Name="LdTitle" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,8,0,0"/>
+        <TextBlock x:Name="LdSub" Style="{StaticResource Hint}" Margin="0,5,0,0" TextWrapping="Wrap"/>
+      </StackPanel>
+    </DockPanel>
+
+    <ScrollViewer x:Name="LdScroll" Grid.Row="1" Margin="0,14,0,0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+      <StackPanel Margin="0,0,6,0">
+        <!-- sta je uradjeno -->
+        <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1" CornerRadius="8" Padding="16,12" Margin="0,0,0,12">
+          <StackPanel>
+            <DockPanel Margin="0,0,0,8">
+              <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                <Button x:Name="LdOpenDoc" Height="30" Padding="12,0" Margin="8,0,0,0" Content="Otvori dokument"/>
+                <Button x:Name="LdOpenArt" Height="30" Padding="12,0" Margin="8,0,0,0" Content="Otvori artikal"/>
+              </StackPanel>
+              <TextBlock Text="Šta je urađeno" FontWeight="SemiBold" VerticalAlignment="Center"/>
+            </DockPanel>
+            <Grid x:Name="LdInfo">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="160"/>
+                <ColumnDefinition Width="*"/>
+              </Grid.ColumnDefinitions>
+            </Grid>
+          </StackPanel>
+        </Border>
+        <!-- staro -> novo -->
+        <Border x:Name="LdChgCard" Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1" CornerRadius="8" Padding="16,12" Margin="0,0,0,12">
+          <StackPanel>
+            <DockPanel Margin="0,0,0,4">
+              <CheckBox x:Name="LdTech" DockPanel.Dock="Right" Content="i tehnička polja" FontSize="12" VerticalAlignment="Center"
+                        ToolTip="Prikaži i polja koja Pantheon sam preračunava (iznosi po stavkama, vrijeme izmjene, interni brojevi)"/>
+              <TextBlock x:Name="LdChgTitle" Text="Šta je promijenjeno" FontWeight="SemiBold" VerticalAlignment="Center"/>
+            </DockPanel>
+            <TextBlock x:Name="LdChgHint" FontSize="11.5" Margin="0,0,0,8" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"/>
+            <DataGrid x:Name="LdChg" MaxHeight="420" SelectionMode="Single"/>
+            <TextBlock x:Name="LdChgNone" Margin="0,6,0,2" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Visibility="Collapsed"/>
+          </StackPanel>
+        </Border>
+        <!-- istorija zapisa -->
+        <Border x:Name="LdHistCard" Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1" CornerRadius="8" Padding="16,12">
+          <StackPanel>
+            <TextBlock x:Name="LdHistTitle" Text="Istorija zapisa" FontWeight="SemiBold" Margin="0,0,0,4"/>
+            <TextBlock x:Name="LdHistHint" FontSize="11.5" Margin="0,0,0,8" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"
+                       Text="Klik na red: iznad se prikaže šta je u toj radnji promijenjeno."/>
+            <DataGrid x:Name="LdHist" MaxHeight="360" SelectionMode="Single"/>
+            <TextBlock x:Name="LdHistNone" Margin="0,6,0,2" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Visibility="Collapsed"/>
+          </StackPanel>
+        </Border>
+      </StackPanel>
+    </ScrollViewer>
+
+    <Grid Grid.Row="2" Margin="0,12,0,0">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="*"/>
+        <ColumnDefinition Width="Auto"/>
+      </Grid.ColumnDefinitions>
+      <TextBlock x:Name="LdStatus" TextWrapping="Wrap" FontSize="12" VerticalAlignment="Center" Margin="0,0,16,0"/>
+      <StackPanel Grid.Column="1" Orientation="Horizontal">
+        <Button x:Name="LdOnlyUser" Height="38" Padding="14,0" Margin="0,0,10,0" Content="Sve radnje korisnika" ToolTip="Zatvori i prikaži samo radnje ovog korisnika (isti period)"/>
+        <Button x:Name="LdOnlyObj" Height="38" Padding="14,0" Margin="0,0,10,0" Content="Sve o dokumentu" ToolTip="Zatvori i prikaži sve o ovom dokumentu / artiklu (bilo kad)"/>
+        <Button x:Name="LdCopy" Height="38" Padding="14,0" Margin="0,0,10,0" Content="Kopiraj opis" ToolTip="Opis radnje i promjene kao tekst (npr. za poruku kolegi)"/>
+        <Button x:Name="LdClose" Height="38" Width="110" Content="Zatvori" IsCancel="True"/>
+      </StackPanel>
+    </Grid>
+
+    <!-- ucitavanje (Invoke-OSql) -->
+    <Border x:Name="LoaderPanel" Grid.RowSpan="20" Grid.ColumnSpan="20" Margin="-24,-18,-24,-18" Background="#40000000"
+            Visibility="Collapsed" Panel.ZIndex="1000">
+      <Border HorizontalAlignment="Center" VerticalAlignment="Center" Padding="26,18" CornerRadius="10"
+              Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1">
+        <StackPanel Orientation="Horizontal">
+          <Grid Width="34" Height="34">
+            <Ellipse Stroke="{DynamicResource ControlStrokeBrush}" StrokeThickness="4"/>
+            <Path x:Name="LoaderArc" Width="34" Height="34" Stroke="{DynamicResource AccentBrush}" StrokeThickness="4"
+                  StrokeStartLineCap="Round" StrokeEndLineCap="Round" Data="M 17,2 A 15,15 0 0 1 32,17" RenderTransformOrigin="0.5,0.5">
+              <Path.RenderTransform>
+                <RotateTransform Angle="0"/>
+              </Path.RenderTransform>
+            </Path>
+          </Grid>
+          <TextBlock x:Name="LoaderText" Text="Učitavam..." Margin="16,0,0,0" VerticalAlignment="Center" FontSize="14"/>
+          <Button x:Name="LoaderCancel" Height="34" Padding="14,0" Margin="22,0,0,0" Content="Prekini" Visibility="Collapsed"/>
+        </StackPanel>
+      </Border>
+    </Border>
+  </Grid>
+</Window>

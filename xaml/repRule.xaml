@@ -1,0 +1,1283 @@
+﻿<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Cer IT - Pravilo izvještaja" Width="1380" Height="900" MinWidth="1060" MinHeight="600" ResizeMode="CanResize"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+        Background="{DynamicResource BgBrush}" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="13"
+        TextElement.Foreground="{DynamicResource TextBrush}" UseLayoutRounding="True" SnapsToDevicePixels="True">
+  <Window.Resources>__RES__</Window.Resources>
+  <!-- Pravilo izvjestaja (3.28): lijevo opste (izvjestaj, primaoci, raspored, artikli), desno dvije kolone parametara po tipu -->
+  <Grid Margin="24,18,24,18">
+    <Grid.Resources>
+      <Style x:Key="RuCard" TargetType="Border">
+        <Setter Property="Background" Value="{DynamicResource CardBrush}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource CardStrokeBrush}"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="CornerRadius" Value="8"/>
+        <Setter Property="Padding" Value="18,14,18,16"/>
+        <Setter Property="Margin" Value="0,0,0,14"/>
+      </Style>
+      <Style x:Key="RuCardTitle" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="14"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
+        <Setter Property="Margin" Value="0,0,0,10"/>
+      </Style>
+      <!-- 3.66.0: tema kartica (krug sa prelazom i naziv) -->
+      <Style x:Key="RuThemeChip" TargetType="RadioButton">
+        <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+        <Setter Property="Margin" Value="0,0,8,8"/>
+        <Setter Property="Template">
+          <Setter.Value>
+            <ControlTemplate TargetType="RadioButton">
+              <Border x:Name="Bd" CornerRadius="17" Padding="5,4,12,4" BorderThickness="1"
+                      BorderBrush="{DynamicResource ControlStrokeBrush}" Background="{DynamicResource ControlBrush}">
+                <ContentPresenter VerticalAlignment="Center"/>
+              </Border>
+              <ControlTemplate.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                  <Setter TargetName="Bd" Property="Background" Value="{DynamicResource ControlHoverBrush}"/>
+                </Trigger>
+                <Trigger Property="IsChecked" Value="True">
+                  <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
+                  <Setter TargetName="Bd" Property="BorderThickness" Value="2"/>
+                  <Setter TargetName="Bd" Property="Padding" Value="4,3,11,3"/>
+                </Trigger>
+                <Trigger Property="IsEnabled" Value="False">
+                  <Setter Property="Opacity" Value="0.45"/>
+                </Trigger>
+              </ControlTemplate.Triggers>
+            </ControlTemplate>
+          </Setter.Value>
+        </Setter>
+      </Style>
+    </Grid.Resources>
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto"/>
+      <RowDefinition Height="*"/>
+      <RowDefinition Height="Auto"/>
+    </Grid.RowDefinitions>
+    <StackPanel>
+      <StackPanel Orientation="Horizontal">
+        <TextBlock x:Name="RuTitle" Text="Pravilo izvještaja" FontSize="20" FontWeight="SemiBold" VerticalAlignment="Center"/>
+        <Border x:Name="RuTypeBadge" Margin="12,2,0,0" CornerRadius="11" Padding="11,3" VerticalAlignment="Center">
+          <TextBlock x:Name="RuTypeText" FontSize="12" FontWeight="SemiBold" Foreground="#FFFFFF"/>
+        </Border>
+      </StackPanel>
+      <TextBlock Visibility="Collapsed" Style="{StaticResource Hint}" Margin="0,4,0,16" TextWrapping="Wrap"
+                 x:Name="RuDesc" Text="Izvještaj je Excel sa izabranim kolonama artikala; Zaliha je zbir izabranih objekata (podrazumijevano: objekti iz podešavanja slanja)."/>
+    </StackPanel>
+    <Grid Grid.Row="1">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="420"/>
+        <ColumnDefinition Width="20"/>
+        <ColumnDefinition Width="*"/>
+      </Grid.ColumnDefinitions>
+      <!-- lijevo: sta, kome, kada -->
+      <ScrollViewer Grid.Column="0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Margin="0,0,10,0">
+          <Border Style="{StaticResource RuCard}">
+            <StackPanel>
+              <TextBlock Text="Izvještaj" Style="{StaticResource RuCardTitle}"/>
+              <Grid>
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="*"/>
+                  <ColumnDefinition Width="12"/>
+                  <ColumnDefinition Width="170"/>
+                </Grid.ColumnDefinitions>
+                <StackPanel>
+                  <TextBlock Text="Naziv (npr. P03 - ime komercijaliste)" Style="{StaticResource Label}"/>
+                  <TextBox x:Name="RuName" MaxLength="100"/>
+                </StackPanel>
+                <StackPanel Grid.Column="2">
+                  <TextBlock Text="Prefiks naziva fajla" Style="{StaticResource Label}"/>
+                  <TextBox x:Name="RuPrefix" MaxLength="50"/>
+                </StackPanel>
+              </Grid>
+              <TextBlock x:Name="RuFileName" Margin="2,6,0,0" FontSize="11" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"/>
+              <TextBlock Text="Naslov mejla" ToolTip="Naslov mejla ({prefiks}, {naziv}, {datum}, {vrijeme}, {period})" Style="{StaticResource Label}" Margin="0,12,0,4"/>
+              <TextBox x:Name="RuSubject" MaxLength="200"/>
+              <TextBlock x:Name="RuSubjectPreview" Margin="2,6,0,0" FontSize="11" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"/>
+              <TextBlock Text="Tip izvještaja" Style="{StaticResource Label}" Margin="0,12,0,4"/>
+              <ComboBox x:Name="RuType" Style="{StaticResource EditCombo}" IsEditable="True" Height="36"/>
+              <TextBlock Visibility="Collapsed" x:Name="RuTypeHint" Margin="2,6,0,0" FontSize="11" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"/>
+            </StackPanel>
+          </Border>
+          <Border Style="{StaticResource RuCard}">
+            <StackPanel>
+              <TextBlock Text="Kome se šalje" Style="{StaticResource RuCardTitle}"/>
+              <TextBlock Text="Primaoci" Style="{StaticResource Label}"/>
+              <ContentControl x:Name="RuTo" Focusable="False"/>
+              <TextBlock Text="CC - kopija (opciono)" Style="{StaticResource Label}" Margin="0,12,0,4"/>
+              <ContentControl x:Name="RuCc" Focusable="False"/>
+              <TextBlock Visibility="Collapsed" x:Name="RuMailHint" Margin="0,4,0,0" FontSize="11.5" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Text="Kucaj ime ili adresu - nudi kolege iz Kontakata; adresa koje nema u Kontaktima se potvrdi Enterom."/>
+            </StackPanel>
+          </Border>
+          <Border Style="{StaticResource RuCard}">
+            <StackPanel>
+              <TextBlock Text="Raspored slanja" Style="{StaticResource RuCardTitle}"/>
+              <TextBlock Text="Dani slanja" Style="{StaticResource Label}"/>
+              <WrapPanel x:Name="RuDays">
+                <Button x:Name="RuWork" Height="30" MinHeight="30" Padding="10,0" Margin="6,0,6,0" Content="Pon - Pet"/>
+                <Button x:Name="RuAll" Height="30" MinHeight="30" Padding="10,0" Content="Svi"/>
+              </WrapPanel>
+              <TextBlock Text="Vrijeme slanja (jedno ili više: 07:30, 13:00)" Style="{StaticResource Label}" Margin="0,12,0,4"/>
+              <TextBox x:Name="RuTime" Width="220" HorizontalAlignment="Left" MaxLength="100"/>
+              <!-- 3.67.0: tacni datumi iz kalendara, svaki datum sa svojim vremenom (acParametri.datumi; server 1.33.0) -->
+              <Border x:Name="RuDateBox" Margin="0,14,0,0" Padding="12,10,12,12" CornerRadius="10" BorderThickness="1"
+                      BorderBrush="{DynamicResource ControlStrokeBrush}" Background="{DynamicResource BgBrush}">
+                <StackPanel>
+                  <DockPanel LastChildFill="True">
+                    <Button x:Name="RuDateClear" DockPanel.Dock="Right" Height="28" MinHeight="28" Padding="10,0" VerticalAlignment="Top"
+                            Content="Ukloni sve" ToolTip="Ukloni sve izabrane datume"/>
+                    <StackPanel Margin="0,0,10,0">
+                      <StackPanel Orientation="Horizontal">
+                        <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE787;" FontSize="13" Margin="0,2,8,0" Foreground="{DynamicResource AccentBrush}"/>
+                        <TextBlock Text="Tačni datumi (kalendar)" FontWeight="SemiBold"/>
+                      </StackPanel>
+                      <TextBlock x:Name="RuDateInfo" Margin="0,3,0,0" FontSize="11" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"
+                                 Text="Klik na datum ga dodaje ili uklanja. Svakom datumu upiši vrijeme - izvještaj ide tog dana u to vrijeme, i kad taj dan u sedmici nije izabran iznad."/>
+                    </StackPanel>
+                  </DockPanel>
+                  <WrapPanel Margin="0,10,0,0">
+                    <Calendar x:Name="RuDateCal" Style="{StaticResource FluentCalendar}" SelectionMode="MultipleRange" VerticalAlignment="Top" Margin="0,0,14,8"/>
+                    <StackPanel MinWidth="230" MaxWidth="320" VerticalAlignment="Top">
+                      <TextBlock Text="Izabrani datumi i vrijeme slanja" Style="{StaticResource Label}"/>
+                      <ScrollViewer MaxHeight="270" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                        <StackPanel x:Name="RuDateList"/>
+                      </ScrollViewer>
+                      <TextBlock x:Name="RuDateEmpty" Margin="0,4,0,0" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"
+                                 Text="Nijedan datum nije izabran - šalje se samo po danima iznad."/>
+                    </StackPanel>
+                  </WrapPanel>
+                </StackPanel>
+              </Border>
+              <CheckBox x:Name="RuOn" Content="Pravilo uključeno (šalje se po rasporedu)" Margin="0,12,0,0"/>
+            </StackPanel>
+          </Border>
+          <Border x:Name="RuArtCard" Style="{StaticResource RuCard}">
+            <StackPanel>
+              <TextBlock Text="Artikli" Style="{StaticResource RuCardTitle}"/>
+              <TextBlock x:Name="RuKlasLbl" Text="Klasifikacije artikala" ToolTip="Klasifikacije: P03% = sve što počinje sa P03, bez % = tačna; više odvojenih zarezom" Style="{StaticResource Label}" TextWrapping="Wrap"/>
+              <TextBox x:Name="RuKlas" MaxLength="400"/>
+              <StackPanel x:Name="RuZalPanel">
+                <TextBlock Text="Artikli u izvještaju" Style="{StaticResource Label}" Margin="0,14,0,4"/>
+                <WrapPanel>
+                  <CheckBox x:Name="RuAkt" Content="Samo aktivni" Margin="0,4,22,4"/>
+                  <CheckBox x:Name="RuWeb" Content="Samo webshop" Margin="0,4,22,4"/>
+                  <CheckBox x:Name="RuZal" Content="Samo sa zalihom" Margin="0,4,22,4"/>
+                  <CheckBox x:Name="RuBez" Content="Bez zalihe (0 ili manje)" Margin="0,4,22,4"/>
+                  <CheckBox x:Name="RuLock" Content="Zaključani artikli (zaključana cijena)" Margin="0,4,22,4"/>
+                </WrapPanel>
+                <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                  <TextBlock Text="Zaliha" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                  <ComboBox x:Name="RuStockOp" Width="150" Height="36"/>
+                  <TextBox x:Name="RuStockVal" Width="110" Margin="10,0,0,0" MaxLength="20" IsEnabled="False"/>
+                </StackPanel>
+                <TextBlock x:Name="RuStockHint" Margin="2,6,0,0" FontSize="11" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"/>
+              </StackPanel>
+            </StackPanel>
+          </Border>
+          <!-- 3.60.0 - 3.62.0: prilog PDF, Excel ili oba - svi tipovi osim Prati artikal. Kartica je samo spremiste: izbor formata
+               (RuFmtSeg), strana PDF-a, napomena i zaglavlje pregleda se pri otvaranju premjeste u karticu Dokument u prilogu
+               izabranog tipa (Move-ORepFmtPanel), da izgleda kao kod Prati artikal. -->
+          <Border x:Name="RuFmtCard" Style="{StaticResource RuCard}" Visibility="Collapsed">
+            <StackPanel>
+              <!-- 3.64.0: kartice pokazatelja u tekstu mejla (nezavisno od Analitike u prilogu); premjesta se ispod Analitike.
+                   3.66.0: zarada (RUC) i marza, izgled kartica i analitike (tema, stil, animacija, efekat, sjenka, uglovi) sa pregledom -->
+              <StackPanel x:Name="RuKpiPanel" Margin="0,10,0,0">
+                <CheckBox x:Name="RuKpi" Content="Kartice pokazatelja u tekstu mejla (i dva grafikona)"/>
+                <CheckBox x:Name="RuZarada" Margin="0,8,0,0">
+                  <TextBlock TextWrapping="Wrap"><Run x:Name="RuZaradaRun" Text="Zarada (RUC) i marža" FontWeight="SemiBold"/><Run Text=" - kartica u boji zarade, istaknut iznos u mejlu, traka na prvoj strani PDF-a i redovi ispod tabele u Excelu"/></TextBlock>
+                </CheckBox>
+                <!-- 3.67.0: sektor (acParametri.sektor) - znak sektora u karticama i naslovu Analitike u mejlu, pored naslova svake
+                     strane PDF-a i u Excelu (znak desno od zaglavlja, boja lista). Ikonice i boje kao $Sectors u skripti (test t_look). -->
+                <Border x:Name="RuSekBox" Margin="0,12,0,0" Padding="14,12,14,10" CornerRadius="10" BorderThickness="1"
+                        BorderBrush="{DynamicResource ControlStrokeBrush}" Background="{DynamicResource BgBrush}">
+                  <StackPanel>
+                    <TextBlock Text="Sektor - obilježje izvještaja" FontWeight="SemiBold"/>
+                    <TextBlock Text="Znak sektora ide u kartice i naslov Analitike u mejlu, pored naslova svake strane PDF-a i u Excel (znak desno od zaglavlja i boja lista)"
+                               FontSize="11" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,2,0,10"/>
+                    <WrapPanel x:Name="RuSekChips"/>
+                    <TextBlock x:Name="RuSekHint" FontSize="11" TextWrapping="Wrap" Margin="0,2,0,0" Foreground="{DynamicResource MutedBrush}"/>
+                  </StackPanel>
+                </Border>
+                <Border x:Name="RuLookBox" Margin="0,12,0,0" Padding="14,12,14,14" CornerRadius="10" BorderThickness="1"
+                        BorderBrush="{DynamicResource ControlStrokeBrush}" Background="{DynamicResource BgBrush}">
+                  <StackPanel>
+                    <DockPanel LastChildFill="True">
+                      <Button x:Name="RuLookPlay" DockPanel.Dock="Right" Height="30" Padding="12,0" VerticalAlignment="Center"
+                              ToolTip="Pusti animaciju kartica (kako je vide Apple Mail, iPhone / iPad i Outlook za Mac)">
+                        <StackPanel Orientation="Horizontal">
+                          <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE768;" FontSize="11" Margin="0,1,7,0" VerticalAlignment="Center"/>
+                          <TextBlock Text="Pusti animaciju" VerticalAlignment="Center"/>
+                        </StackPanel>
+                      </Button>
+                      <Button x:Name="RuLookReset" DockPanel.Dock="Right" Height="30" Padding="12,0" Margin="0,0,8,0" VerticalAlignment="Center"
+                              Content="Podrazumijevano" ToolTip="Cerovo narandžasta, istaknuta prva kartica, kao do sada"/>
+                      <StackPanel VerticalAlignment="Center" Margin="0,0,10,0">
+                        <TextBlock Text="Izgled kartica i analitike" FontWeight="SemiBold"/>
+                        <TextBlock Text="U mejlu i na strani Analitika u PDF-u - pređi mišem preko kartica" FontSize="11" TextWrapping="Wrap"
+                                   Foreground="{DynamicResource MutedBrush}"/>
+                      </StackPanel>
+                    </DockPanel>
+                    <Border Margin="0,12,0,0" Padding="14,10,6,6" CornerRadius="10" Background="#FFFFFF" BorderBrush="#E3E6EA" BorderThickness="1">
+                      <StackPanel>
+                        <DockPanel Margin="0,0,8,10" LastChildFill="False">
+                          <Border x:Name="RuLookBar" Width="4" Height="18" Background="#F7931D" Margin="0,0,8,0"/>
+                          <TextBlock Text="Analitika" FontSize="14" FontWeight="SemiBold" Foreground="#1F2328" VerticalAlignment="Center"/>
+                          <Border x:Name="RuLookPill" DockPanel.Dock="Right" CornerRadius="12" BorderThickness="1" Padding="3,2,10,2" VerticalAlignment="Center" Visibility="Collapsed">
+                            <StackPanel Orientation="Horizontal">
+                              <ContentControl x:Name="RuLookPillIcon" VerticalAlignment="Center"/>
+                              <TextBlock x:Name="RuLookPillText" FontSize="11" FontWeight="Bold" Margin="6,0,0,0" VerticalAlignment="Center"/>
+                            </StackPanel>
+                          </Border>
+                        </DockPanel>
+                        <UniformGrid x:Name="RuLookPrev" Columns="2"/>
+                      </StackPanel>
+                    </Border>
+                    <TextBlock Text="Tema" Style="{StaticResource Label}" Margin="0,14,0,6"/>
+                    <WrapPanel x:Name="RuLookThemes"/>
+                    <Grid Margin="0,6,0,0">
+                      <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="14"/>
+                        <ColumnDefinition Width="*"/>
+                      </Grid.ColumnDefinitions>
+                      <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                      </Grid.RowDefinitions>
+                      <StackPanel Grid.Row="0" Grid.Column="0">
+                        <TextBlock Text="Stil kartica" Style="{StaticResource Label}"/>
+                        <ComboBox x:Name="RuLookStyle" Height="34"/>
+                      </StackPanel>
+                      <StackPanel Grid.Row="0" Grid.Column="2">
+                        <TextBlock Text="Animacija pri otvaranju mejla" Style="{StaticResource Label}"/>
+                        <ComboBox x:Name="RuLookAnim" Height="34"/>
+                      </StackPanel>
+                      <StackPanel Grid.Row="1" Grid.Column="0" Margin="0,10,0,0">
+                        <TextBlock Text="Efekat pod mišem" Style="{StaticResource Label}"/>
+                        <ComboBox x:Name="RuLookHover" Height="34"/>
+                      </StackPanel>
+                      <StackPanel Grid.Row="1" Grid.Column="2" Margin="0,10,0,0">
+                        <TextBlock Text="Sjenka" Style="{StaticResource Label}"/>
+                        <ComboBox x:Name="RuLookShadow" Height="34"/>
+                      </StackPanel>
+                      <StackPanel Grid.Row="2" Grid.Column="0" Margin="0,10,0,0">
+                        <TextBlock Text="Uglovi" Style="{StaticResource Label}"/>
+                        <ComboBox x:Name="RuLookRadius" Height="34"/>
+                      </StackPanel>
+                      <!-- 3.67.0: znak sektora u karticama (izgledKartica.ikona / ikonaBoja) -->
+                      <StackPanel x:Name="RuLookMarkPanel" Grid.Row="2" Grid.Column="2" Margin="0,10,0,0">
+                        <TextBlock Text="Znak sektora u karticama" Style="{StaticResource Label}"/>
+                        <ComboBox x:Name="RuLookMark" Height="34"/>
+                      </StackPanel>
+                      <StackPanel x:Name="RuLookMarkColPanel" Grid.Row="3" Grid.Column="0" Margin="0,10,0,0">
+                        <TextBlock Text="Boja znaka" Style="{StaticResource Label}"/>
+                        <ComboBox x:Name="RuLookMarkCol" Height="34"/>
+                      </StackPanel>
+                    </Grid>
+                    <WrapPanel Margin="0,10,0,0">
+                      <CheckBox x:Name="RuLookPuls" Margin="0,4,22,4" Content="Blago pulsiranje istaknutih kartica"
+                                ToolTip="Istaknuta kartica i Zarada tri puta blago zasvijetle poslije otvaranja mejla"/>
+                      <CheckBox x:Name="RuLookLogo" Margin="0,4,22,4" Content="Logo / CEROVO u ćošku kartice"/>
+                      <CheckBox x:Name="RuLookVml" Margin="0,4,22,4" Content="Zaobljene kartice i prelaz i u Outlooku za Windows"
+                                ToolTip="Outlook za Windows (klasični) crta mejl Wordom: bez ovoga kartice su ravne i uglaste. Animacije Outlook za Windows ne prikazuje."/>
+                    </WrapPanel>
+                  </StackPanel>
+                </Border>
+                <TextBlock x:Name="RuKpiHint" Margin="0,8,0,0" FontSize="11" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"/>
+              </StackPanel>
+              <Border x:Name="RuFmtSeg" Style="{StaticResource SegTrack}" HorizontalAlignment="Stretch">
+                <UniformGrid Columns="3">
+                  <RadioButton x:Name="RuFmtPdf" GroupName="RuFmt" Style="{StaticResource SegRadio}">
+                    <StackPanel Orientation="Horizontal">
+                      <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xEA90;" FontSize="13" VerticalAlignment="Center" Margin="0,0,7,0"/>
+                      <TextBlock Text="PDF" VerticalAlignment="Center"/>
+                    </StackPanel>
+                  </RadioButton>
+                  <RadioButton x:Name="RuFmtXlsx" GroupName="RuFmt" Style="{StaticResource SegRadio}">
+                    <StackPanel Orientation="Horizontal">
+                      <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE80A;" FontSize="13" VerticalAlignment="Center" Margin="0,0,7,0"/>
+                      <TextBlock Text="Excel" VerticalAlignment="Center"/>
+                    </StackPanel>
+                  </RadioButton>
+                  <RadioButton x:Name="RuFmtBoth" GroupName="RuFmt" Style="{StaticResource SegRadio}" Content="PDF i Excel"/>
+                </UniformGrid>
+              </Border>
+              <StackPanel x:Name="RuFmtOrientPanel">
+                <TextBlock Text="Strana PDF-a" Style="{StaticResource Label}"/>
+                <ComboBox x:Name="RuFmtOrient" Height="34"/>
+              </StackPanel>
+              <TextBlock x:Name="RuFmtHint" Margin="2,10,0,0" FontSize="11" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"/>
+              <Grid x:Name="RuPrevHead" Margin="0,12,0,4">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="*"/>
+                  <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock x:Name="RuPrevLabel" Text="Pregled" FontSize="11" VerticalAlignment="Center" Foreground="{DynamicResource MutedBrush}"/>
+                <Border x:Name="RuPrevSwitch" Grid.Column="1" Style="{StaticResource SegTrack}" ToolTip="Pregled PDF-a ili Excela (u prilogu su oba)">
+                  <UniformGrid Columns="2">
+                    <RadioButton x:Name="RuPrevPdf" GroupName="RuPrev" Style="{StaticResource SegRadio}" FontSize="11" Content="PDF"/>
+                    <RadioButton x:Name="RuPrevXls" GroupName="RuPrev" Style="{StaticResource SegRadio}" FontSize="11" Content="Excel"/>
+                  </UniformGrid>
+                </Border>
+              </Grid>
+            </StackPanel>
+          </Border>
+        </StackPanel>
+      </ScrollViewer>
+      <!-- Zalihe: kolone, izgled tabele, dodaci -->
+      <Grid x:Name="RuColsCard" Grid.Column="2">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="*"/>
+          <ColumnDefinition Width="16"/>
+          <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+        <ScrollViewer Grid.Column="0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+          <StackPanel Margin="0,0,10,0">
+            <Border Style="{StaticResource RuCard}">
+              <StackPanel>
+                <Grid Margin="0,0,0,8">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                  </Grid.ColumnDefinitions>
+                  <TextBlock Text="Kolone u dokumentu" Style="{StaticResource RuCardTitle}" Margin="0"/>
+                  <StackPanel Grid.Column="1" Orientation="Horizontal">
+                    <Button x:Name="RuColsBase" Height="26" MinHeight="26" Padding="10,0" Margin="0,0,6,0" FontSize="12" Content="Osnovne"/>
+                    <Button x:Name="RuColsAll" Height="26" MinHeight="26" Padding="10,0" FontSize="12" Content="Sve"/>
+                  </StackPanel>
+                </Grid>
+                <UniformGrid x:Name="RuCols" Columns="2"/>
+                <TextBlock x:Name="RuAkcHint" Margin="2,6,0,0" FontSize="11" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Visibility="Collapsed"/>
+                <!-- 3.38.0: velicina slike artikla (kad je kolona Slika artikla izabrana) -->
+                <StackPanel x:Name="RuPicPanel" Margin="0,10,0,0" Visibility="Collapsed">
+                  <TextBlock Text="Veličina slike artikla" Style="{StaticResource Label}" Margin="0,0,0,4"/>
+                  <ComboBox x:Name="RuPicSize" Height="34" Style="{StaticResource EditCombo}" IsEditable="True"
+                            ToolTip="Izaberi ili upiši veličinu u pikselima (24 - 400), npr. 150"/>
+                  <TextBlock x:Name="RuPicHint" Margin="2,6,0,0" FontSize="11" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"/>
+                </StackPanel>
+              </StackPanel>
+            </Border>
+          </StackPanel>
+        </ScrollViewer>
+        <ScrollViewer Grid.Column="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+          <StackPanel Margin="0,0,10,0">
+            <Border Style="{StaticResource RuCard}">
+              <StackPanel>
+                <TextBlock Text="Objekti za zalihu" Style="{StaticResource RuCardTitle}"/>
+                <StackPanel x:Name="RuZObjHost"/>
+              </StackPanel>
+            </Border>
+            <Border Style="{StaticResource RuCard}">
+              <StackPanel x:Name="RuZLayStack">
+                <TextBlock x:Name="RuZLayTitle" Text="Dokument u prilogu" Style="{StaticResource RuCardTitle}"/>
+                <!-- 3.35.0: tabela (obicna / grupe / kartice) + kriterijum grupe; 3.62.0: raspored i strana PDF-a kao Prati artikal -->
+                <Grid Margin="0,10,0,0">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="10"/>
+                    <ColumnDefinition Width="*"/>
+                  </Grid.ColumnDefinitions>
+                  <StackPanel>
+                    <TextBlock Text="Raspored redova" Style="{StaticResource Label}"/>
+                    <ComboBox x:Name="RuLayout" Height="34"/>
+                  </StackPanel>
+                  <StackPanel x:Name="RuZOrientHost" Grid.Column="2"/>
+                </Grid>
+                <TextBlock x:Name="RuLayGroupLbl" Text="Grupiši po" Style="{StaticResource Label}" Margin="0,10,0,4"/>
+                <ComboBox x:Name="RuLayGroup" Height="34"/>
+                <StackPanel x:Name="RuLayoutOpts" Margin="0,10,0,0" Visibility="Collapsed">
+                  <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="Razmak između grupa" VerticalAlignment="Center" Margin="0,0,10,0" FontSize="12"/>
+                    <ComboBox x:Name="RuGap" Width="140" Height="32"/>
+                  </StackPanel>
+                  <CheckBox x:Name="RuGroupTitle" Margin="0,10,0,0" FontSize="12" Content="Naslovni red grupe (naziv grupe i broj artikala)"/>
+                </StackPanel>
+                <TextBlock Visibility="Collapsed" x:Name="RuLayHint" Margin="2,8,0,0" FontSize="11" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"/>
+                <Border x:Name="RuZPrevBox" CornerRadius="4" Background="#FFFFFF" BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1" Padding="0" ClipToBounds="True">
+                  <StackPanel x:Name="RuLayoutPreview"/>
+                </Border>
+                <StackPanel x:Name="RuZPdfPreview" Visibility="Collapsed"/>
+              </StackPanel>
+            </Border>
+            <Border Style="{StaticResource RuCard}">
+              <StackPanel>
+                <TextBlock x:Name="RuZAddTitle" Text="Dodaci u Excelu" Style="{StaticResource RuCardTitle}"/>
+                <CheckBox x:Name="RuZAna" Content="Analitika: pokazatelji i grafikoni (list Analitika)"/>
+                <CheckBox x:Name="RuZSum" Margin="0,12,0,0" Content="Sumarna tabela (list Sumarno), po kriterijumima:"/>
+                <WrapPanel x:Name="RuZSumDims" Margin="24,6,0,0"/>
+              </StackPanel>
+            </Border>
+          </StackPanel>
+        </ScrollViewer>
+      </Grid>
+      <!-- Prati artikal (3.58.0): lijevo artikli (pretraga, spisak, klasifikacije, objekti), desno sta se prati i dokument -->
+      <Grid x:Name="RuWatchCard" Grid.Column="2" Visibility="Collapsed">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="1.15*"/>
+          <ColumnDefinition Width="16"/>
+          <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+        <ScrollViewer Grid.Column="0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+          <StackPanel Margin="0,0,10,0">
+            <Border Style="{StaticResource RuCard}">
+              <StackPanel>
+                <Grid Margin="0,0,0,10">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                  </Grid.ColumnDefinitions>
+                  <TextBlock Text="Artikli za praćenje" Style="{StaticResource RuCardTitle}" Margin="0"/>
+                  <Border x:Name="RuWCountBadge" Grid.Column="1" CornerRadius="10" Padding="10,2" Background="{DynamicResource ControlBrush}"
+                          BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1" VerticalAlignment="Center">
+                    <TextBlock x:Name="RuWCount" FontSize="11.5" FontWeight="SemiBold" Text="0 artikala"/>
+                  </Border>
+                </Grid>
+                <TextBlock Text="Dodaj artikal: ident, šifra, barkod ili dio naziva" Style="{StaticResource Label}"/>
+                <Grid>
+                  <TextBox x:Name="RuWSearch" Padding="10,0,40,0" MaxLength="4000"
+                           ToolTip="Enter ili lupa: pretraga i izbor artikala. Više identa odjednom: zalijepi spisak (odvojen zarezom, razmakom ili novim redom)."/>
+                  <Button x:Name="RuWFind" Style="{StaticResource IconButton}" Content="&#xE721;" FontSize="14" ToolTip="Traži i izaberi artikle (Enter)"
+                          HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                </Grid>
+                <TextBlock Margin="2,6,0,0" FontSize="11" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"
+                           Text="Enter ili lupa otvara izbor: označi jedan ili više artikala i klikni Dodaj u praćenje. Zalijepljen spisak identa se dodaje odjednom."/>
+                <Grid Margin="0,12,0,6">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                  </Grid.ColumnDefinitions>
+                  <TextBlock x:Name="RuWListInfo" VerticalAlignment="Center" FontSize="11.5" Foreground="{DynamicResource MutedBrush}" TextTrimming="CharacterEllipsis"/>
+                  <StackPanel Grid.Column="1" Orientation="Horizontal">
+                    <Button x:Name="RuWRemove" Height="28" MinHeight="28" Padding="10,0" Margin="0,0,6,0" FontSize="12" Content="Ukloni izabrane"
+                            ToolTip="Ukloni izabrane redove iz praćenja (taster Delete)"/>
+                    <Button x:Name="RuWClear" Height="28" MinHeight="28" Padding="10,0" FontSize="12" Content="Ukloni sve"/>
+                  </StackPanel>
+                </Grid>
+                <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1" CornerRadius="6">
+                  <Grid Height="300">
+                    <DataGrid x:Name="RuWGrid" SelectionMode="Extended" BorderThickness="0"/>
+                    <StackPanel x:Name="RuWEmpty" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="24" IsHitTestVisible="False">
+                      <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE890;" FontSize="26" HorizontalAlignment="Center"
+                                 Foreground="{DynamicResource MutedBrush}" Opacity="0.7"/>
+                      <TextBlock Margin="0,10,0,0" HorizontalAlignment="Center" FontWeight="SemiBold" Text="Nijedan artikal nije izabran"/>
+                      <TextBlock Margin="0,4,0,0" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" FontSize="12"
+                                 Foreground="{DynamicResource MutedBrush}" MaxWidth="340"
+                                 Text="Upiši ident ili naziv iznad i pritisni Enter, ili ispod upiši klasifikacije čiji se artikli prate."/>
+                    </StackPanel>
+                  </Grid>
+                </Border>
+              </StackPanel>
+            </Border>
+            <Border Style="{StaticResource RuCard}">
+              <StackPanel>
+                <TextBlock Text="Artikli iz klasifikacija (opciono)" Style="{StaticResource RuCardTitle}"/>
+                <TextBox x:Name="RuWKlas" MaxLength="400" ToolTip="P03% = sve što počinje sa P03, bez % = tačna klasifikacija; više odvojenih zarezom"/>
+                <WrapPanel Margin="0,8,0,0">
+                  <CheckBox x:Name="RuWAkt" Content="Samo aktivni" Margin="0,4,22,4"/>
+                  <CheckBox x:Name="RuWWeb" Content="Samo webshop" Margin="0,4,22,4"/>
+                </WrapPanel>
+                <TextBlock x:Name="RuWKlasHint" Margin="2,4,0,0" FontSize="11" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"
+                           Text="Prate se svi artikli iz klasifikacija; novi artikal u klasifikaciji ulazi u praćenje sam (prvi put sa početnim stanjem). Samo aktivni / webshop važe za artikle iz klasifikacija."/>
+              </StackPanel>
+            </Border>
+            <Border Style="{StaticResource RuCard}">
+              <StackPanel>
+                <TextBlock Text="Objekti" Style="{StaticResource RuCardTitle}"/>
+                <StackPanel x:Name="RuWObjHost"/>
+                <TextBlock Margin="2,6,0,0" FontSize="11" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"
+                           Text="Zaliha, cijene i akcije se prate u ovim objektima; prodaja kad je objekat izdavalac, ulaz kad je primalac, narudžbe za skladište narudžbenice."/>
+              </StackPanel>
+            </Border>
+          </StackPanel>
+        </ScrollViewer>
+        <ScrollViewer Grid.Column="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+          <StackPanel Margin="0,0,10,0">
+            <Border Style="{StaticResource RuCard}">
+              <StackPanel>
+                <Grid Margin="0,0,0,10">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                  </Grid.ColumnDefinitions>
+                  <TextBlock Text="Šta se prati" Style="{StaticResource RuCardTitle}" Margin="0"/>
+                  <StackPanel Grid.Column="1" Orientation="Horizontal">
+                    <Button x:Name="RuWEvAll" Height="26" MinHeight="26" Padding="10,0" Margin="0,0,6,0" FontSize="12" Content="Sve"/>
+                    <Button x:Name="RuWEvNone" Height="26" MinHeight="26" Padding="10,0" FontSize="12" Content="Ništa"/>
+                  </StackPanel>
+                </Grid>
+                <StackPanel x:Name="RuWEvents"/>
+                <!-- dodatna podesavanja: zaliha -->
+                <StackPanel x:Name="RuWZalOpts" Margin="26,2,0,10">
+                  <StackPanel Orientation="Horizontal">
+                    <RadioButton x:Name="RuWZalObj" GroupName="RuWZalPo" Content="Po objektu" Margin="0,2,18,2" FontSize="12"/>
+                    <RadioButton x:Name="RuWZalSum" GroupName="RuWZalPo" Content="Zbir izabranih objekata" Margin="0,2,0,2" FontSize="12"/>
+                  </StackPanel>
+                  <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+                    <CheckBox x:Name="RuWZalGrOn" Content="Samo kad pređe granicu" FontSize="12" VerticalAlignment="Center"/>
+                    <TextBox x:Name="RuWZalGr" Width="80" Height="28" MinHeight="28" Margin="10,0,0,0" MaxLength="12" IsEnabled="False"
+                             ToolTip="Npr. 5 - javlja kad zaliha padne na 5 ili ispod i kad ponovo pređe 5"/>
+                  </StackPanel>
+                </StackPanel>
+                <!-- dodatna podesavanja: cijena -->
+                <StackPanel x:Name="RuWCijOpts" Margin="26,2,0,10" Orientation="Horizontal">
+                  <CheckBox x:Name="RuWCijPragOn" Content="Samo promjene od najmanje" FontSize="12" VerticalAlignment="Center"/>
+                  <TextBox x:Name="RuWCijPrag" Width="60" Height="28" MinHeight="28" Margin="10,0,6,0" MaxLength="6" IsEnabled="False"/>
+                  <TextBlock Text="%" VerticalAlignment="Center" FontSize="12"/>
+                </StackPanel>
+                <Separator Margin="0,6,0,10" Opacity="0.5"/>
+                <CheckBox x:Name="RuWEmptyToo" Content="Pošalji izvještaj i kad nema promjena"
+                          ToolTip="Inače se izvještaj bez promjena ne šalje (u logu: Preskočeno)"/>
+              </StackPanel>
+            </Border>
+            <Border Style="{StaticResource RuCard}">
+              <StackPanel>
+                <TextBlock Text="Dokument u prilogu" Style="{StaticResource RuCardTitle}"/>
+                <Border Style="{StaticResource SegTrack}" HorizontalAlignment="Stretch">
+                  <UniformGrid Columns="3">
+                    <RadioButton x:Name="RuWFmtPdf" GroupName="RuWFmt" Style="{StaticResource SegRadio}">
+                      <StackPanel Orientation="Horizontal">
+                        <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xEA90;" FontSize="13" VerticalAlignment="Center" Margin="0,0,7,0"/>
+                        <TextBlock Text="PDF" VerticalAlignment="Center"/>
+                      </StackPanel>
+                    </RadioButton>
+                    <RadioButton x:Name="RuWFmtXlsx" GroupName="RuWFmt" Style="{StaticResource SegRadio}">
+                      <StackPanel Orientation="Horizontal">
+                        <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE80A;" FontSize="13" VerticalAlignment="Center" Margin="0,0,7,0"/>
+                        <TextBlock Text="Excel" VerticalAlignment="Center"/>
+                      </StackPanel>
+                    </RadioButton>
+                    <RadioButton x:Name="RuWFmtBoth" GroupName="RuWFmt" Style="{StaticResource SegRadio}" Content="PDF i Excel"/>
+                  </UniformGrid>
+                </Border>
+                <Grid Margin="0,10,0,0">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="10"/>
+                    <ColumnDefinition Width="*"/>
+                  </Grid.ColumnDefinitions>
+                  <StackPanel>
+                    <TextBlock Text="Raspored redova" Style="{StaticResource Label}"/>
+                    <ComboBox x:Name="RuWLayout" Height="34"/>
+                  </StackPanel>
+                  <StackPanel x:Name="RuWOrientPanel" Grid.Column="2">
+                    <TextBlock Text="Strana PDF-a" Style="{StaticResource Label}"/>
+                    <ComboBox x:Name="RuWOrient" Height="34"/>
+                  </StackPanel>
+                </Grid>
+                <StackPanel x:Name="RuWPicPanel" Margin="0,10,0,0">
+                  <TextBlock Text="Veličina slike artikla" Style="{StaticResource Label}"/>
+                  <ComboBox x:Name="RuWPicSize" Height="34" Style="{StaticResource EditCombo}" IsEditable="True"
+                            ToolTip="Izaberi ili upiši veličinu u pikselima (24 - 200), npr. 64"/>
+                </StackPanel>
+                <TextBlock x:Name="RuWFmtHint" Margin="2,8,0,0" FontSize="11" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"/>
+              </StackPanel>
+            </Border>
+            <Border Style="{StaticResource RuCard}">
+              <StackPanel>
+                <Grid Margin="0,0,0,8">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                  </Grid.ColumnDefinitions>
+                  <TextBlock Text="Kolone u dokumentu" Style="{StaticResource RuCardTitle}" Margin="0"/>
+                  <StackPanel Grid.Column="1" Orientation="Horizontal">
+                    <Button x:Name="RuWColsBase" Height="26" MinHeight="26" Padding="10,0" Margin="0,0,6,0" FontSize="12" Content="Osnovne"/>
+                    <Button x:Name="RuWColsAll" Height="26" MinHeight="26" Padding="10,0" FontSize="12" Content="Sve"/>
+                  </StackPanel>
+                </Grid>
+                <UniformGrid x:Name="RuWCols" Columns="2"/>
+                <TextBlock x:Name="RuWColsHint" Margin="2,8,0,0" FontSize="11" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"/>
+              </StackPanel>
+            </Border>
+            <Border Style="{StaticResource RuCard}">
+              <StackPanel>
+                <TextBlock Text="Kako radi" Style="{StaticResource RuCardTitle}"/>
+                <TextBlock x:Name="RuWHow" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" LineHeight="18"/>
+              </StackPanel>
+            </Border>
+          </StackPanel>
+        </ScrollViewer>
+      </Grid>
+      <!-- Prodaja: sta prikazuje, period, filteri, vrste dokumenata, dodaci -->
+      <Grid x:Name="RuSalesCard" Grid.Column="2" Visibility="Collapsed">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="*"/>
+          <ColumnDefinition Width="16"/>
+          <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+        <ScrollViewer Grid.Column="0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+          <StackPanel Margin="0,0,10,0">
+            <Border x:Name="RuModePanel" Style="{StaticResource RuCard}" Visibility="Collapsed">
+              <StackPanel>
+                <TextBlock Text="Izvještaj prikazuje" Style="{StaticResource RuCardTitle}"/>
+                <RadioButton x:Name="RuModeSold" GroupName="RuMode" Content="Prodate artikle (količine i vrijednosti)"/>
+                <RadioButton x:Name="RuModeUnsold" GroupName="RuMode" Margin="0,8,0,0" Content="Artikle BEZ prodaje u periodu"/>
+                <StackPanel x:Name="RuUnsoldOpts" Margin="24,8,0,0" Visibility="Collapsed">
+                  <WrapPanel>
+                    <CheckBox x:Name="RuUnAkt" Content="Samo aktivni" Margin="0,2,18,2"/>
+                    <CheckBox x:Name="RuUnZal" Content="Samo sa zalihom" Margin="0,2,18,2"/>
+                  </WrapPanel>
+                </StackPanel>
+              </StackPanel>
+            </Border>
+            <Border Style="{StaticResource RuCard}">
+              <StackPanel>
+                <TextBlock Text="Period" Style="{StaticResource RuCardTitle}"/>
+                <TextBlock Text="U odnosu na trenutak slanja" Style="{StaticResource Label}"/>
+                <ComboBox x:Name="RuPeriod" Height="36"/>
+                <Grid x:Name="RuPeriodDates" Margin="0,8,0,0" Visibility="Collapsed">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="10"/>
+                    <ColumnDefinition Width="*"/>
+                  </Grid.ColumnDefinitions>
+                  <StackPanel>
+                    <TextBlock Text="Datum od" Style="{StaticResource Label}"/>
+                    <Grid>
+                      <TextBox x:Name="TxtFromRu" Padding="10,0,34,0" MaxLength="12" ToolTip="npr. 01.11.2026"/>
+                      <Button x:Name="CalBtnFromRu" Tag="FromRu" Style="{StaticResource IconButton}" Content="&#xE787;" FontSize="13"
+                              HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                      <Popup x:Name="CalPopFromRu" Tag="FromRu" PlacementTarget="{Binding ElementName=TxtFromRu}" Placement="Bottom"
+                             StaysOpen="False" AllowsTransparency="True" PopupAnimation="None">
+                        <Border Margin="0,4,0,0" Padding="8" CornerRadius="8" Background="{DynamicResource CardBrush}"
+                                BorderBrush="{DynamicResource ControlStrokeBrush}" BorderThickness="1">
+                          <Calendar x:Name="CalFromRu" Tag="FromRu" Style="{StaticResource FluentCalendar}"/>
+                        </Border>
+                      </Popup>
+                    </Grid>
+                  </StackPanel>
+                  <StackPanel Grid.Column="2">
+                    <TextBlock Text="Datum do" Style="{StaticResource Label}"/>
+                    <Grid>
+                      <TextBox x:Name="TxtToRu" Padding="10,0,34,0" MaxLength="12" ToolTip="npr. 01.11.2026"/>
+                      <Button x:Name="CalBtnToRu" Tag="ToRu" Style="{StaticResource IconButton}" Content="&#xE787;" FontSize="13"
+                              HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                      <Popup x:Name="CalPopToRu" Tag="ToRu" PlacementTarget="{Binding ElementName=TxtToRu}" Placement="Bottom"
+                             StaysOpen="False" AllowsTransparency="True" PopupAnimation="None">
+                        <Border Margin="0,4,0,0" Padding="8" CornerRadius="8" Background="{DynamicResource CardBrush}"
+                                BorderBrush="{DynamicResource ControlStrokeBrush}" BorderThickness="1">
+                          <Calendar x:Name="CalToRu" Tag="ToRu" Style="{StaticResource FluentCalendar}"/>
+                        </Border>
+                      </Popup>
+                    </Grid>
+                  </StackPanel>
+                </Grid>
+                <TextBlock x:Name="RuPeriodInfo" Margin="2,6,0,0" FontSize="11" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"/>
+              </StackPanel>
+            </Border>
+            <!-- 3.60.0: artikli kao u Prati artikal - pretraga (Enter / lupa), izbor u prozoru, spisak sa slikom -->
+            <Border Style="{StaticResource RuCard}">
+              <StackPanel>
+                <Grid Margin="0,0,0,10">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                  </Grid.ColumnDefinitions>
+                  <TextBlock Text="Artikli (opciono)" Style="{StaticResource RuCardTitle}" Margin="0"/>
+                  <Border Grid.Column="1" CornerRadius="10" Padding="10,2" Background="{DynamicResource ControlBrush}"
+                          BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1" VerticalAlignment="Center">
+                    <TextBlock x:Name="RuSCount" FontSize="11.5" FontWeight="SemiBold" Text="svi artikli"/>
+                  </Border>
+                </Grid>
+                <TextBlock Text="Dodaj artikal: ident, šifra, barkod ili dio naziva" Style="{StaticResource Label}"/>
+                <Grid>
+                  <TextBox x:Name="RuSSearch" Padding="10,0,40,0" MaxLength="4000"
+                           ToolTip="Enter ili lupa: pretraga i izbor artikala. Više identa odjednom: zalijepi spisak (odvojen zarezom, razmakom ili novim redom)."/>
+                  <Button x:Name="RuSFind" Style="{StaticResource IconButton}" Content="&#xE721;" FontSize="14" ToolTip="Traži i izaberi artikle (Enter)"
+                          HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                </Grid>
+                <Grid Margin="0,10,0,6">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                  </Grid.ColumnDefinitions>
+                  <TextBlock x:Name="RuSListInfo" VerticalAlignment="Center" FontSize="11.5" Foreground="{DynamicResource MutedBrush}" TextTrimming="CharacterEllipsis"/>
+                  <StackPanel Grid.Column="1" Orientation="Horizontal">
+                    <Button x:Name="RuSRemove" Height="28" MinHeight="28" Padding="10,0" Margin="0,0,6,0" FontSize="12" Content="Ukloni izabrane"
+                            ToolTip="Ukloni izabrane redove iz izvještaja (taster Delete)"/>
+                    <Button x:Name="RuSClear" Height="28" MinHeight="28" Padding="10,0" FontSize="12" Content="Ukloni sve"/>
+                  </StackPanel>
+                </Grid>
+                <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1" CornerRadius="6">
+                  <Grid Height="220">
+                    <DataGrid x:Name="RuSGrid" SelectionMode="Extended" BorderThickness="0"/>
+                    <StackPanel x:Name="RuSEmpty" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="20" IsHitTestVisible="False">
+                      <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE8FD;" FontSize="24" HorizontalAlignment="Center"
+                                 Foreground="{DynamicResource MutedBrush}" Opacity="0.7"/>
+                      <TextBlock Margin="0,8,0,0" HorizontalAlignment="Center" FontWeight="SemiBold" Text="Svi artikli"/>
+                      <TextBlock Margin="0,4,0,0" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" FontSize="12"
+                                 Foreground="{DynamicResource MutedBrush}" MaxWidth="300"
+                                 Text="Izvještaj obuhvata sve artikle (iz klasifikacija, ako su upisane). Za određene artikle upiši ident ili naziv iznad i pritisni Enter."/>
+                    </StackPanel>
+                  </Grid>
+                </Border>
+                <TextBlock Text="Ident po obrascu (opciono, npr. 4102% - odvojeni zarezom)" Style="{StaticResource Label}" Margin="0,12,0,4"/>
+                <TextBox x:Name="RuIdenti" MaxLength="400" ToolTip="Svi artikli čiji ident počinje tako (4102% = počinje sa 4102); uz izabrane artikle iz spiska iznad"/>
+              </StackPanel>
+            </Border>
+            <Border Style="{StaticResource RuCard}">
+              <StackPanel>
+                <TextBlock Text="Filteri" Style="{StaticResource RuCardTitle}"/>
+                <StackPanel x:Name="RuObjPanel">
+                  <TextBlock Text="Objekti (izdavalac dokumenta)" Style="{StaticResource Label}" Margin="0,0,0,4"/>
+                  <StackPanel x:Name="RuObjHost"/>
+                </StackPanel>
+                <TextBlock x:Name="RuObjNote" Margin="2,10,0,0" FontSize="11.5" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Visibility="Collapsed"
+                           Text="Objekti se ne gledaju: bitno je samo da li je artikal na dokumentu izabranih vrsta (u bilo kojem objektu)."/>
+                <TextBlock Text="Prvih N po vrijednosti (0 = svi)" Style="{StaticResource Label}" Margin="0,12,0,4"/>
+                <TextBox x:Name="RuTop" Width="110" HorizontalAlignment="Left" MaxLength="6"/>
+              </StackPanel>
+            </Border>
+          </StackPanel>
+        </ScrollViewer>
+        <ScrollViewer Grid.Column="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+          <StackPanel Margin="0,0,10,0">
+            <Border Style="{StaticResource RuCard}">
+              <StackPanel>
+                <Grid Margin="0,0,0,8">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                  </Grid.ColumnDefinitions>
+                  <TextBlock Text="Vrste dokumenata" Style="{StaticResource RuCardTitle}" VerticalAlignment="Center" Margin="0"/>
+                  <StackPanel Grid.Column="1" Orientation="Horizontal">
+                    <Button x:Name="RuDtDef" Height="28" MinHeight="28" Padding="10,0" Margin="0,0,6,0" Content="Podrazumijevane"/>
+                    <Button x:Name="RuDtAll" Height="28" MinHeight="28" Padding="10,0" Margin="0,0,6,0" Content="Sve"/>
+                    <Button x:Name="RuDtNone" Height="28" MinHeight="28" Padding="10,0" Content="Nijedna"/>
+                  </StackPanel>
+                </Grid>
+                <TextBox x:Name="RuDtSearch" Margin="0,0,0,6" ToolTip="Pretraga vrsta (šifra ili naziv); Sve / Nijedna važe za vidljive"/>
+                <Border BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1" CornerRadius="6">
+                  <ListBox x:Name="RuDt" Height="300" Background="Transparent" BorderThickness="0" ItemContainerStyle="{StaticResource PlainItem}"
+                           ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                    <ListBox.ItemTemplate>
+                      <DataTemplate>
+                        <CheckBox IsChecked="{Binding Prikazi, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Margin="4,2" Content="{Binding Tekst}"/>
+                      </DataTemplate>
+                    </ListBox.ItemTemplate>
+                  </ListBox>
+                </Border>
+                <TextBlock x:Name="RuDtCount" Margin="2,6,0,0" FontSize="11" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"/>
+              </StackPanel>
+            </Border>
+            <Border x:Name="RuSLayCard" Style="{StaticResource RuCard}" Visibility="Collapsed">
+              <StackPanel x:Name="RuSLayStack">
+                <TextBlock x:Name="RuSLayTitle" Text="Dokument u prilogu" Style="{StaticResource RuCardTitle}"/>
+                <Grid Margin="0,10,0,0">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="10"/>
+                    <ColumnDefinition Width="*"/>
+                  </Grid.ColumnDefinitions>
+                  <StackPanel>
+                    <TextBlock Text="Raspored redova" Style="{StaticResource Label}"/>
+                    <ComboBox x:Name="RuSLayLayout" Height="34"/>
+                  </StackPanel>
+                  <StackPanel x:Name="RuSOrientHost" Grid.Column="2"/>
+                </Grid>
+                <TextBlock x:Name="RuSLayGroupLbl" Text="Grupiši po (grupe / kartice)" Style="{StaticResource Label}" Margin="0,10,0,4"/>
+                <ComboBox x:Name="RuSLayGroup" Height="34"/>
+                <TextBlock Visibility="Collapsed" x:Name="RuSLayHint" Margin="2,6,0,0" FontSize="11" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"/>
+                <StackPanel x:Name="RuSLayPreview"/>
+              </StackPanel>
+            </Border>
+            <!-- 3.60.0: kolone priloga (prodaja) - kao u Prati artikal, i slika artikla -->
+            <Border x:Name="RuSColsCard" Style="{StaticResource RuCard}">
+              <StackPanel>
+                <Grid Margin="0,0,0,8">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                  </Grid.ColumnDefinitions>
+                  <TextBlock Text="Kolone u dokumentu" Style="{StaticResource RuCardTitle}" Margin="0"/>
+                  <StackPanel Grid.Column="1" Orientation="Horizontal">
+                    <Button x:Name="RuSColsBase" Height="26" MinHeight="26" Padding="10,0" Margin="0,0,6,0" FontSize="12" Content="Osnovne"/>
+                    <Button x:Name="RuSColsAll" Height="26" MinHeight="26" Padding="10,0" FontSize="12" Content="Sve"/>
+                  </StackPanel>
+                </Grid>
+                <UniformGrid x:Name="RuSCols" Columns="2"/>
+                <StackPanel x:Name="RuSPicPanel" Margin="0,10,0,0">
+                  <TextBlock Text="Veličina slike artikla" Style="{StaticResource Label}"/>
+                  <ComboBox x:Name="RuSPicSize" Height="34" Style="{StaticResource EditCombo}" IsEditable="True"
+                            ToolTip="Izaberi ili upiši veličinu u pikselima (24 - 200), npr. 48"/>
+                </StackPanel>
+                <TextBlock x:Name="RuSColsHint" Margin="2,8,0,0" FontSize="11" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"/>
+              </StackPanel>
+            </Border>
+            <Border Style="{StaticResource RuCard}">
+              <StackPanel>
+                <TextBlock x:Name="RuSAddTitle" Text="Dodaci u Excelu" Style="{StaticResource RuCardTitle}"/>
+                <CheckBox x:Name="RuAna" Content="Analitika: pokazatelji i grafikoni (list Analitika)"/>
+                <TextBlock Visibility="Collapsed" x:Name="RuAnaHint" Margin="24,2,0,0" FontSize="11.5" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"
+                           Text="Top 10, udio (pogača), prodaja po danima, po vrsti dokumenta i po objektima."/>
+                <StackPanel x:Name="RuSumPanel" Visibility="Collapsed">
+                  <CheckBox x:Name="RuSum" Margin="0,12,0,0" Content="Sumarna tabela (list Sumarno), po kriterijumima:"/>
+                  <WrapPanel x:Name="RuSumDims" Margin="24,6,0,0"/>
+                </StackPanel>
+                <TextBlock x:Name="RuSalesCols" Margin="0,14,0,0" FontSize="11" TextWrapping="Wrap" Foreground="{DynamicResource DisabledBrush}"/>
+              </StackPanel>
+            </Border>
+          </StackPanel>
+        </ScrollViewer>
+      </Grid>
+      <!-- Obracun izdatih racuna: kriterijumi kao u Pantheonu, dodaci -->
+      <Grid x:Name="RuObrCard" Grid.Column="2" Visibility="Collapsed">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="*"/>
+          <ColumnDefinition Width="16"/>
+          <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+        <ScrollViewer Grid.Column="0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+          <StackPanel Margin="0,0,10,0">
+            <Border Style="{StaticResource RuCard}">
+              <StackPanel>
+                <TextBlock Text="Period" Style="{StaticResource RuCardTitle}"/>
+                <TextBlock Text="U odnosu na trenutak slanja" Style="{StaticResource Label}"/>
+                <ComboBox x:Name="RuObrPeriod" Height="36"/>
+                <Grid x:Name="RuObrDates" Margin="0,8,0,0" Visibility="Collapsed">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="10"/>
+                    <ColumnDefinition Width="*"/>
+                  </Grid.ColumnDefinitions>
+                  <StackPanel>
+                    <TextBlock Text="Datum od" Style="{StaticResource Label}"/>
+                    <Grid>
+                      <TextBox x:Name="TxtFromRuObr" Padding="10,0,34,0" MaxLength="12" ToolTip="npr. 01.11.2026"/>
+                      <Button x:Name="CalBtnFromRuObr" Tag="FromRuObr" Style="{StaticResource IconButton}" Content="&#xE787;" FontSize="13"
+                              HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                      <Popup x:Name="CalPopFromRuObr" Tag="FromRuObr" PlacementTarget="{Binding ElementName=TxtFromRuObr}" Placement="Bottom"
+                             StaysOpen="False" AllowsTransparency="True" PopupAnimation="None">
+                        <Border Margin="0,4,0,0" Padding="8" CornerRadius="8" Background="{DynamicResource CardBrush}"
+                                BorderBrush="{DynamicResource ControlStrokeBrush}" BorderThickness="1">
+                          <Calendar x:Name="CalFromRuObr" Tag="FromRuObr" Style="{StaticResource FluentCalendar}"/>
+                        </Border>
+                      </Popup>
+                    </Grid>
+                  </StackPanel>
+                  <StackPanel Grid.Column="2">
+                    <TextBlock Text="Datum do" Style="{StaticResource Label}"/>
+                    <Grid>
+                      <TextBox x:Name="TxtToRuObr" Padding="10,0,34,0" MaxLength="12" ToolTip="npr. 01.11.2026"/>
+                      <Button x:Name="CalBtnToRuObr" Tag="ToRuObr" Style="{StaticResource IconButton}" Content="&#xE787;" FontSize="13"
+                              HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                      <Popup x:Name="CalPopToRuObr" Tag="ToRuObr" PlacementTarget="{Binding ElementName=TxtToRuObr}" Placement="Bottom"
+                             StaysOpen="False" AllowsTransparency="True" PopupAnimation="None">
+                        <Border Margin="0,4,0,0" Padding="8" CornerRadius="8" Background="{DynamicResource CardBrush}"
+                                BorderBrush="{DynamicResource ControlStrokeBrush}" BorderThickness="1">
+                          <Calendar x:Name="CalToRuObr" Tag="ToRuObr" Style="{StaticResource FluentCalendar}"/>
+                        </Border>
+                      </Popup>
+                    </Grid>
+                  </StackPanel>
+                </Grid>
+                <TextBlock x:Name="RuObrPeriodInfo" Margin="2,6,0,0" FontSize="11" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"/>
+              </StackPanel>
+            </Border>
+            <!-- 3.61.0: artikli kao u Prati artikal - pretraga (Enter / lupa), izbor u prozoru, spisak sa slikom -->
+            <Border Style="{StaticResource RuCard}">
+              <StackPanel>
+                <Grid Margin="0,0,0,10">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                  </Grid.ColumnDefinitions>
+                  <TextBlock Text="Artikli (opciono)" Style="{StaticResource RuCardTitle}" Margin="0"/>
+                  <Border Grid.Column="1" CornerRadius="10" Padding="10,2" Background="{DynamicResource ControlBrush}"
+                          BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1" VerticalAlignment="Center">
+                    <TextBlock x:Name="RuOACount" FontSize="11.5" FontWeight="SemiBold" Text="svi artikli"/>
+                  </Border>
+                </Grid>
+                <TextBlock Text="Dodaj artikal: ident, šifra, barkod ili dio naziva" Style="{StaticResource Label}"/>
+                <Grid>
+                  <TextBox x:Name="RuOASearch" Padding="10,0,40,0" MaxLength="4000"
+                           ToolTip="Enter ili lupa: pretraga i izbor artikala. Više identa odjednom: zalijepi spisak (odvojen zarezom, razmakom ili novim redom)."/>
+                  <Button x:Name="RuOAFind" Style="{StaticResource IconButton}" Content="&#xE721;" FontSize="14" ToolTip="Traži i izaberi artikle (Enter)"
+                          HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                </Grid>
+                <Grid Margin="0,10,0,6">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                  </Grid.ColumnDefinitions>
+                  <TextBlock x:Name="RuOAListInfo" VerticalAlignment="Center" FontSize="11.5" Foreground="{DynamicResource MutedBrush}" TextTrimming="CharacterEllipsis"/>
+                  <StackPanel Grid.Column="1" Orientation="Horizontal">
+                    <Button x:Name="RuOARemove" Height="28" MinHeight="28" Padding="10,0" Margin="0,0,6,0" FontSize="12" Content="Ukloni izabrane"
+                            ToolTip="Ukloni izabrane redove iz izvještaja (taster Delete)"/>
+                    <Button x:Name="RuOAClear" Height="28" MinHeight="28" Padding="10,0" FontSize="12" Content="Ukloni sve"/>
+                  </StackPanel>
+                </Grid>
+                <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1" CornerRadius="6">
+                  <Grid Height="220">
+                    <DataGrid x:Name="RuOAGrid" SelectionMode="Extended" BorderThickness="0"/>
+                    <StackPanel x:Name="RuOAEmpty" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="20" IsHitTestVisible="False">
+                      <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE8FD;" FontSize="24" HorizontalAlignment="Center"
+                                 Foreground="{DynamicResource MutedBrush}" Opacity="0.7"/>
+                      <TextBlock Margin="0,8,0,0" HorizontalAlignment="Center" FontWeight="SemiBold" Text="Svi artikli"/>
+                      <TextBlock Margin="0,4,0,0" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" FontSize="12"
+                                 Foreground="{DynamicResource MutedBrush}" MaxWidth="300"
+                                 Text="Obračun obuhvata stavke svih artikala (po kriterijumima). Za određene artikle upiši ident ili naziv iznad i pritisni Enter."/>
+                    </StackPanel>
+                  </Grid>
+                </Border>
+                <TextBlock Margin="2,8,0,0" FontSize="11" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"
+                           Text="Ident po obrascu (npr. 9531%) se upisuje u Kriterijumi - Ident; važe oba (artikal iz spiska i po obrascu)."/>
+              </StackPanel>
+            </Border>
+            <Border Style="{StaticResource RuCard}">
+              <StackPanel>
+                <Grid Margin="0,0,0,8">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                  </Grid.ColumnDefinitions>
+                  <TextBlock Text="Vrste dokumenata (obavezno)" Style="{StaticResource RuCardTitle}" VerticalAlignment="Center" Margin="0"/>
+                  <StackPanel Grid.Column="1" Orientation="Horizontal">
+                    <Button x:Name="RuObrDtDef" Height="28" MinHeight="28" Padding="10,0" Margin="0,0,6,0" Content="Podrazumijevane"/>
+                    <Button x:Name="RuObrDtAll" Height="28" MinHeight="28" Padding="10,0" Margin="0,0,6,0" Content="Sve"/>
+                    <Button x:Name="RuObrDtNone" Height="28" MinHeight="28" Padding="10,0" Content="Nijedna"/>
+                  </StackPanel>
+                </Grid>
+                <TextBox x:Name="RuObrDtSearch" Margin="0,0,0,6" ToolTip="Pretraga vrsta (šifra ili naziv); Sve / Nijedna važe za vidljive"/>
+                <Border BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1" CornerRadius="6">
+                  <ListBox x:Name="RuObrDt" Height="280" Background="Transparent" BorderThickness="0" ItemContainerStyle="{StaticResource PlainItem}"
+                           ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                    <ListBox.ItemTemplate>
+                      <DataTemplate>
+                        <CheckBox IsChecked="{Binding Prikazi, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Margin="4,2" Content="{Binding Tekst}"/>
+                      </DataTemplate>
+                    </ListBox.ItemTemplate>
+                  </ListBox>
+                </Border>
+                <TextBlock x:Name="RuObrDtCount" Margin="2,6,0,0" FontSize="11" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"/>
+              </StackPanel>
+            </Border>
+            <Border Style="{StaticResource RuCard}">
+              <StackPanel>
+                <Grid Margin="0,0,0,8">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                  </Grid.ColumnDefinitions>
+                  <TextBlock Text="Vrste idenata" Style="{StaticResource RuCardTitle}" VerticalAlignment="Center" Margin="0"/>
+                  <StackPanel Grid.Column="1" Orientation="Horizontal">
+                    <Button x:Name="RuObrItAll" Height="28" MinHeight="28" Padding="10,0" Margin="0,0,6,0" Content="Sve"/>
+                    <Button x:Name="RuObrItNone" Height="28" MinHeight="28" Padding="10,0" Content="Nijedna"/>
+                  </StackPanel>
+                </Grid>
+                <Border BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1" CornerRadius="6">
+                  <ListBox x:Name="RuObrIt" Height="150" Background="Transparent" BorderThickness="0" ItemContainerStyle="{StaticResource PlainItem}"
+                           ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                    <ListBox.ItemTemplate>
+                      <DataTemplate>
+                        <CheckBox IsChecked="{Binding Prikazi, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Margin="4,2" Content="{Binding Tekst}"/>
+                      </DataTemplate>
+                    </ListBox.ItemTemplate>
+                  </ListBox>
+                </Border>
+                <TextBlock x:Name="RuObrItCount" Margin="2,6,0,0" FontSize="11" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"/>
+              </StackPanel>
+            </Border>
+          </StackPanel>
+        </ScrollViewer>
+        <ScrollViewer Grid.Column="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+          <StackPanel Margin="0,0,10,0">
+            <Border Style="{StaticResource RuCard}">
+              <StackPanel>
+                <TextBlock Text="Kriterijumi (kao u Pantheonu)" Style="{StaticResource RuCardTitle}"/>
+                <UniformGrid Columns="2">
+                    <StackPanel Margin="0,0,0,10">
+                      <TextBlock Text="Ident (obrazac)" Style="{StaticResource Label}"/>
+                      <TextBox x:Name="RuObrIdent" MaxLength="200" ToolTip="Jedan ident ili obrazac sa % (npr. 9531%); za spisak artikala koristi karticu Artikli"/>
+                    </StackPanel>
+                    <StackPanel Margin="10,0,0,10">
+                      <TextBlock Text="Naziv artikla" Style="{StaticResource Label}"/>
+                      <TextBox x:Name="RuObrNaziv" MaxLength="200"/>
+                    </StackPanel>
+                    <StackPanel Margin="0,0,0,10">
+                      <TextBlock Text="Sek. klasifikacija" Style="{StaticResource Label}"/>
+                      <TextBox x:Name="RuObrKlas2" MaxLength="200"/>
+                    </StackPanel>
+                    <StackPanel Margin="10,0,0,10">
+                      <TextBlock Text="Kupac (šifra ili naziv)" Style="{StaticResource Label}"/>
+                      <TextBox x:Name="RuObrKupac" MaxLength="200"/>
+                    </StackPanel>
+                    <StackPanel Margin="0,0,0,10">
+                      <TextBlock Text="Dobavljač (šifra)" Style="{StaticResource Label}"/>
+                      <TextBox x:Name="RuObrDob" MaxLength="200"/>
+                    </StackPanel>
+                    <StackPanel Margin="10,0,0,10">
+                      <TextBlock Text="Odjeljenje" Style="{StaticResource Label}"/>
+                      <TextBox x:Name="RuObrOdj" MaxLength="200"/>
+                    </StackPanel>
+                    <StackPanel Margin="0,0,0,10">
+                      <TextBlock Text="Nosilac troška" Style="{StaticResource Label}"/>
+                      <TextBox x:Name="RuObrNos" MaxLength="200"/>
+                    </StackPanel>
+                    <StackPanel Margin="10,0,0,10">
+                      <TextBlock Text="Odg. osoba" Style="{StaticResource Label}"/>
+                      <TextBox x:Name="RuObrOdg" MaxLength="200"/>
+                    </StackPanel>
+                    <StackPanel Margin="0,0,0,10">
+                      <TextBlock Text="Način plaćanja" Style="{StaticResource Label}"/>
+                      <TextBox x:Name="RuObrNp" MaxLength="200"/>
+                    </StackPanel>
+                  <StackPanel Margin="10,0,0,10">
+                    <TextBlock Text="Prefiks (količina)" Style="{StaticResource Label}"/>
+                    <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+                      <RadioButton x:Name="RuObrP0" GroupName="ObrPref" Content="Svi" Margin="0,0,12,0"/>
+                      <RadioButton x:Name="RuObrP1" GroupName="ObrPref" Content="Pozitivan" Margin="0,0,12,0"/>
+                      <RadioButton x:Name="RuObrP2" GroupName="ObrPref" Content="Negativan"/>
+                    </StackPanel>
+                  </StackPanel>
+                </UniformGrid>
+                <TextBlock Text="Skladišta / objekti (izdavalac dokumenta)" Style="{StaticResource Label}"/>
+                <StackPanel x:Name="RuObrObjHost"/>
+              </StackPanel>
+            </Border>
+            <Border x:Name="RuOLayCard" Style="{StaticResource RuCard}">
+              <StackPanel x:Name="RuOLayStack">
+                <TextBlock x:Name="RuOLayTitle" Text="Dokument u prilogu" Style="{StaticResource RuCardTitle}"/>
+                <Grid Margin="0,10,0,0">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="10"/>
+                    <ColumnDefinition Width="*"/>
+                  </Grid.ColumnDefinitions>
+                  <StackPanel>
+                    <TextBlock Text="Raspored redova" Style="{StaticResource Label}"/>
+                    <ComboBox x:Name="RuOLayLayout" Height="34"/>
+                  </StackPanel>
+                  <StackPanel x:Name="RuOOrientHost" Grid.Column="2"/>
+                </Grid>
+                <TextBlock Visibility="Collapsed" x:Name="RuOLayHint" Margin="2,6,0,0" FontSize="11" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"/>
+                <StackPanel x:Name="RuOLayPreview"/>
+              </StackPanel>
+            </Border>
+            <!-- 3.62.0: kolone u dokumentu - kao Prati artikal -->
+            <Border x:Name="RuOColsCard" Style="{StaticResource RuCard}">
+              <StackPanel>
+                <Grid Margin="0,0,0,8">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                  </Grid.ColumnDefinitions>
+                  <TextBlock Text="Kolone u dokumentu" Style="{StaticResource RuCardTitle}" Margin="0"/>
+                  <StackPanel Grid.Column="1" Orientation="Horizontal">
+                    <Button x:Name="RuOColsBase" Height="26" MinHeight="26" Padding="10,0" Margin="0,0,6,0" FontSize="12" Content="Osnovne"/>
+                    <Button x:Name="RuOColsAll" Height="26" MinHeight="26" Padding="10,0" FontSize="12" Content="Sve"/>
+                  </StackPanel>
+                </Grid>
+                <UniformGrid x:Name="RuOCols" Columns="2"/>
+                <StackPanel x:Name="RuOPicPanel" Margin="0,10,0,0" Visibility="Collapsed">
+                  <TextBlock Text="Veličina slike artikla" Style="{StaticResource Label}"/>
+                  <ComboBox x:Name="RuOPicSize" Height="34" Style="{StaticResource EditCombo}" IsEditable="True"
+                            ToolTip="Izaberi ili upiši veličinu u pikselima (24 - 200), npr. 48"/>
+                </StackPanel>
+                <TextBlock x:Name="RuOColsHint" Margin="2,8,0,0" FontSize="11" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"/>
+              </StackPanel>
+            </Border>
+            <Border Style="{StaticResource RuCard}">
+              <StackPanel>
+                <TextBlock x:Name="RuOAddTitle" Text="Dodaci u Excelu" Style="{StaticResource RuCardTitle}"/>
+                <CheckBox x:Name="RuObrAna" Content="Analitika: pokazatelji i grafikoni (list Analitika)"/>
+                <CheckBox x:Name="RuObrSum" Margin="0,12,0,0" Content="Sumarna tabela (list Sumarno), po kriterijumima:"/>
+                <WrapPanel x:Name="RuObrSumDims" Margin="24,6,0,0"/>
+              </StackPanel>
+            </Border>
+          </StackPanel>
+        </ScrollViewer>
+      </Grid>
+      <!-- Vlastiti upit (SQL): upit, rezultat provjere, tip, period i dodaci -->
+      <Grid x:Name="RuSqlCard" Grid.Column="2" Visibility="Collapsed">
+        <Grid.RowDefinitions>
+          <RowDefinition Height="Auto"/>
+          <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+        <Border Style="{StaticResource RuCard}">
+          <Grid>
+            <Grid.RowDefinitions>
+              <RowDefinition Height="Auto"/>
+              <RowDefinition Height="Auto"/>
+              <RowDefinition Height="Auto"/>
+              <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+            <TextBlock Text="SQL upit (samo čitanje: SELECT ili WITH)" Style="{StaticResource RuCardTitle}"/>
+            <TextBox x:Name="RuSql" ToolTip="Parametri: @od i @do (period desno; @do je dan poslije kraja perioda) i @danas. Jedan upit, bez ; između naredbi; INSERT, UPDATE, DELETE, EXEC, INTO i slično nisu dozvoljeni (provjera i u Cer IT-u i na serveru)." Grid.Row="2" Height="220" AcceptsReturn="True" AcceptsTab="True" TextWrapping="NoWrap"
+                     FontFamily="Cascadia Mono, Consolas, Courier New" FontSize="12.5" Padding="8,6" VerticalContentAlignment="Top"
+                     VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
+            <Grid Grid.Row="3" Margin="0,10,0,0">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="*"/>
+              </Grid.ColumnDefinitions>
+              <Button x:Name="RuSqlRun" Style="{StaticResource AccentButton}" Height="34" Padding="16,0" Content="Pokreni upit"/>
+              <Button x:Name="RuSqlTpl" Grid.Column="1" Height="34" Padding="12,0" Margin="8,0,0,0" Content="Primjer upita"/>
+              <TextBlock x:Name="RuSqlInfo" Grid.Column="2" Margin="12,0,0,0" VerticalAlignment="Center" FontSize="12" TextWrapping="Wrap"
+                         Foreground="{DynamicResource MutedBrush}"/>
+            </Grid>
+          </Grid>
+        </Border>
+        <Grid Grid.Row="1">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="16"/>
+            <ColumnDefinition Width="360"/>
+          </Grid.ColumnDefinitions>
+          <Border Style="{StaticResource RuCard}" Margin="0">
+            <Grid>
+              <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+              </Grid.RowDefinitions>
+              <TextBlock x:Name="RuSqlResTitle" Text="Rezultat (klikni Pokreni upit)" Style="{StaticResource RuCardTitle}"/>
+              <DataGrid x:Name="RuSqlGrid" Grid.Row="1" IsReadOnly="True" AutoGenerateColumns="True" CanUserAddRows="False"
+                        HeadersVisibility="Column" MinHeight="120"/>
+            </Grid>
+          </Border>
+          <ScrollViewer Grid.Column="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Margin="0,0,10,0">
+              <Border Style="{StaticResource RuCard}">
+                <StackPanel>
+                  <TextBlock Text="Period" Style="{StaticResource RuCardTitle}"/>
+                  <TextBlock Text="Period za @od i @do" Style="{StaticResource Label}"/>
+                  <ComboBox x:Name="RuSqlPeriod" Height="36"/>
+                  <Grid x:Name="RuSqlDates" Margin="0,8,0,0" Visibility="Collapsed">
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="*"/>
+                      <ColumnDefinition Width="10"/>
+                      <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel>
+                      <TextBlock Text="Datum od" Style="{StaticResource Label}"/>
+                      <Grid>
+                        <TextBox x:Name="TxtFromRuSql" Padding="10,0,34,0" MaxLength="12" ToolTip="npr. 01.11.2026"/>
+                        <Button x:Name="CalBtnFromRuSql" Tag="FromRuSql" Style="{StaticResource IconButton}" Content="&#xE787;" FontSize="13"
+                                HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                        <Popup x:Name="CalPopFromRuSql" Tag="FromRuSql" PlacementTarget="{Binding ElementName=TxtFromRuSql}" Placement="Bottom"
+                               StaysOpen="False" AllowsTransparency="True" PopupAnimation="None">
+                          <Border Margin="0,4,0,0" Padding="8" CornerRadius="8" Background="{DynamicResource CardBrush}"
+                                  BorderBrush="{DynamicResource ControlStrokeBrush}" BorderThickness="1">
+                            <Calendar x:Name="CalFromRuSql" Tag="FromRuSql" Style="{StaticResource FluentCalendar}"/>
+                          </Border>
+                        </Popup>
+                      </Grid>
+                    </StackPanel>
+                    <StackPanel Grid.Column="2">
+                      <TextBlock Text="Datum do" Style="{StaticResource Label}"/>
+                      <Grid>
+                        <TextBox x:Name="TxtToRuSql" Padding="10,0,34,0" MaxLength="12" ToolTip="npr. 01.11.2026"/>
+                        <Button x:Name="CalBtnToRuSql" Tag="ToRuSql" Style="{StaticResource IconButton}" Content="&#xE787;" FontSize="13"
+                                HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                        <Popup x:Name="CalPopToRuSql" Tag="ToRuSql" PlacementTarget="{Binding ElementName=TxtToRuSql}" Placement="Bottom"
+                               StaysOpen="False" AllowsTransparency="True" PopupAnimation="None">
+                          <Border Margin="0,4,0,0" Padding="8" CornerRadius="8" Background="{DynamicResource CardBrush}"
+                                  BorderBrush="{DynamicResource ControlStrokeBrush}" BorderThickness="1">
+                            <Calendar x:Name="CalToRuSql" Tag="ToRuSql" Style="{StaticResource FluentCalendar}"/>
+                          </Border>
+                        </Popup>
+                      </Grid>
+                    </StackPanel>
+                  </Grid>
+                  <TextBlock x:Name="RuSqlPeriodInfo" Margin="2,6,0,0" FontSize="11" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"/>
+                </StackPanel>
+              </Border>
+              <Border Style="{StaticResource RuCard}">
+                <StackPanel x:Name="RuQLayStack">
+                  <TextBlock x:Name="RuQLayTitle" Text="Dokument u prilogu" Style="{StaticResource RuCardTitle}"/>
+                  <Grid Margin="0,10,0,0">
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="*"/>
+                      <ColumnDefinition Width="10"/>
+                      <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel>
+                      <TextBlock Text="Raspored redova" Style="{StaticResource Label}"/>
+                      <ComboBox x:Name="RuSqlLayout" Height="34"/>
+                    </StackPanel>
+                    <StackPanel x:Name="RuQOrientHost" Grid.Column="2"/>
+                  </Grid>
+                  <TextBlock Text="Kolona za grupe, analitiku i sumarnu tabelu" Style="{StaticResource Label}" Margin="0,12,0,4"/>
+                  <ComboBox x:Name="RuSqlGroup" Style="{StaticResource EditCombo}" IsEditable="True" Height="36"/>
+                  <TextBlock Text="Vrijednost (brojčana kolona)" Style="{StaticResource Label}" Margin="0,12,0,4"/>
+                  <ComboBox x:Name="RuSqlVal" Style="{StaticResource EditCombo}" IsEditable="True" Height="36"/>
+                  <CheckBox x:Name="RuSqlTot" Margin="0,14,0,0" Content="Red UKUPNO (obična tabela)"/>
+                  <CheckBox x:Name="RuSqlAna" Margin="0,8,0,0" Content="Analitika: pokazatelji i grafikoni"/>
+                  <CheckBox x:Name="RuSqlSum" Margin="0,8,0,0" Content="Sumarna tabela po koloni"/>
+                </StackPanel>
+              </Border>
+              <!-- 3.62.0: kolone u dokumentu - kao Prati artikal -->
+              <Border x:Name="RuQColsCard" Style="{StaticResource RuCard}">
+                <StackPanel>
+                  <Grid Margin="0,0,0,8">
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="*"/>
+                      <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="Kolone u dokumentu" Style="{StaticResource RuCardTitle}" Margin="0"/>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal">
+                      <Button x:Name="RuQColsBase" Height="26" MinHeight="26" Padding="10,0" Margin="0,0,6,0" FontSize="12" Content="Osnovne"/>
+                      <Button x:Name="RuQColsAll" Height="26" MinHeight="26" Padding="10,0" FontSize="12" Content="Sve"/>
+                    </StackPanel>
+                  </Grid>
+                  <UniformGrid x:Name="RuQCols" Columns="2"/>
+                  <TextBlock x:Name="RuQColsHint" Margin="2,8,0,0" FontSize="11" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"/>
+                </StackPanel>
+              </Border>
+            </StackPanel>
+          </ScrollViewer>
+        </Grid>
+      </Grid>
+    </Grid>
+    <!-- dno: provjera, poruke, cuvanje -->
+    <Border Grid.Row="2" Margin="0,4,0,0" Padding="0,12,0,0" BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="0,1,0,0">
+      <Grid>
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="Auto"/>
+          <ColumnDefinition Width="*"/>
+          <ColumnDefinition Width="Auto"/>
+        </Grid.ColumnDefinitions>
+        <StackPanel Orientation="Horizontal" VerticalAlignment="Top">
+          <Button x:Name="RuCheck" Height="38" Padding="16,0" Content="Provjeri artikle"/>
+          <Button x:Name="RuPreview" Height="38" Padding="14,0" Margin="8,0,0,0" Content="Pregled mejla"
+                  ToolTip="Sačuva pravilo i prikaže kako bi izgledao mejl sa prilogom - ništa se ne šalje"/>
+        </StackPanel>
+        <StackPanel Grid.Column="1" Margin="14,0,14,0" VerticalAlignment="Center">
+          <TextBlock x:Name="RuCheckInfo" TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource MutedBrush}"/>
+          <TextBlock x:Name="RuStatus" TextWrapping="Wrap" FontSize="12"/>
+        </StackPanel>
+        <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Top">
+          <Button x:Name="RuSave" Style="{StaticResource AccentButton}" Height="38" Width="130" Margin="0,0,10,0" Content="Sačuvaj"/>
+          <Button x:Name="RuCancel" Height="38" Width="110" Content="Otkaži" IsCancel="True"/>
+        </StackPanel>
+      </Grid>
+    </Border>
+    <!-- Indikator ucitavanja (dok upit traje u pozadini) -->
+    <Border x:Name="LoaderPanel" Grid.RowSpan="20" Grid.ColumnSpan="20" Margin="-24,-20,-24,-20" Background="#40000000"
+            Visibility="Collapsed" Panel.ZIndex="1000">
+      <Border HorizontalAlignment="Center" VerticalAlignment="Center" Padding="26,18" CornerRadius="10"
+              Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1">
+        <StackPanel Orientation="Horizontal">
+          <Grid Width="34" Height="34">
+            <Ellipse Stroke="{DynamicResource ControlStrokeBrush}" StrokeThickness="4"/>
+            <Path x:Name="LoaderArc" Width="34" Height="34" Stroke="{DynamicResource AccentBrush}" StrokeThickness="4"
+                  StrokeStartLineCap="Round" StrokeEndLineCap="Round" Data="M 17,2 A 15,15 0 0 1 32,17" RenderTransformOrigin="0.5,0.5">
+              <Path.RenderTransform>
+                <RotateTransform Angle="0"/>
+              </Path.RenderTransform>
+            </Path>
+          </Grid>
+          <TextBlock x:Name="LoaderText" Text="Učitavam..." Margin="16,0,0,0" VerticalAlignment="Center" FontSize="14" TextWrapping="Wrap" MaxWidth="620"/>
+          <Button x:Name="LoaderCancel" Height="34" Padding="14,0" Margin="22,0,0,0" Content="Prekini" Visibility="Collapsed"/>
+        </StackPanel>
+      </Border>
+    </Border>
+  </Grid>
+</Window>

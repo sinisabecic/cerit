@@ -1,0 +1,54 @@
+﻿<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Cer IT - PDF i štampa" Width="640" SizeToContent="Height" ResizeMode="NoResize"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+        Background="{DynamicResource BgBrush}" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="13"
+        TextElement.Foreground="{DynamicResource TextBrush}" UseLayoutRounding="True" SnapsToDevicePixels="True">
+  <Window.Resources>__RES__</Window.Resources>
+  <Grid Margin="24,20,24,20">
+    <StackPanel>
+      <TextBlock Text="PDF i štampa dokumenta" FontSize="22" FontWeight="Bold"/>
+      <TextBox x:Name="PrnInfo" Style="{StaticResource CopyText}" Margin="0,4,0,12" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"/>
+      <Border x:Name="PrnCompHint" Margin="0,0,0,12" Padding="12,8" CornerRadius="8" Background="{DynamicResource AccentSoftBrush}">
+        <TextBlock TextWrapping="Wrap" FontSize="12"
+                   Text="Zaglavlje (tekstovi za ispis i logo) nije podešeno u Pantheonu: Kompanija - Zaglavlje ispisa."/>
+      </Border>
+      <TextBlock Text="Naslov dokumenta (ispred broja)" Style="{StaticResource Label}"/>
+      <TextBox x:Name="PrnTitle" MaxLength="60"/>
+      <TextBlock Text="Napomena na kraju dokumenta" Style="{StaticResource Label}" Margin="0,12,0,4"/>
+      <TextBox x:Name="PrnNote" Style="{StaticResource MultiLineBox}" Height="70"/>
+      <WrapPanel Margin="0,12,0,0">
+        <CheckBox x:Name="PrnDesc" Content="Opis artikla ispod naziva" Margin="0,4,22,4"/>
+        <CheckBox x:Name="PrnLogo" Content="Logo kompanije" Margin="0,4,22,4"/>
+        <CheckBox x:Name="PrnOpen" Content="Otvori PDF poslije snimanja" Margin="0,4,22,4"/>
+      </WrapPanel>
+      <TextBlock x:Name="PrnStatus" Margin="0,12,0,0" TextWrapping="Wrap" FontSize="12"/>
+      <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
+        <Button x:Name="PrnPreview" Height="38" Padding="16,0" Margin="0,0,10,0" Content="Pregled"/>
+        <Button x:Name="PrnPrint" Height="38" Padding="16,0" Margin="0,0,10,0" Content="Štampaj..."/>
+        <Button x:Name="PrnPdf" Style="{StaticResource AccentButton}" Height="38" Padding="18,0" Margin="0,0,10,0" Content="Sačuvaj PDF..."/>
+        <Button Height="38" Width="100" Content="Zatvori" IsCancel="True"/>
+      </StackPanel>
+    </StackPanel>
+    <!-- Indikator ucitavanja (dok upit traje u pozadini) -->
+    <Border x:Name="LoaderPanel" Grid.RowSpan="20" Grid.ColumnSpan="20" Margin="-24,-20,-24,-20" Background="#40000000"
+            Visibility="Collapsed" Panel.ZIndex="1000">
+      <Border HorizontalAlignment="Center" VerticalAlignment="Center" Padding="26,18" CornerRadius="10"
+              Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1">
+        <StackPanel Orientation="Horizontal">
+          <Grid Width="34" Height="34">
+            <Ellipse Stroke="{DynamicResource ControlStrokeBrush}" StrokeThickness="4"/>
+            <Path x:Name="LoaderArc" Width="34" Height="34" Stroke="{DynamicResource AccentBrush}" StrokeThickness="4"
+                  StrokeStartLineCap="Round" StrokeEndLineCap="Round" Data="M 17,2 A 15,15 0 0 1 32,17" RenderTransformOrigin="0.5,0.5">
+              <Path.RenderTransform>
+                <RotateTransform Angle="0"/>
+              </Path.RenderTransform>
+            </Path>
+          </Grid>
+          <TextBlock x:Name="LoaderText" Text="Učitavam..." Margin="16,0,0,0" VerticalAlignment="Center" FontSize="14"/>
+          <Button x:Name="LoaderCancel" Height="34" Padding="14,0" Margin="22,0,0,0" Content="Prekini" Visibility="Collapsed"/>
+        </StackPanel>
+      </Border>
+    </Border>
+  </Grid>
+</Window>

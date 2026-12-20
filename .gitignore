@@ -1,0 +1,14 @@
+# Povjerljivo - nikad na GitHub
+config.ini
+**/config.ini
+Posalji-Izvjestaje.ini
+**/Posalji-Izvjestaje.ini
+*.lozinka
+
+# Build, lokalne skripte i radni fajlovi
+dist/
+Skripte/
+*.log
+*.zip
+Proba/
+slike-kes/

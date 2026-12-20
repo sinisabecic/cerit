@@ -1,0 +1,105 @@
+﻿<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Cer IT - SQL prijava" Width="860" Height="820" MinWidth="600" MinHeight="460"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+        Background="{DynamicResource BgBrush}" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="13"
+        TextElement.Foreground="{DynamicResource TextBrush}" UseLayoutRounding="True" SnapsToDevicePixels="True">
+  <Window.Resources>__RES__</Window.Resources>
+  <!-- Cer IT 3.47.0: SQL prijava za pristup Pantheonu (nova ili izmjena). Upis: sql\KSqlLoginSet.sql (provjera, potvrda, upis). -->
+  <Grid Margin="24,20,24,18">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto"/>
+      <RowDefinition Height="*"/>
+      <RowDefinition Height="Auto"/>
+      <RowDefinition Height="Auto"/>
+    </Grid.RowDefinitions>
+    <StackPanel>
+      <TextBlock x:Name="SqTitle" Text="SQL prijava" FontSize="22" FontWeight="Bold"/>
+      <TextBlock x:Name="SqSub" Style="{StaticResource Hint}" Margin="0,4,0,0" TextWrapping="Wrap"/>
+    </StackPanel>
+    <ScrollViewer Grid.Row="1" Margin="0,14,0,0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+      <Grid Margin="0,0,6,0">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="*"/>
+          <ColumnDefinition Width="16"/>
+          <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+        <Grid.RowDefinitions>
+          <RowDefinition Height="Auto"/>
+          <RowDefinition Height="Auto"/>
+          <RowDefinition Height="Auto"/>
+          <RowDefinition Height="Auto"/>
+          <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+        <StackPanel Grid.Row="0" Grid.Column="0" Margin="0,0,0,12">
+          <TextBlock Text="Prijava (login) *" Style="{StaticResource Label}"/>
+          <TextBox x:Name="SqLogin" MaxLength="128" ToolTip="Naziv SQL prijave - isto kao korisničko ime u Pantheonu (npr. MARKO)"/>
+          <TextBlock x:Name="SqLoginHint" Margin="2,4,0,0" FontSize="11" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"/>
+          <!-- 3.56.0: promjena naziva postojece SQL prijave (KSqlLoginRename.sql) - i korisnik u bazama istog naziva -->
+          <CheckBox x:Name="SqRenUsers" Content="Preimenuj i korisnika u bazama koji se zove isto" IsChecked="True" FontSize="12"
+                    Margin="0,6,0,0" Visibility="Collapsed"
+                    ToolTip="Korisnik ove prijave u bazama (po SID-u) koji se zove kao prijava dobija novi naziv (ALTER USER ... WITH NAME). Uloge i prava ostaju."/>
+        </StackPanel>
+        <StackPanel Grid.Row="0" Grid.Column="2" Margin="0,0,0,12">
+          <TextBlock Text="Podrazumijevana baza" Style="{StaticResource Label}"/>
+          <ComboBox x:Name="SqDb" Height="36"/>
+        </StackPanel>
+        <StackPanel Grid.Row="1" Grid.Column="0" Margin="0,0,0,12">
+          <CheckBox x:Name="SqSetPwd" Content="Postavi lozinku" Margin="0,0,0,8"/>
+          <PasswordBox x:Name="SqPwd" MaxLength="128"/>
+          <PasswordBox x:Name="SqPwd2" MaxLength="128" Margin="0,8,0,0" ToolTip="Ponovi lozinku"/>
+          <TextBlock x:Name="SqPwdHint" Margin="2,4,0,0" FontSize="11" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"
+                     Text="Gornje polje: lozinka, donje: ponovo ista. Prazno = bez lozinke. Lozinka se ne čuva ni ne upisuje u log."/>
+        </StackPanel>
+        <StackPanel Grid.Row="1" Grid.Column="2" Margin="0,0,0,12">
+          <TextBlock Text="Pravila lozinke" Style="{StaticResource Label}"/>
+          <CheckBox x:Name="SqPolicy" Content="Pravila lozinke Windowsa (CHECK_POLICY)" Margin="0,2,0,6"/>
+          <CheckBox x:Name="SqExpir" Content="Lozinka ističe (CHECK_EXPIRATION)" Margin="0,0,0,6"/>
+          <CheckBox x:Name="SqEnabled" Content="Prijava je uključena" IsChecked="True"/>
+        </StackPanel>
+        <StackPanel Grid.Row="2" Grid.Column="0" Margin="0,0,0,12">
+          <TextBlock Text="Korisnik u bazi" Style="{StaticResource Label}"/>
+          <CheckBox x:Name="SqMkUser" IsChecked="True"/>
+          <TextBlock x:Name="SqUserHint" Margin="2,4,0,0" FontSize="11" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"/>
+          <!-- 3.49.0: veza sa korisnikom Pantheona - izmjene iz Cer IT-a sa ovom prijavom se upisuju na tog korisnika -->
+          <TextBlock Text="Korisnik Pantheona (izmjene se upisuju kao)" Style="{StaticResource Label}" Margin="0,14,0,0"/>
+          <DockPanel>
+            <Button x:Name="SqPantClear" DockPanel.Dock="Right" Height="36" Width="40" Padding="0" Margin="8,0,0,0" ToolTip="Ukloni vezu sa korisnikom Pantheona">
+              <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE711;" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            </Button>
+            <Button x:Name="SqPantPick" DockPanel.Dock="Right" Height="36" Padding="12,0" Margin="8,0,0,0" Content="Izaberi..." ToolTip="Korisnik Pantheona (npr. MARKO) na koga se upisuju izmjene iz Cer IT-a sa ovom prijavom"/>
+            <TextBox x:Name="SqPant" IsReadOnly="True" Focusable="False"/>
+          </DockPanel>
+          <TextBlock x:Name="SqPantHint" Margin="2,4,0,0" FontSize="11" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"/>
+        </StackPanel>
+        <!-- 3.48.0: sve uloge u bazi i na serveru sa kvacicama (oznacene = clan); izmjena = dodaj / ukloni -->
+        <StackPanel Grid.Row="2" Grid.Column="2" Margin="0,0,0,12">
+          <TextBlock Text="Uloge u bazi" Style="{StaticResource Label}"/>
+          <Border BorderThickness="1" BorderBrush="{DynamicResource ControlStrokeBrush}" CornerRadius="6" Padding="10,6">
+            <ScrollViewer MaxHeight="170" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+              <UniformGrid x:Name="SqDbRoles" Columns="2"/>
+            </ScrollViewer>
+          </Border>
+        </StackPanel>
+        <StackPanel Grid.Row="3" Grid.ColumnSpan="3" Margin="0,0,0,12">
+          <TextBlock Text="Uloge na serveru" Style="{StaticResource Label}"/>
+          <Border BorderThickness="1" BorderBrush="{DynamicResource ControlStrokeBrush}" CornerRadius="6" Padding="10,6">
+            <UniformGrid x:Name="SqSrvRoles" Columns="4"/>
+          </Border>
+          <TextBlock x:Name="SqRoleHint" Margin="2,6,0,0" FontSize="11.5" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"/>
+        </StackPanel>
+        <Border Grid.Row="4" Grid.ColumnSpan="3" BorderThickness="1" BorderBrush="{DynamicResource ControlStrokeBrush}" CornerRadius="6" Padding="12,10" Margin="0,4,0,0">
+          <TextBlock x:Name="SqState" TextWrapping="Wrap" FontSize="12"/>
+        </Border>
+      </Grid>
+    </ScrollViewer>
+    <StackPanel Grid.Row="2" Margin="0,10,0,0">
+      <TextBlock x:Name="SqInfo" FontSize="11.5" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap"/>
+      <TextBlock x:Name="SqMsg" Margin="0,4,0,0" FontSize="12" TextWrapping="Wrap"/>
+    </StackPanel>
+    <StackPanel Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
+      <Button x:Name="SqSave" Style="{StaticResource AccentButton}" Height="38" Padding="18,0" Margin="0,0,10,0" Content="Sačuvaj" ToolTip="Ctrl+S"/>
+      <Button x:Name="SqCancel" Height="38" Width="110" Content="Otkaži" IsCancel="True"/>
+    </StackPanel>
+  </Grid>
+</Window>

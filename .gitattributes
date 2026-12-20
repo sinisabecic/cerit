@@ -1,0 +1,2 @@
+# Fajlovi se cuvaju bajt za bajt (UTF-8 BOM + CRLF su obavezni za Windows PowerShell 5.1) - bez konverzije krajeva redova
+* -text

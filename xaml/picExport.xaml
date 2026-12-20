@@ -1,0 +1,204 @@
+﻿<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Cer IT - Izvoz slika" Width="1100" Height="820" MinWidth="920" MinHeight="620"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+        Background="{DynamicResource BgBrush}" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="13"
+        TextElement.Foreground="{DynamicResource TextBrush}" UseLayoutRounding="True" SnapsToDevicePixels="True">
+  <Window.Resources>__RES__</Window.Resources>
+  <!-- Cer IT 3.52.0: izvoz oznacenih slika artikala u folder - original iz baze ili obradjene (dimenzije, popunjavanje,
+       format, kvalitet, izostravanje), sa pregledom prije / poslije. Obrada: Convert-OPicExport (19-Slike.ps1).
+       Baza se ne mijenja. -->
+  <Grid Margin="24,20,24,18">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto"/>
+      <RowDefinition Height="*"/>
+      <RowDefinition Height="Auto"/>
+      <RowDefinition Height="Auto"/>
+    </Grid.RowDefinitions>
+    <DockPanel>
+      <!-- 3.53.0: moji sabloni - Sacuvaj kao sablon i meni (preimenuj, redoslijed, obrisi); cuvaju se u config.ini [SlikeIzvozSabloni] -->
+      <StackPanel DockPanel.Dock="Right" VerticalAlignment="Center" Margin="16,0,0,0">
+        <TextBlock Text="Brzi izbor" Style="{StaticResource Label}"/>
+        <StackPanel Orientation="Horizontal">
+          <ComboBox x:Name="PxPreset" Width="310" Height="36" MaxDropDownHeight="460"
+                    ToolTip="Moji šabloni i gotova podešavanja; svaka ručna izmjena ispod prelazi na Ručno podešeno"/>
+          <Button x:Name="PxTplSave" Height="36" Padding="12,0" Margin="8,0,0,0" ToolTip="Sačuvaj trenutna podešavanja kao moj šablon u Brzom izboru (Ctrl+Shift+S)">
+            <StackPanel Orientation="Horizontal">
+              <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE74E;" Margin="0,1,8,0" VerticalAlignment="Center"/>
+              <TextBlock Text="Sačuvaj kao šablon" VerticalAlignment="Center"/>
+            </StackPanel>
+          </Button>
+          <Button x:Name="PxTplMore" Height="36" Width="40" Padding="0" Margin="8,0,0,0" ToolTip="Moji šabloni: preimenuj, redoslijed, obriši">
+            <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE712;" FontSize="16" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+          </Button>
+        </StackPanel>
+      </StackPanel>
+      <StackPanel>
+        <TextBlock Text="Izvoz slika" FontSize="22" FontWeight="Bold"/>
+        <TextBlock x:Name="PxSub" Style="{StaticResource Hint}" Margin="0,4,0,0" TextWrapping="Wrap"/>
+      </StackPanel>
+    </DockPanel>
+
+    <Grid Grid.Row="1" Margin="0,16,0,0">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="*"/>
+        <ColumnDefinition Width="18"/>
+        <ColumnDefinition Width="400"/>
+      </Grid.ColumnDefinitions>
+
+      <!-- ===== podesavanja ===== -->
+      <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+        <StackPanel Margin="0,0,6,0">
+          <!-- folder -->
+          <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1" CornerRadius="8" Padding="16,12" Margin="0,0,0,12">
+            <StackPanel>
+              <TextBlock Text="Izlazni folder" FontWeight="SemiBold" Margin="0,0,0,8"/>
+              <DockPanel>
+                <Button x:Name="PxPick" DockPanel.Dock="Right" Height="36" Padding="14,0" Margin="8,0,0,0" Content="Odaberi..."/>
+                <TextBox x:Name="PxFolder" ToolTip="Folder u koji se snimaju slike (pravi se ako ne postoji)"/>
+              </DockPanel>
+              <WrapPanel Margin="0,8,0,0">
+                <CheckBox x:Name="PxOpen" Content="Otvori folder po završetku" Margin="0,0,18,0"/>
+                <CheckBox x:Name="PxOverwrite" Content="Zamijeni postojeće fajlove (inače se doda broj)"/>
+              </WrapPanel>
+            </StackPanel>
+          </Border>
+          <!-- dimenzije -->
+          <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1" CornerRadius="8" Padding="16,12" Margin="0,0,0,12">
+            <StackPanel>
+              <TextBlock Text="Dimenzije" FontWeight="SemiBold" Margin="0,0,0,8"/>
+              <Grid>
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="*"/>
+                  <ColumnDefinition Width="16"/>
+                  <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <StackPanel>
+                  <TextBlock Text="Način promjene dimenzija" Style="{StaticResource Label}"/>
+                  <ComboBox x:Name="PxMode" Height="36"/>
+                </StackPanel>
+                <StackPanel Grid.Column="2">
+                  <TextBlock x:Name="PxWHLabel" Text="Širina × visina (px)" Style="{StaticResource Label}"/>
+                  <StackPanel Orientation="Horizontal">
+                    <TextBox x:Name="PxW" Width="90" Height="36" MaxLength="5" HorizontalContentAlignment="Center"/>
+                    <TextBlock Text="×" Margin="10,0" VerticalAlignment="Center" Foreground="{DynamicResource MutedBrush}"/>
+                    <TextBox x:Name="PxH" Width="90" Height="36" MaxLength="5" HorizontalContentAlignment="Center"/>
+                  </StackPanel>
+                </StackPanel>
+              </Grid>
+              <StackPanel x:Name="PxFillBox" Margin="0,12,0,0">
+                <TextBlock Text="Kad proporcije slike nisu iste kao tražena dimenzija" Style="{StaticResource Label}"/>
+                <Border Style="{StaticResource SegTrack}">
+                  <StackPanel Orientation="Horizontal">
+                    <RadioButton x:Name="PxFillPad" GroupName="PxFill" Style="{StaticResource SegRadio}" Content="Bijela pozadina (bez izobličenja)"
+                                 ToolTip="Slika ide do ivica; bijelo samo dopunjuje razliku u proporciji (nikad bijeli okvir oko cijele slike)"/>
+                    <RadioButton x:Name="PxFillCrop" GroupName="PxFill" Style="{StaticResource SegRadio}" Content="Izreži (crop)"
+                                 ToolTip="Slika popuni cijelu dimenziju, višak sa strana se odsiječe (iz sredine)"/>
+                    <RadioButton x:Name="PxFillStretch" GroupName="PxFill" Style="{StaticResource SegRadio}" Content="Razvuci"
+                                 ToolTip="Slika se razvuče na tačnu dimenziju - proporcije se ne čuvaju"/>
+                  </StackPanel>
+                </Border>
+              </StackPanel>
+              <CheckBox x:Name="PxNoUp" Margin="0,12,0,0" Content="Ne povećavaj manje slike"
+                        ToolTip="Manja slika ostaje svoje veličine (ne mutne se uvećanjem). Kod tačne dimenzije dobija samo proporciju Š : V, bez bijelog okvira oko slike."/>
+              <TextBlock x:Name="PxModeHint" Margin="2,8,0,0" FontSize="11.5" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"/>
+            </StackPanel>
+          </Border>
+          <!-- format -->
+          <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1" CornerRadius="8" Padding="16,12" Margin="0,0,0,12">
+            <StackPanel>
+              <TextBlock Text="Format i kvalitet" FontWeight="SemiBold" Margin="0,0,0,8"/>
+              <Border Style="{StaticResource SegTrack}">
+                <StackPanel Orientation="Horizontal">
+                  <RadioButton x:Name="PxFmtOrig" GroupName="PxFmt" Style="{StaticResource SegRadio}" Content="Originalni" ToolTip="Isti format kao slika u bazi (GIF, ICO -> PNG; HEIC, AVIF -> JPG)"/>
+                  <RadioButton x:Name="PxFmtJpg" GroupName="PxFmt" Style="{StaticResource SegRadio}" Content="JPG"/>
+                  <RadioButton x:Name="PxFmtPng" GroupName="PxFmt" Style="{StaticResource SegRadio}" Content="PNG"/>
+                  <RadioButton x:Name="PxFmtWebp" GroupName="PxFmt" Style="{StaticResource SegRadio}" Content="WEBP"/>
+                  <RadioButton x:Name="PxFmtBmp" GroupName="PxFmt" Style="{StaticResource SegRadio}" Content="BMP"/>
+                </StackPanel>
+              </Border>
+              <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+                <TextBlock Text="Kvalitet (JPG / WEBP)" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                <TextBox x:Name="PxQ" Width="70" Height="36" MaxLength="3" HorizontalContentAlignment="Center" ToolTip="1 - 100 (veći = bolja slika i veći fajl; 85 - 92 je dobar odnos)"/>
+                <TextBlock x:Name="PxQHint" Margin="10,0,0,0" VerticalAlignment="Center" FontSize="11.5" Foreground="{DynamicResource MutedBrush}"/>
+              </StackPanel>
+              <WrapPanel Margin="0,10,0,0">
+                <CheckBox x:Name="PxSharp" Content="Blago izoštravanje" Margin="0,0,18,0" ToolTip="Poslije smanjivanja slika izgleda oštrije (blagi filter; preporučeno kod velikih smanjenja)"/>
+                <CheckBox x:Name="PxLossless" Content="WEBP bez gubitaka" ToolTip="WEBP bez kompresije sa gubitkom (veći fajl, kvalitet se ne primjenjuje)"/>
+              </WrapPanel>
+              <DockPanel x:Name="PxWebpBox" Margin="0,10,0,0">
+                <Button x:Name="PxWebpPick" DockPanel.Dock="Right" Height="32" Padding="12,0" Margin="10,0,0,0" Content="Izaberi cwebp.exe..."/>
+                <TextBlock x:Name="PxWebpHint" FontSize="11.5" TextWrapping="Wrap" VerticalAlignment="Center" Foreground="{DynamicResource MutedBrush}"/>
+              </DockPanel>
+            </StackPanel>
+          </Border>
+          <!-- nazivi -->
+          <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1" CornerRadius="8" Padding="16,12">
+            <StackPanel>
+              <TextBlock Text="Nazivi fajlova" FontWeight="SemiBold" Margin="0,0,0,8"/>
+              <ComboBox x:Name="PxName" Height="36"/>
+            </StackPanel>
+          </Border>
+        </StackPanel>
+      </ScrollViewer>
+
+      <!-- ===== pregled ===== -->
+      <Border Grid.Column="2" Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1" CornerRadius="8" Padding="16,12">
+        <Grid>
+          <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+          </Grid.RowDefinitions>
+          <DockPanel>
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+              <Button x:Name="PxPrev" Width="32" Height="30" Padding="0" ToolTip="Prethodna slika">
+                <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE76B;" FontSize="11" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+              </Button>
+              <TextBlock x:Name="PxIdx" MinWidth="64" TextAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource MutedBrush}"/>
+              <Button x:Name="PxNext" Width="32" Height="30" Padding="0" ToolTip="Sljedeća slika">
+                <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE76C;" FontSize="11" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+              </Button>
+            </StackPanel>
+            <TextBlock Text="Pregled" FontWeight="SemiBold" VerticalAlignment="Center"/>
+          </DockPanel>
+          <TextBlock x:Name="PxItem" Grid.Row="1" Margin="0,6,0,8" FontSize="12" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" MaxHeight="34"/>
+          <Grid Grid.Row="2">
+            <Border Background="{DynamicResource BgBrush}" CornerRadius="6">
+              <Border x:Name="PxOrigFrame" BorderThickness="1" BorderBrush="{DynamicResource CardStrokeBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="8">
+                <Image x:Name="PxImgOrig" Stretch="Uniform" StretchDirection="DownOnly" RenderOptions.BitmapScalingMode="HighQuality"/>
+              </Border>
+            </Border>
+            <TextBlock Text="ORIGINAL" Margin="8,6,0,0" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource MutedBrush}" HorizontalAlignment="Left" VerticalAlignment="Top"/>
+          </Grid>
+          <TextBlock x:Name="PxOrigInfo" Grid.Row="3" Margin="0,6,0,10" FontSize="11.5" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap"/>
+          <Grid Grid.Row="4">
+            <Border Background="{DynamicResource BgBrush}" CornerRadius="6">
+              <Border x:Name="PxNewFrame" BorderThickness="1" BorderBrush="{DynamicResource AccentBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="8">
+                <Image x:Name="PxImgNew" Stretch="Uniform" StretchDirection="DownOnly" RenderOptions.BitmapScalingMode="HighQuality"/>
+              </Border>
+            </Border>
+            <TextBlock Text="IZVOZ" Margin="8,6,0,0" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource AccentBrush}" HorizontalAlignment="Left" VerticalAlignment="Top"/>
+            <TextBlock x:Name="PxNewNote" Margin="16" TextWrapping="Wrap" TextAlignment="Center" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource MutedBrush}"/>
+          </Grid>
+          <TextBlock x:Name="PxNewInfo" Grid.Row="5" Margin="0,6,0,0" FontSize="11.5" TextWrapping="Wrap"/>
+          <TextBlock x:Name="PxEstimate" Grid.Row="6" Margin="0,8,0,0" FontSize="11.5" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap"/>
+        </Grid>
+      </Border>
+    </Grid>
+
+    <StackPanel Grid.Row="2" Margin="0,12,0,0">
+      <TextBlock x:Name="PxInfo" FontSize="11.5" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap"
+                 Text="Slike se čitaju iz baze i snimaju na ovaj računar - slike u Pantheonu se ne mijenjaju. JPG se snima bez EXIF podataka; orijentacija sa telefona se uvažava."/>
+      <TextBlock x:Name="PxMsg" Margin="0,4,0,0" FontSize="12" TextWrapping="Wrap"/>
+    </StackPanel>
+    <StackPanel Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
+      <Button x:Name="PxSave" Style="{StaticResource AccentButton}" Height="38" Padding="18,0" Margin="0,0,10,0" Content="Sačuvaj slike" ToolTip="Ctrl+S"/>
+      <Button x:Name="PxCancel" Height="38" Width="110" Content="Otkaži" IsCancel="True"/>
+    </StackPanel>
+  </Grid>
+</Window>

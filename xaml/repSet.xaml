@@ -1,0 +1,147 @@
+﻿<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Cer IT - Podešavanja slanja izvještaja" Width="760" SizeToContent="Height" ResizeMode="NoResize"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+        Background="{DynamicResource BgBrush}" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="13"
+        TextElement.Foreground="{DynamicResource TextBrush}" UseLayoutRounding="True" SnapsToDevicePixels="True">
+  <Window.Resources>__RES__</Window.Resources>
+  <Grid Margin="24,20,24,20">
+    <StackPanel>
+      <TextBlock Text="Podešavanja slanja" FontSize="22" FontWeight="Bold"/>
+      <Grid>
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="*"/>
+          <ColumnDefinition Width="12"/>
+          <ColumnDefinition Width="110"/>
+        </Grid.ColumnDefinitions>
+        <StackPanel>
+          <TextBlock Text="Mail server (SMTP), npr. mail.cerovo.com" Style="{StaticResource Label}"/>
+          <TextBox x:Name="SeHost" MaxLength="200"/>
+        </StackPanel>
+        <StackPanel Grid.Column="2">
+          <TextBlock Text="Port" Style="{StaticResource Label}"/>
+          <TextBox x:Name="SePort" MaxLength="5"/>
+        </StackPanel>
+      </Grid>
+      <CheckBox x:Name="SeSsl" Margin="0,10,0,0" Content="Šifrovana veza (STARTTLS) - preporučeno, obično port 587"/>
+      <CheckBox x:Name="SeNoCert" Margin="0,8,0,0" Content="Prihvati samopotpisani certifikat mail servera"/>
+      <TextBlock Text="Korisničko ime na mail serveru" ToolTip="Korisničko ime na mail serveru (prazno = slanje bez prijave)" Style="{StaticResource Label}" Margin="0,12,0,4"/>
+      <TextBox x:Name="SeUser" MaxLength="200"/>
+      <Grid Margin="0,12,0,0">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="*"/>
+          <ColumnDefinition Width="12"/>
+          <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+        <StackPanel>
+          <TextBlock Text="Pošiljalac (adresa), npr. izvjestaji@firma.com" Style="{StaticResource Label}"/>
+          <TextBox x:Name="SeFrom" MaxLength="200"/>
+        </StackPanel>
+        <StackPanel Grid.Column="2">
+          <TextBlock Text="Naziv pošiljaoca" Style="{StaticResource Label}"/>
+          <TextBox x:Name="SeFromName" MaxLength="200"/>
+        </StackPanel>
+      </Grid>
+      <TextBlock Text="Objekti (skladišta) za zalihe" ToolTip="Objekti (skladišta) čije se zalihe sabiraju, odvojeni zarezom" Style="{StaticResource Label}" Margin="0,12,0,4"/>
+      <TextBox x:Name="SeObj" Style="{StaticResource MultiLineBox}" Height="64"/>
+      <Border Margin="0,14,0,0" Padding="14,12" CornerRadius="8" Background="{DynamicResource CardBrush}"
+              BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1">
+        <Grid>
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="Auto"/>
+          </Grid.ColumnDefinitions>
+          <StackPanel VerticalAlignment="Center">
+            <TextBlock Text="Potpis i napomena u mejlovima" FontWeight="SemiBold"/>
+            <TextBlock x:Name="SeSigInfo" Margin="0,3,0,0" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"/>
+          </StackPanel>
+          <Button x:Name="SeSig" Grid.Column="1" Height="36" Padding="14,0" Margin="12,0,0,0" Content="Uredi..."/>
+        </Grid>
+      </Border>
+      <!-- 3.60.0: dugme Ponovo mi posalji izvjestaj u mejlovima - zahtjevi stizu u sanduce posiljaoca (IMAP), server ih cita -->
+      <Border x:Name="SeResCard" Margin="0,14,0,0" Padding="14,12" CornerRadius="8" Background="{DynamicResource CardBrush}"
+              BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1">
+        <StackPanel>
+          <CheckBox x:Name="SeResOn" FontWeight="SemiBold" Content="Dugme Ponovo mi pošalji izvještaj u mejlovima izvještaja"/>
+          <TextBlock x:Name="SeResInfo" Margin="26,3,0,0" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"
+                     Text="Primalac klikne dugme i pošalje poruku koja se otvori; za nekoliko minuta dobije osvježen izvještaj (samo on). Server čita te poruke iz sandučeta pošiljaoca (IMAP), istim nalogom kao za slanje."/>
+          <Grid x:Name="SeResFields" Margin="26,10,0,0">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*"/>
+              <ColumnDefinition Width="12"/>
+              <ColumnDefinition Width="90"/>
+              <ColumnDefinition Width="12"/>
+              <ColumnDefinition Width="170"/>
+            </Grid.ColumnDefinitions>
+            <StackPanel>
+              <TextBlock Text="IMAP server (prazno = isti kao SMTP)" Style="{StaticResource Label}"/>
+              <TextBox x:Name="SeImapHost" MaxLength="200"/>
+            </StackPanel>
+            <StackPanel Grid.Column="2">
+              <TextBlock Text="Port" Style="{StaticResource Label}"/>
+              <TextBox x:Name="SeImapPort" MaxLength="5" ToolTip="Prazno = 993 (SSL) ili 143 (STARTTLS / bez šifrovanja)"/>
+            </StackPanel>
+            <StackPanel Grid.Column="4">
+              <TextBlock Text="Veza" Style="{StaticResource Label}"/>
+              <ComboBox x:Name="SeImapSsl" Height="36"/>
+            </StackPanel>
+          </Grid>
+          <Grid Margin="26,10,0,0">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*"/>
+              <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+              <TextBlock Text="Isti primalac i izvještaj najviše jednom u" VerticalAlignment="Center" FontSize="12.5"/>
+              <TextBox x:Name="SeResMin" Width="56" Height="30" MinHeight="30" Margin="8,0,6,0" MaxLength="4"/>
+              <TextBlock Text="min" VerticalAlignment="Center" FontSize="12.5"/>
+            </StackPanel>
+            <Button x:Name="SeImapTest" Grid.Column="1" Height="34" Padding="14,0" Content="Provjeri prijem"
+                    ToolTip="Server se prijavi na sanduče (IMAP) sa sačuvanim podešavanjima i javi rezultat"/>
+          </Grid>
+          <TextBlock x:Name="SeResStatus" Margin="26,8,0,0" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"/>
+        </StackPanel>
+      </Border>
+      <Border Margin="0,16,0,0" Padding="12,10" CornerRadius="8" Background="{DynamicResource CardBrush}"
+              BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1">
+        <StackPanel>
+          <TextBlock Text="Test mejl" ToolTip="Test mejl (šalje ga server, sa trenutno sačuvanim podešavanjima i potpisom)" Style="{StaticResource Label}"/>
+          <Grid>
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*"/>
+              <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <ContentControl x:Name="SeTestTo" Focusable="False"/>
+            <Button x:Name="SeTest" Grid.Column="1" Height="36" Padding="14,0" Margin="10,0,0,0" VerticalAlignment="Top" Content="Pošalji test"/>
+          </Grid>
+          <TextBlock x:Name="SeTestInfo" Margin="2,8,0,0" TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource MutedBrush}"/>
+        </StackPanel>
+      </Border>
+      <TextBlock x:Name="SeStatus" Margin="0,12,0,0" TextWrapping="Wrap" FontSize="12"/>
+      <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,14,0,0">
+        <Button x:Name="SeSave" Style="{StaticResource AccentButton}" Height="38" Width="130" Margin="0,0,10,0" Content="Sačuvaj"/>
+        <Button x:Name="SeClose" Height="38" Width="110" Content="Zatvori" IsCancel="True"/>
+      </StackPanel>
+    </StackPanel>
+    <!-- Indikator ucitavanja (dok upit traje u pozadini) -->
+    <Border x:Name="LoaderPanel" Grid.RowSpan="20" Grid.ColumnSpan="20" Margin="-24,-20,-24,-20" Background="#40000000"
+            Visibility="Collapsed" Panel.ZIndex="1000">
+      <Border HorizontalAlignment="Center" VerticalAlignment="Center" Padding="26,18" CornerRadius="10"
+              Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1">
+        <StackPanel Orientation="Horizontal">
+          <Grid Width="34" Height="34">
+            <Ellipse Stroke="{DynamicResource ControlStrokeBrush}" StrokeThickness="4"/>
+            <Path x:Name="LoaderArc" Width="34" Height="34" Stroke="{DynamicResource AccentBrush}" StrokeThickness="4"
+                  StrokeStartLineCap="Round" StrokeEndLineCap="Round" Data="M 17,2 A 15,15 0 0 1 32,17" RenderTransformOrigin="0.5,0.5">
+              <Path.RenderTransform>
+                <RotateTransform Angle="0"/>
+              </Path.RenderTransform>
+            </Path>
+          </Grid>
+          <TextBlock x:Name="LoaderText" Text="Učitavam..." Margin="16,0,0,0" VerticalAlignment="Center" FontSize="14"/>
+          <Button x:Name="LoaderCancel" Height="34" Padding="14,0" Margin="22,0,0,0" Content="Prekini" Visibility="Collapsed"/>
+        </StackPanel>
+      </Border>
+    </Border>
+  </Grid>
+</Window>

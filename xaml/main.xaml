@@ -1,0 +1,77 @@
+﻿<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Cer IT - Prijava" Width="440" SizeToContent="Height"
+        WindowStartupLocation="CenterScreen" ResizeMode="CanMinimize"
+        Background="{DynamicResource BgBrush}" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="13"
+        TextElement.Foreground="{DynamicResource TextBrush}" UseLayoutRounding="True" SnapsToDevicePixels="True">
+  <Window.Resources>__RES__</Window.Resources>
+  <StackPanel>
+    <!-- Cer IT -->
+    <Border x:Name="TitleBar" Tag="MacOverlay" Background="{DynamicResource AppBarBrush}" BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="0,0,0,1">
+      <Grid Height="150">
+        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+          <ContentControl x:Name="LogoMain" Style="{StaticResource BrandLogo}" HorizontalAlignment="Center">
+            <ContentControl.LayoutTransform>
+              <ScaleTransform ScaleX="1.45" ScaleY="1.45"/>
+            </ContentControl.LayoutTransform>
+          </ContentControl>
+          <TextBlock Text="Alati za Pantheon ERP" HorizontalAlignment="Center" Margin="0,10,0,0" FontSize="12"
+                     Foreground="{DynamicResource MutedBrush}"/>
+        </StackPanel>
+        <Button x:Name="BtnThemeM" Style="{StaticResource AppBarButton}" HorizontalAlignment="Left"
+                VerticalAlignment="Top" Margin="10,10,0,0"/>
+      </Grid>
+    </Border>
+    <Border Height="2" Background="{DynamicResource BrandLineBrush}"/>
+
+    <StackPanel Margin="32,24,32,28">
+      <Grid>
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="*"/>
+          <ColumnDefinition Width="Auto"/>
+        </Grid.ColumnDefinitions>
+        <StackPanel>
+          <TextBlock Text="Prijava" FontSize="22" FontWeight="SemiBold"/>
+          <TextBlock x:Name="HintMain" Style="{StaticResource Hint}" Margin="0,3,0,0" Visibility="Collapsed"/>
+        </StackPanel>
+        <Border Grid.Column="1" CornerRadius="10" Padding="10,3" Margin="12,6,0,0" BorderThickness="1" VerticalAlignment="Top"
+                Background="{DynamicResource ControlBrush}" BorderBrush="{DynamicResource ControlStrokeBrush}">
+          <TextBlock x:Name="RoleText" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource AccentTextBrush}"/>
+        </Border>
+      </Grid>
+
+      <StackPanel x:Name="AuthPanel">
+        <!-- 3.47.0: nacin prijave - Windows (nalog iz config.ini) ili SQL Server (korisnicko ime i lozinka SQL logina) -->
+        <TextBlock Text="Autentifikacija" Style="{StaticResource Label}" Margin="0,22,0,6"/>
+        <ComboBox x:Name="CmbAuth" Height="38" ToolTip="Windows: nalog iz config.ini (mrežni kredencijali). SQL Server: korisničko ime i lozinka SQL logina.">
+          <ComboBoxItem Content="Windows autentifikacija"/>
+          <ComboBoxItem Content="SQL Server autentifikacija"/>
+        </ComboBox>
+
+        <TextBlock x:Name="LblAccount" Text="Nalog" Style="{StaticResource Label}" Margin="0,16,0,6"/>
+        <TextBox x:Name="TxtAccount" IsReadOnly="True" Focusable="False" Foreground="{DynamicResource MutedBrush}"/>
+        <TextBox x:Name="TxtSqlUser" Visibility="Collapsed" MaxLength="128" ToolTip="SQL login (npr. MARKO)"/>
+
+        <TextBlock x:Name="LblPwd" Text="Lozinka" Style="{StaticResource Label}" Margin="0,16,0,6"/>
+        <Grid>
+          <PasswordBox x:Name="PwdBox"/>
+          <TextBox x:Name="PwdText" Visibility="Collapsed"/>
+        </Grid>
+        <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+          <CheckBox x:Name="ChkShow" Content="Prikaži lozinku" FontSize="12" Foreground="{DynamicResource MutedBrush}"/>
+          <CheckBox x:Name="ChkRemember" Content="Zapamti lozinku" FontSize="12" Margin="24,0,0,0"
+                    Foreground="{DynamicResource MutedBrush}"/>
+        </StackPanel>
+
+        <Button x:Name="BtnLogin" Style="{StaticResource AccentButton}" Height="44" IsDefault="True" Margin="0,24,0,0">
+          <StackPanel Orientation="Horizontal">
+            <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE77B;" Margin="0,1,10,0" VerticalAlignment="Center"/>
+            <TextBlock x:Name="BtnLoginText" Text="Prijavi se" VerticalAlignment="Center"/>
+          </StackPanel>
+        </Button>
+      </StackPanel>
+
+      <TextBlock x:Name="Status" Margin="0,16,0,0" TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource MutedBrush}"/>
+    </StackPanel>
+  </StackPanel>
+</Window>

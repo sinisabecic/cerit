@@ -1,0 +1,97 @@
+﻿<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Cer IT - Baneri u potpisu" Width="940" Height="820" MinWidth="760" MinHeight="560" ResizeMode="CanResize"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+        Background="{DynamicResource BgBrush}" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="13"
+        TextElement.Foreground="{DynamicResource TextBrush}" UseLayoutRounding="True" SnapsToDevicePixels="True">
+  <Window.Resources>__RES__</Window.Resources>
+  <!-- Cer IT 3.63.0: baneri (promocije) na kraju potpisa u mejlovima. Spisak (BanList) pravi kod: slika, naziv, link, ukljucen,
+       redoslijed. Slajder = jedna animirana slika (GIF, pravi je Cer IT) sa linkom prvog banera i ispod nje linkovi svih banera;
+       Jedan ispod drugog = svaki baner svoja slika sa svojim linkom. Kod: Show-SigBanDialog (29-Potpis-u-mejlovima.ps1). -->
+  <Grid Margin="24,20,24,18">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto"/>
+      <RowDefinition Height="*"/>
+      <RowDefinition Height="Auto"/>
+      <RowDefinition Height="Auto"/>
+      <RowDefinition Height="Auto"/>
+    </Grid.RowDefinitions>
+    <StackPanel>
+      <TextBlock Text="Baneri u potpisu" FontSize="22" FontWeight="Bold"/>
+      <TextBlock Style="{StaticResource Hint}" Margin="0,4,0,12" TextWrapping="Wrap"
+                 Text="Promocije na kraju potpisa svakog mejla: slika i link (npr. akcija na sajtu). Dodaj banere, upiši naziv i link, poređaj ih strelicama. Izmjene se upisuju tek na Sačuvaj u prozoru potpisa."/>
+    </StackPanel>
+    <Grid Grid.Row="1">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="*"/>
+        <ColumnDefinition Width="18"/>
+        <ColumnDefinition Width="320"/>
+      </Grid.ColumnDefinitions>
+      <!-- spisak banera -->
+      <DockPanel>
+        <Grid DockPanel.Dock="Top" Margin="0,0,0,8">
+          <TextBlock x:Name="BanCount" Text="Baneri" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center"/>
+          <Button x:Name="BanAdd" HorizontalAlignment="Right" Height="34" Padding="14,0">
+            <StackPanel Orientation="Horizontal">
+              <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE710;" FontSize="13" VerticalAlignment="Center" Margin="0,0,8,0"/>
+              <TextBlock Text="Dodaj baner..." VerticalAlignment="Center"/>
+            </StackPanel>
+          </Button>
+        </Grid>
+        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+          <StackPanel x:Name="BanList" Margin="0,0,6,0"/>
+        </ScrollViewer>
+      </DockPanel>
+      <!-- izgled i pregled -->
+      <ScrollViewer Grid.Column="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+        <StackPanel>
+          <Border Padding="14,12" CornerRadius="8" Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1">
+            <StackPanel>
+              <TextBlock Text="Prikaz u mejlu" FontSize="15" FontWeight="SemiBold"/>
+              <Border Style="{StaticResource SegTrack}" HorizontalAlignment="Stretch" Margin="0,10,0,0">
+                <UniformGrid Columns="2">
+                  <RadioButton x:Name="BanModeSlide" GroupName="BanMode" Style="{StaticResource SegRadio}" Content="Slajder"/>
+                  <RadioButton x:Name="BanModeList" GroupName="BanMode" Style="{StaticResource SegRadio}" Content="Jedan ispod drugog"/>
+                </UniformGrid>
+              </Border>
+              <Grid Margin="0,10,0,0">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="*"/>
+                  <ColumnDefinition Width="10"/>
+                  <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <StackPanel x:Name="BanSecPanel">
+                  <TextBlock Text="Sekundi po baneru" Style="{StaticResource Label}"/>
+                  <ComboBox x:Name="BanSec" Height="34"/>
+                </StackPanel>
+                <StackPanel Grid.Column="2">
+                  <TextBlock Text="Širina u mejlu" Style="{StaticResource Label}"/>
+                  <ComboBox x:Name="BanW" Height="34"/>
+                </StackPanel>
+              </Grid>
+              <CheckBox x:Name="BanFade" Margin="0,10,0,0" Content="Blagi prelaz između banera"/>
+              <TextBlock x:Name="BanHint" Margin="0,8,0,0" FontSize="11" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"/>
+            </StackPanel>
+          </Border>
+          <Border Margin="0,10,0,0" Padding="14,12" CornerRadius="8" Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1">
+            <StackPanel>
+              <TextBlock Text="Pregled" FontSize="15" FontWeight="SemiBold"/>
+              <Border Margin="0,10,0,0" Padding="8" CornerRadius="6" Background="#FFFFFF" BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1">
+                <StackPanel>
+                  <Image x:Name="BanPrev" Stretch="Uniform" MaxHeight="220" RenderOptions.BitmapScalingMode="HighQuality"/>
+                  <TextBlock x:Name="BanPrevLinks" Margin="0,6,0,0" FontSize="11" TextWrapping="Wrap" Foreground="#B35C00"/>
+                </StackPanel>
+              </Border>
+              <TextBlock x:Name="BanPrevInfo" Margin="0,8,0,0" FontSize="11" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"/>
+            </StackPanel>
+          </Border>
+        </StackPanel>
+      </ScrollViewer>
+    </Grid>
+    <TextBlock x:Name="BanStatus" Grid.Row="3" Margin="0,10,0,0" TextWrapping="Wrap" FontSize="12"/>
+    <StackPanel Grid.Row="4" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
+      <Button x:Name="BanOk" Style="{StaticResource AccentButton}" Height="38" Width="130" Margin="0,0,10,0" Content="U redu"/>
+      <Button Height="38" Width="110" Content="Otkaži" IsCancel="True"/>
+    </StackPanel>
+  </Grid>
+</Window>

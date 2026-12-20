@@ -1,0 +1,404 @@
+﻿# Cer IT - izvorni kod
+
+Cer IT je WPF aplikacija u PowerShellu (Windows PowerShell 5.1) za rad sa Pantheon ERP bazom (CEROVO).
+Izvorni kod je podijeljen na module, a korisnicima se i dalje isporučuje **jedan fajl** (`CerIT.exe` ili `CerIT.ps1` + `config.ini`).
+
+## Struktura
+
+```
+CerIT\
+├─ CerIT.ps1                 pokretanje iz izvornog koda (razvoj)
+├─ Pokreni.bat, Testiraj.bat, Build.bat
+├─ src\                      moduli (učitavaju se redom, po broju u nazivu)
+├─ xaml\                     izgled prozora (52 fajl, styles.xaml = zajednički stilovi)
+├─ sql\                      SQL upiti (102 fajla; mogu se otvoriti i pokrenuti u SSMS-u)
+├─ resursi\                  šablon za config.ini, ikonica, font Inter (macOS izgled, SIL OFL), CerPdf.cs i CerGif.cs (C#)
+├─ alati\
+│  ├─ Build-CerIT.ps1        sastavljanje izdanja u jedan fajl -> dist\CerIT.ps1
+│  └─ Test-CerIT.ps1         provjere prije izdanja
+├─ dist\                     sastavljena izdanja
+├─ CHANGELOG.md              istorija verzija
+└─ README.md
+```
+
+## Moduli
+
+| Modul | Redova | Sadržaj |
+|---|---:|---|
+| `00-Zaglavlje.ps1` | 473 | Opis aplikacije i istorija verzija (samo komentar). |
+| `01-Osnova.ps1` | 277 | Podrazumijevane vrijednosti, Win32 (runas /netonly, naslovna traka), jedna instanca. |
+| `02-Konfiguracija.ps1` | 722 | config.ini (čitanje, šablon, upis), licenca i dozvole, nalog, lozinka (DPAPI), način prijave Windows / SQL (3.47.0), logotipi; Set-IniSection - zamjena cijele sekcije (3.53.0). |
+| `03-Stilovi.ps1` | 21 | Fluent stilovi svih prozora (xaml/styles.xaml). |
+| `04-Teme.ps1` | 484 | Teme: osnova × boja (i macOS teme), font (SF Pro / ugrađeni Inter), veličina prikaza, stil prozora; primjena na prozore. |
+| `05-Zajednicko.ps1` | 484 | Zajedničke funkcije: prozori (moderna traka, dugmad prozora uz ivicu kao u Windowsu), poruke i obavještenja, audit log. |
+| `06-Excel-i-email.ps1` | 4591 | Izvoz u Excel (.xlsx bez Excela, izbor izgleda i pregled tabele, slike artikala u ćelijama), standardni prozor Pošalji na e-mail (primaoci, CC, BCC iz Kontakata, izgled priloga sa pregledom), meniji (Popup), dugme Izvoz (Excel / PDF), oblik ispisa PDF-a, izbor kolona, SQL (netonly); desni klik kroz cijelu aplikaciju (tabele i polja za tekst); filter u zaglavlju kolone u svim tabelama (3.44.0); izvoz u više fajlova po koloni (3.45.0), pravilo za nazive fajlova, Slika artikla i više priloga u mejlu (3.46.0); Pošalji na e-mail - prilog PDF / Excel / oba, PDF istim C# motorom kao server (3.63.0). |
+| `07-Dijalozi.ps1` | 62 | Dijalog za potvrdu; obavještenje sa rezultatom (3.48.0). |
+| `08-Prijava.ps1` | 5 | Prozor za prijavu. |
+| `09-Launcher.ps1` | 242 | Početna strana: pločice modula prema licenci; prijava Windows / SQL Server autentifikacija (3.47.0). |
+| `10-Sesije.ps1` | 651 | Sesije i odjava (KILL). |
+| `11-Automatska-odjava.ps1` | 509 | Serverska automatska odjava (panel i kolona). |
+| `12-Negativne-zalihe.ps1` | 452 | Negativne zalihe po skladištima. |
+| `13-Sesije-kartice.ps1` | 607 | Kartice prozora Sesije: Pantheonova automatska odjava, serverske odjave danas. |
+| `14-Operacije.ps1` | 117 | Prozor Operacije i prozor za izbor (kupac, nosilac troška). |
+| `15-Operacije-SQL.ps1` | 68 | SQL upiti modula Operacije (sql/*.sql). |
+| `16-Operacije-kolone.ps1` | 226 | Kolone tabela u Operacijama. |
+| `17-Operacije-pomocne.ps1` | 563 | Pomoćne funkcije Operacija: konekcija, tabele sa kvačicama, izbor, spisak ID-eva (samo ispravni ID-evi iz teksta). |
+| `18-Webshop-i-Artikli.ps1` | 714 | Artikli (pretraga, izmjene, kolone; kolone atributa - Kolone - Atributi, 3.64.0; izmjena bilo kog atributa, 3.65.0); Webshop (ID-evi) je od 3.34.4 skriven iz menija. |
+| `19-Slike.ps1` | 2010 | Slike artikala (stranica Slike); kolona Slika artikla u Artiklima (sličice u pozadini, keš u privremenom folderu, klik = slika preko cijelog ekrana) i slike za izvoz (Excel / PDF / mejl); Uvoz slika prevlačenjem (3.44.0); Izvoz slika u folder - original ili obrađene: dimenzije, popunjavanje, JPG / PNG / WEBP / BMP, kvalitet, izoštravanje, pregled prije / poslije (3.52.0; WEBP preko `cwebp.exe`); moji šabloni izvoza u Brzom izboru, bijela pozadina samo dopunjuje proporciju (3.53.0); prevlačenje slika na tabelu Artikli / Slike (3.66.0). |
+| `20-Dokumenti.ps1` | 555 | Dokumenti (tHE_Move): pretraga, identi, vrste, kolone, nosilac troška, kupac. |
+| `21-Narudzbe.ps1` | 204 | Narudžbenice (tHE_Order): period kao u Dokumentima, identi artikala (3.56.0); kalendar u poljima datuma. |
+| `22-Dokument-izgled.ps1` | 6 | Prozori dokumenta i PDF / štampe (XAML). |
+| `23-PDF-i-stampa.ps1` | 649 | PDF i štampa: predračun / račun, popis, iznos slovima, zaglavlje iz Pantheona. |
+| `24-Dokument-prozor.ps1` | 496 | Prozor dokumenta: nivelacija, popis, stavke, nosilac troška, kupac. |
+| `25-Operacije-UI.ps1` | 285 | Dugme X u poljima pretrage, spisak ID-eva (lijepljenje, dugme Proširi - prozor sa formaterom i provjerom u bazi) i ostalo zajedničko za Operacije. |
+| `26-Artikal-prozor.ps1` | 937 | Prozor artikla: osnovni podaci, opis, polja po želji, atributi, slika, zaliha, kalkulacija. |
+| `27-Cijene-i-akcije.ps1` | 1098 | Cijene i akcije: dokumenti (nivelacije + dokumenti Cer IT-a) sa stavkama, cijene po objektima, uvoz i uklanjanje akcijskih popusta, vraćanje po dokumentu. |
+| `28-Izvjestaji.ps1` | 5689 | Izvještaji komercijalistima: pravila, tipovi, slanje (server Posalji-Izvjestaje.ps1 1.33.0; sektor - obilježje izvještaja i kalendar tačnih datuma slanja, 3.67.0; zarada (RUC) i izgled kartica sa pregledom, 3.66.0; kolona Slika artikla, akcijske kolone, Marža %, više priloga u jednom mejlu); Zadnja slanja - dvoklik = Detalji slanja: mejl, prilog i podaci iz njega, greška, snimak pravila (3.54.0); tip Prati artikal - izbor artikala, šta se prati, PDF / Excel (3.58.0); prilog PDF / Excel za sve tipove, Prodaja - izbor artikala i kolone u dokumentu, dugme Ponovo mi pošalji izvještaj (Podešavanja slanja, Provjeri prijem) (3.60.0); Obračun - spisak artikala, Dokument u prilogu u kartici izgleda tabele i pregled PDF strane, prozor čekanja pokazuje šta server radi (3.61.0); kartica Dokument u prilogu kao Prati artikal, kolone po izboru u Obračunu, Bez prodaje i Vlastitom upitu (3.62.0); kartice u mejlu i animacije po izboru, faza servera dok se čeka (3.64.0). |
+| `29-Potpis-u-mejlovima.ps1` | 969 | Potpis u mejlovima: lijepljenje (Outlook, Word, web), Outlook .htm, slike kao cid, pregled, probni mejl; logo na karticama analitike i baneri (promocije) - slajder (animirani GIF) ili jedan ispod drugog (3.63.0); bez reda linkova ispod slajdera (3.67.0). |
+| `30-Podesavanja.ps1` | 577 | Podešavanja (config.ini) i izgled. |
+| `31-Sifarnici.ps1` | 355 | Šifarnici: Korisnici, Objekti, Kupci, Kontakt osobe, SQL prijave (pregled, kolone, izmjena označenih); telefoni u pretrazi u bilo kom zapisu (3.46.0). |
+| `32-Sifarnici-stavka.ps1` | 2782 | Prozor stavke šifarnika: pregled i izmjena sa provjerama; Korisnici: novi korisnik, aktiviraj / deaktiviraj, obriši (3.46.0); Kontakt osobe: nova kontakt osoba; SQL prijave: forma (3.47.0), izmjena naziva prijave (3.56.0), novo korisničko ime korisnika Pantheona (3.57.0); SQL prijave: uloge u bazi i na serveru kvačicama; Kupci: novi kupac, obriši; Kontakt osobe: obriši (3.48.0); Kupci: nova šifra kupca sa svim vezama (3.59.0). |
+| `33-Kompanija.ps1` | 871 | Kompanija: vlastita firma, zaglavlje ispisa, oblici ispisa, sva polja. |
+| `34-Podaci.ps1` | 774 | Problemi i Kontakti u bazi: konekcija, upis, uvoz (XML), Excel, PDF, meniji (Popup), šabloni, e-mail. |
+| `35-Problemi.ps1` | 434 | Problemi i rješenja (dbo._CerIT_Problemi): pretraga, dijalog, uvoz sa ključem, meniji. |
+| `36-Kontakti.ps1` | 550 | Kontakti (dbo._CerIT_Kontakti): pretraga, filteri, dijalog, uvoz sa ključem po broju, meniji. |
+| `37-Azuriranje.ps1` | 476 | Ažuriranje aplikacije iz baze (dbo._CerIT_Verzije): provjera, zamjena fajla, objava verzije. |
+| `38-Navigacija.ps1` | 2029 | Pretraga cijele aplikacije (polje u traci, Ctrl+K): vrste pretrage (čipovi, Tab), nedavne pretrage, pretraga u bazi dok se kuca (artikli, dokumenti i narudžbenice po broju; 3.56.0), prekidač SQL, gašenje na klik van polja; spisak ID-eva - formatiranje pri lijepljenju, polje u više redova, artikli redom kao u spisku (3.59.0); ident uz Dokumenti / Narudžbenice - svi dokumenti sa artiklom, naziv - prvo Pretraži artikle po nazivu (3.60.0); dugme Moduli (iz modula u modul). |
+| `39-Kontekst-meni.ps1` | 241 | Desni klik: radnje modula za tabele (otvori, dokumenti / narudžbenice / akcije sa artiklom - bilo kad, dokumenti kupca, SQL prijave: promijeni naziv, odjavi, izmjene nad označenim, Artikli: Deaktiviraj / Ukloni sa Webshopa; Kupci: novi / promijeni šifru / obriši; Kontakt osobe: obriši); zajednički meni je u 06. |
+| `40-Logovi.ps1` | 1406 | Operacije - Logovi (3.55.0): ko je šta radio u Pantheonu - upit sastavljen prema tabelama i indeksima baze (LogMeta.sql: SysLog, Dnevnik događaja, ispisi, novi zapisi, `_Undo` istorija, obrisani ključevi; svaki izvor u TRY / CATCH), uzastopne izmjene = jedna radnja, rečenice, filteri (period, korisnik, dokument, ident), vrste radnji sa brojem, pretraga. |
+| `41-Logovi-detalji.ps1` | 772 | Logovi - detalji radnje: staro → novo po poljima (iz `_Undo`: red istorije = stanje prije, sljedeći red ili zapis = poslije), istorija zapisa, nazivi polja Pantheona; bez lozinki / PIN-ova / slika. |
+| `42-Rucni-SQL.ps1` | 440 | Ručni SQL upit (3.56.0): provjera samo čitanje (SELECT / WITH, bez izmjena, procedura, transakcija, GO; #privremene i @tabele dozvoljene), izvršavanje u pozadini (READ UNCOMMITTED, Poništi, 50.000 redova po rezultatu), prozor sa editorom, rezultatima po karticama, porukama, izvozom i kopiranjem. |
+| `43-Start.ps1` | 213 | Dugme Početna, prijava (Windows / SQL) / odjava / izlaz, provjera nove verzije, start aplikacije. |
+
+Moduli su doslovni isječci jedne skripte, podijeljeni na granicama naredbi. Učitavaju se u **isti opseg**
+(dot-source), pa se ponašaju potpuno isto kao jedan fajl: funkcije i promjenljive iz ranijih modula vide se u kasnijim.
+Redoslijed je važan: modul smije na najvišem nivou koristiti samo ono što je definisano u modulima prije njega
+(u funkcijama, koje se izvršavaju tek na klik, smije koristiti sve).
+
+## Rad
+
+Najlakše preko `.bat` fajlova u korijenu foldera (dvoklik):
+
+| Fajl | Šta radi |
+|---|---|
+| `Pokreni.bat` | pokreće aplikaciju iz izvornog koda (moduli iz `src\`), za probu izmjena |
+| `Testiraj.bat` | provjere izvornog koda (bez pokretanja aplikacije i bez baze) |
+| `Build.bat` | provjere, pa izdanje `dist\CerIT.ps1`; ako je instaliran ps2exe, i `dist\CerIT.exe` |
+
+Za `.exe` jednom treba instalirati ps2exe: `Install-Module ps2exe -Scope CurrentUser`. Ikona `.exe`-a je
+`resursi\CerIT.ico` (ako postoji). `config.ini` se uvijek koristi iz foldera u kome je `.ps1` ili `.exe`.
+
+Isto, ručno iz PowerShella:
+
+**Pokretanje iz izvornog koda** (za razvoj; `config.ini` se koristi iz foldera `CerIT\`):
+
+```
+powershell.exe -STA -NoProfile -ExecutionPolicy Bypass -File .\CerIT.ps1
+```
+
+**Provjere** (sintaksa, kodiranje, resursi, XAML - i učitavanje svakog prozora u WPF-u, boje teme, imena elemenata, funkcije, sastavljanje):
+
+```
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\alati\Test-CerIT.ps1
+```
+
+**Izdanje** (jedan fajl, isti oblik kao do sada):
+
+```
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\alati\Build-CerIT.ps1
+```
+
+Rezultat je `dist\CerIT.ps1` (i `dist\CerIT.exe`). Verzija nije u nazivu fajla: čita se iz `$AppVersion` u `src\01-Osnova.ps1`, a .exe je ima i u svojstvima fajla.
+Izdanje se instalira kao i ranije: zamijeni se `.ps1` pored `config.ini`.
+
+## Postupak za novu verziju
+
+1. Izmjena u odgovarajućem modulu (`src\`), prozoru (`xaml\`) ili upitu (`sql\`).
+2. `$AppVersion` u `src\01-Osnova.ps1` i opis u `src\00-Zaglavlje.ps1` (Istorija) i `CHANGELOG.md`.
+3. `alati\Test-CerIT.ps1` - mora proći bez grešaka.
+4. Probno pokretanje: `CerIT.ps1` (izvorni kod) ili sastavljeni `dist\CerIT.ps1`.
+5. `alati\Build-CerIT.ps1` i isporuka fajla iz `dist\`.
+
+## Pravila (konvencije)
+
+- **Kodiranje:** svi `.ps1` fajlovi su UTF-8 **sa BOM-om** (Windows PowerShell 5.1 bez BOM-a pogrešno čita č, ć, ž, š, đ).
+  `.xaml` i `.sql` se čitaju kao UTF-8 bez obzira na BOM. Prelom reda: CRLF.
+- **Imena fajlova:** bez rezervisanih imena Windowsa (`CON`, `PRN`, `AUX`, `NUL`, `COM1`-`COM9`, `LPT1`-`LPT9`), ni sa
+  ekstenzijom (npr. `prn.xaml` ne može postojati na Windowsu). `Test-CerIT.ps1` to provjerava.
+- **Resursi:** prozor ili upit se iz koda učitava sa `$imeXaml = Get-CerText 'xaml\ime.xaml'` ili
+  `$sqlIme = Get-CerText 'sql\Ime.sql'` - uvijek u jednom redu, na najvišem nivou modula.
+  Build taj red zamjenjuje sadržajem fajla. Red u resursu ne smije počinjati sa `'@`.
+- **XAML:** sve boje su `{DynamicResource ...Brush}` (tema ih mijenja u hodu); stilovi iz `styles.xaml` su
+  `{StaticResource ...}`; `__RES__` u prozoru zamjenjuje se stilovima pri otvaranju.
+- **Prefiksi promjenljivih po modulu:** `m`/`ln` prijava i Launcher, `s` Sesije, `w` Negativne zalihe, `o` Operacije
+  (`oa` Artikli, `od` Dokumenti, `oo` Narudžbe...), `k` Šifarnici, `p` Podešavanja, `f` Kompanija.
+  Zajedničko stanje aplikacije je u `$state`.
+- **SQL:** parametri (nikad spajanje teksta od korisnika), bez `BEGIN/COMMIT TRANSACTION`; izmjene uz potvrdu sa spiskom
+  i upis u audit log; poslije važnih upisa ponovo čitanje i provjera.
+- **Upiti i UI:** upiti idu kroz `Invoke-OSql` (pozadinski runspace, prozor ostaje živ, indikator učitavanja).
+
+## Sigurnost
+
+- `config.ini` sadrži šifrovanu lozinku (DPAPI, samo za istog Windows korisnika) i ne stavlja se u Git ni dijeli.
+- Kompanija: prije svake izmjene zaglavlja, slika i podataka vlastite firme pravi se rezervna kopija u
+  `%APPDATA%\CerIT\Rezervne kopije`.
+
+## Problemi i rješenja, Kontakti (tabele u bazi)
+
+Od verzije 3.16 podaci su u bazi: `dbo._CerIT_Problemi` i `dbo._CerIT_Kontakti`. Tabele pravi
+`SETUP_-_Cer_IT_problemi_i_kontakti.sql` (jednom, na serveru, u Pantheon bazi; može se pokrenuti ponovo). Svaka izmjena se
+odmah upisuje u bazu; ko je i kada dodao i zadnji mijenjao zapis piše u samoj tabeli (Windows korisnik). Istovremena izmjena
+istog zapisa sa dva računara se prepoznaje (`rowversion`) i aplikacija pita čija verzija ostaje. Nema lokalnih fajlova ni
+rezervnih kopija. Podaci iz 3.14 / 3.15 (`problemi.json`, `kontakti.json`) se nude za prenos pri prvom otvaranju modula
+dok je tabela prazna; fajl poslije prenosa dobija nastavak `.preneseno`.
+
+Uvoz iz Excela ima ključ: kod Kontakata mobilni broj (kolona B), kod Problema broj problema (kolona A). Novi zapisi se
+dodaju, postojeći dopunjuju (prazna ćelija ne briše ništa). Isti mobilni broj ne može imati dva kontakta - to čuva i baza
+(jedinstveni indeks iz SETUP-a). Šablon za uvoz i izvoz u Excel imaju isti raspored kolona.
+
+## Cijene i akcije (dokumenti akcija u bazi)
+
+Od verzije 3.25 svaki uvoz akcija iz Excela, svako uklanjanje akcijskih popusta i svako vraćanje se upisuje kao dokument
+Cer IT-a: `dbo._CerIT_Akcije` (zaglavlje) i `dbo._CerIT_AkcijeStavke` (artikal + objekat, kolona Akcijski popust prije i
+poslije). Tabele pravi `server\SETUP_-_Cer_IT_akcije.sql` (jednom, na serveru; može se pokrenuti ponovo). Bez njih uvoz i
+uklanjanje nisu dozvoljeni. Prikaz Dokumenti pokazuje te dokumente zajedno sa nivelacijama iz Pantheona; vraćanje vraća
+samo cijene koje od tog dokumenta niko nije mijenjao. Mijenja se samo kolona Akcijski popust (anDiscount, adDiscountBegin,
+adDiscountEnd, po izboru cijene sa popustom); Cijena 3 (anWSPrice2) nikad - ako je triger promijeni, SQL je odmah vraća.
+
+## SQL prijave i evidencija izmjena (veza sa korisnikom Pantheona)
+
+Od verzije 3.49 SQL prijava koja nije korisnik Pantheona (npr. administratorska `ADMIN`, samo SQL autentifikacija)
+se u Šifarnici - SQL prijave može povezati sa korisnikom Pantheona (npr. `MARKO`). Veze su u `dbo._CerIT_Prijave`
+(`server\SETUP_-_Cer_IT_prijave.sql`, jednom na serveru; može se pokrenuti ponovo). Pri prijavi Cer IT pročita vezu i
+upisuje korisnika u `SESSION_CONTEXT` svake konekcije (`CerIT.Korisnik`); upiti Cer IT-a koji pišu `anUserIns` / `anUserChg`
+uzimaju njega, a bez veze korisnika Pantheona iste prijave (`$CerUidSql`). Izmjene artikala iz Cer IT-a (Artikli - izmjena,
+prozor artikla, Webshop, slike) upisuju i `adTimeChg` / `anUserChg`. Prijava koja je i sama korisnik Pantheona ne treba vezu.
+Lozinku korisnika Pantheona mijenja samo Pantheon (čuva je šifrovanu) - Cer IT je ne postavlja.
+Brisanje prijave (3.50): `DROP LOGIN`, pa po izboru korisnici te prijave u svim bazama i veza; korisnika Pantheona briše
+Korisnici - Obriši. Više označenih prijava (3.51, Opcije / desni klik): uloge u bazi, uloge na serveru, brisanje - izmjene
+uloga su samo `ALTER ROLE` / `ALTER SERVER ROLE` (bez `ALTER LOGIN`, lozinka se ne dira); korisnik Pantheona ostaje u
+PAUserRole ili PAAdminRole.
+
+## Izvještaji - detalji slanja (log slanja u bazi)
+
+Od verzije 3.54 (server `Posalji-Izvjestaje.ps1` 1.25.0) skripta na serveru za svako slanje upisuje i detalje u
+`dbo._Izvjestaji_LogDetalji` (`server\SETUP_-_Cer_IT_log_slanja.sql`, jednom na serveru; može se pokrenuti ponovo): naslov,
+primaoce, tekst mejla sa potpisom, prilog (više priloga = .zip), snimak pravila, fazu i punu grešku, trajanje, računar,
+verziju skripte i ko je tražio ručno slanje. U Cer IT-u: Izvještaji - Zadnja slanja, dvoklik na red. Prilog i tekst mejla
+se čuvaju `dbo._Izvjestaji_Postavke.anDanaPriloga` dana (prazno = 60; 0 = prilozi se ne čuvaju); ostali detalji ostaju. Bez
+tabele sve radi kao prije (samo osnovni log).
+
+## Logovi Pantheona (Operacije, 3.55.0)
+
+Stranica **Logovi** samo čita zapise koje Pantheon već vodi - ništa se ne upisuje i ne mijenja šema baze:
+`tPA_SysLog` (prijave), `tPA_sysLogEvents` (Dnevnik događaja - otvaranja), `tPA_ReportLog` (ispisi), `adTimeIns` / `anUserIns`
+osnovnih tabela (novi zapisi), `_Undo` tabele (izmjene i brisanja; red istorije čuva vrijednosti **prije** izmjene,
+`_dl_LastCh` = kada, `_dl_TypeCh` = U / D, `_dl_UserCh` = ko) i `tPA_PrimaryKeyStringDeletes` (obrisani ključevi).
+Okidači `_Undo` rade samo za izmjene iz Pantheona, pa izmjene iz Cer IT-a ili SQL-a ostaju samo kao zadnja izmjena (`adTimeChg` / `anUserChg`).
+Upit se sastavlja u aplikaciji (`New-OLogQuery`) prema `sql\LogMeta.sql` (postojeće tabele, kolone, vodeće kolone indeksa,
+veličina): velike tabele istorije se čitaju samo po vremenu ili ključu dokumenta, male po periodu; svaki izvor je u svom
+`TRY` / `CATCH`; privremene tabele su u kolaciji baze (`COLLATE DATABASE_DEFAULT`). Detalji (`New-OLogDetailSql`) čitaju
+istoriju jednog zapisa i porede susjedne verzije. Imena korisnika su iz `tHE_SetSubjContact` (`sql\LogKorisnici.sql`).
+
+## Pretraga aplikacije i ručni SQL upit (3.56.0)
+
+Polje pretrage u traci (Ctrl+K) traži u podacima koji su već učitani (moduli, kontakti, korisnici, kontakt osobe, SQL prijave,
+kupci, objekti, izvještaji, problemi) i - u pozadini, kad se kucanje smiri - u bazi (`sql\GsTrazi.sql`: artikli po identu,
+nazivu, šifri i barkodu; dokumenti i narudžbenice po broju; `READ UNCOMMITTED`, samo čitanje). Novo slovo poništava prethodni
+upit (`SqlCommand.Cancel`), poseban runspace - ne čeka se i ne blokira rad. Vrste pretrage (čipovi, Tab / Shift+Tab) suze
+pretragu na jednu grupu. Nedavno otvoreni rezultati se čuvaju samo na računaru korisnika
+(`%APPDATA%\CerIT\pretraga-istorija.json`, najviše 30; prikaz 6).
+
+Prekidač **SQL** (samo administrator): upit se prije slanja provjerava (`Test-CerSqlManual` u `42-Rucni-SQL.ps1`) - mora
+početi sa SELECT / WITH (DECLARE, SET, IF, BEGIN, PRINT), a ne smije imati izmjene baze, procedure, transakcije ni GO
+(komentari, tekst pod navodnicima i [nazivi] se ne gledaju; #privremene i @tabele su dozvoljene). Rezultat je u prozoru
+*Ručni SQL upit* (do 50.000 redova po rezultatu, poruke, izvoz, kopiranje); upit i ishod idu u audit log.
+
+## Novo korisničko ime korisnika Pantheona (3.57.0)
+
+Korisnik Pantheona se na SQL Server prijavljuje svojim korisničkim imenom (`tHE_SetSubjContact.acUserId` = naziv SQL prijave),
+pa se ime mijenja na oba mjesta zajedno (`sql\KSqlLoginRename.sql`, iz Korisnici ili SQL prijave): `ALTER LOGIN … WITH NAME`,
+`ALTER USER … WITH NAME` u bazama, pa u svakoj bazi gdje je korisnik Pantheona sve tabele sa kolonom `acUserId` /
+`acUserIdRLS` (pronalaze se iz `sys.columns`; bez `_Undo` i `_CerIT_` tabela), samo redovi tog korisnika (uz `anUserId` =
+njegov Id). Lozinka se ne dira. Prije izmjene: korisnik bez sesija, novi naziv nigdje ne postoji (prijava, korisnik baze,
+korisnik Pantheona, ijedan red tih tabela), samo ASCII (dio kolona je `varchar`), prava UPDATE / ALTER ANY USER. Bez
+transakcije: koraci se pamte i, ako jedan ne uspije, urađeni se vraćaju obrnutim redom (svaki korak u rezultatu i audit logu).
+Korisnici prijave se preimenuju i u `master` / `msdb`; prazna šema istog naziva (bez prava, nije podrazumijevana drugima) se
+zamjenjuje šemom novog naziva. Svoja prijava (Cer IT u SQL načinu prijave): poslije uspjeha `Update-CerOwnSqlLogin` mijenja
+`$state.SqlUser` (sve nove konekcije - `Pooling = false`), `config.ini [Prijava] SqlNalog` i polje na prijavi (prvo `IniSaved`,
+da se zapamćena lozinka ne obriše).
+
+## Prodaja, prilog i ponovno slanje (3.60.0)
+
+Prodaja (`PROD_*`): artikli u tabeli kao Prati artikal (`Initialize-ORepSalesArt`, `Show-ORepArtPicker ... 'PRODAJA'`) i ident po
+obrascu (`RuIdenti`) se čuvaju zajedno u `acParametri.identi` (zarez; do 2000 artikala). Kolone u dokumentu (`acParametri.kolone`,
+ključevi kao `$SalesColCat` / `$SalesColAllowed` u skripti; bez ključa = osnovne `$SalesColDefault`), `slikaPx` kad je Slika.
+Svi tipovi osim Prati artikal: `acParametri.format` (PDF / OBA; bez ključa = Excel) i `orijentacija` (USPRAVNO; bez ključa =
+položena); u skripti `Write-ReportOut` / `Send-ReportOut` (Excel -> PDF `Write-CerPdf`). Ponovno slanje: kolone
+`_Izvjestaji_Postavke` iz `SETUP_-_Cer_IT_ponovno_slanje.sql` (`anPonovi`, `acImapServer`, `anImapPort`, `anImapSsl` 1 = SSL,
+2 = STARTTLS, 0 = bez, `anPonoviMin`; server upisuje `adPonoviKrug` / `acPonoviKrug`). Dugme u mejlu je `mailto:` na adresu
+pošiljaoca sa naslovom `CERIT-R<pravilo>-<HMAC>` (ključ `ponovi.kljuc`, DPAPI na serveru); skripta u svakom krugu čita
+nepročitane poruke (IMAP, `CerImap`), provjerava potpis, pošiljaoca (primalac ili CC pravila) i razmak, upisuje zahtjev
+(`PRAVILO`, `acUserIns` = `Mejl: ...`) i označava poruku pročitanom. Provjeri prijem = zahtjev `IMAP`.
+Ctrl+K: `Get-CerGsDocIdents` -> `GsTrazi.sql` `@dids` (dokumenti / narudžbenice sa artiklom, najnoviji prvi).
+
+3.61.0: spisak artikala je zajednički kod (`Initialize-ORepArtList`, `$r.AL`; prefiks kontrola `RuS` = Prodaja, `RuOA` = Obračun);
+Obračun ga čuva kao niz `acParametri.identi` (server 1.28.0: `@idl` u `$sqlObracun`, app: `sql\RepObrCheck.sql`). Izbor formata
+(`RuFmtPanel`) i zaglavlje pregleda (`RuPrevHead`) su u skrivenoj kartici `RuFmtCard` i `Move-ORepFmtPanel` ih pri otvaranju premjesti
+u karticu izgleda tipa (`$RepLayCards`); `Update-ORepLayCardFormat` mijenja naslov, dodatke i pregled; `Show-ORepPdfPreview` crta
+pregled PDF strane iz iste specifikacije kao `Show-OXlsxPreview`. Server 1.28.0: PDF u C# (`[CerPdf]::Write`, isti izlaz kao PowerShell
+1.27.0), zahtjev u obradi `acStatus` = RADI / CEKA (poruka u `acPoruka`; aplikacija je prikazuje u `Wait-ORepRequests`), ostali RADI na
+početku kruga -> GREŠKA.
+
+3.62.0: kartica Dokument u prilogu - `Move-ORepFmtPanel` premješta `RuFmtSeg` ispod naslova kartice tipa, `RuFmtOrientPanel` u
+`Ru?OrientHost` (pored Raspored redova), `RuFmtHint` i `RuPrevHead` iznad pregleda. Kolone: `New-ORepColCard` / `Set-ORepColCardItems`
+(`$r.OCC` Obračun - `acParametri.kolone`, ključevi `$RepObrColCat` = `$ObrColCat` u skripti; `$r.QCC` Vlastiti upit -
+`acParametri.bezKolona`), Bez prodaje u kartici prodaje (`Get-ORepSalesColSpec`, `acParametri.koloneNeprodati` = `$UnsoldColCat`).
+Artikli - Akcija (atribut): `sql\OpArtOutlet.sql` sa `@attName` (Outlet / Akcija), vrijednost različita od prazne dodaje atribut.
+
+## GitHub i povjerljivi podaci (3.67.1)
+
+Repozitorij je javan: u kodu i dokumentaciji nema adresa servera, naloga, lozinki ni imena zaposlenih. Povjerljivo je samo u
+fajlovima koji ne idu na GitHub (`.gitignore`): `config.ini` (aplikacija), `Posalji-Izvjestaje.ini` (server: `Server = <server,port>`,
+`Baza = <naziv baze>` - čita se na početku skripte ako nisu dati `-Server` / `-Database`), `smtp.lozinka` (DPAPI), `dist\`, `Skripte\`.
+`.gitattributes` (`* -text`) čuva fajlove bajt za bajt (UTF-8 BOM i CRLF su obavezni za PowerShell 5.1).
+
+## Sektor - obilježje, kalendar slanja, kartice iste visine (3.67.0)
+
+Sektor: `acParametri.sektor` (ključ iz `$Sectors` u skripti = `$RepSectors` u Cer IT-u - test `t_look`: naziv, boja, svijetla boja,
+SVG putanja 24 x 24 i riječi za predlog), `izgledKartica.ikona` (`BEDZ` / `VODENI` / `UZ_NAZIV` / `ZAGLAVLJE` / `BEZ`) i `ikonaBoja`
+(`SEKTOR` / `TEMA`). Crtanje: `CerIcon` na kraju `resursi\CerPdf.cs` - parser SVG putanje (M L H V C S Q T A Z) u izlomljene linije,
+`Pdf()` (PDF operatori, okrugli krajevi) i `Png()` (sopstveni rasterizer i PNG enkoder, bez System.Drawing). Skripta: `Get-RuleSector`,
+`Get-AnaLook` (`Sek`, `Ikona`, `IkonaBoja`, `MarkCol`), `Get-SectorImg` (PNG po stilu i boji, keš `$script:MarkImages`, cid
+`cerit-sek-*@cerovo`; `Get-MailImages` ih dodaje, uz mejl idu samo upotrijebljene), `Get-AnaKpiCard` (znak u krugu / vodeni žig kao
+`background-image` / znak uz naziv), `Get-AnaHtml` (naziv sektora u naslovu). PDF: `CerPdfOpt.MarkPath / MarkColor / MarkName /
+MarkWater` (znak pored naslova, vodeni žig `/GW`), `CerPdfAna.MarkPath / MarkColor / MarkName / MarkStyle` (`/GC`, `/GD`); `/ExtGState`
+samo kad ima znaka (tabela bez sektora je bajt za bajt ista). Excel: `$extra.Mark` (PNG u `oneCellAnchor` desno od zaglavlja,
+`tabColor`). Cer IT: `RuSekBox` / `RuSekChips`, `Update-ORepSekState`, `Get-ORepSectorSuggest`, `New-ORepSekIcon` / `New-ORepSekBadge`
+(WPF Path), pregled u `New-ORepLookCard` i naslov `RuLookPill`; `$RepMarkNeed` = 1.33.0.
+
+Kalendar: `acParametri.datumi` = `['yyyy-MM-dd HH:mm', ...]`; skripta `Get-RuleDates` i `Get-DueTime` (slotovi dana u sedmici samo
+ako je dan izabran, plus današnji tačni datumi). Cer IT: `RuDateCal` (višestruki izbor, prošli dani zatvoreni), `Initialize-ORepDates`,
+`Update-ORepDateList` (vremena po datumu), `Get-ORepDateList`, `Format-ORepSchedule` (kolona Dani i log); bez dana u sedmici je
+dozvoljeno ako ima datuma.
+
+Kartice iste visine: naziv u `<div>` visine 30 px (dva reda, `overflow:hidden`, duži nazivi 10.5 px). Potpis: `Build-SigBanners` bez
+reda linkova ispod slajdera; skripta `Remove-SigBannerLinks` ga skida iz ranije sačuvanog `acPotpisHtml`. Futer PDF-a: `$DocOrg`.
+
+## Zarada (RUC), izgled kartica, Outlook, prevlačenje slika (3.66.0)
+
+Server 1.32.0: `#b` u prodaji i obračunu ima `anNab` = `anQty * anStockPrice` (nabavna vrijednost stavke, kao Pantheonovi pregledi
+RVC); zbirovi (`Nabavna`) u glavnom upitu, zbiru i `$sqlSalesDim`. `Get-ProfitInfo` (RUC, marža %, RUC na nabavnu %),
+`Get-ProfitMailHtml` (istaknut iznos u mejlu), `Get-ProfitFoot` (Excel: `$extra.Foot` - redovi ispod tabele zadnjeg lista, stilovi
+`$XS.Foot*` / `$XS.Prof*` poslije AkcR palete), `ConvertTo-PdfStrip` (PDF: `CerPdfOpt.Strip`, traka ispod naslova prve strane).
+Kartica `New-ProfitKpi` (`Profit = $true`), grafikon `New-ProfitChart` (`Profit = $true`). Kolone `Nabavna`, `RUC`, `Marza` u
+`$SalesColCat` / `$ObrColCat` (i `$RepSalesColCat` / `$RepObrColCat` u Cer IT-u - test `t_cat`). `acParametri.zarada = false` isključuje.
+
+Izgled: `Get-AnaLook` (`acParametri.izgledKartica`: tema, stil, animacija, hover, puls, ugao, sjenka, logo, outlook; bez ključa kao
+1.31.0, `animacije = false` = bez animacije i efekta), teme `$AnaThemes` (+ `$AnaProfit`: ZARADA, ZLATO, GUBITAK), `Get-AnaCss`,
+`Get-AnaSkin`, `Get-AnaKpiCard` (vraća Html, Inner, Skin), `Get-AnaVmlCard` (Outlook za Windows: `v:roundrect` u `<!--[if mso]>`,
+HTML kartice u `<!--[if !mso]><!-->`; `Get-MailDocument` dodaje VML prostore imena i `PixelsPerInch` 96). PDF: `CerPdfAna.Pal / Style /
+Radius / NoMark / Bar / ProfitBar`, `CerPdfKpi.Pal`, prelazi kao `/Sh0`, `/Sh1` ... (tabela bez analitike je bajt za bajt ista).
+Cer IT: `$RepLookThemes` / `$RepLookProfit` (iste boje kao skripta - test `t_look`), `Initialize-ORepKpi`, `Update-ORepLookPreview`
+(WPF kartice kao u mejlu), `Invoke-ORepLookPlay` / `Invoke-ORepLookHover` (animacija i efekat u pregledu), `Get-ORepLookParams`.
+
+Prevlačenje slika: `DropHostOA` / `DropHostOP` (AllowDrop) sa prekrivačem `DropOA` / `DropOP`; `Initialize-OPicDrop`,
+`Get-ODropRow` (red ispod miša), `Get-ODropText`; `Show-OPicImport $Files $IdMap`, `Add-OPicImpFiles $paths $idMap`
+(jedna slika na red artikla = ident tog reda).
+
+## Analitika u PDF-u, kartice po izboru, faze servera, kolone atributa (3.64.0)
+
+PDF: `CerPdfOpt.Ana` (`CerPdfAna` - `CerPdfKpi` Label / Value / Badge / Sub, `CerPdfChart` Type / Title / Cats / Vals / Labels, Colors) crta
+`AnaDraw` / `Chart` u `resursi\CerPdf.cs` (prelaz prve kartice = shading `/ShK`); PowerShell pravi objekat iz analitike sa
+`ConvertTo-PdfAna` (brojevi kao u tabeli). Server: `Write-ReportOut` daje analitiku PDF-u i Excelu samo kad je `acParametri.analitika`;
+analitika se računa i za kartice (`acParametri.kartice`, bez ključa = analitika), mejl: `Get-AnaMailHtml` -> `Get-AnaHtml $ana $where $anim`
+(`acParametri.animacije` = false -> `$AnaCssStatic`, kartice bez klasa). Cer IT: `RuKpiPanel` (spremište `RuFmtCard`) se premješta
+ispod Analitike tipa (`Move-ORepFmtPanel`); `Initialize-ORepKpi` / `Update-ORepKpiState`, `$RepKpiNeed` = 1.31.0.
+Faze: `Set-ReqPhase` (poruka zahtjeva u obradi, ostali neobrađeni = CEKA), `Close-ReqPhase` (trajanje faza u `izvjestaji.log`);
+Cer IT (`Wait-ORepRequests`) za zahtjev bez statusa pokazuje poruku zahtjeva koji server upravo radi. Artikli i zalihe: `$sqlItems`
+prvo puni `@it` (artikli pravila), izvedene tabele (zaliha, cijene, akcija, atributi, barkod) su ograničene na `@it`.
+Artikli - Atributi: `sql\OpArtAttrList.sql` (spisak, jednom po bazi), `sql\OpArtAttrVals.sql` (vrijednosti za artikle iz tabele,
+`Add-OArtAttrValues` poslije pretrage i u `Update-OArtRow`); kolone `Atr_<anQid>` (`Get-OArtAttrCol`), izbor po nazivu u
+`[Operacije] ArtikliAtributi`.
+
+3.65.0: Izmjena atributa - `$state.OAOps` = `$ArtOps` + atributi iz baze (`Update-OArtAttrOps`, isti spisak kao kolone; bez Brend /
+Outlet / Akcija - `$OArtAttrOwnOps`), stavka po indeksu `Get-OArtOp` (naslov sekcije = `sep`). Upis: `sql\OpArtAttrSet.sql`
+(`@att` = anQid, `@val`; acType novog reda = najčešći acType tog atributa, inače 1); lista vrijednosti `OpArtListVals.sql` `@kind = 'atr'`.
+
+## Pošalji na e-mail - PDF, kartice analitike, logo i baneri (3.63.0)
+
+Pošalji na e-mail (tabela iz aplikacije, `Send-GridEmail`): `Initialize-MailFormat` / `Update-MailFmtState` (`MlFmtSeg`, `Get-MailFmt`
+= PDF / XLSX / OBA; `config.ini` `[Izvoz] EmailFormat`, `EmailPdfStrana`). `New-MailGridXlsx` završava kroz `Write-MailTable` (Excel,
+PDF ili oba; `$a.Pdf` u `$MailBgWorker`); PDF = `ConvertTo-PdfData` + `Write-CerPdf` -> `[CerPdf]::Write` iz `resursi\CerPdf.cs` -
+**isti fajl** je ugrađen u `Posalji-Izvjestaje.ps1` (kod izmjene PDF-a mijenjati oba). Oba = zip sa `.pdf` i `.xlsx` (`New-MailBothZip`,
+server 1.23.0+ raspakuje). Pregled: `Show-ORepPdfPreview` (PDF) ili `Show-OXlsxPreview`.
+
+Kartice analitike (server 1.30.0): `Get-AnaKpiCard` / `Get-AnaCorner` / `$AnaCss`; osnova su tabele i inline stil, `<style>` (hover,
+`@keyframes`, telefon) `Get-MailDocument` premjesti u `<head>`. Pokazatelj može imati `SubPct` / `SubText` (značka). Logo:
+`_Izvjestaji_PotpisSlike` red `cerit-logo@cerovo` (image/png, `Get-BrandLogo`, šalje se kao cid i bez potpisa - `Get-MailImages`).
+
+Baneri (`29-Potpis-u-mejlovima.ps1`, prozor `xaml\baneri.xaml`): redovi `__baneri__` (JSON: prikaz, sekundi, prelaz, širina,
+nazivi, linkovi, izvor), `__baner_izvor_N__` (`application/x-cerit-baner` - izvorna slika, server je ne učitava) i slike za mejl
+(`cerit-baneri.*@cerovo` GIF ili `cerit-banerN.*@cerovo` JPEG) koje `Build-SigBanners` pravi na Sačuvaj; HTML banera je na kraju
+`acPotpisHtml`, pa ih server šalje kao ostale slike potpisa. GIF: `resursi\CerGif.cs` (paleta po kadru - median cut, blagi
+dithering, LZW). U logu slanja (`Get-PreviewHtml -Light`) slike veće od 64 KB se ne čuvaju.
+
+## Nova šifra kupca (3.59.0)
+
+`sql\KSubjSifra.sql` (`@old`, `@newN` nvarchar - provjera znakova kodne strane, `@dry`). Veze na `tHE_SetSubj.acSubject`:
+strani ključevi iz `sys.foreign_keys` (KASKADA = ON UPDATE CASCADE, BLOK = bez kaskade, SAM = subjekat na subjekat, NULA =
+SET NULL / DEFAULT, RUCNO = isključen ključ, ISTORIJA = isključen ključ na `_Undo`) i Pantheonova mapa `tPA_SysRef`
+(`acRefCascadeUpdate` = T -> PANTHEON, inače NE; uslov `acDetailWhere` se primjenjuje, a ako se ne može - veza smeta samo ako
+ima zapisa). Prepreke: BLOK / SAM sa zapisima (osim uz INSTEAD OF triger na `tHE_SetSubj`), NE / NULA sa zapisima, zapisi koji
+već imaju novu šifru, neprovjerena veza. Promjena: jedan `UPDATE tHE_SetSubj` (šifra + kolone istog reda koje pokazuju na njega
+samog; kaskade i trigeri u istoj naredbi), provjera po stanju u bazi, pa PANTHEON / RUCNO veze svaka svojim UPDATE-om; greška ->
+vraćanje obrnutim redom i stare šifre. Rezultati: sažetak, veze, informacije, koraci. Prozor `xaml\subjSifra.xaml`
+(`Show-KSubjRename`), dugme `Act` na polju Šifra (kao Korisničko ime), poslije `Update-KSubjRenamed`.
+
+## Pretraga po spisku ID-eva (3.59.0)
+
+`Get-CerGsIdList`: bar 2 ispravna ID-a (`Get-CerIdentList`), odvojena zarezom / tačkom-zarezom / novim redom / tabom, bez drugog
+teksta, bez `%`, ne samo brojevi dokumenata; samo uz vrstu pretrage Sve / Artikli. Lijepljenje (`Invoke-CerGsIdPaste`): spisak
+(odvojen ili, kad su svi brojevi, razmacima; ID-eva bar duplo više od ostalog) ili još ID-eva uz spisak (ne usred ID-a) ->
+`Format-CerIdentText` (zarez), poništivo sa Ctrl+Z. `Update-CerGsMulti`: polje aktivno + spisak -> prelamanje, najviše 5 redova,
+polje gore poravnato sa negativnom donjom marginom (bez odsijecanja) i traka prozora iznad sadržaja (`Panel.ZIndex`) dok je
+polje veliko. U bazi: `GsTrazi.sql` `@ids` (`<r><i n="1">..</i></r>`) - po identu, pa po šifri, redom kao u spisku.
+
+## Izvještaj Prati artikal (3.58.0)
+
+Tip `PRATI`: pravilo prati izabrane artikle (`acParametri.identi`) i artikle iz klasifikacija (`acKlasifikacije`; Samo aktivni /
+Samo webshop važe za artikle iz klasifikacija). U prozoru pravila: polje za pretragu (Enter / lupa) otvara `xaml\repArtPick.xaml`
+(`sql\RepArtPick.sql` - ident, šifra, barkod, riječi naziva kao Ctrl+K, opciono klasifikacija; zalijepljen spisak identa se
+traži odjednom), izabrani se upisuju u tabelu sa slikom, zalihom i cijenom. Šta se prati (`dogadjaji`): PRODAJA, ULAZ, NARUDZBA,
+ZALIHA (`zalihaPo`, `zalihaGranica`), CIJENA (`cijenaPrag`), AKCIJA, ARTIKAL; prilog `format` PDF / XLSX / OBA, `orijentacija`,
+`izgled` (DOGADJAJ / ARTIKAL / OBICNA), `slikaPx`, `bezPromjena`; `acKolone` = kolone priloga (isti ključevi kao `$WatchCols` u
+skripti). Provjeri praćenje: `sql\RepWatchCheck.sql`.
+
+Server (`Posalji-Izvjestaje.ps1` 1.26.0, `Invoke-WatchReport`): dokumenti i narudžbenice od oznake `anQId` (prvi put od danas),
+zaliha / cijena / akcija / osobine artikla poređenjem sa snimkom u `dbo._Izvjestaji_Pracenje` (oznake u
+`dbo._Izvjestaji_PracenjeOznake`; `server\SETUP_-_Cer_IT_pracenje_artikala.sql`, jednom). Snimak se upisuje tek poslije
+uspješnog slanja (raspored ili Pošalji odmah primaocima pravila) - Pregled, `-DryRun` i slanje na drugu adresu ne pomjeraju
+praćenje. PDF pravi sama skripta (`Write-CerPdf`: Helvetica sa naslovom, zaglavljem kolona na svakoj strani, grupama u bojama i
+JPEG slikama), bez štampača i Office-a. Bez tabela praćenja ili sa starijom skriptom na serveru Cer IT čuva pravilo isključeno.
+
+## Ažuriranje (nove verzije za ostale korisnike)
+
+Kanal je Pantheon baza (`server\SETUP_-_Cer_IT_azuriranje.sql`, jednom na serveru): tabela `dbo._CerIT_Verzije`. Ništa ne ide
+na internet, a koristi se ista prijava kao u aplikaciji.
+
+1. Podigni `$AppVersion` u `src\01-Osnova.ps1`, upiši odjeljak `## <verzija>` u `CHANGELOG.md` i pokreni `Build.bat`
+   (izlaz: `dist\CerIT.exe` i `dist\CerIT.ps1`).
+2. U Cer IT-u: Podešavanja - Verzija i ažuriranje - **Objavi novu verziju** (dugme se vidi samo uz `config.ini`
+   `[Azuriranje] Objavljivanje = 1`; kad se Cer IT pokrene iz `dist\` projekta, to i `FolderIzdanja` upiše sam). Verzija se čita iz samih fajlova, a "šta je novo" se predlaže iz CHANGELOG.md.
+   Oznaka **Obavezna verzija**: starije verzije ne rade dok se ne ažuriraju (npr. kad verzija traži novi SETUP).
+3. Ostali korisnici pri prijavi (i svaka 3 sata) dobijaju prozor "Dostupna je nova verzija" - **Ažuriraj sada**:
+   fajl se preuzme, provjeri SHA-256, Cer IT se zatvori, pomoćna skripta prethodnu verziju sačuva kao `.bak`, postavi
+   novu i ponovo pokrene aplikaciju. `config.ini` se ne mijenja. Dnevnik: `%TEMP%\CerIT\azuriranje.log`.
+
+Aplikacija mora biti u folderu u koji korisnik smije pisati (npr. `C:\CerIT` ili `D:\CerIT`). U bazi se fajlovi čuvaju za
+zadnjih 10 verzija. Iz izvornog koda (`CerIT.ps1` + `src\`) se ne ažurira.
+
+## Ikonica
+
+`resursi\CerIT.ico` (znak Cer IT, 16-256 px) je podrazumijevana ikonica `.exe`-a. Ikonica izabrana u Podešavanja - Izgled
+upisuje se u `%APPDATA%\CerIT\ikona.ico` i `Build.bat` je tada ugrađuje umjesto podrazumijevane.

@@ -1,0 +1,245 @@
+﻿<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Cer IT - Kompanija" Width="1320" Height="900" MinWidth="1000" MinHeight="640"
+        WindowStartupLocation="CenterScreen"
+        Background="{DynamicResource BgBrush}" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="13"
+        TextElement.Foreground="{DynamicResource TextBrush}" UseLayoutRounding="True" SnapsToDevicePixels="True">
+  <Window.Resources>__RES__</Window.Resources>
+  <Grid>
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto"/>
+      <RowDefinition Height="*"/>
+      <RowDefinition Height="Auto"/>
+    </Grid.RowDefinitions>
+    <!-- Traka aplikacije -->
+    <Border Grid.Row="0" Background="{DynamicResource AppBarBrush}" BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="0,0,0,1" Height="52" x:Name="TitleBar">
+      <Grid Margin="16,0,16,0">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="Auto"/>
+          <ColumnDefinition Width="Auto"/>
+          <ColumnDefinition Width="Auto"/>
+          <ColumnDefinition Width="*"/>
+          <ColumnDefinition Width="Auto"/>
+        </Grid.ColumnDefinitions>
+        <Button x:Name="BtnHomeF" Style="{StaticResource HomeButton}" VerticalAlignment="Center" ToolTip="Nazad na početnu (Launcher). Isto radi i X na prozoru."/>
+        <ContentControl Grid.Column="1" Style="{StaticResource BrandLogo}" Margin="16,0,0,0" Visibility="{DynamicResource WinOnlyVisibility}"/>
+        <Rectangle Grid.Column="2" Width="1" Height="24" Margin="18,0" Fill="{DynamicResource CardStrokeBrush}" Visibility="{DynamicResource WinOnlyVisibility}"/>
+        <StackPanel Grid.Column="3" VerticalAlignment="Center" Margin="8,0,0,0">
+          <TextBlock Text="Kompanija" FontSize="15" FontWeight="Bold"/>
+          <TextBlock Visibility="Collapsed" x:Name="SubTitleF" FontSize="11" Margin="0,0,0,0" Foreground="{DynamicResource MutedBrush}" TextTrimming="CharacterEllipsis"/>
+        </StackPanel>
+        <StackPanel Grid.Column="4" Orientation="Horizontal" VerticalAlignment="Center">
+          <Button x:Name="BtnReloadF" Style="{StaticResource ToolbarButton}" Margin="0,0,2,0" ToolTip="Učitaj ponovo iz Pantheona (F5)">
+            <StackPanel Orientation="Horizontal">
+              <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE72C;" Margin="0,1,8,0" VerticalAlignment="Center"/>
+              <TextBlock Text="Učitaj iz Pantheona" VerticalAlignment="Center"/>
+            </StackPanel>
+          </Button>
+          <Button x:Name="BtnThemeF" Style="{StaticResource AppBarButton}"/>
+        </StackPanel>
+      </Grid>
+    </Border>
+    <Border Grid.Row="0" Height="2" VerticalAlignment="Bottom" Background="{DynamicResource BrandLineBrush}"/>
+    <Grid Grid.Row="1">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="230"/>
+        <ColumnDefinition Width="24"/>
+        <ColumnDefinition Width="*"/>
+      </Grid.ColumnDefinitions>
+      <!-- meni -->
+      <Border Background="{DynamicResource SidebarBrush}" BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="0,0,1,0" Padding="10,16,10,14">
+        <DockPanel>
+          <TextBlock DockPanel.Dock="Top" Text="Kompanija" FontSize="11" FontWeight="SemiBold" Margin="9,0,0,8" Foreground="{DynamicResource MutedBrush}"/>
+          <ListBox x:Name="NavF" Style="{StaticResource NavList}">
+            <ListBoxItem ToolTip="Ctrl+1"><StackPanel Orientation="Horizontal"><TextBlock FontFamily="{StaticResource IconFont}" Foreground="{DynamicResource AccentBrush}" Text="&#xE80F;" Width="25" FontSize="14" VerticalAlignment="Center"/><TextBlock Text="Pregled" VerticalAlignment="Center"/></StackPanel></ListBoxItem>
+            <ListBoxItem ToolTip="Ctrl+2"><StackPanel Orientation="Horizontal"><TextBlock FontFamily="{StaticResource IconFont}" Foreground="{DynamicResource AccentBrush}" Text="&#xE70F;" Width="25" FontSize="14" VerticalAlignment="Center"/><TextBlock Text="Osnovni podaci" VerticalAlignment="Center"/></StackPanel></ListBoxItem>
+            <ListBoxItem ToolTip="Ctrl+3"><StackPanel Orientation="Horizontal"><TextBlock FontFamily="{StaticResource IconFont}" Foreground="{DynamicResource AccentBrush}" Text="&#xE749;" Width="25" FontSize="14" VerticalAlignment="Center"/><TextBlock Text="Zaglavlje ispisa" VerticalAlignment="Center"/></StackPanel></ListBoxItem>
+            <ListBoxItem ToolTip="Ctrl+4"><StackPanel Orientation="Horizontal"><TextBlock FontFamily="{StaticResource IconFont}" Foreground="{DynamicResource AccentBrush}" Text="&#xE8A5;" Width="25" FontSize="14" VerticalAlignment="Center"/><TextBlock Text="Oblici ispisa" VerticalAlignment="Center"/></StackPanel></ListBoxItem>
+            <ListBoxItem ToolTip="Ctrl+5"><StackPanel Orientation="Horizontal"><TextBlock FontFamily="{StaticResource IconFont}" Foreground="{DynamicResource AccentBrush}" Text="&#xE8FD;" Width="25" FontSize="14" VerticalAlignment="Center"/><TextBlock Text="Sva polja" VerticalAlignment="Center"/></StackPanel></ListBoxItem>
+          </ListBox>
+        </DockPanel>
+      </Border>
+      <Grid Grid.Column="2" Margin="0,18,24,10">
+        <!-- 1. Pregled -->
+        <ScrollViewer x:Name="PgViewF" VerticalScrollBarVisibility="Auto">
+          <StackPanel Margin="0,0,8,8">
+            <Border Background="#FFFFFF" CornerRadius="8" BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1" Padding="28,22">
+              <Grid>
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="*"/>
+                  <ColumnDefinition Width="24"/>
+                  <ColumnDefinition Width="1.25*"/>
+                </Grid.ColumnDefinitions>
+                <Image x:Name="ImgViewLogoF" MaxHeight="110" HorizontalAlignment="Left" VerticalAlignment="Center" Stretch="Uniform"/>
+                <StackPanel Grid.Column="2" VerticalAlignment="Center" TextElement.Foreground="#111111">
+                  <TextBox x:Name="TxtViewAF" Style="{StaticResource CopyText}" Foreground="#111111" FontSize="16" TextWrapping="Wrap"/>
+                  <TextBox x:Name="TxtViewBF" Style="{StaticResource CopyText}" Foreground="#111111" FontSize="12.5" TextWrapping="Wrap" Margin="0,8,0,0"/>
+                </StackPanel>
+              </Grid>
+            </Border>
+            <TextBlock x:Name="TxtViewCustF" Margin="2,8,0,0" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"/>
+            <TextBlock Text="Vlastita firma (subjekat u Pantheonu)" FontSize="15" FontWeight="SemiBold" Margin="0,20,0,8"/>
+            <Border Background="{DynamicResource CardBrush}" CornerRadius="12" BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1" Padding="20,14">
+              <Grid x:Name="GridViewF"/>
+            </Border>
+          </StackPanel>
+        </ScrollViewer>
+        <!-- 2. Osnovni podaci -->
+        <ScrollViewer x:Name="PgBaseF" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+          <StackPanel Margin="0,0,8,8">
+            <TextBlock Text="Osnovni podaci vlastite firme" FontSize="15" FontWeight="SemiBold"/>
+            <Border Background="{DynamicResource CardBrush}" CornerRadius="12" BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1" Padding="20,16">
+              <Grid x:Name="GridBaseF"/>
+            </Border>
+          </StackPanel>
+        </ScrollViewer>
+        <!-- 3. Zaglavlje ispisa -->
+        <ScrollViewer x:Name="PgHdrF" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+          <StackPanel Margin="0,0,8,8">
+            <TextBlock Text="Zaglavlje ispisa (sistemska podešavanja Pantheona)" FontSize="15" FontWeight="SemiBold"/>
+            <Border Background="{DynamicResource CardBrush}" CornerRadius="12" BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1" Padding="20,16">
+              <StackPanel>
+                <Grid>
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="14"/>
+                    <ColumnDefinition Width="*"/>
+                  </Grid.ColumnDefinitions>
+                  <StackPanel>
+                    <TextBlock Text="Tekst za ispis - lijevi blok (acCompanyPrtTextA)" Style="{StaticResource Label}"/>
+                    <TextBox x:Name="TxtHdrAF" Style="{StaticResource MultiLineBox}" Height="170"/>
+                  </StackPanel>
+                  <StackPanel Grid.Column="2">
+                    <TextBlock Text="Tekst za ispis - desni blok (acCompanyPrtTextB)" Style="{StaticResource Label}"/>
+                    <TextBox x:Name="TxtHdrBF" Style="{StaticResource MultiLineBox}" Height="170"/>
+                  </StackPanel>
+                </Grid>
+                <Grid Margin="0,16,0,0">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="14"/>
+                    <ColumnDefinition Width="*"/>
+                  </Grid.ColumnDefinitions>
+                  <StackPanel>
+                    <TextBlock Text="Logo kompanije (acCompanyImage)" Style="{StaticResource Label}"/>
+                    <Border Height="130" CornerRadius="8" Background="#FFFFFF" BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1" Padding="8">
+                      <Grid>
+                        <Image x:Name="ImgLogoF" Stretch="Uniform"/>
+                        <TextBlock x:Name="TxtNoLogoF" Text="Nema slike" Foreground="#9A9A9A" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                      </Grid>
+                    </Border>
+                    <TextBlock x:Name="TxtLogoInfoF" Margin="2,6,0,6" FontSize="11.5" Foreground="{DynamicResource MutedBrush}"/>
+                    <WrapPanel>
+                      <Button x:Name="BtnLogoPickF" Height="32" Padding="12,0" Margin="0,0,8,6" Content="Izaberi sliku..."/>
+                      <Button x:Name="BtnLogoSaveF" Height="32" Padding="12,0" Margin="0,0,8,6" Content="Sačuvaj kopiju..."/>
+                      <Button x:Name="BtnLogoDelF" Height="32" Padding="12,0" Margin="0,0,8,6" Content="Ukloni"/>
+                    </WrapPanel>
+                  </StackPanel>
+                  <StackPanel Grid.Column="2">
+                    <TextBlock Text="Prilagođeni logo / slika zaglavlja (acCustomLogoImage)" Style="{StaticResource Label}"/>
+                    <Border Height="130" CornerRadius="8" Background="#FFFFFF" BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1" Padding="8">
+                      <Grid>
+                        <Image x:Name="ImgCustF" Stretch="Uniform"/>
+                        <TextBlock x:Name="TxtNoCustF" Text="Nema slike" Foreground="#9A9A9A" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                      </Grid>
+                    </Border>
+                    <TextBlock x:Name="TxtCustInfoF" Margin="2,6,0,6" FontSize="11.5" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"/>
+                    <WrapPanel>
+                      <Button x:Name="BtnCustPickF" Height="32" Padding="12,0" Margin="0,0,8,6" Content="Izaberi sliku..."/>
+                      <Button x:Name="BtnCustSaveF" Height="32" Padding="12,0" Margin="0,0,8,6" Content="Sačuvaj kopiju..."/>
+                      <Button x:Name="BtnCustDelF" Height="32" Padding="12,0" Margin="0,0,8,6" Content="Ukloni"/>
+                    </WrapPanel>
+                  </StackPanel>
+                </Grid>
+              </StackPanel>
+            </Border>
+          </StackPanel>
+        </ScrollViewer>
+        <!-- 4. Oblici ispisa -->
+        <DockPanel x:Name="PgRepF" Visibility="Collapsed">
+          <StackPanel DockPanel.Dock="Top" Margin="0,0,0,10">
+            <Grid>
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+              </Grid.ColumnDefinitions>
+              <TextBox x:Name="TxtRepSearchF" Style="{StaticResource SearchBox}"/>
+              <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="10,0,0,0">
+                <Button x:Name="BtnRepFindF" Style="{StaticResource AccentButton}" Height="36" Width="100" Margin="0,0,8,0" Content="Traži"/>
+                <Button x:Name="BtnRepAnalyzeF" Height="36" Padding="14,0" Margin="0,0,8,0" Content="Analiziraj" ToolTip="Označeni oblici (ili do 80 prikazanih)"/>
+                <Button x:Name="BtnRepExportF" Height="36" Padding="14,0" Content="Sačuvaj u fajl..." ToolTip="Jedan oblik: izbor fajla. Više označenih: izbor foldera, svaki oblik u svoj fajl (XML) + _spisak.csv"/>
+                <Button x:Name="BtnRepImportF" Height="36" Padding="14,0" Margin="8,0,0,0" Content="Učitaj iz fajla u Pantheon..." ToolTip="Ispravljeni oblik (ili rezervnu kopiju) upisuje u Pantheon. Šifra oblika iz naziva fajla (oblik_A63_...). Trenutni oblik se prije upisa čuva u Rezervne kopije."/>
+              </StackPanel>
+            </Grid>
+          </StackPanel>
+          <TextBlock x:Name="TxtRepInfoF" DockPanel.Dock="Bottom" Margin="2,8,0,0" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"/>
+          <Border CornerRadius="8" Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1">
+            <DataGrid x:Name="GridRepF"/>
+          </Border>
+        </DockPanel>
+        <!-- 5. Sva polja -->
+        <DockPanel x:Name="PgAllF" Visibility="Collapsed">
+          <StackPanel DockPanel.Dock="Top" Margin="0,0,0,10">
+            <TextBlock Text="Sva polja subjekta vlastite firme (tHE_SetSubj)" FontSize="15" FontWeight="SemiBold"/>
+            <Grid>
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+              </Grid.ColumnDefinitions>
+              <TextBox x:Name="TxtAllSearchF" Style="{StaticResource SearchBox}"/>
+              <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="12,0,0,0" VerticalAlignment="Center">
+                <CheckBox x:Name="ChkAllFilledF" Content="Samo popunjena" Margin="0,0,16,0"/>
+                <CheckBox x:Name="ChkAllChangedF" Content="Samo izmijenjena"/>
+              </StackPanel>
+            </Grid>
+          </StackPanel>
+          <TextBlock x:Name="TxtAllInfoF" DockPanel.Dock="Bottom" Margin="2,8,0,0" FontSize="12" Foreground="{DynamicResource MutedBrush}"/>
+          <Border CornerRadius="8" Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1">
+            <DataGrid x:Name="GridAllF"/>
+          </Border>
+        </DockPanel>
+      </Grid>
+    </Grid>
+    <!-- Podnozje: stanje i cuvanje -->
+    <Border Grid.Row="2" Background="{DynamicResource AppBarBrush}" BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="0,1,0,0" Padding="24,12">
+      <Grid>
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="*"/>
+          <ColumnDefinition Width="Auto"/>
+          <ColumnDefinition Width="Auto"/>
+        </Grid.ColumnDefinitions>
+        <TextBlock x:Name="StatusF" VerticalAlignment="Center" TextWrapping="Wrap" FontSize="12"/>
+        <TextBlock x:Name="DirtyF" Grid.Column="1" VerticalAlignment="Center" Margin="12,0,16,0" FontSize="12" FontWeight="SemiBold"/>
+        <StackPanel Grid.Column="2" Orientation="Horizontal">
+          <Button x:Name="BtnUndoF" Height="38" Padding="14,0" Margin="0,0,10,0" Content="Odbaci izmjene"/>
+          <Button x:Name="BtnSaveF" Style="{StaticResource AccentButton}" Height="38" Padding="20,0" IsEnabled="False" ToolTip="Upis u Pantheon, uz potvrdu sa spiskom izmjena (Ctrl+S)">
+            <StackPanel Orientation="Horizontal">
+              <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE74E;" Margin="0,1,8,0" VerticalAlignment="Center"/>
+              <TextBlock Text="Sačuvaj u Pantheon" VerticalAlignment="Center"/>
+            </StackPanel>
+          </Button>
+        </StackPanel>
+      </Grid>
+    </Border>
+    <!-- Indikator ucitavanja (dok upit traje u pozadini) -->
+    <Border x:Name="LoaderPanel" Grid.RowSpan="20" Grid.ColumnSpan="20" Margin="0" Background="#40000000"
+            Visibility="Collapsed" Panel.ZIndex="1000">
+      <Border HorizontalAlignment="Center" VerticalAlignment="Center" Padding="26,18" CornerRadius="10"
+              Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1">
+        <StackPanel Orientation="Horizontal">
+          <Grid Width="34" Height="34">
+            <Ellipse Stroke="{DynamicResource ControlStrokeBrush}" StrokeThickness="4"/>
+            <Path x:Name="LoaderArc" Width="34" Height="34" Stroke="{DynamicResource AccentBrush}" StrokeThickness="4"
+                  StrokeStartLineCap="Round" StrokeEndLineCap="Round" Data="M 17,2 A 15,15 0 0 1 32,17" RenderTransformOrigin="0.5,0.5">
+              <Path.RenderTransform>
+                <RotateTransform Angle="0"/>
+              </Path.RenderTransform>
+            </Path>
+          </Grid>
+          <TextBlock x:Name="LoaderText" Text="Učitavam..." Margin="16,0,0,0" VerticalAlignment="Center" FontSize="14"/>
+          <Button x:Name="LoaderCancel" Height="34" Padding="14,0" Margin="22,0,0,0" Content="Prekini" Visibility="Collapsed"/>
+        </StackPanel>
+      </Border>
+    </Border>
+  </Grid>
+</Window>

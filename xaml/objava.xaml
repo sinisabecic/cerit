@@ -1,0 +1,90 @@
+﻿<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Cer IT - Objavi novu verziju" Width="760" Height="680" MinWidth="600" MinHeight="520"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+        Background="{DynamicResource BgBrush}" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="13"
+        TextElement.Foreground="{DynamicResource TextBrush}" UseLayoutRounding="True" SnapsToDevicePixels="True">
+  <Window.Resources>__RES__</Window.Resources>
+  <!-- Objava verzije (programer): CerIT.exe / CerIT.ps1 iz foldera izdanja -> dbo._CerIT_Verzije -->
+  <Grid Margin="24,20,24,18">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto"/>
+      <RowDefinition Height="Auto"/>
+      <RowDefinition Height="Auto"/>
+      <RowDefinition Height="*"/>
+      <RowDefinition Height="Auto"/>
+      <RowDefinition Height="Auto"/>
+      <RowDefinition Height="Auto"/>
+    </Grid.RowDefinitions>
+    <DockPanel>
+      <Border Width="40" Height="40" CornerRadius="10" Background="{DynamicResource AccentSoftBrush}" Margin="0,0,14,0" VerticalAlignment="Top">
+        <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE898;" FontSize="19" Foreground="{DynamicResource AccentTextBrush}"
+                   HorizontalAlignment="Center" VerticalAlignment="Center"/>
+      </Border>
+      <StackPanel>
+        <TextBlock FontSize="22" FontWeight="Bold" Text="Objavi novu verziju"/>
+      </StackPanel>
+    </DockPanel>
+    <Grid Grid.Row="1" Margin="0,16,0,0">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="*"/>
+        <ColumnDefinition Width="10"/>
+        <ColumnDefinition Width="Auto"/>
+      </Grid.ColumnDefinitions>
+      <StackPanel>
+        <TextBlock Text="Folder izdanja" ToolTip="Folder izdanja (CerIT.exe i CerIT.ps1 - obično dist\ projekta)" Style="{StaticResource Label}"/>
+        <TextBox x:Name="PubFolder" IsReadOnly="True"/>
+      </StackPanel>
+      <Button x:Name="PubBrowse" Grid.Column="2" Height="36" Padding="14,0" VerticalAlignment="Bottom" Content="Izaberi folder..."/>
+    </Grid>
+    <Border Grid.Row="2" Margin="0,12,0,0" Padding="12,10" CornerRadius="8" Background="{DynamicResource ControlBrush}"
+            BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1">
+      <StackPanel>
+        <TextBlock x:Name="PubFiles" TextWrapping="Wrap"/>
+        <TextBlock x:Name="PubDb" Style="{StaticResource Hint}" Margin="0,4,0,0" TextWrapping="Wrap"/>
+      </StackPanel>
+    </Border>
+    <DockPanel Grid.Row="3" Margin="0,12,0,0">
+      <TextBlock DockPanel.Dock="Top" Text="Šta je novo (vide ga korisnici; predlog je iz CHANGELOG.md)" Style="{StaticResource Label}"/>
+      <TextBox x:Name="PubNotes" Style="{StaticResource MultiLineBox}" MaxLength="20000" VerticalScrollBarVisibility="Auto"/>
+    </DockPanel>
+    <Grid Grid.Row="4" Margin="0,12,0,0">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="Auto"/>
+        <ColumnDefinition Width="16"/>
+        <ColumnDefinition Width="*"/>
+      </Grid.ColumnDefinitions>
+      <CheckBox x:Name="PubMandatory" VerticalAlignment="Bottom" Margin="0,0,0,9" Content="Obavezna verzija"
+                ToolTip="Starije verzije ne mogu raditi dok se ne ažuriraju (npr. kad nova verzija traži izmjenu u bazi)"/>
+      <StackPanel Grid.Column="2">
+        <TextBlock Text="SETUP koji ova verzija traži na serveru (ako ga ima)" Style="{StaticResource Label}"/>
+        <TextBox x:Name="PubSetup" MaxLength="400"/>
+      </StackPanel>
+    </Grid>
+    <TextBlock x:Name="PubMsg" Grid.Row="5" Margin="0,10,0,0" FontSize="12" TextWrapping="Wrap"/>
+    <StackPanel Grid.Row="6" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
+      <Button x:Name="PubOk" Style="{StaticResource AccentButton}" Height="38" Padding="18,0" Margin="0,0,10,0" Content="Objavi"/>
+      <Button x:Name="PubCancel" Height="38" Width="110" Content="Otkaži" IsCancel="True"/>
+    </StackPanel>
+    <!-- Indikator ucitavanja (dok upit traje u pozadini) -->
+    <Border x:Name="LoaderPanel" Grid.RowSpan="20" Grid.ColumnSpan="20" Margin="-24,-20,-24,-20" Background="#40000000"
+            Visibility="Collapsed" Panel.ZIndex="1000">
+      <Border HorizontalAlignment="Center" VerticalAlignment="Center" Padding="26,18" CornerRadius="10"
+              Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1">
+        <StackPanel Orientation="Horizontal">
+          <Grid Width="34" Height="34">
+            <Ellipse Stroke="{DynamicResource ControlStrokeBrush}" StrokeThickness="4"/>
+            <Path x:Name="LoaderArc" Width="34" Height="34" Stroke="{DynamicResource AccentBrush}" StrokeThickness="4"
+                  StrokeStartLineCap="Round" StrokeEndLineCap="Round" Data="M 17,2 A 15,15 0 0 1 32,17" RenderTransformOrigin="0.5,0.5">
+              <Path.RenderTransform>
+                <RotateTransform Angle="0"/>
+              </Path.RenderTransform>
+            </Path>
+          </Grid>
+          <TextBlock x:Name="LoaderText" Text="Učitavam..." Margin="16,0,0,0" VerticalAlignment="Center" FontSize="14"/>
+          <Button x:Name="LoaderCancel" Height="34" Padding="14,0" Margin="22,0,0,0" Content="Prekini" Visibility="Collapsed"/>
+        </StackPanel>
+      </Border>
+    </Border>
+  </Grid>
+</Window>

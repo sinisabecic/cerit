@@ -1,0 +1,105 @@
+﻿<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Cer IT - Novi korisnik" Width="820" Height="720" MinWidth="660" MinHeight="520"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+        Background="{DynamicResource BgBrush}" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="13"
+        TextElement.Foreground="{DynamicResource TextBrush}" UseLayoutRounding="True" SnapsToDevicePixels="True">
+  <Window.Resources>__RES__</Window.Resources>
+  <!-- Cer IT 3.46.0: novi korisnik Pantheona (Sifarnici - Korisnici). Upis: sql\KorNovi.sql (prvo provjera, pa potvrda). -->
+  <Grid Margin="24,20,24,18">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto"/>
+      <RowDefinition Height="*"/>
+      <RowDefinition Height="Auto"/>
+      <RowDefinition Height="Auto"/>
+    </Grid.RowDefinitions>
+    <StackPanel>
+      <TextBlock Text="Novi korisnik Pantheona" FontSize="22" FontWeight="Bold"/>
+      <TextBlock x:Name="KnSub" Style="{StaticResource Hint}" Margin="0,4,0,0" TextWrapping="Wrap"/>
+    </StackPanel>
+    <ScrollViewer Grid.Row="1" Margin="0,14,0,0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+      <Grid Margin="0,0,6,0">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="*"/>
+          <ColumnDefinition Width="16"/>
+          <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+        <Grid.RowDefinitions>
+          <RowDefinition Height="Auto"/>
+          <RowDefinition Height="Auto"/>
+          <RowDefinition Height="Auto"/>
+          <RowDefinition Height="Auto"/>
+          <RowDefinition Height="Auto"/>
+          <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+        <StackPanel Grid.Row="0" Grid.Column="0" Margin="0,0,0,12">
+          <TextBlock Text="Korisničko ime (prijava) *" Style="{StaticResource Label}"/>
+          <TextBox x:Name="KnLogin" MaxLength="30" ToolTip="Prijava u Pantheon i SQL Server: slova, brojevi, tačka, crtica, donja crta, @ - bez razmaka"/>
+          <TextBlock x:Name="KnLoginHint" Margin="2,4,0,0" FontSize="11" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"/>
+        </StackPanel>
+        <StackPanel Grid.Row="0" Grid.Column="2" Margin="0,0,0,12">
+          <TextBlock Text="Uloga u bazi" Style="{StaticResource Label}"/>
+          <ComboBox x:Name="KnRole" Height="36" ToolTip="PAUserRole = običan korisnik Pantheona; PAAdminRole = administrator"/>
+        </StackPanel>
+        <StackPanel Grid.Row="1" Grid.Column="0" Margin="0,0,0,12">
+          <TextBlock Text="Ime *" Style="{StaticResource Label}"/>
+          <TextBox x:Name="KnIme" MaxLength="100"/>
+        </StackPanel>
+        <StackPanel Grid.Row="1" Grid.Column="2" Margin="0,0,0,12">
+          <TextBlock Text="Prezime *" Style="{StaticResource Label}"/>
+          <TextBox x:Name="KnPrezime" MaxLength="100"/>
+        </StackPanel>
+        <StackPanel Grid.Row="2" Grid.Column="0" Margin="0,0,0,12">
+          <TextBlock Text="Subjekat * (šifarnik subjekata)" Style="{StaticResource Label}"/>
+          <DockPanel>
+            <Button x:Name="KnSubjNew" DockPanel.Dock="Right" Height="36" Padding="12,0" Margin="8,0,0,0" Content="Novi..." ToolTip="Novi subjekat za korisnika (obično ime i prezime) - 3.48.0"/>
+            <Button x:Name="KnSubjPick" DockPanel.Dock="Right" Height="36" Padding="12,0" Margin="8,0,0,0" Content="Izaberi..." ToolTip="Pretraga subjekata (šifra, naziv, PIB)"/>
+            <TextBox x:Name="KnSubj" MaxLength="30" ToolTip="Šifra subjekta (acSubject) - obično ime i prezime korisnika"/>
+          </DockPanel>
+          <TextBlock x:Name="KnSubjHint" Margin="2,4,0,0" FontSize="11" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"/>
+        </StackPanel>
+        <StackPanel Grid.Row="2" Grid.Column="2" Margin="0,0,0,12">
+          <!-- 3.46.1: korisnik je uvijek kontakt osoba 1 svog subjekta (anNo = 1) - samo prikaz stanja -->
+          <TextBlock Text="Kontakt osoba subjekta (uvijek 1)" Style="{StaticResource Label}"/>
+          <Border BorderThickness="1" BorderBrush="{DynamicResource ControlStrokeBrush}" CornerRadius="6" Padding="10,8" MinHeight="36">
+            <TextBlock x:Name="KnContactInfo" TextWrapping="Wrap" VerticalAlignment="Center"/>
+          </Border>
+        </StackPanel>
+        <StackPanel x:Name="KnNazivBox" Grid.Row="3" Grid.Column="0" Margin="0,0,0,12">
+          <TextBlock Text="Naziv (titula)" Style="{StaticResource Label}"/>
+          <TextBox x:Name="KnNaziv" MaxLength="255" ToolTip="acTitle - prazno = šifra subjekta"/>
+        </StackPanel>
+        <StackPanel Grid.Row="3" Grid.Column="2" Margin="0,0,0,12">
+          <TextBlock Text="Odjeljenje" Style="{StaticResource Label}"/>
+          <DockPanel>
+            <Button x:Name="KnDeptPick" DockPanel.Dock="Right" Height="36" Padding="12,0" Margin="8,0,0,0" Content="Izaberi..." ToolTip="Pretraga odjeljenja (subjekti sa oznakom odjeljenje)"/>
+            <TextBox x:Name="KnDept" MaxLength="30"/>
+          </DockPanel>
+          <TextBlock x:Name="KnDeptHint" Margin="2,4,0,0" FontSize="11" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"/>
+        </StackPanel>
+        <StackPanel Grid.Row="4" Grid.Column="0" Margin="0,0,0,12">
+          <TextBlock Text="Funkcija" Style="{StaticResource Label}"/>
+          <TextBox x:Name="KnFunkcija" MaxLength="256"/>
+        </StackPanel>
+        <StackPanel Grid.Row="4" Grid.Column="2" Margin="0,0,0,12">
+          <TextBlock Text="Jezik" Style="{StaticResource Label}"/>
+          <ComboBox x:Name="KnJezik" Style="{StaticResource EditCombo}" Height="36" ToolTip="Jezik Pantheona (npr. CG, SI) - predložen najčešći kod aktivnih korisnika"/>
+        </StackPanel>
+        <StackPanel Grid.Row="5" Grid.Column="0" Margin="0,0,0,12">
+          <TextBlock Text="Lozinka" Style="{StaticResource Label}"/>
+          <PasswordBox x:Name="KnPwd" MaxLength="128" Visibility="Collapsed"/>
+          <TextBlock x:Name="KnPwdHint" Margin="2,0,0,0" FontSize="11.5" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"
+                     Text="SQL login se pravi bez lozinke - lozinku korisniku postavi u Pantheonu. Pantheon lozinku na SQL Serveru čuva šifrovanu svojim algoritmom, pa lozinka postavljena mimo Pantheona ne radi u Pantheonu (3.48.2)."/>
+        </StackPanel>
+      </Grid>
+    </ScrollViewer>
+    <StackPanel Grid.Row="2" Margin="0,10,0,0">
+      <TextBlock x:Name="KnInfo" FontSize="11.5" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap"/>
+      <TextBlock x:Name="KnMsg" Margin="0,4,0,0" FontSize="12" TextWrapping="Wrap"/>
+    </StackPanel>
+    <StackPanel Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
+      <Button x:Name="KnSave" Style="{StaticResource AccentButton}" Height="38" Padding="18,0" Margin="0,0,10,0" Content="Napravi korisnika" ToolTip="Ctrl+S"/>
+      <Button x:Name="KnCancel" Height="38" Width="110" Content="Otkaži" IsCancel="True"/>
+    </StackPanel>
+  </Grid>
+</Window>

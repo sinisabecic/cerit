@@ -1,0 +1,40 @@
+﻿<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Cer IT - Šablon izvoza slika" Tag="MacNoTitle" Width="560" SizeToContent="Height"
+        WindowStartupLocation="CenterOwner" ResizeMode="NoResize" ShowInTaskbar="False"
+        Background="{DynamicResource BgBrush}" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="13"
+        TextElement.Foreground="{DynamicResource TextBrush}" UseLayoutRounding="True" SnapsToDevicePixels="True">
+  <Window.Resources>__RES__</Window.Resources>
+  <!-- Cer IT 3.53.0: naziv mog sablona za Izvoz slika (sacuvaj / zamijeni / preimenuj). Sabloni se cuvaju u
+       config.ini [SlikeIzvozSabloni]; logika: Show-OPicTplDialog (19-Slike.ps1). -->
+  <Grid>
+    <Grid.RowDefinitions>
+      <RowDefinition Height="*"/>
+      <RowDefinition Height="Auto"/>
+    </Grid.RowDefinitions>
+    <StackPanel Margin="28,20,28,20">
+      <TextBlock x:Name="PtTitle" Text="Sačuvaj šablon" FontSize="20" FontWeight="Bold" TextWrapping="Wrap"/>
+      <TextBlock x:Name="PtSub" Margin="0,8,0,0" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"/>
+      <TextBlock Text="Naziv šablona" Style="{StaticResource Label}" Margin="0,16,0,6"/>
+      <TextBox x:Name="PtName" Height="36" MaxLength="60" ToolTip="Naziv u Brzom izboru (do 60 znakova)"/>
+      <Border x:Name="PtDescBox" Margin="0,14,0,0" Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource CardStrokeBrush}"
+              BorderThickness="1" CornerRadius="8" Padding="14,10">
+        <StackPanel>
+          <TextBlock Text="Šablon pamti" Style="{StaticResource Label}"/>
+          <TextBlock x:Name="PtDesc" TextWrapping="Wrap"/>
+        </StackPanel>
+      </Border>
+      <CheckBox x:Name="PtFolder" Margin="0,12,0,0" ToolTip="Kad izabereš šablon, izlazni folder se postavi na ovaj">
+        <TextBlock x:Name="PtFolderText" TextWrapping="Wrap"/>
+      </CheckBox>
+      <TextBlock x:Name="PtMsg" Margin="0,10,0,0" FontSize="12" TextWrapping="Wrap"/>
+    </StackPanel>
+    <Border Grid.Row="1" Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource CardStrokeBrush}"
+            BorderThickness="0,1,0,0" Padding="28,16">
+      <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+        <Button x:Name="PtCancel" Content="Otkaži" Width="120" Margin="0,0,10,0" IsCancel="True"/>
+        <Button x:Name="PtSave" Width="170" Style="{StaticResource AccentButton}" Content="Sačuvaj" IsDefault="True"/>
+      </StackPanel>
+    </Border>
+  </Grid>
+</Window>

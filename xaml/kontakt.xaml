@@ -1,0 +1,75 @@
+﻿<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Cer IT - Kontakt" Width="820" Height="640" MinWidth="620" MinHeight="480"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+        Background="{DynamicResource BgBrush}" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="13"
+        TextElement.Foreground="{DynamicResource TextBrush}" UseLayoutRounding="True" SnapsToDevicePixels="True">
+  <Window.Resources>__RES__</Window.Resources>
+  <Grid Margin="24,20,24,18">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto"/>
+      <RowDefinition Height="Auto"/>
+      <RowDefinition Height="*"/>
+      <RowDefinition Height="Auto"/>
+      <RowDefinition Height="Auto"/>
+    </Grid.RowDefinitions>
+    <TextBlock x:Name="DlgTitle" FontSize="22" FontWeight="Bold"/>
+    <Grid Grid.Row="1" Margin="0,14,0,0">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="*"/>
+        <ColumnDefinition Width="14"/>
+        <ColumnDefinition Width="*"/>
+      </Grid.ColumnDefinitions>
+      <Grid.RowDefinitions>
+        <RowDefinition Height="Auto"/>
+        <RowDefinition Height="Auto"/>
+        <RowDefinition Height="Auto"/>
+        <RowDefinition Height="Auto"/>
+      </Grid.RowDefinitions>
+      <StackPanel Grid.Row="0" Grid.Column="0" Margin="0,0,0,12">
+        <TextBlock Text="Ime i prezime" Style="{StaticResource Label}"/>
+        <TextBox x:Name="DlgName" MaxLength="150"/>
+      </StackPanel>
+      <StackPanel Grid.Row="0" Grid.Column="2" Margin="0,0,0,12">
+        <TextBlock Text="Mobilni" Style="{StaticResource Label}"/>
+        <TextBox x:Name="DlgMobile" MaxLength="40" ToolTip="Npr. 068 123 456 ili +382 68 123 456 (pamti se kao +382 ...)"/>
+      </StackPanel>
+      <StackPanel Grid.Row="1" Grid.Column="0" Margin="0,0,0,12">
+        <TextBlock Text="E-mail" Style="{StaticResource Label}"/>
+        <TextBox x:Name="DlgMail" MaxLength="150"/>
+      </StackPanel>
+      <StackPanel Grid.Row="1" Grid.Column="2" Margin="0,0,0,12">
+        <TextBlock Text="Sektor" Style="{StaticResource Label}"/>
+        <ComboBox x:Name="DlgSector" Style="{StaticResource EditCombo}" Height="36" ToolTip="Izaberi postojeći sektor ili upiši novi - dodaje se u spisak sektora"/>
+      </StackPanel>
+      <StackPanel Grid.Row="2" Grid.Column="0" Margin="0,0,0,12">
+        <TextBlock Text="Lokacija" Style="{StaticResource Label}"/>
+        <TextBox x:Name="DlgDept" MaxLength="150"/>
+      </StackPanel>
+      <StackPanel Grid.Row="2" Grid.Column="2" Margin="0,0,0,12">
+        <TextBlock Text="Funkcija" Style="{StaticResource Label}"/>
+        <TextBox x:Name="DlgRole" MaxLength="150"/>
+      </StackPanel>
+      <StackPanel Grid.Row="3" Grid.Column="0" Margin="0,0,0,12">
+        <TextBlock Text="Paket (m:tel)" Style="{StaticResource Label}"/>
+        <TextBox x:Name="DlgPlan" MaxLength="200"/>
+      </StackPanel>
+      <StackPanel Grid.Row="3" Grid.Column="2" Margin="0,0,0,12">
+        <TextBlock Text="Status" Style="{StaticResource Label}"/>
+        <ComboBox x:Name="DlgStatus"/>
+      </StackPanel>
+    </Grid>
+    <DockPanel Grid.Row="2">
+      <TextBlock DockPanel.Dock="Top" Text="Napomena" Style="{StaticResource Label}"/>
+      <TextBox x:Name="DlgNote" Style="{StaticResource MultiLineBox}" MinHeight="80" MaxLength="4000" VerticalScrollBarVisibility="Auto"/>
+    </DockPanel>
+    <StackPanel Grid.Row="3" Margin="0,10,0,0">
+      <TextBlock x:Name="DlgInfo" FontSize="11.5" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap"/>
+      <TextBlock x:Name="DlgMsg" Margin="0,4,0,0" FontSize="12" TextWrapping="Wrap"/>
+    </StackPanel>
+    <StackPanel Grid.Row="4" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
+      <Button x:Name="DlgSave" Style="{StaticResource AccentButton}" Height="38" Width="130" Margin="0,0,10,0" Content="Sačuvaj" ToolTip="Ctrl+S"/>
+      <Button x:Name="DlgCancel" Height="38" Width="110" Content="Otkaži" IsCancel="True"/>
+    </StackPanel>
+  </Grid>
+</Window>

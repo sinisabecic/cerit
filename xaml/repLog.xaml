@@ -1,0 +1,224 @@
+﻿<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Cer IT - Detalji slanja izvještaja" Width="1080" Height="840" MinWidth="760" MinHeight="520" ResizeMode="CanResize"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+        Background="{DynamicResource BgBrush}" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="13"
+        TextElement.Foreground="{DynamicResource TextBrush}" UseLayoutRounding="True" SnapsToDevicePixels="True">
+  <Window.Resources>__RES__</Window.Resources>
+  <!-- Cer IT 3.54.0: Operacije - Izvjestaji - Zadnja slanja, dvoklik na red. Osnovno iz dbo._Izvjestaji_Log, a naslov, primaoci,
+       tekst mejla, prilog, greska i trajanje iz dbo._Izvjestaji_LogDetalji (Posalji-Izvjestaje.ps1 1.25.0, SETUP - Cer IT log
+       slanja). Kod: Show-ORepLog (28-Izvjestaji.ps1). Novije / Starije = sljedeci red tabele Zadnja slanja. -->
+  <Grid Margin="24,18,24,18">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto"/>
+      <RowDefinition Height="Auto"/>
+      <RowDefinition Height="*"/>
+      <RowDefinition Height="Auto"/>
+    </Grid.RowDefinitions>
+
+    <!-- zaglavlje: naziv, status, vrijeme i nacin; listanje kroz Zadnja slanja -->
+    <DockPanel>
+      <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top" Margin="16,2,0,0">
+        <Button x:Name="RlNewer" Height="32" Padding="10,0" ToolTip="Novije slanje (red iznad u tabeli Zadnja slanja) - Alt+strelica gore">
+          <StackPanel Orientation="Horizontal">
+            <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE70E;" FontSize="11" Margin="0,1,7,0" VerticalAlignment="Center"/>
+            <TextBlock Text="Novije" VerticalAlignment="Center"/>
+          </StackPanel>
+        </Button>
+        <TextBlock x:Name="RlPos" MinWidth="70" TextAlignment="Center" VerticalAlignment="Center" FontSize="12" Foreground="{DynamicResource MutedBrush}"/>
+        <Button x:Name="RlOlder" Height="32" Padding="10,0" ToolTip="Starije slanje (red ispod) - Alt+strelica dolje">
+          <StackPanel Orientation="Horizontal">
+            <TextBlock Text="Starije" VerticalAlignment="Center"/>
+            <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE70D;" FontSize="11" Margin="7,1,0,0" VerticalAlignment="Center"/>
+          </StackPanel>
+        </Button>
+      </StackPanel>
+      <StackPanel>
+        <StackPanel Orientation="Horizontal">
+          <TextBlock x:Name="RlTitle" FontSize="22" FontWeight="Bold" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+          <Border x:Name="RlBadge" CornerRadius="11" Padding="11,3,12,4" Margin="14,2,0,0" VerticalAlignment="Center">
+            <StackPanel Orientation="Horizontal">
+              <TextBlock x:Name="RlBadgeIcon" FontFamily="{StaticResource IconFont}" FontSize="11" Margin="0,1,6,0" VerticalAlignment="Center"/>
+              <TextBlock x:Name="RlBadgeText" FontWeight="SemiBold" FontSize="12" VerticalAlignment="Center"/>
+            </StackPanel>
+          </Border>
+        </StackPanel>
+        <TextBlock x:Name="RlSub" Style="{StaticResource Hint}" Margin="0,4,0,0" TextWrapping="Wrap"/>
+      </StackPanel>
+    </DockPanel>
+
+    <!-- izbor prikaza -->
+    <DockPanel Grid.Row="1" Margin="0,14,0,12">
+      <TextBlock x:Name="RlNote" DockPanel.Dock="Right" VerticalAlignment="Center" FontSize="11.5" Margin="16,0,0,0" TextWrapping="Wrap" MaxWidth="520"
+                 Foreground="{DynamicResource MutedBrush}"/>
+      <Border Style="{StaticResource SegTrack}" HorizontalAlignment="Left">
+        <StackPanel Orientation="Horizontal">
+          <RadioButton x:Name="RlTabInfo" GroupName="RlTab" Style="{StaticResource SegRadio}" Content="Pregled" IsChecked="True" ToolTip="Ctrl+1"/>
+          <RadioButton x:Name="RlTabMail" GroupName="RlTab" Style="{StaticResource SegRadio}" Content="Mejl" ToolTip="Tekst mejla kako ga vidi primalac (Ctrl+2)"/>
+          <RadioButton x:Name="RlTabData" GroupName="RlTab" Style="{StaticResource SegRadio}" Content="Podaci iz priloga" ToolTip="Šta je poslato u Excelu (Ctrl+3)"/>
+        </StackPanel>
+      </Border>
+    </DockPanel>
+
+    <Grid Grid.Row="2">
+      <!-- ===== Pregled ===== -->
+      <ScrollViewer x:Name="RlPanelInfo" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+        <StackPanel Margin="0,0,6,0">
+          <!-- greska / preskoceno / stara slanja -->
+          <Border x:Name="RlAlert" CornerRadius="8" BorderThickness="1" Padding="16,12" Margin="0,0,0,12">
+            <StackPanel>
+              <StackPanel Orientation="Horizontal">
+                <TextBlock x:Name="RlAlertIcon" FontFamily="{StaticResource IconFont}" FontSize="15" Margin="0,1,10,0" VerticalAlignment="Center"/>
+                <TextBlock x:Name="RlAlertTitle" FontWeight="SemiBold" FontSize="14" TextWrapping="Wrap" VerticalAlignment="Center"/>
+              </StackPanel>
+              <TextBlock x:Name="RlAlertText" Margin="25,6,0,0" TextWrapping="Wrap"/>
+              <TextBox x:Name="RlErr" Margin="25,10,0,0" IsReadOnly="True" TextWrapping="Wrap" MaxHeight="220" VerticalScrollBarVisibility="Auto"
+                       FontFamily="Cascadia Mono, Consolas" FontSize="11.5" Padding="8,6" ToolTip="Puna greška (može se označiti i kopirati)"/>
+              <TextBlock x:Name="RlAlertHint" Margin="25,8,0,0" TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource MutedBrush}"/>
+            </StackPanel>
+          </Border>
+          <!-- slanje -->
+          <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1" CornerRadius="8" Padding="16,12" Margin="0,0,0,12">
+            <StackPanel>
+              <TextBlock Text="Slanje" FontWeight="SemiBold" Margin="0,0,0,8"/>
+              <Grid x:Name="RlInfo">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="150"/>
+                  <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+              </Grid>
+              <DockPanel x:Name="RlFileRow" Margin="0,10,0,0">
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                  <Button x:Name="RlOpen" Style="{StaticResource AccentButton}" Height="32" Padding="14,0" Margin="12,0,8,0" Content="Otvori prilog"/>
+                  <Button x:Name="RlSave" Height="32" Padding="14,0" Content="Sačuvaj prilog..."/>
+                </StackPanel>
+                <TextBlock Width="150" Text="Prilog" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center"/>
+                <TextBlock x:Name="RlFile" VerticalAlignment="Center" TextWrapping="Wrap"/>
+              </DockPanel>
+            </StackPanel>
+          </Border>
+          <!-- izvjestaj (pravilo) -->
+          <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1" CornerRadius="8" Padding="16,12" Margin="0,0,0,12">
+            <StackPanel>
+              <DockPanel Margin="0,0,0,8">
+                <Button x:Name="RlRule" DockPanel.Dock="Right" Height="30" Padding="12,0" Content="Otvori izvještaj..." ToolTip="Prozor izvještaja sa trenutnim podešavanjima"/>
+                <TextBlock x:Name="RlRuleTitle" Text="Izvještaj u trenutku slanja" FontWeight="SemiBold" VerticalAlignment="Center"/>
+              </DockPanel>
+              <Grid x:Name="RlRuleInfo">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="150"/>
+                  <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+              </Grid>
+              <Button x:Name="RlTechBtn" Margin="0,10,0,0" HorizontalAlignment="Left" Height="28" Padding="10,0" Content="Prikaži tehničke detalje"
+                      ToolTip="Snimak pravila iz baze u trenutku slanja (JSON) - za provjeru ili IT"/>
+              <TextBox x:Name="RlTech" Margin="0,8,0,0" IsReadOnly="True" TextWrapping="Wrap" MaxHeight="260" VerticalScrollBarVisibility="Auto"
+                       FontFamily="Cascadia Mono, Consolas" FontSize="11.5" Padding="8,6" Visibility="Collapsed"/>
+            </StackPanel>
+          </Border>
+          <!-- istorija istog izvjestaja -->
+          <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1" CornerRadius="8" Padding="16,12">
+            <StackPanel>
+              <TextBlock Text="Zadnja slanja ovog izvještaja" FontWeight="SemiBold" Margin="0,0,0,8"/>
+              <TextBlock x:Name="RlHistHint" FontSize="11.5" Margin="0,0,0,8" Foreground="{DynamicResource MutedBrush}" Text="Klik na red otvara to slanje."/>
+              <StackPanel x:Name="RlHist"/>
+            </StackPanel>
+          </Border>
+        </StackPanel>
+      </ScrollViewer>
+
+      <!-- ===== Mejl ===== -->
+      <Grid x:Name="RlPanelMail" Visibility="Collapsed">
+        <Grid.RowDefinitions>
+          <RowDefinition Height="Auto"/>
+          <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+        <Border Padding="16,10" CornerRadius="8" Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1" Margin="0,0,0,10">
+          <Grid>
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="Auto"/>
+              <ColumnDefinition Width="*"/>
+              <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+              <RowDefinition Height="Auto"/>
+              <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+            <TextBlock Text="Naslov" Foreground="{DynamicResource MutedBrush}" Margin="0,0,16,4"/>
+            <TextBlock x:Name="RlMailSubject" Grid.Column="1" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,4"/>
+            <TextBlock Grid.Row="1" Text="Primaoci" Foreground="{DynamicResource MutedBrush}" Margin="0,0,16,0"/>
+            <TextBlock x:Name="RlMailTo" Grid.Row="1" Grid.Column="1" TextWrapping="Wrap"/>
+            <Button x:Name="RlHtmlOpen" Grid.Column="2" Grid.RowSpan="2" Height="32" Padding="12,0" Margin="12,0,0,0" VerticalAlignment="Center" Content="Otvori u pregledaču"/>
+          </Grid>
+        </Border>
+        <Border x:Name="RlMailFrame" Grid.Row="1" CornerRadius="8" Background="#FFFFFF" BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1" Padding="2">
+          <WebBrowser x:Name="RlBrowser"/>
+        </Border>
+        <TextBlock x:Name="RlMailNone" Grid.Row="1" HorizontalAlignment="Center" VerticalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" MaxWidth="560"
+                   Foreground="{DynamicResource MutedBrush}" Visibility="Collapsed"/>
+      </Grid>
+
+      <!-- ===== Podaci iz priloga ===== -->
+      <Grid x:Name="RlPanelData" Visibility="Collapsed">
+        <Grid.RowDefinitions>
+          <RowDefinition Height="Auto"/>
+          <RowDefinition Height="*"/>
+          <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+        <DockPanel Margin="0,0,0,10">
+          <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+            <Button x:Name="RlOpen2" Height="32" Padding="12,0" Content="Otvori u Excelu"/>
+          </StackPanel>
+          <StackPanel Orientation="Horizontal">
+            <StackPanel x:Name="RlFilePick" Orientation="Horizontal" Margin="0,0,16,0">
+              <TextBlock Text="Fajl" VerticalAlignment="Center" Margin="0,0,8,0" Foreground="{DynamicResource MutedBrush}"/>
+              <ComboBox x:Name="RlFiles" Width="300" Height="32"/>
+            </StackPanel>
+            <TextBlock Text="List" VerticalAlignment="Center" Margin="0,0,8,0" Foreground="{DynamicResource MutedBrush}"/>
+            <ComboBox x:Name="RlSheets" Width="220" Height="32"/>
+          </StackPanel>
+        </DockPanel>
+        <Border Grid.Row="1" Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1" CornerRadius="8">
+          <DataGrid x:Name="RlGrid" IsReadOnly="True" CanUserAddRows="False" CanUserDeleteRows="False" HeadersVisibility="Column"
+                    VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling" EnableColumnVirtualization="True"/>
+        </Border>
+        <TextBlock x:Name="RlDataNone" Grid.Row="1" HorizontalAlignment="Center" VerticalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" MaxWidth="560"
+                   Foreground="{DynamicResource MutedBrush}" Visibility="Collapsed"/>
+        <TextBlock x:Name="RlDataInfo" Grid.Row="2" Margin="2,8,0,0" FontSize="11.5" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"/>
+      </Grid>
+    </Grid>
+
+    <Grid Grid.Row="3" Margin="0,12,0,0">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="*"/>
+        <ColumnDefinition Width="Auto"/>
+      </Grid.ColumnDefinitions>
+      <TextBlock x:Name="RlStatus" TextWrapping="Wrap" FontSize="12" VerticalAlignment="Center" Margin="0,0,16,0"/>
+      <StackPanel Grid.Column="1" Orientation="Horizontal">
+        <Button x:Name="RlCopy" Height="38" Padding="14,0" Margin="0,0,10,0" Content="Kopiraj opis" ToolTip="Opis slanja kao tekst (npr. za poruku kolegi ili IT-u)"/>
+        <Button x:Name="RlClose" Height="38" Width="110" Content="Zatvori" IsCancel="True"/>
+      </StackPanel>
+    </Grid>
+
+    <!-- ucitavanje (Invoke-OSql) -->
+    <Border x:Name="LoaderPanel" Grid.RowSpan="20" Grid.ColumnSpan="20" Margin="-24,-18,-24,-18" Background="#40000000"
+            Visibility="Collapsed" Panel.ZIndex="1000">
+      <Border HorizontalAlignment="Center" VerticalAlignment="Center" Padding="26,18" CornerRadius="10"
+              Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1">
+        <StackPanel Orientation="Horizontal">
+          <Grid Width="34" Height="34">
+            <Ellipse Stroke="{DynamicResource ControlStrokeBrush}" StrokeThickness="4"/>
+            <Path x:Name="LoaderArc" Width="34" Height="34" Stroke="{DynamicResource AccentBrush}" StrokeThickness="4"
+                  StrokeStartLineCap="Round" StrokeEndLineCap="Round" Data="M 17,2 A 15,15 0 0 1 32,17" RenderTransformOrigin="0.5,0.5">
+              <Path.RenderTransform>
+                <RotateTransform Angle="0"/>
+              </Path.RenderTransform>
+            </Path>
+          </Grid>
+          <TextBlock x:Name="LoaderText" Text="Učitavam..." Margin="16,0,0,0" VerticalAlignment="Center" FontSize="14"/>
+          <Button x:Name="LoaderCancel" Height="34" Padding="14,0" Margin="22,0,0,0" Content="Prekini" Visibility="Collapsed"/>
+        </StackPanel>
+      </Border>
+    </Border>
+  </Grid>
+</Window>

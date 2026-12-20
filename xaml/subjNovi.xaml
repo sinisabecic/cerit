@@ -1,0 +1,102 @@
+﻿<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Cer IT - Novi kupac" Width="820" Height="760" MinWidth="640" MinHeight="520"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+        Background="{DynamicResource BgBrush}" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="13"
+        TextElement.Foreground="{DynamicResource TextBrush}" UseLayoutRounding="True" SnapsToDevicePixels="True">
+  <Window.Resources>__RES__</Window.Resources>
+  <!-- Cer IT 3.48.0: novi kupac / subjekat (tHE_SetSubj). Upis: sql\KSubjNovi.sql (provjera, potvrda, upis; obavezna polja od uzora). -->
+  <Grid Margin="24,20,24,18">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto"/>
+      <RowDefinition Height="*"/>
+      <RowDefinition Height="Auto"/>
+      <RowDefinition Height="Auto"/>
+    </Grid.RowDefinitions>
+    <StackPanel>
+      <TextBlock x:Name="SnTitle" Text="Novi kupac" FontSize="22" FontWeight="Bold"/>
+      <TextBlock x:Name="SnSub" Style="{StaticResource Hint}" Margin="0,4,0,0" TextWrapping="Wrap"/>
+    </StackPanel>
+    <ScrollViewer Grid.Row="1" Margin="0,14,0,0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+      <Grid Margin="0,0,6,0">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="*"/>
+          <ColumnDefinition Width="16"/>
+          <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+        <Grid.RowDefinitions>
+          <RowDefinition Height="Auto"/>
+          <RowDefinition Height="Auto"/>
+          <RowDefinition Height="Auto"/>
+          <RowDefinition Height="Auto"/>
+          <RowDefinition Height="Auto"/>
+          <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+        <StackPanel Grid.Row="0" Grid.Column="0" Margin="0,0,0,12">
+          <TextBlock Text="Naziv *" Style="{StaticResource Label}"/>
+          <TextBox x:Name="SnNaziv" MaxLength="255"/>
+        </StackPanel>
+        <StackPanel Grid.Row="0" Grid.Column="2" Margin="0,0,0,12">
+          <TextBlock Text="Šifra subjekta *" Style="{StaticResource Label}"/>
+          <TextBox x:Name="SnSubj" MaxLength="30" ToolTip="acSubject - jedinstvena šifra (do 30 znakova); prazno = naziv"/>
+          <TextBlock x:Name="SnSubjHint" Margin="2,4,0,0" FontSize="11" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"/>
+        </StackPanel>
+        <StackPanel Grid.Row="1" Grid.Column="0" Margin="0,0,0,12">
+          <TextBlock Text="Naziv 2" Style="{StaticResource Label}"/>
+          <TextBox x:Name="SnNaziv2" MaxLength="255"/>
+        </StackPanel>
+        <StackPanel Grid.Row="1" Grid.Column="2" Margin="0,0,0,12">
+          <TextBlock Text="Adresa" Style="{StaticResource Label}"/>
+          <TextBox x:Name="SnAdresa" MaxLength="256"/>
+        </StackPanel>
+        <StackPanel Grid.Row="2" Grid.Column="0" Margin="0,0,0,12">
+          <TextBlock Text="Pošta (poštanski broj)" Style="{StaticResource Label}"/>
+          <TextBox x:Name="SnPost" MaxLength="13" ToolTip="Prazno = kao kod uzora"/>
+          <TextBlock x:Name="SnPostHint" Margin="2,4,0,0" FontSize="11" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"/>
+        </StackPanel>
+        <StackPanel Grid.Row="2" Grid.Column="2" Margin="0,0,0,12">
+          <TextBlock Text="Država" Style="{StaticResource Label}"/>
+          <TextBox x:Name="SnCountry" MaxLength="60" ToolTip="Prazno = kao kod uzora"/>
+          <TextBlock x:Name="SnCountryHint" Margin="2,4,0,0" FontSize="11" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"/>
+        </StackPanel>
+        <StackPanel Grid.Row="3" Grid.Column="0" Margin="0,0,0,12">
+          <TextBlock Text="PIB" Style="{StaticResource Label}"/>
+          <TextBox x:Name="SnPib" MaxLength="20"/>
+        </StackPanel>
+        <StackPanel Grid.Row="3" Grid.Column="2" Margin="0,0,0,12">
+          <TextBlock Text="Matični broj" Style="{StaticResource Label}"/>
+          <TextBox x:Name="SnMb" MaxLength="20"/>
+        </StackPanel>
+        <StackPanel Grid.Row="4" Grid.Column="0" Margin="0,0,0,12">
+          <TextBlock Text="Telefon" Style="{StaticResource Label}"/>
+          <TextBox x:Name="SnPhone" MaxLength="20"/>
+        </StackPanel>
+        <StackPanel Grid.Row="4" Grid.Column="2" Margin="0,0,0,12">
+          <TextBlock Text="Vrsta" Style="{StaticResource Label}"/>
+          <WrapPanel>
+            <CheckBox x:Name="SnBuyer" Content="Kupac" IsChecked="True" Margin="0,4,16,4"/>
+            <CheckBox x:Name="SnSupplier" Content="Dobavljač" Margin="0,4,16,4"/>
+            <CheckBox x:Name="SnNatural" Content="Fizičko lice" Margin="0,4,16,4"/>
+            <CheckBox x:Name="SnActive" Content="Aktivan" IsChecked="True" Margin="0,4,16,4"/>
+          </WrapPanel>
+        </StackPanel>
+        <StackPanel Grid.Row="5" Grid.ColumnSpan="3" Margin="0,0,0,12">
+          <TextBlock Text="Po uzoru na (postojeći kupac)" Style="{StaticResource Label}"/>
+          <DockPanel>
+            <Button x:Name="SnTplPick" DockPanel.Dock="Right" Height="36" Padding="12,0" Margin="8,0,0,0" Content="Izaberi..."/>
+            <TextBox x:Name="SnTpl" MaxLength="30" ToolTip="Obavezna polja Pantheona (valuta, način plaćanja, vrsta subjekta...) se preuzimaju od ovog subjekta"/>
+          </DockPanel>
+          <TextBlock x:Name="SnTplHint" Margin="2,4,0,0" FontSize="11" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"/>
+        </StackPanel>
+      </Grid>
+    </ScrollViewer>
+    <StackPanel Grid.Row="2" Margin="0,10,0,0">
+      <TextBlock x:Name="SnInfo" FontSize="11.5" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap"/>
+      <TextBlock x:Name="SnMsg" Margin="0,4,0,0" FontSize="12" TextWrapping="Wrap"/>
+    </StackPanel>
+    <StackPanel Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
+      <Button x:Name="SnSave" Style="{StaticResource AccentButton}" Height="38" Padding="18,0" Margin="0,0,10,0" Content="Dodaj kupca" ToolTip="Ctrl+S"/>
+      <Button x:Name="SnCancel" Height="38" Width="110" Content="Otkaži" IsCancel="True"/>
+    </StackPanel>
+  </Grid>
+</Window>

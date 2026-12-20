@@ -1,0 +1,111 @@
+﻿<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Cer IT - Ručni SQL upit" Width="1200" Height="840" MinWidth="760" MinHeight="520" ResizeMode="CanResize"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+        Background="{DynamicResource BgBrush}" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="13"
+        TextElement.Foreground="{DynamicResource TextBrush}" UseLayoutRounding="True" SnapsToDevicePixels="True">
+  <Window.Resources>__RES__</Window.Resources>
+  <!-- Cer IT 3.56.0: rucni SQL upit (pretraga Ctrl+K - prekidac SQL). Samo citanje (Test-CerSqlManual), izvrsavanje u
+       pozadini (Ponisti), rezultati po karticama, poruke, izvoz i kopiranje. Kod: 42-Rucni-SQL.ps1 (Show-CerSqlRun). -->
+  <Grid Margin="24,18,24,18">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto"/>
+      <RowDefinition Height="190" MinHeight="90"/>
+      <RowDefinition Height="12"/>
+      <RowDefinition Height="*" MinHeight="160"/>
+      <RowDefinition Height="Auto"/>
+    </Grid.RowDefinitions>
+
+    <StackPanel>
+      <TextBlock Text="Ručni SQL upit" FontSize="22" FontWeight="Bold"/>
+      <TextBlock x:Name="SrSub" Style="{StaticResource Hint}" Margin="0,4,0,0" TextWrapping="Wrap"/>
+    </StackPanel>
+
+    <!-- editor -->
+    <Grid Grid.Row="1" Margin="0,12,0,0">
+      <Grid.RowDefinitions>
+        <RowDefinition Height="*"/>
+        <RowDefinition Height="Auto"/>
+      </Grid.RowDefinitions>
+      <TextBox x:Name="SrEditor" Style="{StaticResource MultiLineBox}" AcceptsTab="True" TextWrapping="NoWrap"
+               FontFamily="Cascadia Mono, Consolas, Courier New" FontSize="13" VerticalContentAlignment="Top"
+               VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"
+               ToolTip="SQL upit (samo čitanje). F5 ili Ctrl+Enter = pokreni."/>
+      <TextBlock x:Name="SrHint" Grid.Row="1" Margin="2,6,0,0" FontSize="11.5" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"/>
+    </Grid>
+    <GridSplitter Grid.Row="2" Style="{StaticResource RowSplitter}" ResizeDirection="Rows" ResizeBehavior="PreviousAndNext"/>
+
+    <!-- pokretanje i stanje; rezultati (razdjelnik iznad mijenja visinu editora) -->
+    <Grid Grid.Row="3">
+      <Grid.RowDefinitions>
+        <RowDefinition Height="Auto"/>
+        <RowDefinition Height="*"/>
+      </Grid.RowDefinitions>
+      <Grid Margin="0,0,0,10">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="*"/>
+          <ColumnDefinition Width="Auto"/>
+        </Grid.ColumnDefinitions>
+        <TextBlock x:Name="SrInfo" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,16,0" FontSize="12.5"/>
+        <StackPanel Grid.Column="1" Orientation="Horizontal">
+          <Button x:Name="SrStop" Height="36" Padding="14,0" Margin="0,0,10,0" Content="Poništi" Visibility="Collapsed"
+                  ToolTip="Prekini upit koji se izvršava (Esc)"/>
+          <Button x:Name="SrRun" Style="{StaticResource AccentButton}" Height="36" Padding="18,0" ToolTip="Pokreni upit (F5 ili Ctrl+Enter)">
+            <StackPanel Orientation="Horizontal">
+              <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE768;" Margin="0,1,8,0" VerticalAlignment="Center"/>
+              <TextBlock Text="Pokreni" VerticalAlignment="Center"/>
+            </StackPanel>
+          </Button>
+        </StackPanel>
+      </Grid>
+
+      <!-- rezultati -->
+      <Border Grid.Row="1" Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1" CornerRadius="8">
+        <Grid>
+          <TabControl x:Name="SrTabs" Margin="8,6,8,8"/>
+          <StackPanel x:Name="SrEmpty" IsHitTestVisible="False" HorizontalAlignment="Center" VerticalAlignment="Center">
+            <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE943;" FontSize="26" HorizontalAlignment="Center"
+                       Foreground="{DynamicResource DisabledBrush}"/>
+            <TextBlock x:Name="SrEmptyText" Margin="0,10,0,0" FontSize="13" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap"
+                       Foreground="{DynamicResource MutedBrush}" Text="Upiši upit i pritisni F5 (ili Pokreni) - rezultat se prikaže ovdje."/>
+          </StackPanel>
+        </Grid>
+      </Border>
+    </Grid>
+
+    <Grid Grid.Row="4" Margin="0,12,0,0">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="*"/>
+        <ColumnDefinition Width="Auto"/>
+      </Grid.ColumnDefinitions>
+      <TextBlock x:Name="SrStatus" TextWrapping="Wrap" FontSize="12" VerticalAlignment="Center" Margin="0,0,16,0" Foreground="{DynamicResource MutedBrush}"/>
+      <StackPanel Grid.Column="1" Orientation="Horizontal">
+        <Button x:Name="SrExport" Height="38" Padding="14,0" Margin="0,0,10,0" ToolTip="Izvoz izabranog rezultata u Excel ili PDF (Ctrl+E)"/>
+        <Button x:Name="SrCopy" Height="38" Padding="14,0" Margin="0,0,10,0" Content="Kopiraj tabelu"
+                ToolTip="Izabrani rezultat kao tekst sa tabulatorima (zalijepi u Excel ili poruku)"/>
+        <Button x:Name="SrClose" Height="38" Width="110" Content="Zatvori" IsCancel="True"/>
+      </StackPanel>
+    </Grid>
+
+    <!-- ucitavanje (izvoz u Excel / PDF u pozadini) -->
+    <Border x:Name="LoaderPanel" Grid.RowSpan="20" Grid.ColumnSpan="20" Margin="-24,-18,-24,-18" Background="#40000000"
+            Visibility="Collapsed" Panel.ZIndex="1000">
+      <Border HorizontalAlignment="Center" VerticalAlignment="Center" Padding="26,18" CornerRadius="10"
+              Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1">
+        <StackPanel Orientation="Horizontal">
+          <Grid Width="34" Height="34">
+            <Ellipse Stroke="{DynamicResource ControlStrokeBrush}" StrokeThickness="4"/>
+            <Path x:Name="LoaderArc" Width="34" Height="34" Stroke="{DynamicResource AccentBrush}" StrokeThickness="4"
+                  StrokeStartLineCap="Round" StrokeEndLineCap="Round" Data="M 17,2 A 15,15 0 0 1 32,17" RenderTransformOrigin="0.5,0.5">
+              <Path.RenderTransform>
+                <RotateTransform Angle="0"/>
+              </Path.RenderTransform>
+            </Path>
+          </Grid>
+          <TextBlock x:Name="LoaderText" Text="Učitavam..." Margin="16,0,0,0" VerticalAlignment="Center" FontSize="14"/>
+          <Button x:Name="LoaderCancel" Height="34" Padding="14,0" Margin="22,0,0,0" Content="Prekini" Visibility="Collapsed"/>
+        </StackPanel>
+      </Border>
+    </Border>
+  </Grid>
+</Window>

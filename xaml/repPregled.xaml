@@ -1,0 +1,68 @@
+﻿<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Cer IT - Pregled izvještaja" Width="1040" Height="820" MinWidth="720" MinHeight="480" ResizeMode="CanResize"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+        Background="{DynamicResource BgBrush}" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="13"
+        TextElement.Foreground="{DynamicResource TextBrush}" UseLayoutRounding="True" SnapsToDevicePixels="True">
+  <Window.Resources>__RES__</Window.Resources>
+  <!-- Pregled izvjestaja (3.30.0): server napravi izvjestaj kao za slanje, ali ga ne salje. Gore naslov, primaoci i prilog,
+       u sredini tekst mejla (sa potpisom i napomenom) kako ga vidi primalac. -->
+  <Grid Margin="24,18,24,18">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto"/>
+      <RowDefinition Height="Auto"/>
+      <RowDefinition Height="*"/>
+      <RowDefinition Height="Auto"/>
+    </Grid.RowDefinitions>
+    <StackPanel>
+      <TextBlock x:Name="PvTitle" Text="Pregled izvještaja" FontSize="22" FontWeight="Bold" TextTrimming="CharacterEllipsis"/>
+    </StackPanel>
+    <Border Grid.Row="1" Margin="0,14,0,12" Padding="16,12" CornerRadius="8" Background="{DynamicResource CardBrush}"
+            BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1">
+      <Grid>
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="Auto"/>
+          <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+        <Grid.RowDefinitions>
+          <RowDefinition Height="Auto"/>
+          <RowDefinition Height="Auto"/>
+          <RowDefinition Height="Auto"/>
+          <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+        <TextBlock Text="Naslov" Foreground="{DynamicResource MutedBrush}" Margin="0,0,16,6"/>
+        <TextBlock x:Name="PvSubject" Grid.Column="1" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,6"/>
+        <TextBlock Grid.Row="1" Text="Primaoci" Foreground="{DynamicResource MutedBrush}" Margin="0,0,16,6"/>
+        <TextBlock x:Name="PvTo" Grid.Row="1" Grid.Column="1" TextWrapping="Wrap" Margin="0,0,0,6"/>
+        <TextBlock x:Name="PvCcLbl" Grid.Row="2" Text="Kopije" Foreground="{DynamicResource MutedBrush}" Margin="0,0,16,6"/>
+        <TextBlock x:Name="PvCc" Grid.Row="2" Grid.Column="1" TextWrapping="Wrap" Margin="0,0,0,6"/>
+        <TextBlock Grid.Row="3" Text="Prilog" Foreground="{DynamicResource MutedBrush}" Margin="0,0,16,0" VerticalAlignment="Center"/>
+        <Grid Grid.Row="3" Grid.Column="1">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="Auto"/>
+          </Grid.ColumnDefinitions>
+          <TextBlock x:Name="PvFile" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+          <StackPanel Grid.Column="1" Orientation="Horizontal">
+            <Button x:Name="PvOpen" Style="{StaticResource AccentButton}" Height="34" Padding="14,0" Margin="12,0,8,0" Content="Otvori prilog"/>
+            <Button x:Name="PvSave" Height="34" Padding="14,0" Content="Sačuvaj prilog..."/>
+          </StackPanel>
+        </Grid>
+      </Grid>
+    </Border>
+    <Border Grid.Row="2" CornerRadius="8" Background="#FFFFFF" BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1" Padding="2">
+      <WebBrowser x:Name="PvBrowser"/>
+    </Border>
+    <Grid Grid.Row="3" Margin="0,12,0,0">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="*"/>
+        <ColumnDefinition Width="Auto"/>
+      </Grid.ColumnDefinitions>
+      <TextBlock x:Name="PvStatus" TextWrapping="Wrap" FontSize="12" VerticalAlignment="Center" Margin="0,0,16,0"/>
+      <StackPanel Grid.Column="1" Orientation="Horizontal">
+        <Button x:Name="PvHtmlOpen" Height="38" Padding="14,0" Margin="0,0,10,0" Content="Otvori mejl u pregledaču"/>
+        <Button x:Name="PvClose" Height="38" Width="110" Content="Zatvori" IsCancel="True"/>
+      </StackPanel>
+    </Grid>
+  </Grid>
+</Window>

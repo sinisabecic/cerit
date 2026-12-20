@@ -1,0 +1,14 @@
+﻿<!-- Dugmad prozora (3.40.0): 36 px sirine, u gornjem desnom uglu uz samu ivicu prozora - umanji, uvecaj / vrati, zatvori.
+     3.46.0: visina = cijela traka prozora do linije ispod nje (Set-MacLightsFull); 28 px samo na pocetnom ekranu.
+     Na prelaz misem: blago zuta / blago zelena pozadina, zatvori crveno (kao u Windowsu). Stilovi CaptionButton i
+     CaptionZoomButton su u styles.xaml; dugmad su klikabilna i na samoj ivici prozora (IsHitTestVisibleInChrome). -->
+<StackPanel xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+            xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
+            Orientation="Horizontal" Background="Transparent" VerticalAlignment="Top">
+  <Button Style="{DynamicResource CaptionButton}" Content="&#xE921;" ToolTip="Umanji" Tag="#59FEBC2E" BorderBrush="{DynamicResource TextBrush}"
+          shell:WindowChrome.IsHitTestVisibleInChrome="True"/>
+  <Button Style="{DynamicResource CaptionZoomButton}" Tag="#5228C840" BorderBrush="{DynamicResource TextBrush}"
+          shell:WindowChrome.IsHitTestVisibleInChrome="True"/>
+  <Button Style="{DynamicResource CaptionButton}" Content="&#xE8BB;" ToolTip="Zatvori" Tag="#E81123" BorderBrush="#FFFFFF"
+          shell:WindowChrome.IsHitTestVisibleInChrome="True"/>
+</StackPanel>

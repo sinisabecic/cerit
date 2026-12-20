@@ -1,0 +1,176 @@
+﻿<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Cer IT - Pošalji na e-mail" Width="780" Height="680" MinWidth="660" MinHeight="460" ResizeMode="CanResize"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+        Background="{DynamicResource BgBrush}" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="13"
+        TextElement.Foreground="{DynamicResource TextBrush}" UseLayoutRounding="True" SnapsToDevicePixels="True">
+  <Window.Resources>__RES__</Window.Resources>
+  <!-- Standardni prozor "Posalji na e-mail" za cijelu aplikaciju (Send-GridEmail / Show-MailDialog).
+       Polja za adrese (MlTo, MlCc, MlBcc) popunjava kod: adrese kao cipovi, predlozi iz Kontakata.
+       3.30.0: stalna visina (postavlja kod prema ekranu), sadrzaj se pomjera; status i dugmad su uvijek vidljivi dolje.
+       3.32.0: dvije kolone - sirinu postavlja kod (sa izgledom priloga siri prozor). -->
+  <Grid>
+    <Grid.RowDefinitions>
+      <RowDefinition Height="*"/>
+      <RowDefinition Height="Auto"/>
+    </Grid.RowDefinitions>
+    <!-- 3.32.0: lijevo mejl (primaoci, naslov, poruka, prilog), desno izgled Excel priloga sa malim pregledom tabele.
+         Bez izgleda (PDF prilog, tabela bez opcija) desna kolona se sakrije (MlColGap / MlColR = 0) i prozor je uzi. -->
+    <Grid Margin="24,20,24,12">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="*" MinWidth="380"/>
+        <ColumnDefinition x:Name="MlColGap" Width="22"/>
+        <ColumnDefinition x:Name="MlColR" Width="1.15*"/>
+      </Grid.ColumnDefinitions>
+      <ScrollViewer x:Name="MlScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+        <StackPanel Margin="0,0,6,0">
+          <TextBlock x:Name="MlHead" Text="Pošalji na e-mail" FontSize="22" FontWeight="Bold"/>
+          <TextBlock x:Name="MlInfo" Style="{StaticResource Hint}" Margin="0,4,0,14" TextWrapping="Wrap"/>
+          <Grid>
+            <TextBlock Text="Primaoci" Style="{StaticResource Label}"/>
+            <TextBlock x:Name="MlContactsInfo" HorizontalAlignment="Right" FontSize="11" Margin="0,0,2,0" Foreground="{DynamicResource MutedBrush}"/>
+          </Grid>
+          <ContentControl x:Name="MlTo" Focusable="False"/>
+          <TextBlock Text="CC (kopija)" Style="{StaticResource Label}" Margin="0,12,0,4"/>
+          <ContentControl x:Name="MlCc" Focusable="False"/>
+          <TextBlock Text="BCC (skrivena kopija)" Style="{StaticResource Label}" Margin="0,12,0,4"/>
+          <ContentControl x:Name="MlBcc" Focusable="False"/>
+          <TextBlock Text="Naslov" Style="{StaticResource Label}" Margin="0,12,0,4"/>
+          <TextBox x:Name="MlSubject" MaxLength="200"/>
+          <TextBlock Text="Poruka (opciono)" Style="{StaticResource Label}" Margin="0,12,0,4"/>
+          <TextBox x:Name="MlBody" Style="{StaticResource MultiLineBox}" Height="90"/>
+          <TextBlock x:Name="MlFileLabel" Text="Naziv priloga" Style="{StaticResource Label}" Margin="0,12,0,4"/>
+          <TextBox x:Name="MlFile" MaxLength="150"/>
+          <!-- 3.46.0: vise priloga (poseban fajl za svaku vrijednost) - nazivi po pravilu desno -->
+          <TextBlock x:Name="MlFilesNote" Visibility="Collapsed" Margin="0,4,0,0" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"/>
+        </StackPanel>
+      </ScrollViewer>
+      <!-- dokument u prilogu (tabela iz aplikacije): format (PDF / Excel / oba), Tabela, Kolona (i objekti), Vrijednost, dodaci, pregled -->
+      <ScrollViewer x:Name="MlOptScroll" Grid.Column="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+        <Border x:Name="MlOptCard" Padding="16,12,16,14" CornerRadius="8" Background="{DynamicResource CardBrush}"
+                BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1" Visibility="Collapsed">
+          <StackPanel>
+            <TextBlock x:Name="MlOptTitle" Text="Dokument u prilogu" FontSize="15" FontWeight="SemiBold"/>
+            <!-- 3.63.0: prilog PDF, Excel ili oba (kao izvjestaji); PDF pravi Cer IT (isti izgled kao izvjestaji sa servera) -->
+            <Border x:Name="MlFmtSeg" Style="{StaticResource SegTrack}" HorizontalAlignment="Stretch" Margin="0,10,0,0">
+              <UniformGrid Columns="3">
+                <RadioButton x:Name="MlFmtPdf" GroupName="MlFmt" Style="{StaticResource SegRadio}">
+                  <StackPanel Orientation="Horizontal">
+                    <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xEA90;" FontSize="13" VerticalAlignment="Center" Margin="0,0,7,0"/>
+                    <TextBlock Text="PDF" VerticalAlignment="Center"/>
+                  </StackPanel>
+                </RadioButton>
+                <RadioButton x:Name="MlFmtXlsx" GroupName="MlFmt" Style="{StaticResource SegRadio}">
+                  <StackPanel Orientation="Horizontal">
+                    <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE80A;" FontSize="13" VerticalAlignment="Center" Margin="0,0,7,0"/>
+                    <TextBlock Text="Excel" VerticalAlignment="Center"/>
+                  </StackPanel>
+                </RadioButton>
+                <RadioButton x:Name="MlFmtBoth" GroupName="MlFmt" Style="{StaticResource SegRadio}" Content="PDF i Excel"/>
+              </UniformGrid>
+            </Border>
+            <StackPanel x:Name="MlFmtOrientPanel" Visibility="Collapsed" Margin="0,10,0,0">
+              <TextBlock Text="Strana PDF-a" Style="{StaticResource Label}"/>
+              <ComboBox x:Name="MlFmtOrient" Height="34"/>
+            </StackPanel>
+            <TextBlock x:Name="MlFmtHint" Visibility="Collapsed" Margin="2,8,0,0" FontSize="11" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"/>
+            <StackPanel x:Name="MlLayPanel">
+            <!-- 3.46.0: jedan prilog ili poseban Excel prilog za svaku vrijednost kolone (isto kao Izvoz u Excel) -->
+            <TextBlock x:Name="ExSplitLbl" Text="Prilozi" Style="{StaticResource Label}" Margin="0,10,0,4"/>
+            <ComboBox x:Name="ExSplit" Height="34" ToolTip="Jedan prilog ili poseban Excel prilog za svaku vrijednost izabrane kolone"/>
+            <TextBlock x:Name="ExSplitHint" Visibility="Collapsed" Margin="0,6,0,0" FontSize="11" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"/>
+            <StackPanel x:Name="ExSplitName" Visibility="Collapsed" Margin="0,10,0,0"/>
+            <Grid Margin="0,10,0,0">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="12"/>
+                <ColumnDefinition Width="*"/>
+              </Grid.ColumnDefinitions>
+              <StackPanel>
+                <TextBlock Text="Tabela" Style="{StaticResource Label}"/>
+                <ComboBox x:Name="MlLayout" Height="34"/>
+              </StackPanel>
+              <StackPanel Grid.Column="2">
+                <TextBlock Text="Kolona (grupe, kartice, analitika)" Style="{StaticResource Label}"/>
+                <ComboBox x:Name="MlGroupCol" Height="34"/>
+              </StackPanel>
+            </Grid>
+            <StackPanel x:Name="MlObjPanel" Visibility="Collapsed" Margin="0,10,0,0">
+              <TextBlock Text="Objekti (zaliha po objektu)" Style="{StaticResource Label}"/>
+              <StackPanel x:Name="MlObjHost"/>
+            </StackPanel>
+            <TextBlock Text="Vrijednost (analitika i sumarna tabela)" Style="{StaticResource Label}" Margin="0,10,0,4"/>
+            <ComboBox x:Name="MlValCol" Height="34"/>
+            <WrapPanel Margin="0,10,0,0">
+              <CheckBox x:Name="MlAna" Content="Analitika: pokazatelji i grafikoni" Margin="0,2,20,2"/>
+              <CheckBox x:Name="MlSum" Content="Sumarna tabela" Margin="0,2,20,2"/>
+              <CheckBox x:Name="MlTot" Content="Red UKUPNO (obična tabela)" Margin="0,2,20,2"/>
+            </WrapPanel>
+            <TextBlock Visibility="Collapsed" x:Name="MlOptHint" Margin="0,6,0,0" FontSize="11" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"/>
+            </StackPanel>
+            <!-- slike artikala (3.37.0): velicina slike u celiji; prikazuje se samo kad tabela ima kolonu Slika -->
+            <StackPanel x:Name="MlPicPanel" Visibility="Collapsed" Margin="0,12,0,0">
+              <TextBlock Text="Slike artikala (veličina u ćeliji)" Style="{StaticResource Label}" Margin="0,0,0,4"/>
+              <ComboBox x:Name="MlPicSize" Height="34" Style="{StaticResource EditCombo}" IsEditable="True"
+                        ToolTip="Izaberi ili upiši veličinu u pikselima (24 - 400), npr. 150"/>
+              <TextBlock x:Name="MlPicHint" Margin="0,6,0,0" FontSize="11" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"/>
+            </StackPanel>
+            <Grid x:Name="MlPrevHead" Margin="0,12,0,4">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+              </Grid.ColumnDefinitions>
+              <TextBlock x:Name="MlPrevLabel" Text="Pregled tabele" Style="{StaticResource Label}" Margin="0" VerticalAlignment="Center"/>
+              <Border x:Name="MlPrevSwitch" Grid.Column="1" Style="{StaticResource SegTrack}" Visibility="Collapsed" ToolTip="Pregled PDF-a ili Excela (u prilogu su oba)">
+                <UniformGrid Columns="2">
+                  <RadioButton x:Name="MlPrevPdf" GroupName="MlPrev" Style="{StaticResource SegRadio}" FontSize="11" Content="PDF"/>
+                  <RadioButton x:Name="MlPrevXls" GroupName="MlPrev" Style="{StaticResource SegRadio}" FontSize="11" Content="Excel"/>
+                </UniformGrid>
+              </Border>
+            </Grid>
+            <StackPanel x:Name="MlPrevHost"/>
+          </StackPanel>
+        </Border>
+      </ScrollViewer>
+    </Grid>
+    <Border Grid.Row="1" Padding="24,10,24,18" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource CardStrokeBrush}">
+      <Grid>
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="*"/>
+          <ColumnDefinition Width="Auto"/>
+        </Grid.ColumnDefinitions>
+        <TextBlock x:Name="MlStatus" Margin="0,0,16,0" TextWrapping="Wrap" FontSize="12" VerticalAlignment="Center"/>
+        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+          <Button x:Name="MlPreview" Height="38" Padding="14,0" Margin="0,0,10,0">
+            <StackPanel Orientation="Horizontal">
+              <TextBlock Text="&#xE8A1;" FontFamily="{StaticResource IconFont}" FontSize="14" VerticalAlignment="Center" Margin="0,0,8,0"/>
+              <TextBlock Text="Pregled priloga" VerticalAlignment="Center"/>
+            </StackPanel>
+          </Button>
+          <Button x:Name="MlSend" Style="{StaticResource AccentButton}" Height="38" Padding="18,0" Margin="0,0,10,0" Content="Pošalji"/>
+          <Button x:Name="MlCancel" Height="38" Width="110" Content="Otkaži" IsCancel="True"/>
+        </StackPanel>
+      </Grid>
+    </Border>
+    <!-- Indikator ucitavanja (dok upit traje u pozadini) -->
+    <Border x:Name="LoaderPanel" Grid.RowSpan="20" Grid.ColumnSpan="20" Margin="0" Background="#40000000"
+            Visibility="Collapsed" Panel.ZIndex="1000">
+      <Border HorizontalAlignment="Center" VerticalAlignment="Center" Padding="26,18" CornerRadius="10"
+              Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1">
+        <StackPanel Orientation="Horizontal">
+          <Grid Width="34" Height="34">
+            <Ellipse Stroke="{DynamicResource ControlStrokeBrush}" StrokeThickness="4"/>
+            <Path x:Name="LoaderArc" Width="34" Height="34" Stroke="{DynamicResource AccentBrush}" StrokeThickness="4"
+                  StrokeStartLineCap="Round" StrokeEndLineCap="Round" Data="M 17,2 A 15,15 0 0 1 32,17" RenderTransformOrigin="0.5,0.5">
+              <Path.RenderTransform>
+                <RotateTransform Angle="0"/>
+              </Path.RenderTransform>
+            </Path>
+          </Grid>
+          <TextBlock x:Name="LoaderText" Text="Učitavam..." Margin="16,0,0,0" VerticalAlignment="Center" FontSize="14"/>
+          <Button x:Name="LoaderCancel" Height="34" Padding="14,0" Margin="22,0,0,0" Content="Prekini" Visibility="Collapsed"/>
+        </StackPanel>
+      </Border>
+    </Border>
+  </Grid>
+</Window>

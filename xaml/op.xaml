@@ -1,0 +1,1500 @@
+﻿<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Cer IT - Operacije" Width="1300" Height="920" MinWidth="1120" MinHeight="740"
+        WindowStartupLocation="CenterScreen"
+        Background="{DynamicResource BgBrush}" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="13"
+        TextElement.Foreground="{DynamicResource TextBrush}" UseLayoutRounding="True" SnapsToDevicePixels="True">
+  <Window.Resources>__RES__</Window.Resources>
+  <Grid>
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto"/>
+      <RowDefinition Height="Auto"/>
+      <RowDefinition Height="*"/>
+    </Grid.RowDefinitions>
+
+    <!-- Traka aplikacije: Pocetna (nazad na Launcher), Cer IT, naslov modula, tema -->
+    <Border Grid.Row="0" Background="{DynamicResource AppBarBrush}" BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="0,0,0,1" Height="52" x:Name="TitleBar">
+      <Grid Margin="16,0,16,0">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="Auto"/>
+          <ColumnDefinition Width="Auto"/>
+          <ColumnDefinition Width="Auto"/>
+          <ColumnDefinition Width="*"/>
+          <ColumnDefinition Width="Auto"/>
+        </Grid.ColumnDefinitions>
+        <Button x:Name="BtnHomeO" Style="{StaticResource HomeButton}" VerticalAlignment="Center" ToolTip="Nazad na početnu (Launcher). Isto radi i X na prozoru."/>
+        <ContentControl x:Name="LogoO" Grid.Column="1" Style="{StaticResource BrandLogo}" Margin="16,0,0,0" Visibility="{DynamicResource WinOnlyVisibility}"/>
+        <Rectangle Grid.Column="2" Width="1" Height="24" Margin="18,0" Fill="{DynamicResource CardStrokeBrush}" Visibility="{DynamicResource WinOnlyVisibility}"/>
+        <StackPanel Grid.Column="3" VerticalAlignment="Center" Margin="8,0,0,0">
+          <TextBlock Text="Operacije" FontSize="15" FontWeight="Bold"/>
+          <TextBlock Visibility="Collapsed" x:Name="SubTitleO" FontSize="11" Margin="0,0,0,0" Foreground="{DynamicResource MutedBrush}" TextTrimming="CharacterEllipsis"/>
+        </StackPanel>
+        <StackPanel Grid.Column="4" Orientation="Horizontal" VerticalAlignment="Center">
+          <Button x:Name="BtnMailO" Style="{StaticResource ToolbarButton}" Margin="0,0,2,0" ToolTip="Pošalji tabelu kao Excel prilog na e-mail">
+            <StackPanel Orientation="Horizontal">
+              <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE715;" Margin="0,1,7,0" VerticalAlignment="Center"/>
+              <TextBlock Text="Pošalji na e-mail" VerticalAlignment="Center"/>
+            </StackPanel>
+          </Button>
+          <Button x:Name="BtnExportO" Style="{StaticResource ToolbarButton}" Margin="0,0,2,0">
+            <StackPanel Orientation="Horizontal">
+              <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE74E;" Margin="0,1,7,0" VerticalAlignment="Center"/>
+              <TextBlock Text="Izvoz u Excel" VerticalAlignment="Center"/>
+            </StackPanel>
+          </Button>
+          <Button x:Name="BtnThemeO" Style="{StaticResource AppBarButton}"/>
+        </StackPanel>
+      </Grid>
+    </Border>
+    <Border Grid.Row="0" Height="2" VerticalAlignment="Bottom" Background="{DynamicResource BrandLineBrush}"/>
+
+    <!-- Bocni meni (preko cijele visine) + Server / baza + stranice -->
+    <Grid Grid.Row="1" Grid.RowSpan="2">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="232"/>
+        <ColumnDefinition Width="*"/>
+      </Grid.ColumnDefinitions>
+      <Grid.RowDefinitions>
+        <RowDefinition Height="Auto"/>
+        <RowDefinition Height="*"/>
+      </Grid.RowDefinitions>
+
+      <Border Grid.RowSpan="2" Padding="10,16,10,14" Background="{DynamicResource SidebarBrush}"
+              BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="0,0,1,0">
+        <DockPanel>
+          <TextBlock DockPanel.Dock="Top" Text="Operacije" FontSize="11" FontWeight="SemiBold" Margin="9,0,0,8"
+                     Foreground="{DynamicResource MutedBrush}"/>
+          <ListBox x:Name="NavO" Style="{StaticResource NavList}">
+            <ListBoxItem ToolTip="Ctrl+1">
+              <StackPanel Orientation="Horizontal">
+                <TextBlock FontFamily="{StaticResource IconFont}" Foreground="{DynamicResource AccentBrush}" Text="&#xE71D;" Width="25" FontSize="14" VerticalAlignment="Center"/>
+                <TextBlock Text="Artikli" VerticalAlignment="Center"/>
+              </StackPanel>
+            </ListBoxItem>
+            <ListBoxItem ToolTip="Ctrl+2">
+              <StackPanel Orientation="Horizontal">
+                <TextBlock FontFamily="{StaticResource IconFont}" Foreground="{DynamicResource AccentBrush}" Text="&#xE8B9;" Width="25" FontSize="14" VerticalAlignment="Center"/>
+                <TextBlock Text="Slike" VerticalAlignment="Center"/>
+              </StackPanel>
+            </ListBoxItem>
+            <ListBoxItem ToolTip="Ctrl+3">
+              <StackPanel Orientation="Horizontal">
+                <TextBlock FontFamily="{StaticResource IconFont}" Foreground="{DynamicResource AccentBrush}" Text="&#xE8A5;" Width="25" FontSize="14" VerticalAlignment="Center"/>
+                <TextBlock Text="Dokumenti" VerticalAlignment="Center"/>
+              </StackPanel>
+            </ListBoxItem>
+            <ListBoxItem ToolTip="Ctrl+4">
+              <StackPanel Orientation="Horizontal">
+                <TextBlock FontFamily="{StaticResource IconFont}" Foreground="{DynamicResource AccentBrush}" Text="&#xE7BF;" Width="25" FontSize="14" VerticalAlignment="Center"/>
+                <TextBlock Text="Narudžbenice" VerticalAlignment="Center"/>
+              </StackPanel>
+            </ListBoxItem>
+            <ListBoxItem ToolTip="Ctrl+5">
+              <StackPanel Orientation="Horizontal">
+                <TextBlock FontFamily="{StaticResource IconFont}" Foreground="{DynamicResource AccentBrush}" Text="&#xE715;" Width="25" FontSize="14" VerticalAlignment="Center"/>
+                <TextBlock Text="Izvještaji" VerticalAlignment="Center"/>
+              </StackPanel>
+            </ListBoxItem>
+            <ListBoxItem ToolTip="Ctrl+6">
+              <StackPanel Orientation="Horizontal">
+                <TextBlock FontFamily="{StaticResource IconFont}" Foreground="{DynamicResource AccentBrush}" Text="&#xE8EC;" Width="25" FontSize="14" VerticalAlignment="Center"/>
+                <TextBlock Text="Cijene i akcije" VerticalAlignment="Center"/>
+              </StackPanel>
+            </ListBoxItem>
+            <ListBoxItem ToolTip="Ctrl+7 - ko je šta radio u Pantheonu">
+              <StackPanel Orientation="Horizontal">
+                <TextBlock FontFamily="{StaticResource IconFont}" Foreground="{DynamicResource AccentBrush}" Text="&#xE81C;" Width="25" FontSize="14" VerticalAlignment="Center"/>
+                <TextBlock Text="Logovi" VerticalAlignment="Center"/>
+              </StackPanel>
+            </ListBoxItem>
+          </ListBox>
+        </DockPanel>
+      </Border>
+
+      <!-- Server / baza: sakriveno (3.34.0) - vrijednosti iz config.ini, mijenjaju se u Podesavanja - Veza sa serverom -->
+      <Grid Grid.Column="1" Margin="24,16,24,0" Visibility="Collapsed">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="2*"/>
+          <ColumnDefinition Width="12"/>
+          <ColumnDefinition Width="*"/>
+          <ColumnDefinition Width="12"/>
+          <ColumnDefinition Width="Auto"/>
+        </Grid.ColumnDefinitions>
+        <StackPanel>
+          <TextBlock Text="Server" Style="{StaticResource Label}"/>
+          <TextBox x:Name="TxtServerO"/>
+        </StackPanel>
+        <StackPanel Grid.Column="2">
+          <TextBlock Text="Baza" Style="{StaticResource Label}"/>
+          <TextBox x:Name="TxtDbO"/>
+        </StackPanel>
+      </Grid>
+
+      <Grid Grid.Row="1" Grid.Column="1" Margin="24,16,24,0">
+
+        <!-- ===================== WEBSHOP (spisak ID-eva) - uklonjeno iz menija 3.34.4 (stranica ostaje skrivena) ===================== -->
+        <Grid x:Name="PageW" Visibility="Collapsed">
+          <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+          </Grid.RowDefinitions>
+          <StackPanel>
+            <TextBlock Text="Webshop - spisak ID-eva" FontSize="22" FontWeight="Bold"/>
+          </StackPanel>
+          <Grid Grid.Row="1" Margin="0,14,0,0">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*"/>
+              <ColumnDefinition Width="12"/>
+              <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <TextBox x:Name="TxtIdsW" Style="{StaticResource MultiLineBox}" Height="104"/>
+            <StackPanel Grid.Column="2" VerticalAlignment="Bottom" Width="180">
+              <TextBlock x:Name="IdsInfoW" FontSize="12" Margin="0,0,0,8" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"/>
+              <Button x:Name="BtnLoadW" Style="{StaticResource AccentButton}" Height="36" Content="Traži"/>
+              <Button x:Name="BtnClearW" Height="36" Margin="0,8,0,0" Content="Očisti"/>
+            </StackPanel>
+          </Grid>
+          <Border Grid.Row="2" Margin="0,14,0,0" Background="{DynamicResource CardBrush}"
+                  BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1" CornerRadius="8">
+            <Grid>
+              <DataGrid x:Name="GridW"/>
+              <StackPanel x:Name="EmptyW" IsHitTestVisible="False" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,40,0,0">
+                <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE721;" FontSize="26" HorizontalAlignment="Center"
+                           Foreground="{DynamicResource DisabledBrush}"/>
+                <TextBlock Margin="0,10,0,0" FontSize="13" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap"
+                           MaxWidth="420" Foreground="{DynamicResource MutedBrush}"/>
+              </StackPanel>
+            </Grid>
+          </Border>
+          <Grid Grid.Row="3" Margin="0,12,0,0">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*"/>
+              <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
+              <TextBlock x:Name="CountW" FontSize="12" Foreground="{DynamicResource MutedBrush}"/>
+              <TextBlock x:Name="MissW" FontSize="12" Margin="0,4,0,0" TextWrapping="Wrap" Foreground="{DynamicResource ErrBrush}"/>
+            </StackPanel>
+            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top">
+              <Button x:Name="BtnOffW" Height="40" Margin="0,0,10,0" Content="Isključi sa webshopa (F)"/>
+              <Button x:Name="BtnOnW" Style="{StaticResource AccentButton}" Height="40" Content="Uključi na webshop (T)"/>
+            </StackPanel>
+          </Grid>
+          <TextBlock x:Name="StatusOW" Grid.Row="4" Margin="0,10,0,18" TextWrapping="Wrap" FontSize="12"/>
+        </Grid>
+
+        <!-- ===================== ARTIKLI ===================== -->
+        <Grid x:Name="PageA" Visibility="Collapsed">
+          <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+          </Grid.RowDefinitions>
+          <StackPanel>
+            <TextBlock Text="Artikli" FontSize="22" FontWeight="Bold"/>
+          </StackPanel>
+          <Grid Grid.Row="1" Margin="0,14,0,0">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="2*"/>
+              <ColumnDefinition Width="10"/>
+              <ColumnDefinition Width="1.1*"/>
+              <ColumnDefinition Width="10"/>
+              <ColumnDefinition Width="1.2*"/>
+              <ColumnDefinition Width="10"/>
+              <ColumnDefinition Width="1.1*"/>
+              <ColumnDefinition Width="10"/>
+              <ColumnDefinition Width="104"/>
+              <ColumnDefinition Width="10"/>
+              <ColumnDefinition Width="124"/>
+              <ColumnDefinition Width="10"/>
+              <ColumnDefinition Width="112"/>
+              <ColumnDefinition Width="10"/>
+              <ColumnDefinition Width="140"/>
+            </Grid.ColumnDefinitions>
+            <StackPanel>
+              <TextBlock Text="Pretraga (ID, naziv, šifra dob., barkod)" Style="{StaticResource Label}"/>
+              <TextBox x:Name="TxtSearchOA" Style="{StaticResource SearchBox}"/>
+            </StackPanel>
+            <StackPanel Grid.Column="2">
+              <TextBlock Text="Klasifikacija (više: zarez)" Style="{StaticResource Label}"/>
+              <TextBox x:Name="TxtClassOA"/>
+            </StackPanel>
+            <StackPanel Grid.Column="4">
+              <TextBlock Text="Proizvođač" Style="{StaticResource Label}"/>
+              <TextBox x:Name="TxtProdOA"/>
+            </StackPanel>
+            <StackPanel Grid.Column="6">
+              <TextBlock Text="Brend" Style="{StaticResource Label}"/>
+              <TextBox x:Name="TxtBrandOA"/>
+            </StackPanel>
+            <StackPanel Grid.Column="8">
+              <TextBlock Text="Webshop" Style="{StaticResource Label}"/>
+              <ComboBox x:Name="CmbWebOA"/>
+            </StackPanel>
+            <StackPanel Grid.Column="10">
+              <TextBlock Text="Zaliha" Style="{StaticResource Label}"/>
+              <ComboBox x:Name="CmbStockOA"/>
+            </StackPanel>
+            <StackPanel Grid.Column="12">
+              <TextBlock Text="Aktivan" Style="{StaticResource Label}"/>
+              <ComboBox x:Name="CmbActOA"/>
+            </StackPanel>
+            <StackPanel Grid.Column="14">
+              <TextBlock Text="Cijena" Style="{StaticResource Label}"/>
+              <ComboBox x:Name="CmbLockOA" ToolTip="Zaključana = maks. rabat 0 (anMaxRebate = 0); otključana = bez ograničenja (-1); ograničen = maks. rabat veći od 0"/>
+            </StackPanel>
+          </Grid>
+          <Grid Grid.Row="2" Margin="0,12,0,0">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*"/>
+              <ColumnDefinition Width="12"/>
+              <ColumnDefinition Width="260"/>
+              <ColumnDefinition Width="12"/>
+              <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <StackPanel>
+              <TextBlock Text="Samo ovi ID-evi" ToolTip="Samo ovi ID-evi (opciono; jedan po redu ili odvojeni zarezom / razmakom)" Style="{StaticResource Label}"/>
+              <TextBox x:Name="TxtIdsOA" Style="{StaticResource MultiLineBox}" Height="58"/>
+            </StackPanel>
+            <!-- 3.41.0: objekti cije se zalihe sabiraju u koloni Zaliha (pamti se: config.ini [Operacije] ArtikliObjekti) -->
+            <StackPanel Grid.Column="2" VerticalAlignment="Bottom">
+              <TextBlock Text="Zaliha iz objekata" Style="{StaticResource Label}"/>
+              <Grid>
+                <Button x:Name="BtnWhOA" Height="36" HorizontalContentAlignment="Stretch" Padding="11,0,10,0">
+                  <DockPanel>
+                    <TextBlock DockPanel.Dock="Right" FontFamily="{StaticResource IconFont}" Text="&#xE70D;" FontSize="10" VerticalAlignment="Center"
+                               Foreground="{DynamicResource MutedBrush}"/>
+                    <TextBlock x:Name="TxtWhOA" Text="Podrazumijevani objekti" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                  </DockPanel>
+                </Button>
+                <Popup x:Name="PopWhOA" PlacementTarget="{Binding ElementName=BtnWhOA}" Placement="Bottom" StaysOpen="False"
+                       AllowsTransparency="True" PopupAnimation="None">
+                  <Border Margin="0,4,0,8" Padding="8" CornerRadius="8" MinWidth="360" Background="{DynamicResource CardBrush}"
+                          BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1">
+                    <StackPanel>
+                      <TextBox x:Name="TxtWhFindOA" Style="{StaticResource SearchBox}" Margin="2,0,2,8"/>
+                      <WrapPanel Margin="2,0,2,6">
+                        <Button x:Name="BtnWhDefOA" Height="28" Padding="10,0" Margin="0,0,6,0" Content="Podrazumijevani"/>
+                        <Button x:Name="BtnWhAllOA" Height="28" Padding="10,0" Margin="0,0,6,0" Content="Svi"/>
+                        <Button x:Name="BtnWhNoneOA" Height="28" Padding="10,0" Content="Nijedan"/>
+                      </WrapPanel>
+                      <ScrollViewer MaxHeight="340" VerticalScrollBarVisibility="Auto">
+                        <StackPanel x:Name="PnlWhOA"/>
+                      </ScrollViewer>
+                      <TextBlock x:Name="TxtWhInfoOA" Margin="2,8,2,0" FontSize="11.5" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap"/>
+                    </StackPanel>
+                  </Border>
+                </Popup>
+              </Grid>
+            </StackPanel>
+            <StackPanel Grid.Column="4" Orientation="Horizontal" VerticalAlignment="Bottom">
+              <Button x:Name="BtnFindOA" Style="{StaticResource AccentButton}" Height="36" Width="120" Margin="0,0,10,0" Content="Traži"/>
+              <Button x:Name="BtnClearOA" Height="36" Margin="0,0,10,0" Content="Očisti filtere"/>
+              <Button x:Name="BtnPicImpOA" Height="36" Padding="14,0" Margin="0,0,10,0" ToolTip="Uvoz slika prevlačenjem - naziv fajla je ident artikla (81898.jpg)">
+                <StackPanel Orientation="Horizontal">
+                  <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE898;" Margin="0,1,8,0" VerticalAlignment="Center"/>
+                  <TextBlock Text="Uvoz slika" VerticalAlignment="Center"/>
+                </StackPanel>
+              </Button>
+              <Grid>
+                <Button x:Name="BtnColsOA" Height="36" Padding="14,0">
+                  <StackPanel Orientation="Horizontal">
+                    <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE71D;" Margin="0,1,8,0" VerticalAlignment="Center"/>
+                    <TextBlock Text="Kolone" VerticalAlignment="Center"/>
+                  </StackPanel>
+                </Button>
+                <Popup x:Name="PopColsOA" PlacementTarget="{Binding ElementName=BtnColsOA}" Placement="Bottom"
+                       StaysOpen="False" AllowsTransparency="True" PopupAnimation="None" HorizontalOffset="-180">
+                  <Border Width="340" Margin="0,4,0,0" Padding="10" CornerRadius="6" Background="{DynamicResource CardBrush}"
+                          BorderBrush="{DynamicResource ControlStrokeBrush}" BorderThickness="1">
+                    <StackPanel>
+                      <TextBlock Text="Kolone u tabeli" FontWeight="SemiBold" Margin="2,0,0,8"/>
+                      <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                        <Button x:Name="ColsBaseOA" Height="30" MinHeight="30" Padding="12,0" Margin="0,0,8,0" Content="Osnovne"/>
+                        <Button x:Name="ColsAllOA" Height="30" MinHeight="30" Padding="12,0" Content="Sve"/>
+                      </StackPanel>
+                      <ListBox x:Name="ColsListOA" MaxHeight="340" Background="Transparent" BorderThickness="0"
+                               ItemContainerStyle="{StaticResource PlainItem}" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                        <ListBox.ItemTemplate>
+                          <DataTemplate>
+                            <CheckBox IsChecked="{Binding Prikazi, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" HorizontalAlignment="Stretch"
+                                      Margin="0,3" Content="{Binding Naziv}"/>
+                          </DataTemplate>
+                        </ListBox.ItemTemplate>
+                      </ListBox>
+                      <!-- 3.64.0: Atributi - svi atributi artikala iz baze, svaki moze biti kolona tabele -->
+                      <Border Height="1" Margin="0,8,0,6" Background="{DynamicResource ControlStrokeBrush}"/>
+                      <Button x:Name="AttrHeadOA" Height="32" MinHeight="32" Padding="8,0" HorizontalContentAlignment="Stretch"
+                              ToolTip="Kolone atributa artikala (Brend, Boja, Akcija... - svi atributi koji se koriste u bazi)">
+                        <Grid>
+                          <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                          </Grid.ColumnDefinitions>
+                          <TextBlock x:Name="AttrChevOA" FontFamily="{StaticResource IconFont}" Text="&#xE76C;" FontSize="10" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                          <TextBlock Grid.Column="1" Text="Atributi" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                          <TextBlock x:Name="AttrCountOA" Grid.Column="2" FontSize="11" VerticalAlignment="Center" Foreground="{DynamicResource MutedBrush}"/>
+                        </Grid>
+                      </Button>
+                      <StackPanel x:Name="AttrPanelOA" Visibility="Collapsed" Margin="16,6,0,0">
+                        <Grid Margin="0,0,0,6">
+                          <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                          </Grid.ColumnDefinitions>
+                          <TextBox x:Name="AttrFindOA" Height="30" ToolTip="Traži atribut po nazivu"/>
+                          <Button x:Name="AttrNoneOA" Grid.Column="1" Height="30" MinHeight="30" Padding="10,0" Margin="6,0,0,0" Content="Nijedan"/>
+                        </Grid>
+                        <ListBox x:Name="AttrListOA" MaxHeight="240" Background="Transparent" BorderThickness="0"
+                                 ItemContainerStyle="{StaticResource PlainItem}" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                          <ListBox.ItemTemplate>
+                            <DataTemplate>
+                              <CheckBox IsChecked="{Binding Prikazi, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" HorizontalAlignment="Stretch"
+                                        Margin="0,3" Content="{Binding Label}"/>
+                            </DataTemplate>
+                          </ListBox.ItemTemplate>
+                        </ListBox>
+                        <TextBlock x:Name="AttrInfoOA" FontSize="11" TextWrapping="Wrap" Margin="2,4,0,0" Foreground="{DynamicResource MutedBrush}"/>
+                      </StackPanel>
+                    </StackPanel>
+                  </Border>
+                </Popup>
+              </Grid>
+            </StackPanel>
+          </Grid>
+          <Border x:Name="DropHostOA" Grid.Row="3" Margin="0,14,0,0" Background="{DynamicResource CardBrush}" AllowDrop="True"
+                  BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1" CornerRadius="8">
+            <Grid>
+              <DataGrid x:Name="GridOA"/>
+              <StackPanel x:Name="EmptyOA" IsHitTestVisible="False" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,40,0,0">
+                <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE721;" FontSize="26" HorizontalAlignment="Center"
+                           Foreground="{DynamicResource DisabledBrush}"/>
+                <TextBlock Margin="0,10,0,0" FontSize="13" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap"
+                           MaxWidth="420" Foreground="{DynamicResource MutedBrush}"/>
+              </StackPanel>
+              <!-- 3.66.0: prevlacenje slika na tabelu (uvoz bez dugmeta Uvoz slika) -->
+              <Grid x:Name="DropOA" IsHitTestVisible="False" Visibility="Collapsed">
+                <Rectangle RadiusX="8" RadiusY="8" Margin="2" Stroke="{DynamicResource AccentBrush}" StrokeThickness="2" StrokeDashArray="6 4"/>
+                <Border HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,16,0,0" CornerRadius="18" Padding="16,9,18,9"
+                        Background="{DynamicResource AccentBrush}" MaxWidth="620">
+                  <Border.Effect>
+                    <DropShadowEffect BlurRadius="14" ShadowDepth="3" Direction="270" Opacity="0.28" Color="#000000"/>
+                  </Border.Effect>
+                  <StackPanel Orientation="Horizontal">
+                    <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE898;" FontSize="15" Margin="0,1,10,0" VerticalAlignment="Center"
+                               Foreground="{DynamicResource OnAccentBrush}"/>
+                    <TextBlock x:Name="DropTextOA" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" TextWrapping="Wrap"
+                               Foreground="{DynamicResource OnAccentBrush}" Text="Pusti slike za uvoz"/>
+                  </StackPanel>
+                </Border>
+              </Grid>
+            </Grid>
+          </Border>
+          <Grid Grid.Row="4" Margin="0,12,0,0">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*"/>
+              <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <TextBlock x:Name="CountOA" VerticalAlignment="Center" FontSize="12" TextWrapping="Wrap" Margin="0,0,12,0"
+                       Foreground="{DynamicResource MutedBrush}"/>
+            <StackPanel Grid.Column="1" Orientation="Horizontal">
+              <TextBlock Text="Izmjena" VerticalAlignment="Center" Margin="0,0,10,0" Foreground="{DynamicResource MutedBrush}"/>
+              <ComboBox x:Name="CmbOpOA" Width="190" Height="40" Margin="0,0,10,0"/>
+              <Grid Width="240" Margin="0,0,10,0">
+                <ComboBox x:Name="CmbValOA" Height="40"/>
+                <TextBox x:Name="TxtValOA" Height="40" Visibility="Collapsed"/>
+                <!-- 3.49.0: EditCombo (polje za tekst - izbor iz liste se vidi u polju) + pretraga dok se kuca (Enable-CerComboSearch);
+                     isti meni za Brend, Proizvodjac i Primarni dobavljac -->
+                <ComboBox x:Name="CmbBrandOA" Height="40" Style="{StaticResource EditCombo}" IsTextSearchEnabled="False" MaxDropDownHeight="380" Visibility="Collapsed"
+                          ToolTip="Brend: kucaj za pretragu, izaberi postojeći ili upiši novi. Prazno = ukloni brend označenim artiklima."/>
+              </Grid>
+              <Button x:Name="BtnApplyOA" Style="{StaticResource AccentButton}" Height="40" Content="Primijeni na označene"/>
+            </StackPanel>
+          </Grid>
+          <TextBlock x:Name="StatusOA" Grid.Row="5" Margin="0,10,0,18" TextWrapping="Wrap" FontSize="12"/>
+        </Grid>
+
+        <!-- ===================== SLIKE ARTIKALA (acPicture) ===================== -->
+        <Grid x:Name="PageP" Visibility="Collapsed">
+          <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+          </Grid.RowDefinitions>
+          <StackPanel>
+            <TextBlock Text="Slike artikala" FontSize="22" FontWeight="Bold"/>
+          </StackPanel>
+
+          <!-- nacin pretrage -->
+          <Border Grid.Row="1" Margin="0,14,0,0" Padding="14,10,14,12" CornerRadius="8" Background="{DynamicResource CardBrush}"
+                  BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1">
+            <Grid>
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*"/>
+              <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <Button x:Name="BtnFindOP" Grid.Column="1" Style="{StaticResource AccentButton}" Height="36" Width="120" Margin="16,0,0,0"
+                    VerticalAlignment="Bottom" Content="Traži"/>
+            <StackPanel>
+              <Border Style="{StaticResource SegTrack}">
+                <StackPanel Orientation="Horizontal">
+                  <RadioButton x:Name="RbSizeOP" GroupName="PicModeOP" Style="{StaticResource SegRadio}" IsChecked="True" Content="Po veličini slike (KB)"/>
+                  <RadioButton x:Name="RbIdsOP" GroupName="PicModeOP" Style="{StaticResource SegRadio}" Content="Po spisku identa"/>
+                </StackPanel>
+              </Border>
+              <Grid x:Name="PanelSizeOP" Margin="0,12,0,0">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="Auto"/>
+                  <ColumnDefinition Width="120"/>
+                  <ColumnDefinition Width="24"/>
+                  <ColumnDefinition Width="Auto"/>
+                  <ColumnDefinition Width="120"/>
+                  <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="Min (KB)" VerticalAlignment="Center" Margin="0,0,10,0" Foreground="{DynamicResource MutedBrush}"/>
+                <TextBox x:Name="TxtMinOP" Grid.Column="1"/>
+                <TextBlock Grid.Column="3" Text="Max (KB)" VerticalAlignment="Center" Margin="0,0,10,0" Foreground="{DynamicResource MutedBrush}"/>
+                <TextBox x:Name="TxtMaxOP" Grid.Column="4"/>
+              </Grid>
+              <Grid x:Name="PanelIdsOP" Margin="0,12,0,0" Visibility="Collapsed">
+                <TextBox x:Name="TxtIdsOP" Style="{StaticResource MultiLineBox}" Height="74"/>
+              </Grid>
+              <!-- 3.44.0: dodatni uslovi pretrage (vaze za oba nacina) -->
+              <WrapPanel x:Name="PanelCritOP" Margin="0,12,0,0">
+                <TextBlock Text="Klasifikacija:" VerticalAlignment="Center" Margin="0,0,10,0" Foreground="{DynamicResource MutedBrush}"/>
+                <TextBox x:Name="TxtClassOP" Width="210" Height="36"/>
+                <TextBlock Text="Aktivan:" VerticalAlignment="Center" Margin="18,0,10,0" Foreground="{DynamicResource MutedBrush}"/>
+                <ComboBox x:Name="CmbActOP" Width="130" Height="36"/>
+                <TextBlock Text="Zaliha:" VerticalAlignment="Center" Margin="18,0,10,0" Foreground="{DynamicResource MutedBrush}"/>
+                <ComboBox x:Name="CmbStockOP" Width="140" Height="36"/>
+                <TextBlock Text="Webshop:" VerticalAlignment="Center" Margin="18,0,10,0" Foreground="{DynamicResource MutedBrush}"/>
+                <ComboBox x:Name="CmbWebOP" Width="170" Height="36"/>
+              </WrapPanel>
+            </StackPanel>
+            </Grid>
+          </Border>
+
+          <!-- filteri (odmah, bez nove pretrage) -->
+          <StackPanel Grid.Row="2" Margin="0,12,0,0">
+            <WrapPanel x:Name="FmtPanelOP">
+              <TextBlock Text="Format:" VerticalAlignment="Center" Margin="0,0,10,0" Foreground="{DynamicResource MutedBrush}"/>
+            </WrapPanel>
+            <WrapPanel Margin="0,10,0,0">
+              <TextBlock Text="Dimenzije:" VerticalAlignment="Center" Margin="0,0,10,0" Foreground="{DynamicResource MutedBrush}"/>
+              <ComboBox x:Name="CmbDimOP" Width="210" Height="36"/>
+              <TextBlock Text="Ciljne (px):" VerticalAlignment="Center" Margin="18,0,10,0" Foreground="{DynamicResource MutedBrush}"/>
+              <TextBox x:Name="TxtTWOP" Width="70" Height="36"/>
+              <TextBlock Text="×" VerticalAlignment="Center" Margin="8,0" Foreground="{DynamicResource MutedBrush}"/>
+              <TextBox x:Name="TxtTHOP" Width="70" Height="36"/>
+              <Button x:Name="BtnResetOP" Height="36" Padding="14,0" Margin="18,0,0,0" Content="Resetuj filtere"/>
+            </WrapPanel>
+          </StackPanel>
+
+          <Border x:Name="DropHostOP" Grid.Row="3" Margin="0,14,0,0" Background="{DynamicResource CardBrush}" AllowDrop="True"
+                  BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1" CornerRadius="8">
+            <Grid>
+              <DataGrid x:Name="GridOP"/>
+              <StackPanel x:Name="EmptyOP" IsHitTestVisible="False" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,40,0,0">
+                <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE721;" FontSize="26" HorizontalAlignment="Center"
+                           Foreground="{DynamicResource DisabledBrush}"/>
+                <TextBlock Margin="0,10,0,0" FontSize="13" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap"
+                           MaxWidth="420" Foreground="{DynamicResource MutedBrush}"/>
+              </StackPanel>
+              <!-- 3.66.0: prevlacenje slika na tabelu (uvoz bez dugmeta Uvoz slika) -->
+              <Grid x:Name="DropOP" IsHitTestVisible="False" Visibility="Collapsed">
+                <Rectangle RadiusX="8" RadiusY="8" Margin="2" Stroke="{DynamicResource AccentBrush}" StrokeThickness="2" StrokeDashArray="6 4"/>
+                <Border HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,16,0,0" CornerRadius="18" Padding="16,9,18,9"
+                        Background="{DynamicResource AccentBrush}" MaxWidth="620">
+                  <Border.Effect>
+                    <DropShadowEffect BlurRadius="14" ShadowDepth="3" Direction="270" Opacity="0.28" Color="#000000"/>
+                  </Border.Effect>
+                  <StackPanel Orientation="Horizontal">
+                    <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE898;" FontSize="15" Margin="0,1,10,0" VerticalAlignment="Center"
+                               Foreground="{DynamicResource OnAccentBrush}"/>
+                    <TextBlock x:Name="DropTextOP" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" TextWrapping="Wrap"
+                               Foreground="{DynamicResource OnAccentBrush}" Text="Pusti slike za uvoz"/>
+                  </StackPanel>
+                </Border>
+              </Grid>
+            </Grid>
+          </Border>
+          <Grid Grid.Row="4" Margin="0,12,0,0">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*"/>
+              <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <TextBlock x:Name="CountOP" VerticalAlignment="Center" FontSize="12" TextWrapping="Wrap" Margin="0,0,12,0"
+                       Foreground="{DynamicResource MutedBrush}"/>
+            <StackPanel Grid.Column="1" Orientation="Horizontal">
+              <CheckBox x:Name="ChkUpOP" VerticalAlignment="Center" Margin="0,0,14,0" IsChecked="True" FontSize="12" Content="Uvećaj manje slike"/>
+              <Button x:Name="BtnPicImpOP" Height="40" Padding="16,0" Margin="0,0,10,0" ToolTip="Uvoz slika prevlačenjem - naziv fajla je ident artikla (81898.jpg)">
+                <StackPanel Orientation="Horizontal">
+                  <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE898;" Margin="0,1,8,0" VerticalAlignment="Center"/>
+                  <TextBlock Text="Uvoz slika" VerticalAlignment="Center"/>
+                </StackPanel>
+              </Button>
+              <Button x:Name="BtnSaveOP" Height="40" Padding="16,0" Margin="0,0,10,0" Content="Sačuvaj označene u folder..."/>
+              <Button x:Name="BtnFitOP" Style="{StaticResource AccentButton}" Height="40" Padding="16,0" Content="Prilagodi označene slike"/>
+            </StackPanel>
+          </Grid>
+          <TextBlock x:Name="StatusOP" Grid.Row="5" Margin="0,10,0,18" TextWrapping="Wrap" FontSize="12"/>
+        </Grid>
+
+        <!-- ===================== IZVJESTAJI KOMERCIJALISTIMA ===================== -->
+        <Grid x:Name="PageR" Visibility="Collapsed">
+          <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*" MinHeight="140"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="210"/>
+            <RowDefinition Height="Auto"/>
+          </Grid.RowDefinitions>
+          <StackPanel>
+            <TextBlock Text="Izvještaji komercijalistima" FontSize="22" FontWeight="Bold"/>
+          </StackPanel>
+          <Border Grid.Row="1" Margin="0,14,0,0" Padding="16,10" CornerRadius="8" Background="{DynamicResource CardBrush}"
+                  BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1">
+            <Grid>
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="Auto"/>
+              </Grid.ColumnDefinitions>
+              <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE715;" FontSize="20" VerticalAlignment="Center" Margin="0,0,14,0"
+                         Foreground="{DynamicResource AccentTextBrush}"/>
+              <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                <TextBlock x:Name="RepSmtpInfo" TextWrapping="Wrap"/>
+                <TextBlock x:Name="RepJobInfo" TextWrapping="Wrap" FontSize="12" Margin="0,3,0,0"/>
+              </StackPanel>
+              <Button x:Name="BtnRepTypes" Grid.Column="2" Height="36" Padding="14,0" Margin="12,0,10,0" Content="Tipovi izvještaja..."
+                      ToolTip="Naziv, ikonica i boja bedža za svaki tip izvještaja"/>
+              <Button x:Name="BtnRepSettings" Grid.Column="3" Height="36" Padding="14,0" Margin="0,0,10,0" Content="Podešavanja slanja..."/>
+              <Button x:Name="BtnRepRefresh" Grid.Column="4" Height="36" Padding="14,0" Content="Osvježi"/>
+            </Grid>
+          </Border>
+          <DockPanel Grid.Row="2" Margin="0,14,0,0">
+          <Border Style="{StaticResource SegTrack}" DockPanel.Dock="Top" HorizontalAlignment="Center" Margin="0,0,0,12" Visibility="Collapsed">
+            <WrapPanel x:Name="RepTypes"/>
+          </Border>
+          <Border Background="{DynamicResource CardBrush}"
+                  BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1" CornerRadius="8">
+            <Grid>
+              <DataGrid x:Name="GridOR"/>
+              <StackPanel x:Name="EmptyOR" IsHitTestVisible="False" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,40,0,0">
+                <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE715;" FontSize="26" HorizontalAlignment="Center"
+                           Foreground="{DynamicResource DisabledBrush}"/>
+                <TextBlock Margin="0,10,0,0" FontSize="13" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap"
+                           MaxWidth="460" Foreground="{DynamicResource MutedBrush}"/>
+              </StackPanel>
+            </Grid>
+          </Border>
+          </DockPanel>
+          <Grid Grid.Row="3" Margin="0,12,0,0">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*"/>
+              <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <TextBlock x:Name="CountOR" VerticalAlignment="Center" FontSize="12" Foreground="{DynamicResource MutedBrush}"/>
+            <StackPanel Grid.Column="1" Orientation="Horizontal">
+              <Button x:Name="BtnRepNew" Height="38" Padding="14,0" Margin="0,0,8,0" Content="Novi izvještaj"/>
+              <Button x:Name="BtnRepEdit" Height="38" Padding="14,0" Margin="0,0,8,0" Content="Izmijeni"/>
+              <Button x:Name="BtnRepOn" Height="38" Padding="14,0" Margin="0,0,8,0" Content="Uključi"/>
+              <Button x:Name="BtnRepOff" Height="38" Padding="14,0" Margin="0,0,8,0" Content="Isključi"/>
+              <Button x:Name="BtnRepDel" Height="38" Padding="14,0" Margin="0,0,16,0" Content="Obriši"/>
+              <Button x:Name="BtnRepPreview" Height="38" Padding="14,0" Margin="0,0,8,0" Content="Pregled"
+                      ToolTip="Kako bi izgledao mejl i prilog označenog izvještaja - ništa se ne šalje"/>
+              <Button x:Name="BtnRepSend" Style="{StaticResource AccentButton}" Height="38" Padding="16,0" Content="Pošalji odmah"/>
+            </StackPanel>
+          </Grid>
+          <StackPanel Grid.Row="4" Orientation="Horizontal" Margin="2,16,0,6">
+            <TextBlock Text="Zadnja slanja" FontWeight="SemiBold"/>
+            <TextBlock Text="dvoklik na red = sve o slanju: mejl, prilog i podaci, greška" Margin="12,1,0,0" FontSize="11.5" VerticalAlignment="Center"
+                       Foreground="{DynamicResource MutedBrush}"/>
+          </StackPanel>
+          <Border Grid.Row="5" Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource CardStrokeBrush}"
+                  BorderThickness="1" CornerRadius="8">
+            <DataGrid x:Name="LogOR"/>
+          </Border>
+          <TextBlock x:Name="StatusOR" Grid.Row="6" Margin="0,10,0,18" TextWrapping="Wrap" FontSize="12"/>
+        </Grid>
+
+        <!-- ===================== DOKUMENTI (tHE_Move) ===================== -->
+        <Grid x:Name="PageD" Visibility="Collapsed">
+          <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+          </Grid.RowDefinitions>
+          <StackPanel>
+            <TextBlock Text="Dokumenti" FontSize="22" FontWeight="Bold"/>
+          </StackPanel>
+          <Grid Grid.Row="1" Margin="0,14,0,0">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="200"/>
+              <ColumnDefinition Width="Auto"/>
+              <ColumnDefinition Width="Auto"/>
+              <ColumnDefinition Width="10"/>
+              <ColumnDefinition Width="150"/>
+              <ColumnDefinition Width="10"/>
+              <ColumnDefinition Width="*"/>
+              <ColumnDefinition Width="10"/>
+              <ColumnDefinition Width="130"/>
+              <ColumnDefinition Width="10"/>
+              <ColumnDefinition Width="1.2*"/>
+              <ColumnDefinition Width="10"/>
+              <ColumnDefinition Width="1.1*"/>
+            </Grid.ColumnDefinitions>
+            <!-- Period: Danas ... Ova godina; Opciono = polja Datum od / do -->
+            <StackPanel>
+              <Grid>
+                <TextBlock Text="Period" Style="{StaticResource Label}"/>
+                <TextBlock x:Name="PeriodInfoOD" HorizontalAlignment="Right" FontSize="11" Margin="0,0,2,0"
+                           Foreground="{DynamicResource MutedBrush}"/>
+              </Grid>
+              <ComboBox x:Name="CmbPeriodOD"/>
+            </StackPanel>
+            <StackPanel x:Name="PnlFromOD" Grid.Column="1" Width="150" Margin="10,0,0,0" Visibility="Collapsed">
+              <TextBlock Text="Datum od" Style="{StaticResource Label}"/>
+              <Grid>
+                <TextBox x:Name="TxtFromOD" Padding="10,0,34,0"/>
+                <Button x:Name="CalBtnFromOD" Tag="FromOD" Style="{StaticResource IconButton}" Content="&#xE787;" FontSize="13"
+                        HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                <Popup x:Name="CalPopFromOD" Tag="FromOD" PlacementTarget="{Binding ElementName=TxtFromOD}" Placement="Bottom"
+                       StaysOpen="False" AllowsTransparency="True" PopupAnimation="None">
+                  <Border Margin="0,4,0,0" Padding="8" CornerRadius="8" Background="{DynamicResource CardBrush}"
+                          BorderBrush="{DynamicResource ControlStrokeBrush}" BorderThickness="1">
+                    <Calendar x:Name="CalFromOD" Tag="FromOD" Style="{StaticResource FluentCalendar}"/>
+                  </Border>
+                </Popup>
+              </Grid>
+            </StackPanel>
+            <StackPanel x:Name="PnlToOD" Grid.Column="2" Width="150" Margin="10,0,0,0" Visibility="Collapsed">
+              <TextBlock Text="Datum do" Style="{StaticResource Label}"/>
+              <Grid>
+                <TextBox x:Name="TxtToOD" Padding="10,0,34,0"/>
+                <Button x:Name="CalBtnToOD" Tag="ToOD" Style="{StaticResource IconButton}" Content="&#xE787;" FontSize="13"
+                        HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                <Popup x:Name="CalPopToOD" Tag="ToOD" PlacementTarget="{Binding ElementName=TxtToOD}" Placement="Bottom"
+                       StaysOpen="False" AllowsTransparency="True" PopupAnimation="None">
+                  <Border Margin="0,4,0,0" Padding="8" CornerRadius="8" Background="{DynamicResource CardBrush}"
+                          BorderBrush="{DynamicResource ControlStrokeBrush}" BorderThickness="1">
+                    <Calendar x:Name="CalToOD" Tag="ToOD" Style="{StaticResource FluentCalendar}"/>
+                  </Border>
+                </Popup>
+              </Grid>
+            </StackPanel>
+            <StackPanel Grid.Column="4">
+              <TextBlock Text="Grupa vrsta" Style="{StaticResource Label}"/>
+              <ComboBox x:Name="CmbGroupOD"/>
+            </StackPanel>
+            <StackPanel Grid.Column="6">
+              <TextBlock Text="Vrste dokumenta (jedna ili više)" Style="{StaticResource Label}"/>
+              <Grid>
+                <ToggleButton x:Name="TglTypesOD" Style="{StaticResource DropToggle}">
+                  <TextBlock x:Name="TypesTextOD" TextTrimming="CharacterEllipsis"/>
+                </ToggleButton>
+                <Popup x:Name="PopTypesOD" PlacementTarget="{Binding ElementName=TglTypesOD}" Placement="Bottom"
+                       StaysOpen="False" AllowsTransparency="True" PopupAnimation="None">
+                  <Border Width="480" Margin="0,4,0,0" Padding="10" CornerRadius="6" Background="{DynamicResource CardBrush}"
+                          BorderBrush="{DynamicResource ControlStrokeBrush}" BorderThickness="1">
+                    <StackPanel>
+                      <TextBox x:Name="TypesSearchOD"/>
+                      <Grid Margin="0,8,0,6">
+                        <Grid.ColumnDefinitions>
+                          <ColumnDefinition Width="Auto"/>
+                          <ColumnDefinition Width="Auto"/>
+                          <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <Button x:Name="TypesAllOD" Height="30" MinHeight="30" Padding="12,0" Margin="0,0,8,0" Content="Označi prikazane"/>
+                        <Button x:Name="TypesNoneOD" Grid.Column="1" Height="30" MinHeight="30" Padding="12,0" Content="Poništi izbor"/>
+                        <TextBlock x:Name="TypesInfoOD" Grid.Column="2" HorizontalAlignment="Right" VerticalAlignment="Center"
+                                   FontSize="12" Foreground="{DynamicResource MutedBrush}"/>
+                      </Grid>
+                      <ListBox x:Name="TypesListOD" MaxHeight="340" Background="Transparent" BorderThickness="0"
+                               ItemContainerStyle="{StaticResource PlainItem}"
+                               ScrollViewer.HorizontalScrollBarVisibility="Disabled" VirtualizingStackPanel.IsVirtualizing="True">
+                        <ListBox.ItemTemplate>
+                          <DataTemplate>
+                            <CheckBox IsChecked="{Binding Izabrano, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                      HorizontalAlignment="Stretch" Margin="0,3">
+                              <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="{Binding Sifra}" Width="46" FontWeight="SemiBold"/>
+                                <TextBlock Text="{Binding Naziv}" Foreground="{DynamicResource MutedBrush}" TextTrimming="CharacterEllipsis"/>
+                              </StackPanel>
+                            </CheckBox>
+                          </DataTemplate>
+                        </ListBox.ItemTemplate>
+                      </ListBox>
+                    </StackPanel>
+                  </Border>
+                </Popup>
+              </Grid>
+            </StackPanel>
+            <StackPanel Grid.Column="8">
+              <TextBlock Text="Tip" Style="{StaticResource Label}"/>
+              <ComboBox x:Name="CmbTipOD"/>
+            </StackPanel>
+            <StackPanel Grid.Column="10">
+              <TextBlock Text="Kupac sadrži" Style="{StaticResource Label}"/>
+              <TextBox x:Name="TxtBuyerOD"/>
+            </StackPanel>
+            <StackPanel Grid.Column="12">
+              <TextBlock Text="Objekat sadrži" Style="{StaticResource Label}"/>
+              <TextBox x:Name="TxtIssuerOD"/>
+            </StackPanel>
+          </Grid>
+          <Grid Grid.Row="2" Margin="0,12,0,0">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="1.3*"/>
+              <ColumnDefinition Width="10"/>
+              <ColumnDefinition Width="1.1*"/>
+              <ColumnDefinition Width="10"/>
+              <ColumnDefinition Width="0.8*"/>
+              <ColumnDefinition Width="10"/>
+              <ColumnDefinition Width="*"/>
+              <ColumnDefinition Width="12"/>
+              <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <StackPanel>
+              <TextBlock Text="Brojevi dokumenata" ToolTip="Brojevi dokumenata (opciono; sa ili bez crtica, jedan po redu ili odvojeni zarezom)" Style="{StaticResource Label}"/>
+              <TextBox x:Name="TxtKeysOD" Style="{StaticResource MultiLineBox}" Height="58"/>
+            </StackPanel>
+            <StackPanel Grid.Column="2">
+              <TextBlock Text="Identi artikala" ToolTip="Identi artikala (opciono; jedan po redu ili zarezom; % = obrazac)" Style="{StaticResource Label}"/>
+              <TextBox x:Name="TxtIdentsOD" Style="{StaticResource MultiLineBox}" Height="58"/>
+            </StackPanel>
+            <StackPanel Grid.Column="4">
+              <TextBlock Text="Odgovorna osoba" Style="{StaticResource Label}"/>
+              <TextBox x:Name="TxtClerkOD"/>
+            </StackPanel>
+            <StackPanel Grid.Column="6">
+              <TextBlock Text="Nosilac troška na stavci" Style="{StaticResource Label}"/>
+              <TextBox x:Name="TxtCdOD"/>
+              <CheckBox x:Name="ChkNoCdOD" Content="Samo sa stavkama bez nosioca troška" FontSize="12" Margin="0,8,0,0"
+                        Foreground="{DynamicResource MutedBrush}"/>
+            </StackPanel>
+            <StackPanel Grid.Column="8" Orientation="Horizontal" VerticalAlignment="Bottom">
+              <Button x:Name="BtnFindOD" Style="{StaticResource AccentButton}" Height="36" Width="120" Margin="0,0,10,0" Content="Traži"/>
+              <Button x:Name="BtnClearOD" Height="36" Margin="0,0,10,0" Content="Očisti filtere"/>
+              <Grid>
+                <Button x:Name="BtnColsOD" Height="36" Padding="14,0">
+                  <StackPanel Orientation="Horizontal">
+                    <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE71D;" Margin="0,1,8,0" VerticalAlignment="Center"/>
+                    <TextBlock Text="Kolone" VerticalAlignment="Center"/>
+                  </StackPanel>
+                </Button>
+                <Popup x:Name="PopColsOD" PlacementTarget="{Binding ElementName=BtnColsOD}" Placement="Bottom"
+                       StaysOpen="False" AllowsTransparency="True" PopupAnimation="None" HorizontalOffset="-220">
+                  <Border Width="340" Margin="0,4,0,0" Padding="10" CornerRadius="6" Background="{DynamicResource CardBrush}"
+                          BorderBrush="{DynamicResource ControlStrokeBrush}" BorderThickness="1" TextElement.Foreground="{DynamicResource TextBrush}">
+                    <StackPanel>
+                      <TextBlock Text="Kolone u tabeli i u izvozu u Excel" FontWeight="SemiBold" Margin="2,0,0,8"/>
+                      <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                        <Button x:Name="ColsBaseOD" Height="30" MinHeight="30" Padding="12,0" Margin="0,0,8,0" Content="Osnovne"/>
+                        <Button x:Name="ColsAllOD" Height="30" MinHeight="30" Padding="12,0" Content="Sve"/>
+                      </StackPanel>
+                      <ListBox x:Name="ColsListOD" MaxHeight="420" Background="Transparent" BorderThickness="0"
+                               ItemContainerStyle="{StaticResource PlainItem}" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                        <ListBox.ItemTemplate>
+                          <DataTemplate>
+                            <CheckBox IsChecked="{Binding Prikazi, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" HorizontalAlignment="Stretch"
+                                      Margin="0,3" Content="{Binding Naziv}"/>
+                          </DataTemplate>
+                        </ListBox.ItemTemplate>
+                      </ListBox>
+                    </StackPanel>
+                  </Border>
+                </Popup>
+              </Grid>
+            </StackPanel>
+          </Grid>
+          <Border Grid.Row="3" Margin="0,14,0,0" Background="{DynamicResource CardBrush}"
+                  BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1" CornerRadius="8">
+            <Grid>
+              <DataGrid x:Name="GridOD"/>
+              <StackPanel x:Name="EmptyOD" IsHitTestVisible="False" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,40,0,0">
+                <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE721;" FontSize="26" HorizontalAlignment="Center"
+                           Foreground="{DynamicResource DisabledBrush}"/>
+                <TextBlock Margin="0,10,0,0" FontSize="13" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap"
+                           MaxWidth="420" Foreground="{DynamicResource MutedBrush}"/>
+              </StackPanel>
+            </Grid>
+          </Border>
+          <Grid Grid.Row="4" Margin="0,12,0,0">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*"/>
+              <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <TextBlock x:Name="CountOD" VerticalAlignment="Center" FontSize="12" TextWrapping="Wrap" Margin="0,0,12,0"
+                       Foreground="{DynamicResource MutedBrush}"/>
+            <StackPanel Grid.Column="1">
+              <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                <TextBlock Text="Nosilac troška" Width="96" VerticalAlignment="Center" Foreground="{DynamicResource MutedBrush}"/>
+                <TextBox x:Name="TxtNewCdOD" Width="240" IsReadOnly="True" Focusable="False" Margin="0,0,8,0"/>
+                <Button x:Name="BtnPickCdOD" Height="36" Width="96" Margin="0,0,10,0" Content="Izaberi..."/>
+                <CheckBox x:Name="ChkOnlyEmptyOD" Content="samo prazne stavke" FontSize="12" VerticalAlignment="Center" Margin="0,0,12,0"
+                          Foreground="{DynamicResource MutedBrush}"/>
+                <Button x:Name="BtnSetCdOD" Style="{StaticResource AccentButton}" Height="36" Width="150" Content="Postavi označenim"/>
+              </StackPanel>
+              <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,8,0,0">
+                <TextBlock Text="Kupac" Width="96" VerticalAlignment="Center" Foreground="{DynamicResource MutedBrush}"/>
+                <TextBox x:Name="TxtNewBuyerOD" Width="240" IsReadOnly="True" Focusable="False" Margin="0,0,8,0"/>
+                <Button x:Name="BtnPickBuyerOD" Height="36" Width="96" Margin="0,0,10,0" Content="Izaberi..."/>
+                <Button x:Name="BtnSetBuyerOD" Style="{StaticResource AccentButton}" Height="36" Width="150" Content="Postavi označenim"/>
+              </StackPanel>
+            </StackPanel>
+          </Grid>
+          <TextBlock x:Name="StatusOD" Grid.Row="5" Margin="0,10,0,18" TextWrapping="Wrap" FontSize="12"/>
+        </Grid>
+
+        <!-- ===================== CIJENE I AKCIJE (dokumenti akcija + tHE_SetItemPriceForWrh) ===================== -->
+        <Grid x:Name="PageC" Visibility="Collapsed">
+          <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+          </Grid.RowDefinitions>
+          <Grid>
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*"/>
+              <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <StackPanel>
+              <TextBlock Text="Cijene i akcije" FontSize="22" FontWeight="Bold"/>
+              <TextBlock Visibility="Collapsed" x:Name="HintAK" Style="{StaticResource Hint}" Margin="0,4,16,0" TextWrapping="Wrap"/>
+            </StackPanel>
+            <Border Grid.Column="1" Style="{StaticResource SegTrack}" VerticalAlignment="Top">
+              <StackPanel Orientation="Horizontal">
+                <RadioButton x:Name="RbDocsAK" GroupName="ViewAK" Style="{StaticResource SegRadio}" IsChecked="True" Content="Dokumenti"
+                             ToolTip="Nivelacije iz Pantheona i uvozi / uklanjanja akcija iz Cer IT-a: dokument i njegove stavke"/>
+                <RadioButton x:Name="RbPricesAK" GroupName="ViewAK" Style="{StaticResource SegRadio}" Content="Cijene po objektima"
+                             ToolTip="Pojedinačne cijene po objektima (tHE_SetItemPriceForWrh)"/>
+              </StackPanel>
+            </Border>
+          </Grid>
+
+          <Grid Grid.Row="1" Margin="0,14,0,0">
+            <!-- filteri: dokumenti -->
+            <StackPanel x:Name="PnlFltDocAK">
+              <Grid>
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="190"/>
+                  <ColumnDefinition Width="Auto"/>
+                  <ColumnDefinition Width="Auto"/>
+                  <ColumnDefinition Width="10"/>
+                  <ColumnDefinition Width="200"/>
+                  <ColumnDefinition Width="10"/>
+                  <ColumnDefinition Width="1.2*"/>
+                  <ColumnDefinition Width="10"/>
+                  <ColumnDefinition Width="210"/>
+                  <ColumnDefinition Width="10"/>
+                  <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <StackPanel>
+                  <Grid>
+                    <TextBlock Text="Period" Style="{StaticResource Label}"/>
+                    <TextBlock x:Name="PeriodInfoAK" HorizontalAlignment="Right" FontSize="11" Margin="0,0,2,0"
+                               Foreground="{DynamicResource MutedBrush}"/>
+                  </Grid>
+                  <ComboBox x:Name="CmbPeriodAK"/>
+                </StackPanel>
+                <StackPanel x:Name="PnlFromAK" Grid.Column="1" Width="150" Margin="10,0,0,0" Visibility="Collapsed">
+                  <TextBlock Text="Datum od" Style="{StaticResource Label}"/>
+                  <Grid>
+                    <TextBox x:Name="TxtFromAK" Padding="10,0,34,0"/>
+                    <Button x:Name="CalBtnFromAK" Tag="FromAK" Style="{StaticResource IconButton}" Content="&#xE787;" FontSize="13"
+                            HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                    <Popup x:Name="CalPopFromAK" Tag="FromAK" PlacementTarget="{Binding ElementName=TxtFromAK}" Placement="Bottom"
+                           StaysOpen="False" AllowsTransparency="True" PopupAnimation="None">
+                      <Border Margin="0,4,0,0" Padding="8" CornerRadius="8" Background="{DynamicResource CardBrush}"
+                              BorderBrush="{DynamicResource ControlStrokeBrush}" BorderThickness="1">
+                        <Calendar x:Name="CalFromAK" Tag="FromAK" Style="{StaticResource FluentCalendar}"/>
+                      </Border>
+                    </Popup>
+                  </Grid>
+                </StackPanel>
+                <StackPanel x:Name="PnlToAK" Grid.Column="2" Width="150" Margin="10,0,0,0" Visibility="Collapsed">
+                  <TextBlock Text="Datum do" Style="{StaticResource Label}"/>
+                  <Grid>
+                    <TextBox x:Name="TxtToAK" Padding="10,0,34,0"/>
+                    <Button x:Name="CalBtnToAK" Tag="ToAK" Style="{StaticResource IconButton}" Content="&#xE787;" FontSize="13"
+                            HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                    <Popup x:Name="CalPopToAK" Tag="ToAK" PlacementTarget="{Binding ElementName=TxtToAK}" Placement="Bottom"
+                           StaysOpen="False" AllowsTransparency="True" PopupAnimation="None">
+                      <Border Margin="0,4,0,0" Padding="8" CornerRadius="8" Background="{DynamicResource CardBrush}"
+                              BorderBrush="{DynamicResource ControlStrokeBrush}" BorderThickness="1">
+                        <Calendar x:Name="CalToAK" Tag="ToAK" Style="{StaticResource FluentCalendar}"/>
+                      </Border>
+                    </Popup>
+                  </Grid>
+                </StackPanel>
+                <StackPanel Grid.Column="4">
+                  <TextBlock Text="Izvor" Style="{StaticResource Label}"/>
+                  <ComboBox x:Name="CmbSrcAK"/>
+                </StackPanel>
+                <StackPanel Grid.Column="6">
+                  <TextBlock Text="Objekti" Style="{StaticResource Label}"/>
+                  <Grid>
+                    <Button x:Name="BtnWhAK" Height="36" HorizontalContentAlignment="Stretch" Padding="11,0,10,0">
+                      <DockPanel>
+                        <TextBlock DockPanel.Dock="Right" FontFamily="{StaticResource IconFont}" Text="&#xE70D;" FontSize="10" VerticalAlignment="Center"
+                                   Foreground="{DynamicResource MutedBrush}"/>
+                        <TextBlock x:Name="TxtWhAK" Text="Svi objekti" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                      </DockPanel>
+                    </Button>
+                    <Popup x:Name="PopWhAK" PlacementTarget="{Binding ElementName=BtnWhAK}" Placement="Bottom" StaysOpen="False"
+                           AllowsTransparency="True" PopupAnimation="None">
+                      <Border Margin="0,4,0,8" Padding="8" CornerRadius="8" MinWidth="300" Background="{DynamicResource CardBrush}"
+                              BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1">
+                        <StackPanel>
+                          <DockPanel Margin="2,0,2,6">
+                            <Button x:Name="BtnWhNoneAK" DockPanel.Dock="Right" Height="28" Padding="10,0" Content="Nijedan"/>
+                            <Button x:Name="BtnWhAllAK" DockPanel.Dock="Right" Height="28" Padding="10,0" Margin="0,0,6,0" Content="Svi"/>
+                            <TextBlock Text="Izaberi objekte (bez izbora = svi)" VerticalAlignment="Center" FontSize="12" Foreground="{DynamicResource MutedBrush}"/>
+                          </DockPanel>
+                          <ScrollViewer MaxHeight="320" VerticalScrollBarVisibility="Auto">
+                            <StackPanel x:Name="PnlWhAK"/>
+                          </ScrollViewer>
+                        </StackPanel>
+                      </Border>
+                    </Popup>
+                  </Grid>
+                </StackPanel>
+                <StackPanel Grid.Column="8">
+                  <TextBlock Text="Akcijski popust artikala" Style="{StaticResource Label}"/>
+                  <ComboBox x:Name="CmbPopAK"/>
+                </StackPanel>
+                <StackPanel Grid.Column="10">
+                  <TextBlock Text="Broj dokumenta sadrži" Style="{StaticResource Label}"/>
+                  <TextBox x:Name="TxtBrojAK"/>
+                </StackPanel>
+              </Grid>
+              <Grid Margin="0,12,0,0">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="1.3*"/>
+                  <ColumnDefinition Width="10"/>
+                  <ColumnDefinition Width="1*"/>
+                  <ColumnDefinition Width="10"/>
+                  <ColumnDefinition Width="1*"/>
+                  <ColumnDefinition Width="12"/>
+                  <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <StackPanel>
+                  <TextBlock Text="Dokument sadrži artikal (ident; više zarezom; % = obrazac)" Style="{StaticResource Label}"/>
+                  <TextBox x:Name="TxtIdentAK"/>
+                </StackPanel>
+                <StackPanel Grid.Column="2">
+                  <TextBlock Text="Klasifikacija artikla (npr. P09%, P15%)" Style="{StaticResource Label}"/>
+                  <TextBox x:Name="TxtKlasAK"/>
+                </StackPanel>
+                <StackPanel Grid.Column="4">
+                  <TextBlock Text="Korisnik (unio dokument)" Style="{StaticResource Label}"/>
+                  <TextBox x:Name="TxtUserAK"/>
+                </StackPanel>
+                <StackPanel Grid.Column="6" Orientation="Horizontal" VerticalAlignment="Bottom">
+                  <Button x:Name="BtnColsAK" Height="36" Padding="14,0" Margin="0,0,10,0" ToolTip="Kolone tabele dokumenata (i desni klik na zaglavlje tabele)">
+                    <StackPanel Orientation="Horizontal">
+                      <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE8FD;" Margin="0,1,8,0" VerticalAlignment="Center"/>
+                      <TextBlock Text="Kolone" VerticalAlignment="Center"/>
+                    </StackPanel>
+                  </Button>
+                  <Button x:Name="BtnFindAK" Style="{StaticResource AccentButton}" Height="36" Width="120" Margin="0,0,10,0" Content="Traži"/>
+                  <Button x:Name="BtnClearAK" Height="36" Content="Očisti filtere"/>
+                </StackPanel>
+              </Grid>
+            </StackPanel>
+            <!-- filteri: cijene po objektima -->
+            <StackPanel x:Name="PnlFltPrcAK" Visibility="Collapsed">
+            <Grid>
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="1.1*"/>
+                <ColumnDefinition Width="10"/>
+                <ColumnDefinition Width="1.3*"/>
+                <ColumnDefinition Width="10"/>
+                <ColumnDefinition Width="1.2*"/>
+                <ColumnDefinition Width="10"/>
+                <ColumnDefinition Width="190"/>
+                <ColumnDefinition Width="10"/>
+                <ColumnDefinition Width="1*"/>
+              </Grid.ColumnDefinitions>
+              <StackPanel>
+                <TextBlock Text="Ident (jedan ili više; % = bilo šta)" Style="{StaticResource Label}"/>
+                <TextBox x:Name="TxtIdentOC"/>
+              </StackPanel>
+              <StackPanel Grid.Column="2">
+                <TextBlock Text="Naziv artikla sadrži" Style="{StaticResource Label}"/>
+                <TextBox x:Name="TxtNameOC"/>
+              </StackPanel>
+              <StackPanel Grid.Column="4">
+                <TextBlock Text="Objekti" Style="{StaticResource Label}"/>
+                <Grid>
+                  <Button x:Name="BtnWhOC" Height="36" HorizontalContentAlignment="Stretch" Padding="11,0,10,0">
+                    <DockPanel>
+                      <TextBlock DockPanel.Dock="Right" FontFamily="{StaticResource IconFont}" Text="&#xE70D;" FontSize="10" VerticalAlignment="Center"
+                                 Foreground="{DynamicResource MutedBrush}"/>
+                      <TextBlock x:Name="TxtWhOC" Text="Svi objekti" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                    </DockPanel>
+                  </Button>
+                  <Popup x:Name="PopWhOC" PlacementTarget="{Binding ElementName=BtnWhOC}" Placement="Bottom" StaysOpen="False"
+                         AllowsTransparency="True" PopupAnimation="None">
+                    <Border Margin="0,4,0,8" Padding="8" CornerRadius="8" MinWidth="300" Background="{DynamicResource CardBrush}"
+                            BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1">
+                      <StackPanel>
+                        <DockPanel Margin="2,0,2,6">
+                          <Button x:Name="BtnWhNoneOC" DockPanel.Dock="Right" Height="28" Padding="10,0" Content="Nijedan"/>
+                          <Button x:Name="BtnWhAllOC" DockPanel.Dock="Right" Height="28" Padding="10,0" Margin="0,0,6,0" Content="Svi"/>
+                          <TextBlock Text="Izaberi objekte (bez izbora = svi)" VerticalAlignment="Center" FontSize="12" Foreground="{DynamicResource MutedBrush}"/>
+                        </DockPanel>
+                        <ScrollViewer MaxHeight="320" VerticalScrollBarVisibility="Auto">
+                          <StackPanel x:Name="PnlWhOC"/>
+                        </ScrollViewer>
+                      </StackPanel>
+                    </Border>
+                  </Popup>
+                </Grid>
+              </StackPanel>
+              <StackPanel Grid.Column="6">
+                <TextBlock Text="Rabat artikla" Style="{StaticResource Label}"/>
+                <ComboBox x:Name="CmbRabOC"/>
+              </StackPanel>
+              <StackPanel Grid.Column="8">
+                <TextBlock Text="Korisnik (unio ili mijenjao)" Style="{StaticResource Label}"/>
+                <TextBox x:Name="TxtUserOC"/>
+              </StackPanel>
+            </Grid>
+            <Grid Margin="0,12,0,0">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="190"/>
+                <ColumnDefinition Width="10"/>
+                <ColumnDefinition Width="160"/>
+                <ColumnDefinition Width="10"/>
+                <ColumnDefinition Width="160"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+              </Grid.ColumnDefinitions>
+              <StackPanel>
+                <TextBlock Text="Popust (anDiscount)" Style="{StaticResource Label}"/>
+                <ComboBox x:Name="CmbPopOC"/>
+              </StackPanel>
+              <StackPanel Grid.Column="2">
+                <TextBlock Text="Popust od (adDiscountBegin)" Style="{StaticResource Label}"/>
+                <Grid>
+                  <TextBox x:Name="TxtFromOC" Padding="10,0,34,0"/>
+                  <Button x:Name="CalBtnFromOC" Tag="FromOC" Style="{StaticResource IconButton}" Content="&#xE787;" FontSize="13"
+                          HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                  <Popup x:Name="CalPopFromOC" Tag="FromOC" PlacementTarget="{Binding ElementName=TxtFromOC}" Placement="Bottom"
+                         StaysOpen="False" AllowsTransparency="True" PopupAnimation="None">
+                    <Border Margin="0,4,0,0" Padding="8" CornerRadius="8" Background="{DynamicResource CardBrush}"
+                            BorderBrush="{DynamicResource ControlStrokeBrush}" BorderThickness="1">
+                      <Calendar x:Name="CalFromOC" Tag="FromOC" Style="{StaticResource FluentCalendar}"/>
+                    </Border>
+                  </Popup>
+                </Grid>
+              </StackPanel>
+              <StackPanel Grid.Column="4">
+                <TextBlock Text="Popust do (adDiscountEnd)" Style="{StaticResource Label}"/>
+                <Grid>
+                  <TextBox x:Name="TxtToOC" Padding="10,0,34,0"/>
+                  <Button x:Name="CalBtnToOC" Tag="ToOC" Style="{StaticResource IconButton}" Content="&#xE787;" FontSize="13"
+                          HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                  <Popup x:Name="CalPopToOC" Tag="ToOC" PlacementTarget="{Binding ElementName=TxtToOC}" Placement="Bottom"
+                         StaysOpen="False" AllowsTransparency="True" PopupAnimation="None">
+                    <Border Margin="0,4,0,0" Padding="8" CornerRadius="8" Background="{DynamicResource CardBrush}"
+                            BorderBrush="{DynamicResource ControlStrokeBrush}" BorderThickness="1">
+                      <Calendar x:Name="CalToOC" Tag="ToOC" Style="{StaticResource FluentCalendar}"/>
+                    </Border>
+                  </Popup>
+                </Grid>
+              </StackPanel>
+              <StackPanel Grid.Column="6" Orientation="Horizontal" VerticalAlignment="Bottom">
+                <Button x:Name="BtnColsOC" Height="36" Padding="14,0" Margin="0,0,10,0" ToolTip="Kolone za prikaz (i desni klik na zaglavlje tabele)">
+                  <StackPanel Orientation="Horizontal">
+                    <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE8FD;" Margin="0,1,8,0" VerticalAlignment="Center"/>
+                    <TextBlock Text="Kolone" VerticalAlignment="Center"/>
+                  </StackPanel>
+                </Button>
+                <Button x:Name="BtnFindOC" Style="{StaticResource AccentButton}" Height="36" Width="120" Margin="0,0,10,0" Content="Traži"/>
+                <Button x:Name="BtnClearOC" Height="36" Content="Očisti filtere"/>
+              </StackPanel>
+            </Grid>
+            </StackPanel>
+          </Grid>
+
+          <Grid Grid.Row="2" Margin="0,14,0,0">
+            <!-- dokumenti (gore) i stavke izabranog dokumenta (dole) -->
+            <Grid x:Name="ViewDocAK">
+              <Grid.RowDefinitions>
+                <RowDefinition Height="*" MinHeight="120"/>
+                <RowDefinition Height="12"/>
+                <RowDefinition Height="1.3*" MinHeight="180"/>
+              </Grid.RowDefinitions>
+              <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1" CornerRadius="8">
+                <Grid>
+                  <DataGrid x:Name="GridDocAK"/>
+                <StackPanel x:Name="EmptyDocAK" IsHitTestVisible="False" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,30,0,0">
+                  <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE721;" FontSize="26" HorizontalAlignment="Center"
+                             Foreground="{DynamicResource DisabledBrush}"/>
+                  <TextBlock Margin="0,10,0,0" FontSize="13" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap"
+                             MaxWidth="460" Foreground="{DynamicResource MutedBrush}"/>
+                </StackPanel>
+                </Grid>
+              </Border>
+              <GridSplitter Grid.Row="1" Style="{StaticResource RowSplitter}" ResizeDirection="Rows" ResizeBehavior="PreviousAndNext"/>
+              <Grid Grid.Row="2">
+                <Grid.RowDefinitions>
+                  <RowDefinition Height="Auto"/>
+                  <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+                <Grid Margin="0,0,0,8">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                  </Grid.ColumnDefinitions>
+                  <StackPanel VerticalAlignment="Center">
+                    <TextBlock x:Name="ItemsTitleAK" Text="Stavke dokumenta" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                    <TextBlock x:Name="ItemsInfoAK" FontSize="12" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource MutedBrush}"/>
+                  </StackPanel>
+                  <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button x:Name="BtnOpenDocAK" Height="34" Padding="12,0" Margin="0,0,8,0" Content="Otvori nivelaciju"
+                            ToolTip="Prozor dokumenta (kao u Dokumentima): stare / nove cijene, status, izvoz"/>
+                    <Button x:Name="BtnRevertAK" Height="34" Padding="12,0" Margin="0,0,8,0" Content="Vrati na stanje prije..."
+                            ToolTip="Vraća kolonu Akcijski popust na stanje prije ovog dokumenta Cer IT-a"/>
+                    <Button x:Name="BtnRemItemsAK" Height="34" Padding="12,0" Margin="0,0,8,0" Content="Ukloni popust označenim..."
+                            ToolTip="Uklanjanje akcijskog popusta označenim stavkama (pregled prije upisa)"/>
+                    <Button x:Name="BtnExpItemsAK" Height="34" Padding="12,0" ToolTip="Stavke dokumenta u Excel ili PDF">
+                      <StackPanel Orientation="Horizontal">
+                        <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE74E;" Margin="0,1,8,0" VerticalAlignment="Center"/>
+                        <TextBlock Text="Izvoz stavki" VerticalAlignment="Center"/>
+                      </StackPanel>
+                    </Button>
+                  </StackPanel>
+                </Grid>
+                <Border Grid.Row="1" Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1" CornerRadius="8">
+                  <Grid>
+                    <DataGrid x:Name="GridItemAK"/>
+                  <StackPanel x:Name="EmptyItemAK" IsHitTestVisible="False" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,30,0,0">
+                    <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE721;" FontSize="26" HorizontalAlignment="Center"
+                               Foreground="{DynamicResource DisabledBrush}"/>
+                    <TextBlock Margin="0,10,0,0" FontSize="13" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap"
+                               MaxWidth="460" Foreground="{DynamicResource MutedBrush}"/>
+                  </StackPanel>
+                  </Grid>
+                </Border>
+              </Grid>
+            </Grid>
+            <!-- cijene po objektima -->
+            <Border x:Name="ViewPrcAK" Visibility="Collapsed" Background="{DynamicResource CardBrush}"
+                    BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1" CornerRadius="8">
+              <Grid>
+                <DataGrid x:Name="GridOC"/>
+                <StackPanel x:Name="EmptyOC" IsHitTestVisible="False" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,40,0,0">
+                  <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE721;" FontSize="26" HorizontalAlignment="Center"
+                             Foreground="{DynamicResource DisabledBrush}"/>
+                  <TextBlock Margin="0,10,0,0" FontSize="13" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap"
+                             MaxWidth="420" Foreground="{DynamicResource MutedBrush}"/>
+                </StackPanel>
+              </Grid>
+            </Border>
+          </Grid>
+
+          <Grid Grid.Row="3" Margin="0,12,0,0">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*"/>
+              <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <TextBlock x:Name="CountDocAK" VerticalAlignment="Center" FontSize="12" TextWrapping="Wrap" Margin="0,0,12,0"
+                       Foreground="{DynamicResource MutedBrush}"/>
+            <TextBlock x:Name="CountOC" VerticalAlignment="Center" FontSize="12" TextWrapping="Wrap" Margin="0,0,12,0" Visibility="Collapsed"
+                       Foreground="{DynamicResource MutedBrush}"/>
+            <StackPanel Grid.Column="1" Orientation="Horizontal">
+              <Button x:Name="BtnTplOC" Height="36" Padding="14,0" Margin="0,0,10,0" Content="Šablon za uvoz"/>
+              <Button x:Name="BtnRemAK" Height="36" Padding="14,0" Margin="0,0,10,0" Content="Ukloni akcijske popuste..."
+                      ToolTip="Po označenim dokumentima, identima, klasifikacijama ili samo istekle popuste - uz pregled prije upisa"/>
+              <Button x:Name="BtnImpOC" Style="{StaticResource AccentButton}" Height="36" Padding="16,0" Content="Uvezi akcije iz Excela..."/>
+            </StackPanel>
+          </Grid>
+          <TextBlock x:Name="StatusOC" Grid.Row="4" Margin="0,10,0,18" TextWrapping="Wrap" FontSize="12"/>
+        </Grid>
+
+        <!-- ===================== LOGOVI PANTHEONA (3.55.0): ko je sta radio - prijave, otvaranja, ispisi, novo, izmjene, brisanja ===================== -->
+        <Grid x:Name="PageL" Visibility="Collapsed">
+          <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+          </Grid.RowDefinitions>
+          <StackPanel>
+            <TextBlock Text="Logovi Pantheona" FontSize="22" FontWeight="Bold"/>
+            <TextBlock Text="Ko je (ime i prezime) šta uradio u Pantheonu: prijave, otvaranja, ispisi, novi dokumenti i šifre, izmjene sa starim i novim vrijednostima, brisanja."
+                       Style="{StaticResource Hint}" Margin="0,4,0,0" TextWrapping="Wrap"/>
+            <TextBlock x:Name="SrcInfoOL" FontSize="11.5" Margin="0,3,0,0" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Visibility="Collapsed"/>
+          </StackPanel>
+          <Grid Grid.Row="1" Margin="0,14,0,0">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="190"/>
+              <ColumnDefinition Width="Auto"/>
+              <ColumnDefinition Width="Auto"/>
+              <ColumnDefinition Width="12"/>
+              <ColumnDefinition Width="1.5*"/>
+              <ColumnDefinition Width="12"/>
+              <ColumnDefinition Width="*"/>
+              <ColumnDefinition Width="12"/>
+              <ColumnDefinition Width="0.75*"/>
+              <ColumnDefinition Width="12"/>
+              <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <StackPanel>
+              <Grid>
+                <TextBlock Text="Period" Style="{StaticResource Label}"/>
+                <TextBlock x:Name="PeriodInfoOL" HorizontalAlignment="Right" FontSize="11" Margin="0,0,2,0" Foreground="{DynamicResource MutedBrush}"/>
+              </Grid>
+              <ComboBox x:Name="CmbPeriodOL"/>
+            </StackPanel>
+            <StackPanel x:Name="PnlFromOL" Grid.Column="1" Width="150" Margin="10,0,0,0" Visibility="Collapsed">
+              <TextBlock Text="Datum od" Style="{StaticResource Label}"/>
+              <Grid>
+                <TextBox x:Name="TxtFromOL" Padding="10,0,34,0"/>
+                <Button x:Name="CalBtnFromOL" Tag="FromOL" Style="{StaticResource IconButton}" Content="&#xE787;" FontSize="13"
+                        HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                <Popup x:Name="CalPopFromOL" Tag="FromOL" PlacementTarget="{Binding ElementName=TxtFromOL}" Placement="Bottom"
+                       StaysOpen="False" AllowsTransparency="True" PopupAnimation="None">
+                  <Border Margin="0,4,0,0" Padding="8" CornerRadius="8" Background="{DynamicResource CardBrush}"
+                          BorderBrush="{DynamicResource ControlStrokeBrush}" BorderThickness="1">
+                    <Calendar x:Name="CalFromOL" Tag="FromOL" Style="{StaticResource FluentCalendar}"/>
+                  </Border>
+                </Popup>
+              </Grid>
+            </StackPanel>
+            <StackPanel x:Name="PnlToOL" Grid.Column="2" Width="150" Margin="10,0,0,0" Visibility="Collapsed">
+              <TextBlock Text="Datum do" Style="{StaticResource Label}"/>
+              <Grid>
+                <TextBox x:Name="TxtToOL" Padding="10,0,34,0"/>
+                <Button x:Name="CalBtnToOL" Tag="ToOL" Style="{StaticResource IconButton}" Content="&#xE787;" FontSize="13"
+                        HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                <Popup x:Name="CalPopToOL" Tag="ToOL" PlacementTarget="{Binding ElementName=TxtToOL}" Placement="Bottom"
+                       StaysOpen="False" AllowsTransparency="True" PopupAnimation="None">
+                  <Border Margin="0,4,0,0" Padding="8" CornerRadius="8" Background="{DynamicResource CardBrush}"
+                          BorderBrush="{DynamicResource ControlStrokeBrush}" BorderThickness="1">
+                    <Calendar x:Name="CalToOL" Tag="ToOL" Style="{StaticResource FluentCalendar}"/>
+                  </Border>
+                </Popup>
+              </Grid>
+            </StackPanel>
+            <StackPanel Grid.Column="4">
+              <TextBlock Text="Korisnik" Style="{StaticResource Label}"/>
+              <ComboBox x:Name="CmbUserOL" Style="{StaticResource EditCombo}" IsTextSearchEnabled="False" MaxDropDownHeight="420"/>
+            </StackPanel>
+            <StackPanel Grid.Column="6">
+              <TextBlock Text="Dokument" Style="{StaticResource Label}"/>
+              <TextBox x:Name="TxtDocOL"/>
+            </StackPanel>
+            <StackPanel Grid.Column="8">
+              <TextBlock Text="Ident" Style="{StaticResource Label}"/>
+              <TextBox x:Name="TxtIdentOL"/>
+            </StackPanel>
+            <StackPanel Grid.Column="10" Orientation="Horizontal" VerticalAlignment="Bottom">
+              <Button x:Name="BtnFindOL" Style="{StaticResource AccentButton}" Height="40" Padding="18,0" Margin="0,0,8,0" Content="Traži" ToolTip="F5 / Enter"/>
+              <Button x:Name="BtnClearOL" Height="40" Padding="14,0" Content="Očisti" ToolTip="Vrati filtere na početne (period, svi korisnici)"/>
+            </StackPanel>
+          </Grid>
+          <!-- vrste radnji (sa brojem) i pretraga u ucitanim zapisima -->
+          <DockPanel Grid.Row="2" Margin="0,14,0,8">
+            <TextBox x:Name="TxtSearchOL" DockPanel.Dock="Right" Style="{StaticResource SearchBox}" Width="320" Height="34" VerticalAlignment="Top" Margin="12,0,0,0"/>
+            <WrapPanel x:Name="ChipsOL" VerticalAlignment="Center"/>
+          </DockPanel>
+          <Border Grid.Row="3" Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1" CornerRadius="8">
+            <Grid>
+              <DataGrid x:Name="GridOL" SelectionMode="Single"/>
+              <StackPanel x:Name="EmptyOL" IsHitTestVisible="False" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,40,0,0">
+                <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE81C;" FontSize="26" HorizontalAlignment="Center"
+                           Foreground="{DynamicResource DisabledBrush}"/>
+                <TextBlock Margin="0,10,0,0" FontSize="13" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap"
+                           MaxWidth="480" Foreground="{DynamicResource MutedBrush}"/>
+              </StackPanel>
+            </Grid>
+          </Border>
+          <Grid Grid.Row="4" Margin="0,12,0,0">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*"/>
+              <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <TextBlock x:Name="CountOL" VerticalAlignment="Center" FontSize="12" TextWrapping="Wrap" Margin="0,0,12,0" Foreground="{DynamicResource MutedBrush}"/>
+            <Button x:Name="BtnDetailOL" Grid.Column="1" Height="38" Padding="16,0" Content="Detalji..." ToolTip="Šta je tačno promijenjeno (staro → novo) i istorija zapisa (Enter / dvoklik)"/>
+          </Grid>
+          <TextBlock x:Name="StatusOL" Grid.Row="5" Margin="0,10,0,18" TextWrapping="Wrap" FontSize="12"/>
+        </Grid>
+
+        <!-- ===================== NARUDZBENICE (tHE_Order) ===================== -->
+        <Grid x:Name="PageO" Visibility="Collapsed">
+          <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+          </Grid.RowDefinitions>
+          <StackPanel>
+            <TextBlock Text="Narudžbenice" FontSize="22" FontWeight="Bold"/>
+          </StackPanel>
+          <Grid Grid.Row="1" Margin="0,14,0,0">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="200"/>
+              <ColumnDefinition Width="Auto"/>
+              <ColumnDefinition Width="Auto"/>
+              <ColumnDefinition Width="10"/>
+              <ColumnDefinition Width="*"/>
+              <ColumnDefinition Width="10"/>
+              <ColumnDefinition Width="1.4*"/>
+              <ColumnDefinition Width="10"/>
+              <ColumnDefinition Width="1.2*"/>
+            </Grid.ColumnDefinitions>
+            <!-- 3.56.0: Period kao u Dokumentima (Danas ... Ova godina, Bilo kad; Opciono = polja Datum od / do) -->
+            <StackPanel x:Name="PnlPeriodOO">
+              <Grid>
+                <TextBlock Text="Period" Style="{StaticResource Label}"/>
+                <TextBlock x:Name="PeriodInfoOO" HorizontalAlignment="Right" FontSize="11" Margin="0,0,2,0"
+                           Foreground="{DynamicResource MutedBrush}"/>
+              </Grid>
+              <ComboBox x:Name="CmbPeriodOO"/>
+            </StackPanel>
+            <StackPanel x:Name="PnlFromOO" Grid.Column="1" Width="150" Margin="10,0,0,0" Visibility="Collapsed">
+              <TextBlock Text="Datum od" Style="{StaticResource Label}"/>
+              <Grid>
+                <TextBox x:Name="TxtFromOO" Padding="10,0,34,0"/>
+                <Button x:Name="CalBtnFromOO" Tag="FromOO" Style="{StaticResource IconButton}" Content="&#xE787;" FontSize="13"
+                        HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                <Popup x:Name="CalPopFromOO" Tag="FromOO" PlacementTarget="{Binding ElementName=TxtFromOO}" Placement="Bottom"
+                       StaysOpen="False" AllowsTransparency="True" PopupAnimation="None">
+                  <Border Margin="0,4,0,0" Padding="8" CornerRadius="8" Background="{DynamicResource CardBrush}"
+                          BorderBrush="{DynamicResource ControlStrokeBrush}" BorderThickness="1">
+                    <Calendar x:Name="CalFromOO" Tag="FromOO" Style="{StaticResource FluentCalendar}"/>
+                  </Border>
+                </Popup>
+              </Grid>
+            </StackPanel>
+            <StackPanel x:Name="PnlToOO" Grid.Column="2" Width="150" Margin="10,0,0,0" Visibility="Collapsed">
+              <TextBlock Text="Datum do" Style="{StaticResource Label}"/>
+              <Grid>
+                <TextBox x:Name="TxtToOO" Padding="10,0,34,0"/>
+                <Button x:Name="CalBtnToOO" Tag="ToOO" Style="{StaticResource IconButton}" Content="&#xE787;" FontSize="13"
+                        HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                <Popup x:Name="CalPopToOO" Tag="ToOO" PlacementTarget="{Binding ElementName=TxtToOO}" Placement="Bottom"
+                       StaysOpen="False" AllowsTransparency="True" PopupAnimation="None">
+                  <Border Margin="0,4,0,0" Padding="8" CornerRadius="8" Background="{DynamicResource CardBrush}"
+                          BorderBrush="{DynamicResource ControlStrokeBrush}" BorderThickness="1">
+                    <Calendar x:Name="CalToOO" Tag="ToOO" Style="{StaticResource FluentCalendar}"/>
+                  </Border>
+                </Popup>
+              </Grid>
+            </StackPanel>
+            <StackPanel Grid.Column="4">
+              <TextBlock Text="Vrste (npr. 0100)" Style="{StaticResource Label}"/>
+              <TextBox x:Name="TxtTypesOO"/>
+            </StackPanel>
+            <StackPanel Grid.Column="6">
+              <TextBlock Text="Kupac sadrži" Style="{StaticResource Label}"/>
+              <TextBox x:Name="TxtBuyerOO"/>
+            </StackPanel>
+            <StackPanel Grid.Column="8">
+              <TextBlock Text="Skladište sadrži" Style="{StaticResource Label}"/>
+              <TextBox x:Name="TxtWhOO"/>
+            </StackPanel>
+          </Grid>
+          <Grid Grid.Row="2" Margin="0,12,0,0">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*"/>
+              <ColumnDefinition Width="10"/>
+              <ColumnDefinition Width="*"/>
+              <ColumnDefinition Width="12"/>
+              <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <StackPanel>
+              <TextBlock Text="Brojevi narudžbenica" ToolTip="Brojevi narudžbenica (opciono; sa ili bez crtica, jedan po redu ili odvojeni zarezom)" Style="{StaticResource Label}"/>
+              <TextBox x:Name="TxtKeysOO" Style="{StaticResource MultiLineBox}" Height="58"/>
+            </StackPanel>
+            <StackPanel Grid.Column="2">
+              <TextBlock Text="Identi artikala" ToolTip="Identi artikala (opciono; jedan po redu ili zarezom; % = obrazac)" Style="{StaticResource Label}"/>
+              <TextBox x:Name="TxtIdentsOO" Style="{StaticResource MultiLineBox}" Height="58"/>
+            </StackPanel>
+            <StackPanel Grid.Column="4" Orientation="Horizontal" VerticalAlignment="Bottom">
+              <Button x:Name="BtnFindOO" Style="{StaticResource AccentButton}" Height="36" Width="120" Margin="0,0,10,0" Content="Traži"/>
+              <Button x:Name="BtnClearOO" Height="36" Content="Očisti filtere"/>
+            </StackPanel>
+          </Grid>
+          <Border Grid.Row="3" Margin="0,14,0,0" Background="{DynamicResource CardBrush}"
+                  BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1" CornerRadius="8">
+            <Grid>
+              <DataGrid x:Name="GridOO"/>
+              <StackPanel x:Name="EmptyOO" IsHitTestVisible="False" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,40,0,0">
+                <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE721;" FontSize="26" HorizontalAlignment="Center"
+                           Foreground="{DynamicResource DisabledBrush}"/>
+                <TextBlock Margin="0,10,0,0" FontSize="13" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap"
+                           MaxWidth="420" Foreground="{DynamicResource MutedBrush}"/>
+              </StackPanel>
+            </Grid>
+          </Border>
+          <Grid Grid.Row="4" Margin="0,12,0,0">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*"/>
+              <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <TextBlock x:Name="CountOO" VerticalAlignment="Center" FontSize="12" TextWrapping="Wrap" Margin="0,0,12,0"
+                       Foreground="{DynamicResource MutedBrush}"/>
+            <StackPanel Grid.Column="1" Orientation="Horizontal">
+              <TextBlock Text="Kupac" Width="56" VerticalAlignment="Center" Foreground="{DynamicResource MutedBrush}"/>
+              <TextBox x:Name="TxtNewBuyerOO" Width="240" IsReadOnly="True" Focusable="False" Margin="0,0,8,0"/>
+              <Button x:Name="BtnPickBuyerOO" Height="36" Width="96" Margin="0,0,10,0" Content="Izaberi..."/>
+              <CheckBox x:Name="ChkConsOO" Content="i primalac" FontSize="12" VerticalAlignment="Center" Margin="0,0,12,0"
+                        Foreground="{DynamicResource MutedBrush}"/>
+              <Button x:Name="BtnSetBuyerOO" Style="{StaticResource AccentButton}" Height="36" Width="150" Content="Postavi označenim"/>
+            </StackPanel>
+          </Grid>
+          <TextBlock x:Name="StatusOO" Grid.Row="5" Margin="0,10,0,18" TextWrapping="Wrap" FontSize="12"/>
+        </Grid>
+      </Grid>
+    </Grid>
+    <!-- Indikator ucitavanja (dok upit traje u pozadini) -->
+    <Border x:Name="LoaderPanel" Grid.RowSpan="20" Grid.ColumnSpan="20" Margin="0" Background="#40000000"
+            Visibility="Collapsed" Panel.ZIndex="1000">
+      <Border HorizontalAlignment="Center" VerticalAlignment="Center" Padding="26,18" CornerRadius="10"
+              Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1">
+        <StackPanel Orientation="Horizontal">
+          <Grid Width="34" Height="34">
+            <Ellipse Stroke="{DynamicResource ControlStrokeBrush}" StrokeThickness="4"/>
+            <Path x:Name="LoaderArc" Width="34" Height="34" Stroke="{DynamicResource AccentBrush}" StrokeThickness="4"
+                  StrokeStartLineCap="Round" StrokeEndLineCap="Round" Data="M 17,2 A 15,15 0 0 1 32,17" RenderTransformOrigin="0.5,0.5">
+              <Path.RenderTransform>
+                <RotateTransform Angle="0"/>
+              </Path.RenderTransform>
+            </Path>
+          </Grid>
+          <TextBlock x:Name="LoaderText" Text="Učitavam..." Margin="16,0,0,0" VerticalAlignment="Center" FontSize="14"/>
+          <Button x:Name="LoaderCancel" Height="34" Padding="14,0" Margin="22,0,0,0" Content="Prekini" Visibility="Collapsed"/>
+        </StackPanel>
+      </Border>
+    </Border>
+  </Grid>
+</Window>

@@ -1,0 +1,100 @@
+﻿<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Cer IT - Izbor artikala za praćenje" Width="1080" Height="680" MinWidth="760" MinHeight="460"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+        Background="{DynamicResource BgBrush}" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="13"
+        TextElement.Foreground="{DynamicResource TextBrush}" UseLayoutRounding="True" SnapsToDevicePixels="True">
+  <Window.Resources>__RES__</Window.Resources>
+  <!-- Prati artikal (3.58.0): pretraga i izbor vise artikala (kvacice), sa slikom, zalihom i cijenom -->
+  <Grid Margin="24,20,24,20">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto"/>
+      <RowDefinition Height="Auto"/>
+      <RowDefinition Height="*"/>
+      <RowDefinition Height="Auto"/>
+    </Grid.RowDefinitions>
+    <StackPanel>
+      <StackPanel Orientation="Horizontal">
+        <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE890;" FontSize="20" VerticalAlignment="Center" Margin="0,2,12,0"
+                   Foreground="{DynamicResource AccentBrush}"/>
+        <TextBlock x:Name="ApTitle" Text="Izbor artikala za praćenje" FontSize="22" FontWeight="Bold"/>
+      </StackPanel>
+      <TextBlock x:Name="ApSub" Style="{StaticResource Hint}" Margin="0,4,0,0" TextWrapping="Wrap"
+                 Text="Klik na red označava / poništava artikal (Space isto). Dvostruki klik ili Enter dodaje označene u praćenje."/>
+    </StackPanel>
+    <Grid Grid.Row="1" Margin="0,14,0,0">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="*"/>
+        <ColumnDefinition Width="10"/>
+        <ColumnDefinition Width="190"/>
+        <ColumnDefinition Width="12"/>
+        <ColumnDefinition Width="Auto"/>
+        <ColumnDefinition Width="12"/>
+        <ColumnDefinition Width="Auto"/>
+      </Grid.ColumnDefinitions>
+      <StackPanel>
+        <TextBlock Text="Ident, šifra, barkod ili dio naziva (spisak identa: odvojeni zarezom ili novim redom)" Style="{StaticResource Label}"/>
+        <Grid>
+          <TextBox x:Name="ApSearch" Padding="10,0,40,0" MaxLength="4000"/>
+          <Button x:Name="ApFindIcon" Style="{StaticResource IconButton}" Content="&#xE721;" FontSize="14" ToolTip="Traži (Enter)"
+                  HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,4,0"/>
+        </Grid>
+      </StackPanel>
+      <StackPanel Grid.Column="2">
+        <TextBlock Text="Klasifikacija (opciono)" Style="{StaticResource Label}"/>
+        <TextBox x:Name="ApKlas" MaxLength="200" ToolTip="P03% = sve što počinje sa P03; više odvojenih zarezom. Samo klasifikacija (bez teksta) = svi artikli iz nje."/>
+      </StackPanel>
+      <CheckBox x:Name="ApAkt" Grid.Column="4" Content="Samo aktivni" VerticalAlignment="Bottom" Margin="0,0,0,8"/>
+      <Button x:Name="ApFind" Grid.Column="6" Height="36" Width="110" VerticalAlignment="Bottom" Content="Traži"/>
+    </Grid>
+    <Border Grid.Row="2" Margin="0,12,0,0" Background="{DynamicResource CardBrush}"
+            BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1" CornerRadius="8">
+      <Grid>
+        <DataGrid x:Name="ApGrid" BorderThickness="0"/>
+        <StackPanel x:Name="ApEmpty" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="24" IsHitTestVisible="False">
+          <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE721;" FontSize="26" HorizontalAlignment="Center"
+                     Foreground="{DynamicResource MutedBrush}" Opacity="0.7"/>
+          <TextBlock x:Name="ApEmptyText" Margin="0,10,0,0" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap"
+                     MaxWidth="420" Foreground="{DynamicResource MutedBrush}" Text="Upiši ident ili dio naziva i pritisni Enter."/>
+        </StackPanel>
+      </Grid>
+    </Border>
+    <Grid Grid.Row="3" Margin="0,14,0,0">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="Auto"/>
+        <ColumnDefinition Width="*"/>
+        <ColumnDefinition Width="Auto"/>
+      </Grid.ColumnDefinitions>
+      <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+        <Button x:Name="ApAll" Height="32" MinHeight="32" Padding="12,0" Margin="0,0,6,0" Content="Označi sve"/>
+        <Button x:Name="ApNone" Height="32" MinHeight="32" Padding="12,0" Content="Poništi"/>
+      </StackPanel>
+      <TextBlock x:Name="ApInfo" Grid.Column="1" Margin="14,0" VerticalAlignment="Center" FontSize="12" TextWrapping="Wrap"
+                 Foreground="{DynamicResource MutedBrush}"/>
+      <StackPanel Grid.Column="2" Orientation="Horizontal">
+        <Button x:Name="ApCancel" Height="40" Width="110" Margin="0,0,10,0" Content="Otkaži" IsCancel="True"/>
+        <Button x:Name="ApOk" Style="{StaticResource AccentButton}" Height="40" MinWidth="190" Padding="16,0" Content="Dodaj u praćenje"/>
+      </StackPanel>
+    </Grid>
+    <!-- Indikator ucitavanja (dok upit traje u pozadini) -->
+    <Border x:Name="LoaderPanel" Grid.RowSpan="20" Grid.ColumnSpan="20" Margin="-24,-20,-24,-20" Background="#40000000"
+            Visibility="Collapsed" Panel.ZIndex="1000">
+      <Border HorizontalAlignment="Center" VerticalAlignment="Center" Padding="26,18" CornerRadius="10"
+              Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1">
+        <StackPanel Orientation="Horizontal">
+          <Grid Width="34" Height="34">
+            <Ellipse Stroke="{DynamicResource ControlStrokeBrush}" StrokeThickness="4"/>
+            <Path x:Name="LoaderArc" Width="34" Height="34" Stroke="{DynamicResource AccentBrush}" StrokeThickness="4"
+                  StrokeStartLineCap="Round" StrokeEndLineCap="Round" Data="M 17,2 A 15,15 0 0 1 32,17" RenderTransformOrigin="0.5,0.5">
+              <Path.RenderTransform>
+                <RotateTransform Angle="0"/>
+              </Path.RenderTransform>
+            </Path>
+          </Grid>
+          <TextBlock x:Name="LoaderText" Text="Učitavam..." Margin="16,0,0,0" VerticalAlignment="Center" FontSize="14"/>
+          <Button x:Name="LoaderCancel" Height="34" Padding="14,0" Margin="22,0,0,0" Content="Prekini" Visibility="Collapsed"/>
+        </StackPanel>
+      </Border>
+    </Border>
+  </Grid>
+</Window>

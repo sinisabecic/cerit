@@ -1,0 +1,106 @@
+﻿<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Cer IT - Uvoz akcija" Width="1040" Height="780" MinWidth="780" MinHeight="580"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+        Background="{DynamicResource BgBrush}" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="13"
+        TextElement.Foreground="{DynamicResource TextBrush}" UseLayoutRounding="True" SnapsToDevicePixels="True">
+  <Window.Resources>__RES__</Window.Resources>
+  <!-- Uvoz akcijskih popusta iz Excela (A ident, B popust %, C datum od, D datum do) u tHE_SetItemPriceForWrh izabranih objekata -->
+  <Grid Margin="24,20,24,18">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto"/>
+      <RowDefinition Height="Auto"/>
+      <RowDefinition Height="Auto"/>
+      <RowDefinition Height="Auto"/>
+      <RowDefinition Height="Auto"/>
+      <RowDefinition Height="*"/>
+      <RowDefinition Height="Auto"/>
+      <RowDefinition Height="Auto"/>
+    </Grid.RowDefinitions>
+    <StackPanel>
+      <TextBlock Text="Uvoz akcijskih popusta iz Excela" FontSize="22" FontWeight="Bold"/>
+      <TextBlock Style="{StaticResource Hint}" Margin="0,4,0,0" TextWrapping="Wrap"
+                 Text="Excel kao za Pantheon: A ident, B popust u % (samo broj), C datum od, D datum do; ostale kolone se ne čitaju. Prvi red može biti zaglavlje. Mijenja se samo kolona Akcijski popust postojećih cijena izabranih objekata - Cijena 3 (anWSPrice2) i ostale cijene nikad. Prije upisa vidiš svaku izmjenu; uvoz se upisuje kao dokument Cer IT-a i može se vratiti."/>
+    </StackPanel>
+    <Grid Grid.Row="1" Margin="0,14,0,0">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="*"/>
+        <ColumnDefinition Width="10"/>
+        <ColumnDefinition Width="Auto"/>
+        <ColumnDefinition Width="10"/>
+        <ColumnDefinition Width="Auto"/>
+      </Grid.ColumnDefinitions>
+      <TextBox x:Name="AkFile" IsReadOnly="True" ToolTip="Excel fajl sa akcijama"/>
+      <Button x:Name="AkBrowse" Grid.Column="2" Height="36" Padding="14,0" Content="Izaberi Excel..."/>
+      <Button x:Name="AkTpl" Grid.Column="4" Height="36" Padding="14,0" Content="Šablon"/>
+    </Grid>
+    <StackPanel Grid.Row="2" Margin="0,8,0,0">
+      <TextBlock x:Name="AkParse" TextWrapping="Wrap" FontSize="12"/>
+      <TextBox x:Name="AkErrors" Style="{StaticResource MultiLineBox}" IsReadOnly="True" MaxHeight="84" Height="Auto" MinHeight="0"
+               Margin="0,6,0,0" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" FontSize="12"/>
+    </StackPanel>
+    <StackPanel Grid.Row="3" Margin="0,12,0,0">
+      <DockPanel>
+        <Button x:Name="AkWhNone" DockPanel.Dock="Right" Height="28" Padding="10,0" Content="Nijedan"/>
+        <Button x:Name="AkWhAll" DockPanel.Dock="Right" Height="28" Padding="10,0" Margin="0,0,6,0" Content="Svi"/>
+        <TextBlock Text="Objekti na koje se akcija primjenjuje" Style="{StaticResource Label}" VerticalAlignment="Center"/>
+      </DockPanel>
+      <Border Margin="0,6,0,0" Padding="12,8,12,2" CornerRadius="8" Background="{DynamicResource ControlBrush}"
+              BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1">
+        <ScrollViewer MaxHeight="96" VerticalScrollBarVisibility="Auto">
+          <WrapPanel x:Name="AkWh"/>
+        </ScrollViewer>
+      </Border>
+    </StackPanel>
+    <Grid Grid.Row="4" Margin="0,12,0,0">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="*"/>
+        <ColumnDefinition Width="Auto"/>
+      </Grid.ColumnDefinitions>
+      <CheckBox x:Name="AkRecalc" VerticalAlignment="Center" FontSize="12"
+                Content="Preračunaj i cijene sa popustom (Cijena sa popustom = MP sa PDV × (1 − popust / 100), zaokruženo na 2 decimale; isto i bez PDV-a)"/>
+      <Button x:Name="AkPreview" Grid.Column="1" Height="36" Padding="16,0" Content="Pregled izmjena"/>
+    </Grid>
+    <Border Grid.Row="5" Margin="0,12,0,0" Background="{DynamicResource CardBrush}"
+            BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1" CornerRadius="8">
+      <DataGrid x:Name="AkGrid"/>
+    </Border>
+    <StackPanel Grid.Row="6" Margin="0,10,0,0">
+      <TextBlock x:Name="AkSum" TextWrapping="Wrap" FontSize="12" FontWeight="SemiBold"/>
+      <TextBlock x:Name="AkMsg" TextWrapping="Wrap" FontSize="12" Margin="0,4,0,0"/>
+    </StackPanel>
+    <Grid Grid.Row="7" Margin="0,12,0,0">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="Auto"/>
+        <ColumnDefinition Width="*"/>
+        <ColumnDefinition Width="Auto"/>
+      </Grid.ColumnDefinitions>
+      <Button x:Name="AkUndo" Height="38" Padding="14,0" Content="Vrati zadnji uvoz..."
+              ToolTip="Vraća popust, period i cijene sa popustom na stanje prije zadnjeg uvoza (dokument Cer IT-a; svaki dokument se može vratiti i iz spiska dokumenata)"/>
+      <StackPanel Grid.Column="2" Orientation="Horizontal">
+        <Button x:Name="AkApply" Style="{StaticResource AccentButton}" Height="38" Padding="18,0" Margin="0,0,10,0" Content="Upiši u Pantheon" IsEnabled="False"/>
+        <Button x:Name="AkClose" Height="38" Width="110" Content="Zatvori" IsCancel="True"/>
+      </StackPanel>
+    </Grid>
+    <!-- Indikator ucitavanja (dok upit traje u pozadini) -->
+    <Border x:Name="LoaderPanel" Grid.RowSpan="20" Grid.ColumnSpan="20" Margin="-24,-20,-24,-20" Background="#40000000"
+            Visibility="Collapsed" Panel.ZIndex="1000">
+      <Border HorizontalAlignment="Center" VerticalAlignment="Center" Padding="26,18" CornerRadius="10"
+              Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1">
+        <StackPanel Orientation="Horizontal">
+          <Grid Width="34" Height="34">
+            <Ellipse Stroke="{DynamicResource ControlStrokeBrush}" StrokeThickness="4"/>
+            <Path x:Name="LoaderArc" Width="34" Height="34" Stroke="{DynamicResource AccentBrush}" StrokeThickness="4"
+                  StrokeStartLineCap="Round" StrokeEndLineCap="Round" Data="M 17,2 A 15,15 0 0 1 32,17" RenderTransformOrigin="0.5,0.5">
+              <Path.RenderTransform>
+                <RotateTransform Angle="0"/>
+              </Path.RenderTransform>
+            </Path>
+          </Grid>
+          <TextBlock x:Name="LoaderText" Text="Učitavam..." Margin="16,0,0,0" VerticalAlignment="Center" FontSize="14"/>
+          <Button x:Name="LoaderCancel" Height="34" Padding="14,0" Margin="22,0,0,0" Content="Prekini" Visibility="Collapsed"/>
+        </StackPanel>
+      </Border>
+    </Border>
+  </Grid>
+</Window>
