@@ -301,7 +301,7 @@ public static class CerPicSharpen {
 '@
 function Initialize-OPicSharpen {
     if ('CerPicSharpen' -as [type]) { return $true }
-    try { Add-Type -TypeDefinition $CerPicSharpenCs -Language CSharp -ErrorAction Stop; return $true } catch { return $false }
+    try { Add-CerType 'CerPicSharpen' $CerPicSharpenCs; return ('CerPicSharpen' -as [type]) -ne $null } catch { return $false }
 }
 # cwebp.exe (Google libwebp): '' = nije pronadjen
 function Get-OCwebp {

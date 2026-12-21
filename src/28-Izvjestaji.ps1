@@ -990,6 +990,9 @@ function Update-ORep {
         $tt = $null
         if ($ds.Tables.Count -gt 4) { $tt = $ds.Tables[4] }
         Set-ORepTypeOverrides $tt
+        # 3.68.0: sektori iz baze (bez tabele: ugradjeni)
+        $state.RepSektoriTable = ($ds.Tables[0].Columns.Contains('Sektori') -and [bool]$ds.Tables[0].Rows[0]['Sektori'])
+        Set-ORepSectors $(if ($state.RepSektoriTable -and $ds.Tables.Count -gt 5) { $ds.Tables[5] } else { $null })
         $hasIcon = $rules.Columns.Contains('TipIkona')
         foreach ($c in @('Dani', 'Kolone', 'TipNaziv', 'TipBoja', 'Detalji')) { $rules.Columns[$c].ReadOnly = $false }
         if ($hasIcon) { $rules.Columns['TipIkona'].ReadOnly = $false }
@@ -1203,7 +1206,7 @@ function Show-ORepRule($row, [string]$newType = 'ZALIHE') {   # $row = DataRowVi
                      'RuLookPuls', 'RuLookLogo', 'RuLookVml', 'RuLookPlay', 'RuLookReset',
                      'RuDateBox', 'RuDateCal', 'RuDateList', 'RuDateEmpty', 'RuDateInfo', 'RuDateClear',
                      'RuSekBox', 'RuSekChips', 'RuSekHint', 'RuLookMark', 'RuLookMarkCol', 'RuLookMarkPanel', 'RuLookMarkColPanel', 'RuLookBar', 'RuLookPill',
-                     'RuLookPillIcon', 'RuLookPillText')) { $r[$n] = $w.FindName($n) }
+                     'RuLookPillIcon', 'RuLookPillText', 'RuSekEdit')) { $r[$n] = $w.FindName($n) }
     foreach ($k in @('FromRu', 'ToRu', 'FromRuObr', 'ToRuObr', 'FromRuSql', 'ToRuSql')) { Register-ORepCalendar $w $k }
     # novo pravilo iz vlastitog tipa (3.32.0: bilo kojeg tipa): podesavanja iz zadnjeg pravila tog tipa, bez naziva, primalaca i CC
     $tplRow = $null
@@ -1987,6 +1990,7 @@ function Initialize-ORepObr($r, $raw) {
     $r.RuObrPeriod.SelectedIndex = [array]::IndexOf([string[]]@($RepPeriods.Keys), $pp.Period)
     $p = $pp.Raw
     foreach ($k in $RepObrText.Keys) { $r[$RepObrText[$k]].Text = $(if ($null -ne $p -and $p.$k) { [string]$p.$k } else { '' }) }
+    $nos0 = $(if ($null -ne $p -and $p.nosilac) { ([string]$p.nosilac).Trim() } else { '' })
     # 3.61.0: spisak artikala (acParametri.identi) kao u Prati artikal; ident po obrascu ostaje u Kriterijumi
     Initialize-ORepArtList $r 'RuOA' ([string[]]@(if ($null -ne $p -and $null -ne $p.identi) { @($p.identi) | ForEach-Object { ([string]$_).Trim() } })) $r.RuObrIdent 'Obračun samo stavki ovih artikala'
     $r.OObj = New-ORepObjPicker $r.Win $r.RuObrObjHost $(if ($pp.Objekti.Count -gt 0) { 'LIST' } else { 'ALL' }) ([string[]]$pp.Objekti) 'svi objekti'      # 3.31.0
@@ -2004,6 +2008,7 @@ function Initialize-ORepObr($r, $raw) {
     try {
         Invoke-OSql $r.Conn $sqlRepObrLists @{} 'table' 60
         $r.ObrDt = $state.ORes.Tables[0]; $r.ObrIt = $state.ORes.Tables[1]
+        if ($state.ORes.Tables.Count -gt 2) { Set-ORepNosList $r $state.ORes.Tables[2] $nos0 }        # 3.68.0: nosioci troska
         foreach ($t in @($r.ObrDt, $r.ObrIt)) { $t.Columns['Prikazi'].ReadOnly = $false }
         $sv = @(if ($null -ne $p -and $p.vrste) { $p.vrste | ForEach-Object { ([string]$_).Trim() } })
         $si = @(if ($null -ne $p -and $p.vrsteIdenata) { $p.vrsteIdenata | ForEach-Object { ([string]$_).Trim() } })
@@ -2036,6 +2041,31 @@ function Initialize-ORepObr($r, $raw) {
     Update-ORepObrPeriodInfo
     Update-ORepObrCounts
 }
+# 3.68.0: nosilac troska - padajuci spisak svih nosilaca ("sifra - naziv"); cuva se sifra. Upisan tekst koji nije sa spiska
+# (sifra, dio naziva ili obrazac sa %) ide kako je upisan - server trazi po sifri ili po dijelu naziva.
+$RepNosAll = 'Svi nosioci troška'
+function Format-ORepNos([string]$kod, [string]$naziv) { return $(if ($naziv) { "$kod - $naziv" } else { $kod }) }
+function Set-ORepNosList($r, $tbl, [string]$cur) {
+    $r.NosMap = @{}
+    $cb = $r.RuObrNos
+    $cb.Items.Clear()
+    [void]$cb.Items.Add($RepNosAll)
+    $sel = ''
+    foreach ($row in $tbl.Rows) {
+        $k = ([string]$row['Kod']).Trim(); if (-not $k) { continue }
+        $t = Format-ORepNos $k ([string]$row['Naziv']).Trim()
+        $r.NosMap[$t] = $k
+        [void]$cb.Items.Add($t)
+        if ($cur -and $k -ieq $cur) { $sel = $t }
+    }
+    $cb.Text = $(if ($sel) { $sel } else { $cur })
+}
+function Get-ORepNosValue($r) {
+    $t = ([string]$r.RuObrNos.Text).Trim()
+    if (-not $t -or $t -eq $RepNosAll) { return '' }
+    if ($null -ne $r.NosMap -and $r.NosMap.ContainsKey($t)) { return [string]$r.NosMap[$t] }
+    return $t
+}
 # Sve / nijedna (vrste dokumenata: samo vidljive u pretrazi)
 function Set-ORepObrAll($tbl, [bool]$v, [bool]$visibleOnly) {
     if ($null -eq $tbl) { return }
@@ -2063,7 +2093,7 @@ function Get-ORepObrParams {
     if ($dp.Key -eq 'OPCIONO' -and -not $dp.Err) { $o['od'] = $dp.Od.ToString('yyyy-MM-dd'); $o['do'] = $dp.Do.ToString('yyyy-MM-dd') }
     $o['vrste'] = @(if ($r.ObrDt) { $r.ObrDt.Select('Prikazi = true') | ForEach-Object { ([string]$_['Kod']).Trim() } })
     $o['vrsteIdenata'] = @(if ($r.ObrIt) { $r.ObrIt.Select('Prikazi = true') | ForEach-Object { ([string]$_['Kod']).Trim() } })
-    foreach ($k in $RepObrText.Keys) { $v = $r[$RepObrText[$k]].Text.Trim(); if ($v) { $o[$k] = $v } }
+    foreach ($k in $RepObrText.Keys) { $v = $(if ($k -eq 'nosilac') { Get-ORepNosValue $r } else { $r[$RepObrText[$k]].Text.Trim() }); if ($v) { $o[$k] = $v } }
     $il = Get-ORepArtListIdents $r                                                  # 3.61.0
     if ($il.Count -gt 0) { $o['identi'] = $il }
     $o['objekti'] = Get-ORepObjPicked $r.OObj
@@ -3173,6 +3203,35 @@ function Select-ORepSector([string]$key) {
     if ($null -eq $r -or $null -eq $r.RuSekChips) { return }
     foreach ($rb in $r.RuSekChips.Children) { if ([string]$rb.Tag -eq $key) { $rb.IsChecked = $true } }
 }
+# 3.68.0: krugovi sa sektorima (neaktivni samo kad su izabrani u ovom pravilu); poziva se i poslije izmjene sektora
+function Build-ORepSekChips($r) {
+    if ($null -eq $r -or $null -eq $r.RuSekChips) { return }
+    if ($r.SekKey -and -not $RepSectors.Contains([string]$r.SekKey)) { $r.SekKey = '' }
+    $r.RuSekChips.Children.Clear()
+    foreach ($sk in @('') + @($RepSectors.Keys)) {
+        if ($sk -and $null -ne $RepSectors[$sk].Active -and -not $RepSectors[$sk].Active -and [string]$sk -ne $r.SekKey) { continue }
+        $rb = New-Object System.Windows.Controls.RadioButton
+        $rb.Style = $r.RuLookThemes.FindResource('RuThemeChip'); $rb.GroupName = 'RuSek'; $rb.Tag = [string]$sk
+        $sp = New-Object System.Windows.Controls.StackPanel; $sp.Orientation = 'Horizontal'
+        if ($sk) {
+            $sd = $RepSectors[$sk]
+            $bd = New-ORepSekBadge $sd.Path 22 $sd.Color '#FFFFFF'; $bd.Margin = New-Object System.Windows.Thickness(0, 0, 7, 0)
+            $rb.ToolTip = "Sektor: $($sd.Name)"
+            $nm = $sd.Name
+        } else {
+            $bd = New-Object System.Windows.Shapes.Ellipse; $bd.Width = 22; $bd.Height = 22; $bd.Margin = New-Object System.Windows.Thickness(0, 0, 7, 0)
+            $bd.SetResourceReference([System.Windows.Shapes.Shape]::StrokeProperty, 'ControlStrokeBrush'); $bd.StrokeThickness = 1.5
+            $bd.StrokeDashArray = New-Object System.Windows.Media.DoubleCollection; [void]$bd.StrokeDashArray.Add(2); [void]$bd.StrokeDashArray.Add(2)
+            $rb.ToolTip = 'Izvještaj bez znaka sektora'
+            $nm = 'Bez sektora'
+        }
+        $tb = New-Object System.Windows.Controls.TextBlock; $tb.Text = $nm; $tb.VerticalAlignment = 'Center'; $tb.FontSize = 12
+        [void]$sp.Children.Add($bd); [void]$sp.Children.Add($tb); $rb.Content = $sp
+        $rb.IsChecked = ([string]$sk -eq $r.SekKey)
+        $rb.Add_Checked({ param($s, $e) $d = $state.RepDlg; if ($null -ne $d) { $d.SekKey = [string]$s.Tag; Update-ORepSekState } })
+        [void]$r.RuSekChips.Children.Add($rb)
+    }
+}
 # sektor: znakovi uz izbor stila, opis i predlog po nazivu pravila
 function Update-ORepSekState {
     $r = $state.RepDlg
@@ -3241,35 +3300,14 @@ function Initialize-ORepKpi($r, $p) {
         [void]$r.RuLookThemes.Children.Add($rb)
     }
     Set-ORepLook $r $v
-    # 3.67.0: sektor - krug sa znakom u boji sektora i naziv; prvi izbor je Bez sektora
+    # 3.67.0: sektor - krug sa znakom u boji sektora i naziv; prvi izbor je Bez sektora (3.68.0: Build-ORepSekChips, sektori iz baze)
     $r.SekKey = ''
     if ($null -ne $p -and $p.sektor) { $sk0 = ([string]$p.sektor).Trim().ToUpperInvariant(); if ($RepSectors.Contains($sk0)) { $r.SekKey = $sk0 } }
     if ($null -ne $r.RuSekChips) {
-        $r.RuSekChips.Children.Clear()
-        foreach ($sk in @('') + @($RepSectors.Keys)) {
-            $rb = New-Object System.Windows.Controls.RadioButton
-            $rb.Style = $r.RuLookThemes.FindResource('RuThemeChip'); $rb.GroupName = 'RuSek'; $rb.Tag = [string]$sk
-            $sp = New-Object System.Windows.Controls.StackPanel; $sp.Orientation = 'Horizontal'
-            if ($sk) {
-                $sd = $RepSectors[$sk]
-                $bd = New-ORepSekBadge $sd.Path 22 $sd.Color '#FFFFFF'; $bd.Margin = New-Object System.Windows.Thickness(0, 0, 7, 0)
-                $rb.ToolTip = "Sektor: $($sd.Name)"
-                $nm = $sd.Name
-            } else {
-                $bd = New-Object System.Windows.Shapes.Ellipse; $bd.Width = 22; $bd.Height = 22; $bd.Margin = New-Object System.Windows.Thickness(0, 0, 7, 0)
-                $bd.SetResourceReference([System.Windows.Shapes.Shape]::StrokeProperty, 'ControlStrokeBrush'); $bd.StrokeThickness = 1.5
-                $bd.StrokeDashArray = New-Object System.Windows.Media.DoubleCollection; [void]$bd.StrokeDashArray.Add(2); [void]$bd.StrokeDashArray.Add(2)
-                $rb.ToolTip = 'Izvještaj bez znaka sektora'
-                $nm = 'Bez sektora'
-            }
-            $tb = New-Object System.Windows.Controls.TextBlock; $tb.Text = $nm; $tb.VerticalAlignment = 'Center'; $tb.FontSize = 12
-            [void]$sp.Children.Add($bd); [void]$sp.Children.Add($tb); $rb.Content = $sp
-            $rb.IsChecked = ([string]$sk -eq $r.SekKey)
-            $rb.Add_Checked({ param($s, $e) $d = $state.RepDlg; if ($null -ne $d) { $d.SekKey = [string]$s.Tag; Update-ORepSekState } })
-            [void]$r.RuSekChips.Children.Add($rb)
-        }
+        Build-ORepSekChips $r
         foreach ($cb in @($r.RuLookMark, $r.RuLookMarkCol)) { $cb.Add_SelectionChanged({ Update-ORepSekState }) }
         if ($null -ne $r.RuName) { $r.RuName.Add_TextChanged({ Update-ORepSekState }) }
+        if ($null -ne $r.RuSekEdit) { $r.RuSekEdit.Add_Click({ Show-ORepSectors $state.RepDlg.Win }) }
     }
     $r.RuKpi.Add_Click({ $d = $state.RepDlg; $d.KpiTouched = $true; Update-ORepKpiState })
     $r.RuZarada.Add_Click({ Update-ORepKpiState })
@@ -5060,6 +5098,438 @@ function Get-ORepLogText($g) {
     return ($lines -join "`r`n")
 }
 
+# ---------- 3.68.0: sektori iz baze - izmjena i dodavanje (dbo._Izvjestaji_Sektori, SETUP_-_Cer_IT_sektori.sql) ----------
+# Bez tabele (ili prazne) vaze ugradjeni sektori ($RepSectors gore, isti kao $Sectors u skripti). Sa tabelom $RepSectors postaje
+# spisak iz baze (redoslijed, Active = nudi se u pravilima). Ikonice: biblioteka resursi\ikonice-sektora.txt (Cer IT + Lucide, ISC
+# licenca u resursi\Lucide-LICENSE.txt: kljuc, naziv, rijeci za pretragu, SVG putanja 24 x 24) ili vlastita SVG (Uvezi SVG...).
+$RepSectorsBuiltin = $RepSectors
+$repSekXaml = Get-CerText 'xaml\repSektori.xaml'
+$RepSekPalette = @('#0B84D8', '#6D4CDB', '#4F5B66', '#8B5A2B', '#0E9C8E', '#C2416B', '#E8A317', '#D85A30', '#1D9E75', '#378ADD', '#C2185B',
+                   '#7F77DD', '#2BB3C0', '#3B7D23', '#B57EDC', '#5B6B7F')
+$state.RepSektoriTable = $false
+$script:RepSectorIcons = $null
+$RepSekInv = [Globalization.CultureInfo]::InvariantCulture
+# biblioteka ikonica (ucitava se prvi put kad zatreba)
+function Get-ORepSectorIcons {
+    if ($null -ne $script:RepSectorIcons) { return , $script:RepSectorIcons }
+    $l = New-Object System.Collections.ArrayList
+    foreach ($ln in ((Get-CerText 'resursi\ikonice-sektora.txt') -split "`r`n")) {
+        $p = $ln.Split("`t")
+        if ($p.Count -lt 4 -or -not $p[3]) { continue }
+        [void]$l.Add(@{ Key = $p[0]; Name = $p[1]; Find = (($p[1] + ' ' + $p[2]).ToLowerInvariant()); Path = $p[3] })
+    }
+    $script:RepSectorIcons = $l
+    return , $l
+}
+# licenca biblioteke ikonica (Lucide, ISC): tekst u privremeni fajl i Notepad
+function Show-ORepIconLicense {
+    try {
+        $f = Join-Path ([IO.Path]::GetTempPath()) 'Cer IT - licenca ikonica (Lucide).txt'
+        [IO.File]::WriteAllText($f, (Get-CerText 'resursi\Lucide-LICENSE.txt'), (New-Object System.Text.UTF8Encoding($true)))
+        Start-Process notepad.exe ('"' + $f + '"')
+    } catch { Set-Msg $state.SekDlg.SkStatus ('Licenca se ne može otvoriti: ' + $_.Exception.Message) 'err' }
+}
+# svijetla boja (pozadina oznake sektora): 90 % bijele - isto kao Get-SectorLight u skripti
+function Get-ORepSectorLight([string]$hex) {
+    $h = ([string]$hex).TrimStart('#')
+    if ($h -notmatch '^[0-9A-Fa-f]{6}$') { return '#F2F2F2' }
+    $c = @(0, 2, 4 | ForEach-Object { [Convert]::ToInt32($h.Substring($_, 2), 16) })
+    return ('#' + (($c | ForEach-Object { '{0:X2}' -f [int][Math]::Round($_ + (255 - $_) * 0.9) }) -join ''))
+}
+# kljuc novog sektora iz naziva (bez kvacica, velika slova, najvise 30 znakova, jedinstven)
+function ConvertTo-ORepSectorKey([string]$name, $taken) {
+    $t = ([string]$name).Trim()
+    foreach ($pr in @(@('đ', 'dj'), @('Đ', 'DJ'), @('č', 'c'), @('ć', 'c'), @('š', 's'), @('ž', 'z'), @('Č', 'C'), @('Ć', 'C'), @('Š', 'S'), @('Ž', 'Z'), @('&', ' I '))) { $t = $t.Replace($pr[0], $pr[1]) }
+    $t = ($t.ToUpperInvariant() -replace '[^A-Z0-9]+', '_').Trim('_')
+    if (-not $t) { $t = 'SEKTOR' }
+    if ($t.Length -gt 26) { $t = $t.Substring(0, 26).TrimEnd('_') }
+    $k = $t; $i = 2
+    while ($taken -contains $k) { $k = $t + '_' + $i; $i++ }
+    return $k
+}
+# spisak sektora iz tabele ($dt: Kljuc, Naziv, Boja, Svijetla, Ikona, Rijeci, Redoslijed, Aktivan); $null / prazna = ugradjeni
+function Set-ORepSectors($dt) {
+    if ($null -eq $dt -or $dt.Rows.Count -eq 0) { $script:RepSectors = $RepSectorsBuiltin; return }
+    $m = [ordered]@{}
+    foreach ($row in $dt.Rows) {
+        $k = ([string]$row['Kljuc']).Trim().ToUpperInvariant(); $c = ([string]$row['Boja']).Trim(); $p = ([string]$row['Ikona']).Trim()
+        if (-not $k -or $c -notmatch '^#[0-9A-Fa-f]{6}$' -or -not $p) { continue }
+        $l = ([string]$row['Svijetla']).Trim(); if ($l -notmatch '^#[0-9A-Fa-f]{6}$') { $l = Get-ORepSectorLight $c }
+        $w = @(([string]$row['Rijeci']) -split '[,;]' | ForEach-Object { $_.Trim().ToLowerInvariant() } | Where-Object { $_ })
+        $m[$k] = @{ Name = ([string]$row['Naziv']).Trim(); Color = $c.ToUpperInvariant(); Light = $l.ToUpperInvariant(); Keys = $w; Path = $p
+                    Active = ($row['Aktivan'] -is [System.DBNull] -or [bool]$row['Aktivan']) }
+    }
+    $script:RepSectors = $(if ($m.Count) { $m } else { $RepSectorsBuiltin })
+}
+$sqlRepSectors = @'
+SET NOCOUNT ON;
+IF OBJECT_ID('dbo._Izvjestaji_Sektori', 'U') IS NOT NULL
+    EXEC sp_executesql N'SELECT acKljuc AS Kljuc, acNaziv AS Naziv, acBoja AS Boja, ISNULL(acSvijetla, '''') AS Svijetla, acIkona AS Ikona, ISNULL(acRijeci, N'''') AS Rijeci, anRedoslijed AS Redoslijed, anAktivan AS Aktivan FROM dbo._Izvjestaji_Sektori ORDER BY anRedoslijed, acNaziv;';
+ELSE
+    SELECT CAST(NULL AS varchar(30)) AS Kljuc WHERE 1 = 0;
+'@
+function Read-ORepSectors($conn) {
+    try {
+        Invoke-OSql $conn $sqlRepSectors @{} 'table' 30
+        $t = $state.ORes.Tables[0]
+        $state.RepSektoriTable = $t.Columns.Contains('Naziv')
+        Set-ORepSectors $(if ($state.RepSektoriTable) { $t } else { $null })
+    } catch { }
+}
+
+# Vlastita SVG ikonica -> putanja u kvadratu 24 x 24 (path, circle, ellipse, rect, line, polyline, polygon; grupe bez transformacija)
+function Format-ORepSvgNum([double]$v) { $s = ([Math]::Round($v, 3)).ToString('0.###', $RepSekInv); return $(if ($s -eq '-0') { '0' } else { $s }) }
+function ConvertTo-ORepSvgPath([string]$d) {
+    $t = New-Object System.Collections.Generic.List[string]
+    $rx = [regex]'\G[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?'
+    $i = 0; $n = $d.Length; $cmd = ''; $argi = 0
+    while ($i -lt $n) {
+        $ch = $d[$i]
+        if (" ,`t`r`n".IndexOf($ch) -ge 0) { $i++; continue }
+        if ([char]::IsLetter($ch)) {
+            if ('MmLlHhVvCcSsQqTtAaZz'.IndexOf($ch) -lt 0) { throw "nepoznata komanda putanje '$ch'" }
+            $cmd = [string]$ch; $t.Add($cmd); $i++; $argi = 0; continue
+        }
+        if (-not $cmd) { throw 'putanja mora početi komandom M' }
+        if (($cmd -ceq 'a' -or $cmd -ceq 'A') -and (($argi % 7) -eq 3 -or ($argi % 7) -eq 4)) {
+            if ($ch -ne '0' -and $ch -ne '1') { throw 'neispravan luk (A) u putanji' }
+            $t.Add([string]$ch); $i++; $argi++; continue
+        }
+        $m = $rx.Match($d, $i)
+        if (-not $m.Success) { throw "neispravan znak '$ch' u putanji" }
+        $t.Add((Format-ORepSvgNum ([double]::Parse($m.Value, $RepSekInv)))); $i += $m.Length; $argi++
+    }
+    # prvi relativni moveto u elementu je apsolutan; sljedeci parovi ostaju relativne linije
+    if ($t.Count -gt 0 -and $t[0] -ceq 'm') {
+        $t[0] = 'M'; $c = 0; $j = 1
+        while ($j -lt $t.Count -and -not [char]::IsLetter($t[$j][0])) { $c++; $j++ }
+        if ($c -gt 2) { $t.Insert(3, 'l') }
+    }
+    $sb = New-Object System.Text.StringBuilder
+    $prevCmd = $true
+    foreach ($x in $t) {
+        $isCmd = [char]::IsLetter($x[0])
+        if ($sb.Length -and ($isCmd -or -not $prevCmd)) { [void]$sb.Append(' ') }
+        [void]$sb.Append($x); $prevCmd = $isCmd
+    }
+    return $sb.ToString()
+}
+function ConvertFrom-ORepSvg([string]$text) {
+    $rs = New-Object System.Xml.XmlReaderSettings
+    $rs.DtdProcessing = [System.Xml.DtdProcessing]::Ignore; $rs.XmlResolver = $null
+    $xr = [System.Xml.XmlReader]::Create((New-Object System.IO.StringReader($text)), $rs)
+    $doc = New-Object System.Xml.XmlDocument
+    try { $doc.Load($xr) } catch { throw 'fajl nije ispravan SVG' } finally { $xr.Close() }
+    $root = $doc.DocumentElement
+    if ($null -eq $root -or $root.LocalName -ne 'svg') { throw 'fajl nije SVG' }
+    $vb = ([string]$root.GetAttribute('viewBox')).Trim() -split '[\s,]+'
+    $ok = $(if ($vb.Count -eq 4 -and $vb[0]) { ([double]$vb[0] -eq 0 -and [double]$vb[1] -eq 0 -and [double]$vb[2] -eq 24 -and [double]$vb[3] -eq 24) }
+            else { (([string]$root.GetAttribute('width')) -replace 'px', '') -eq '24' -and (([string]$root.GetAttribute('height')) -replace 'px', '') -eq '24' })
+    if (-not $ok) { throw 'ikonica mora biti 24 x 24 (viewBox 0 0 24 24), sa linijama - npr. sa lucide.dev ili tabler.io' }
+    $f = { param([string]$a, $el) $v = [string]$el.GetAttribute($a); if (-not $v) { return 0.0 }; return [double]::Parse(($v -replace 'px', ''), $RepSekInv) }
+    $parts = New-Object System.Collections.ArrayList
+    $warn = ''
+    $walk = $null
+    $walk = {
+        param($node)
+        foreach ($el in $node.ChildNodes) {
+            if ($el -isnot [System.Xml.XmlElement]) { continue }
+            if ($el.GetAttribute('transform')) { throw 'SVG sa transformacijama (transform) nije podržan' }
+            $nm = $el.LocalName
+            if ($nm -in @('title', 'desc', 'defs', 'metadata', 'style')) { continue }
+            if ($nm -eq 'g') { & $walk $el; continue }
+            $p = $(switch ($nm) {
+                'path' { ConvertTo-ORepSvgPath ([string]$el.GetAttribute('d')) }
+                'circle' { $cx = & $f 'cx' $el; $cy = & $f 'cy' $el; $r = & $f 'r' $el
+                           "M$(Format-ORepSvgNum ($cx - $r)) $(Format-ORepSvgNum $cy) A$(Format-ORepSvgNum $r) $(Format-ORepSvgNum $r) 0 1 0 $(Format-ORepSvgNum ($cx + $r)) $(Format-ORepSvgNum $cy) A$(Format-ORepSvgNum $r) $(Format-ORepSvgNum $r) 0 1 0 $(Format-ORepSvgNum ($cx - $r)) $(Format-ORepSvgNum $cy) Z" }
+                'ellipse' { $cx = & $f 'cx' $el; $cy = & $f 'cy' $el; $ex = & $f 'rx' $el; $ey = & $f 'ry' $el
+                            "M$(Format-ORepSvgNum ($cx - $ex)) $(Format-ORepSvgNum $cy) A$(Format-ORepSvgNum $ex) $(Format-ORepSvgNum $ey) 0 1 0 $(Format-ORepSvgNum ($cx + $ex)) $(Format-ORepSvgNum $cy) A$(Format-ORepSvgNum $ex) $(Format-ORepSvgNum $ey) 0 1 0 $(Format-ORepSvgNum ($cx - $ex)) $(Format-ORepSvgNum $cy) Z" }
+                'line' { "M$(Format-ORepSvgNum (& $f 'x1' $el)) $(Format-ORepSvgNum (& $f 'y1' $el)) L$(Format-ORepSvgNum (& $f 'x2' $el)) $(Format-ORepSvgNum (& $f 'y2' $el))" }
+                { $_ -in @('polyline', 'polygon') } {
+                    $pt = @([regex]::Matches([string]$el.GetAttribute('points'), '[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?') | ForEach-Object { Format-ORepSvgNum ([double]::Parse($_.Value, $RepSekInv)) })
+                    if ($pt.Count -lt 4) { '' } else { "M$($pt[0]) $($pt[1]) L" + ($pt[2..($pt.Count - 1)] -join ' ') + $(if ($nm -eq 'polygon') { ' Z' } else { '' }) } }
+                'rect' {
+                    $x = & $f 'x' $el; $y = & $f 'y' $el; $w = & $f 'width' $el; $h = & $f 'height' $el
+                    $ex = & $f 'rx' $el; $ey = & $f 'ry' $el
+                    if ($ex -le 0) { $ex = $ey }; if ($ey -le 0) { $ey = $ex }
+                    $ex = [Math]::Min($ex, $w / 2); $ey = [Math]::Min($ey, $h / 2)
+                    $fm = { param($v) Format-ORepSvgNum $v }
+                    if ($ex -le 0) { "M$(& $fm $x) $(& $fm $y) H$(& $fm ($x + $w)) V$(& $fm ($y + $h)) H$(& $fm $x) Z" }
+                    else {
+                        $a = "A$(& $fm $ex) $(& $fm $ey) 0 0 1"
+                        "M$(& $fm ($x + $ex)) $(& $fm $y) H$(& $fm ($x + $w - $ex)) $a $(& $fm ($x + $w)) $(& $fm ($y + $ey)) V$(& $fm ($y + $h - $ey)) $a $(& $fm ($x + $w - $ex)) $(& $fm ($y + $h)) " +
+                        "H$(& $fm ($x + $ex)) $a $(& $fm $x) $(& $fm ($y + $h - $ey)) V$(& $fm ($y + $ey)) $a $(& $fm ($x + $ex)) $(& $fm $y) Z"
+                    } }
+                default { $script:SvgSkipped = $nm; '' }
+            })
+            if ($p) { [void]$parts.Add($p) }
+        }
+    }
+    $script:SvgSkipped = ''
+    & $walk $root
+    if ($parts.Count -eq 0) { throw 'u SVG-u nema oblika (path, circle, rect, line, polyline, polygon)' }
+    $fill = ([string]$root.GetAttribute('fill')).Trim().ToLowerInvariant(); $stroke = ([string]$root.GetAttribute('stroke')).Trim()
+    if ($fill -and $fill -ne 'none' -and -not $stroke) { $warn = 'SVG je puna (fill) ikonica - Cer IT crta samo obris linijama.' }
+    if ($script:SvgSkipped) { $warn = ($warn + " Preskočen element '$($script:SvgSkipped)'.").Trim() }
+    $res = ($parts -join ' ')
+    if ($res.Length -gt 4000) { throw "putanja je preduga ($($res.Length) znakova, najviše 4000)" }
+    return @{ Path = $res; Warn = $warn }
+}
+# putanja se moze nacrtati (WPF)?
+function Test-ORepSvgPath([string]$p) {
+    if (-not $p -or $p.Length -gt 4000) { return $false }
+    try { [void][System.Windows.Media.Geometry]::Parse($p); return $true } catch { return $false }
+}
+
+# Prozor "Sektori": lijevo spisak, desno naziv, boja, ikonica (biblioteka / SVG), rijeci, aktivan; cuva se sve odjednom
+function Show-ORepSectors($owner) {
+    $conn = $state.ORConn
+    if ($null -eq $conn) { Set-Msg $orStatus 'Prvo klikni Osvježi.' 'err'; return }
+    Read-ORepSectors $conn
+    $w = New-WpfWindow $repSekXaml
+    Add-Chrome $w
+    $w.Owner = $owner
+    $k = @{ Win = $w; Conn = $conn; Items = (New-Object System.Collections.ArrayList); Cur = $null; Loading = $false; Saved = $false; IconEls = @{}; ColorEls = @{}; Deleted = (New-Object System.Collections.ArrayList) }
+    foreach ($n in @('SkList', 'SkNew', 'SkDel', 'SkUp', 'SkDown', 'SkPrevBadge', 'SkPrevName', 'SkPrevSub', 'SkPrevPill', 'SkPrevPillIcon', 'SkPrevPillText', 'SkName', 'SkColors', 'SkHex',
+                     'SkImport', 'SkSearch', 'SkIcons', 'SkIconInfo', 'SkLicense', 'SkPathShow', 'SkPathBox', 'SkPath', 'SkPathInfo', 'SkWords', 'SkActive', 'SkStatus', 'SkSave')) { $k[$n] = $w.FindName($n) }
+    $state.SekDlg = $k
+    # broj pravila po sektoru (acParametri.sektor)
+    $cnt = @{}
+    $v = $orGrid.ItemsSource
+    if ($v -is [System.Data.DataView]) {
+        foreach ($row in $v.Table.Rows) { $mm = [regex]::Match([string]$row['Parametri'], '"sektor"\s*:\s*"([^"]+)"'); if ($mm.Success) { $sk = $mm.Groups[1].Value.Trim().ToUpperInvariant(); $cnt[$sk] = [int]$cnt[$sk] + 1 } }
+    }
+    $k.Cnt = $cnt
+    foreach ($sk in @($RepSectors.Keys)) {
+        $s = $RepSectors[$sk]
+        [void]$k.Items.Add(@{ Key = [string]$sk; Name = [string]$s.Name; Color = [string]$s.Color; Path = [string]$s.Path; Words = (@($s.Keys) -join ', ')
+                              Active = ($null -eq $s.Active -or [bool]$s.Active); IsNew = (-not $state.RepSektoriTable); N = [int]$cnt[[string]$sk] })
+    }
+    foreach ($it in $k.Items) { Add-ORepSekListItem $it }
+    foreach ($c in $RepSekPalette) {
+        $b = New-Object System.Windows.Controls.Border
+        $b.Width = 30; $b.Height = 30; $b.CornerRadius = New-Object System.Windows.CornerRadius(15); $b.Margin = New-Object System.Windows.Thickness(0, 0, 8, 6)
+        $b.Background = (ConvertTo-ORepBrush $c); $b.BorderThickness = New-Object System.Windows.Thickness(3); $b.Cursor = [System.Windows.Input.Cursors]::Hand
+        $b.ToolTip = $c; $b.Tag = $c
+        $b.Add_MouseLeftButtonUp({ param($s, $e) $k = $state.SekDlg; if ($null -eq $k.Cur) { return }; $k.Cur.Color = [string]$s.Tag; Update-ORepSekEditor })
+        $k.ColorEls[$c.ToUpper()] = $b
+        [void]$k.SkColors.Children.Add($b)
+    }
+    # biblioteka ikonica: dugme po ikonici (pretraga po nazivu i rijecima)
+    foreach ($ic in (Get-ORepSectorIcons)) {
+        $b = New-Object System.Windows.Controls.Border
+        $b.Width = 42; $b.Height = 42; $b.CornerRadius = New-Object System.Windows.CornerRadius(8); $b.Margin = New-Object System.Windows.Thickness(0, 0, 6, 6)
+        $b.BorderThickness = New-Object System.Windows.Thickness(2); $b.Cursor = [System.Windows.Input.Cursors]::Hand
+        $b.SetResourceReference([System.Windows.Controls.Border]::BackgroundProperty, 'ControlBrush')
+        $b.BorderBrush = [System.Windows.Media.Brushes]::Transparent
+        $vb = New-ORepSekIcon $ic.Path 22 '#000000' 2
+        $vb.Child.Children[0].SetResourceReference([System.Windows.Shapes.Shape]::StrokeProperty, 'TextBrush')
+        $vb.HorizontalAlignment = 'Center'; $vb.VerticalAlignment = 'Center'
+        $b.Child = $vb; $b.Tag = $ic; $b.ToolTip = $ic.Name
+        $b.Add_MouseLeftButtonUp({ param($s, $e) $k = $state.SekDlg; if ($null -eq $k.Cur) { return }; $k.Cur.Path = [string]$s.Tag.Path; Update-ORepSekEditor -Load })
+        $k.IconEls[$ic.Key] = $b
+        [void]$k.SkIcons.Children.Add($b)
+    }
+    $k.SkList.Add_SelectionChanged({ $k = $state.SekDlg; $li = $k.SkList.SelectedItem; if ($null -eq $li) { return }; $k.Cur = $li.Tag; Update-ORepSekEditor -Load })
+    $k.SkName.Add_TextChanged({ $k = $state.SekDlg; if ($k.Loading -or $null -eq $k.Cur) { return }; $k.Cur.Name = $k.SkName.Text; Update-ORepSekEditor })
+    $k.SkWords.Add_TextChanged({ $k = $state.SekDlg; if ($k.Loading -or $null -eq $k.Cur) { return }; $k.Cur.Words = $k.SkWords.Text })
+    $k.SkActive.Add_Click({ $k = $state.SekDlg; if ($null -eq $k.Cur) { return }; $k.Cur.Active = ($k.SkActive.IsChecked -eq $true); Update-ORepSekEditor })
+    $k.SkHex.Add_TextChanged({
+        $k = $state.SekDlg
+        if ($k.Loading -or $null -eq $k.Cur) { return }
+        $h = $k.SkHex.Text.Trim(); if ($h -and -not $h.StartsWith('#')) { $h = '#' + $h }
+        if ($h -match '^#[0-9A-Fa-f]{6}$') { $k.Cur.Color = $h.ToUpper(); Update-ORepSekEditor -KeepHex }
+    })
+    $k.SkPath.Add_TextChanged({
+        $k = $state.SekDlg
+        if ($k.Loading -or $null -eq $k.Cur) { return }
+        $p = $k.SkPath.Text.Trim()
+        if (Test-ORepSvgPath $p) { $k.Cur.Path = $p; $k.SkPathInfo.Text = "Putanja: $($p.Length) znakova."; Update-ORepSekEditor -KeepPath }
+        else { $k.SkPathInfo.Text = 'Putanja nije ispravna - zadržana je prethodna ikonica.' }
+    })
+    $k.SkPathShow.Add_Click({ $k = $state.SekDlg; Show-Visible $k.SkPathBox ($k.SkPathShow.IsChecked -eq $true) })
+    $k.SkSearch.Add_TextChanged({ Update-ORepSekIcons })
+    $k.SkImport.Add_Click({ Import-ORepSekSvg })
+    $k.SkLicense.Add_Click({ Show-ORepIconLicense })
+    $k.SkNew.Add_Click({ Add-ORepNewSector })
+    $k.SkDel.Add_Click({ Remove-ORepSector })
+    $k.SkUp.Add_Click({ Move-ORepSector -1 })
+    $k.SkDown.Add_Click({ Move-ORepSector 1 })
+    $k.SkSave.Add_Click({ Save-ORepSectors })
+    if (-not $state.RepSektoriTable) {
+        $k.SkSave.IsEnabled = $false
+        Set-Msg $k.SkStatus "Izmjene se čuvaju u bazi: prvo pokreni 'SETUP_-_Cer_IT_sektori.sql' u Pantheon bazi (jednom), pa otvori Sektori ponovo. Do tada važe ugrađeni sektori." 'err' -NoToast
+    }
+    if ($k.SkList.Items.Count -gt 0) { $k.SkList.SelectedIndex = 0 }
+    [void]$w.ShowDialog()
+    $state.SekDlg = $null
+    if ($k.Saved) {
+        Read-ORepSectors $conn
+        $r = $state.RepDlg
+        if ($null -ne $r -and $null -ne $r.RuSekChips) { Build-ORepSekChips $r; Update-ORepSekState }
+        Set-Msg $orStatus 'Sektori su sačuvani.' 'ok'
+    }
+}
+function Add-ORepSekListItem($it, [int]$at = -1) {
+    $k = $state.SekDlg
+    $li = New-Object System.Windows.Controls.ListBoxItem
+    $li.Padding = New-Object System.Windows.Thickness(8, 6, 8, 6)
+    $g = New-Object System.Windows.Controls.DockPanel
+    $bc = New-Object System.Windows.Controls.ContentControl; $bc.Focusable = $false; $bc.Margin = New-Object System.Windows.Thickness(0, 0, 10, 0)
+    $sp = New-Object System.Windows.Controls.StackPanel; $sp.VerticalAlignment = 'Center'
+    $tx = New-Object System.Windows.Controls.TextBlock; $tx.FontWeight = 'SemiBold'; $tx.TextTrimming = 'CharacterEllipsis'
+    $sub = New-Object System.Windows.Controls.TextBlock; $sub.FontSize = 11
+    $sub.SetResourceReference([System.Windows.Controls.TextBlock]::ForegroundProperty, 'MutedBrush')
+    [void]$sp.Children.Add($tx); [void]$sp.Children.Add($sub)
+    [void]$g.Children.Add($bc); [void]$g.Children.Add($sp)
+    $li.Content = $g; $li.Tag = $it
+    $it.El = @{ Item = $li; Badge = $bc; Text = $tx; Sub = $sub }
+    Update-ORepSekBadge $it
+    if ($at -ge 0) { $k.SkList.Items.Insert($at, $li) } else { [void]$k.SkList.Items.Add($li) }
+}
+function Update-ORepSekBadge($it) {
+    $c = $(if ($it.Color -match '^#[0-9A-Fa-f]{6}$') { $it.Color } else { '#5B6B7F' })
+    $b = $(if (Test-ORepSvgPath $it.Path) { New-ORepSekBadge $it.Path 30 $c '#FFFFFF' } else { $x = New-Object System.Windows.Controls.Border; $x.Width = 30; $x.Height = 30; $x.CornerRadius = New-Object System.Windows.CornerRadius(15); $x.Background = (ConvertTo-ORepBrush $c); $x })
+    $b.Opacity = $(if ($it.Active) { 1.0 } else { 0.45 })
+    $it.El.Badge.Content = $b
+    $it.El.Text.Text = $(if ($it.Name.Trim()) { $it.Name.Trim() } else { '(bez naziva)' })
+    $it.El.Sub.Text = ($(if ($it.IsNew) { 'novi (sačuvaj)' } else { "pravila: $($it.N)" }) + $(if (-not $it.Active) { '  ·  ne nudi se' } else { '' }))
+}
+# Editor desno: -Load upisuje polja izabranog sektora; -KeepHex / -KeepPath ne diraju polje koje se upravo kuca
+function Update-ORepSekEditor([switch]$Load, [switch]$KeepHex, [switch]$KeepPath) {
+    $k = $state.SekDlg
+    $it = $k.Cur
+    if ($null -eq $it) { return }
+    $k.Loading = $true
+    try {
+        if ($Load) { $k.SkName.Text = $it.Name; $k.SkWords.Text = $it.Words; $k.SkActive.IsChecked = [bool]$it.Active }
+        if (-not $KeepHex) { $k.SkHex.Text = $it.Color }
+        if (-not $KeepPath) { $k.SkPath.Text = $it.Path; $k.SkPathInfo.Text = "Putanja: $($it.Path.Length) znakova." }
+    } finally { $k.Loading = $false }
+    $c = $(if ($it.Color -match '^#[0-9A-Fa-f]{6}$') { $it.Color } else { '#5B6B7F' })
+    $ok = Test-ORepSvgPath $it.Path
+    $k.SkPrevBadge.Content = $(if ($ok) { New-ORepSekBadge $it.Path 56 $c '#FFFFFF' } else { $null })
+    $k.SkPrevName.Text = $(if ($it.Name.Trim()) { $it.Name.Trim() } else { '(bez naziva)' })
+    $k.SkPrevSub.Text = "ključ: $($it.Key)  ·  pravila sa ovim sektorom: $($it.N)"
+    $k.SkPrevPill.Background = (ConvertTo-ORepBrush (Get-ORepSectorLight $c)); $k.SkPrevPill.BorderBrush = (ConvertTo-ORepBrush $c)
+    $k.SkPrevPillIcon.Content = $(if ($ok) { New-ORepSekBadge $it.Path 18 $c '#FFFFFF' } else { $null })
+    $k.SkPrevPillText.Text = $k.SkPrevName.Text; $k.SkPrevPillText.Foreground = (ConvertTo-ORepBrush $c)
+    foreach ($ck in $k.ColorEls.Keys) { $k.ColorEls[$ck].BorderBrush = $(if ($ck -eq $c.ToUpper()) { $k.Win.FindResource('TextBrush') } else { [System.Windows.Media.Brushes]::Transparent }) }
+    $lib = @(foreach ($x in (Get-ORepSectorIcons)) { if ($x.Path -eq $it.Path) { $x } })
+    $k.SkIconInfo.Text = $(if ($lib.Count) { "Ikonica: $($lib[0].Name)" } elseif ($ok) { 'Vlastita ikonica (SVG)' } else { 'Ikonica nije ispravna - izaberi iz biblioteke.' })
+    Update-ORepSekIcons
+    Update-ORepSekBadge $it
+}
+# pretraga biblioteke i oznaka izabrane ikonice (okvir u boji sektora)
+function Update-ORepSekIcons {
+    $k = $state.SekDlg
+    if ($null -eq $k) { return }
+    $q = ([string]$k.SkSearch.Text).Trim().ToLowerInvariant()
+    $words = @($q -split '\s+' | Where-Object { $_ })
+    $cur = $(if ($null -ne $k.Cur) { [string]$k.Cur.Path } else { '' })
+    $col = $(if ($null -ne $k.Cur -and $k.Cur.Color -match '^#[0-9A-Fa-f]{6}$') { ConvertTo-ORepBrush $k.Cur.Color } else { [System.Windows.Media.Brushes]::Transparent })
+    $shown = 0
+    foreach ($b in $k.SkIcons.Children) {
+        $ic = $b.Tag
+        $vis = $true
+        foreach ($wd in $words) { if ($ic.Find.IndexOf($wd) -lt 0) { $vis = $false; break } }
+        $b.Visibility = $(if ($vis) { 'Visible' } else { 'Collapsed' })
+        if ($vis) { $shown++ }
+        $b.BorderBrush = $(if ($ic.Path -eq $cur) { $col } else { [System.Windows.Media.Brushes]::Transparent })
+    }
+    if ($words.Count -and $shown -eq 0) { $k.SkIconInfo.Text = "Nema ikonice za '$q' - probaj drugu riječ (npr. alat, voda, svjetlo, kuća) ili Uvezi SVG." }
+}
+function Import-ORepSekSvg {
+    $k = $state.SekDlg
+    if ($null -eq $k.Cur) { return }
+    $dlg = New-Object Microsoft.Win32.OpenFileDialog
+    $dlg.Title = 'Ikonica sektora (SVG 24 x 24, sa linijama)'; $dlg.Filter = 'SVG ikonica (*.svg)|*.svg'
+    if ($dlg.ShowDialog($k.Win) -ne $true) { return }
+    try {
+        if ((Get-Item -LiteralPath $dlg.FileName).Length -gt 200KB) { throw 'fajl je prevelik za ikonicu' }
+        $res = ConvertFrom-ORepSvg ([IO.File]::ReadAllText($dlg.FileName))
+        if (-not (Test-ORepSvgPath $res.Path)) { throw 'putanja iz SVG-a se ne može nacrtati' }
+    } catch { Set-Msg $k.SkStatus ("SVG nije uvezen: $($_.Exception.Message)") 'err' -NoToast; return }
+    $k.Cur.Path = $res.Path
+    Update-ORepSekEditor
+    Set-Msg $k.SkStatus ("Ikonica je uvezena iz $([IO.Path]::GetFileName($dlg.FileName))." + $(if ($res.Warn) { ' ' + $res.Warn } else { '' })) $(if ($res.Warn) { 'muted' } else { 'ok' }) -NoToast
+}
+function Add-ORepNewSector {
+    $k = $state.SekDlg
+    $taken = @($k.Items | ForEach-Object { $_.Key }) + @($k.Deleted | ForEach-Object { $_ })
+    $used = @($k.Items | ForEach-Object { $_.Color.ToUpper() })
+    $c = @($RepSekPalette | Where-Object { $used -notcontains $_.ToUpper() } | Select-Object -First 1)
+    $it = @{ Key = (ConvertTo-ORepSectorKey 'Novi sektor' $taken); Name = 'Novi sektor'; Color = $(if ($c.Count) { $c[0] } else { $RepSekPalette[0] }); Path = (Get-ORepSectorIcons)[0].Path
+             Words = ''; Active = $true; IsNew = $true; N = 0; KeyFromName = $true }
+    [void]$k.Items.Add($it)
+    Add-ORepSekListItem $it
+    $k.SkList.SelectedIndex = $k.SkList.Items.Count - 1
+    [void]$k.SkName.Focus(); $k.SkName.SelectAll()
+}
+function Remove-ORepSector {
+    $k = $state.SekDlg
+    $it = $k.Cur
+    if ($null -eq $it) { return }
+    if ($it.N -gt 0) { Set-Msg $k.SkStatus "Sektor '$($it.Name)' ima pravila ($($it.N)) - ne briše se. Isključi 'Nudi se u pravilima' da se ne nudi za nova." 'err' -NoToast; return }
+    if ($k.Items.Count -le 1) { Set-Msg $k.SkStatus 'Mora ostati bar jedan sektor.' 'err' -NoToast; return }
+    $i = $k.SkList.SelectedIndex
+    if (-not $it.IsNew) { [void]$k.Deleted.Add($it.Key) }
+    $k.Items.Remove($it); $k.SkList.Items.Remove($it.El.Item)
+    $k.Cur = $null
+    if ($k.SkList.Items.Count) { $k.SkList.SelectedIndex = [Math]::Min($i, $k.SkList.Items.Count - 1) }
+    Set-Msg $k.SkStatus "Sektor '$($it.Name)' je uklonjen - klikni Sačuvaj." 'muted' -NoToast
+}
+function Move-ORepSector([int]$dir) {
+    $k = $state.SekDlg
+    $it = $k.Cur
+    if ($null -eq $it) { return }
+    $i = $k.Items.IndexOf($it); $j = $i + $dir
+    if ($j -lt 0 -or $j -ge $k.Items.Count) { return }
+    $k.Items.RemoveAt($i); $k.Items.Insert($j, $it)
+    $k.SkList.Items.Remove($it.El.Item); $k.SkList.Items.Insert($j, $it.El.Item)
+    $k.SkList.SelectedIndex = $j
+}
+function Save-ORepSectors {
+    $k = $state.SekDlg
+    foreach ($it in $k.Items) {
+        if (-not $it.Name.Trim()) { Set-Msg $k.SkStatus 'Svaki sektor mora imati naziv.' 'err' -NoToast; return }
+        if ($it.Color -notmatch '^#[0-9A-Fa-f]{6}$') { Set-Msg $k.SkStatus "Sektor '$($it.Name)': boja mora biti #RRGGBB." 'err' -NoToast; return }
+        if (-not (Test-ORepSvgPath $it.Path)) { Set-Msg $k.SkStatus "Sektor '$($it.Name)': ikonica nije ispravna." 'err' -NoToast; return }
+    }
+    $names = @($k.Items | ForEach-Object { $_.Name.Trim().ToLowerInvariant() })
+    if (@($names | Select-Object -Unique).Count -ne $names.Count) { Set-Msg $k.SkStatus 'Dva sektora imaju isti naziv.' 'err' -NoToast; return }
+    # kljuc novog sektora iz naziva (pri cuvanju)
+    $taken = @($k.Items | Where-Object { -not $_.IsNew } | ForEach-Object { $_.Key }) + @($k.Deleted)
+    foreach ($it in $k.Items) { if ($it.IsNew -and $it.KeyFromName) { $it.Key = ConvertTo-ORepSectorKey $it.Name $taken; $taken += $it.Key } }
+    $sql = New-Object System.Text.StringBuilder
+    [void]$sql.AppendLine('SET NOCOUNT ON;')
+    $prm = @{ '@usr' = (New-OVarchar $LoginUser 128) }
+    $i = 0
+    foreach ($dk in $k.Deleted) { [void]$sql.AppendLine("DELETE FROM dbo._Izvjestaji_Sektori WHERE acKljuc = @d$i;"); $prm["@d$i"] = (New-OVarchar $dk 30); $i++ }
+    $i = 0
+    foreach ($it in $k.Items) {
+        $w = (@($it.Words -split '[,;]' | ForEach-Object { $_.Trim().ToLowerInvariant() } | Where-Object { $_ }) -join ', ')
+        [void]$sql.AppendLine("UPDATE dbo._Izvjestaji_Sektori SET acNaziv = @n$i, acBoja = @c$i, acSvijetla = @l$i, acIkona = @p$i, acRijeci = @w$i, anRedoslijed = @o$i, anAktivan = @a$i, adTimeChg = GETDATE(), acUserChg = @usr WHERE acKljuc = @k$i;")
+        [void]$sql.AppendLine("IF @@ROWCOUNT = 0 INSERT INTO dbo._Izvjestaji_Sektori (acKljuc, acNaziv, acBoja, acSvijetla, acIkona, acRijeci, anRedoslijed, anAktivan, acUserChg) VALUES (@k$i, @n$i, @c$i, @l$i, @p$i, @w$i, @o$i, @a$i, @usr);")
+        $prm["@k$i"] = (New-OVarchar $it.Key 30)
+        $prm["@n$i"] = @{ Type = [System.Data.SqlDbType]::NVarChar; Size = 80; Value = $it.Name.Trim() }
+        $prm["@c$i"] = (New-OVarchar $it.Color.ToUpper() 9); $prm["@l$i"] = (New-OVarchar (Get-ORepSectorLight $it.Color) 9)
+        $prm["@p$i"] = @{ Type = [System.Data.SqlDbType]::NVarChar; Size = 4000; Value = $it.Path }
+        $prm["@w$i"] = @{ Type = [System.Data.SqlDbType]::NVarChar; Size = 400; Value = $w }
+        $prm["@o$i"] = [int](($i + 1) * 10); $prm["@a$i"] = [int][bool]$it.Active
+        $i++
+    }
+    [void]$sql.AppendLine('SELECT COUNT(*) AS N FROM dbo._Izvjestaji_Sektori;')
+    try {
+        Invoke-OSql $k.Conn $sql.ToString() $prm 'scalar' 60
+        $n = [int]$state.ORes
+    } catch { Set-Msg $k.SkStatus ('Sektori nisu sačuvani: ' + $_.Exception.Message) 'err' -NoToast; return }
+    if ($n -ne $k.Items.Count) { Set-Msg $k.SkStatus "U bazi je $n sektora, a u prozoru $($k.Items.Count) - otvori Sektori ponovo i provjeri." 'err' -NoToast; return }
+    Write-AuditLog ("OPER    [$($k.Conn.Server) / $($k.Conn.Database)]  Izvjestaji: sektori sacuvani ($($k.Items.Count)" + $(if ($k.Deleted.Count) { ", obrisano: $($k.Deleted -join ', ')" } else { '' }) + ')')
+    $k.Saved = $true
+    $k.Win.Close()
+}
+
 # ---------- Tipovi izvjestaja: naziv, ikonica i boja bedza po izboru (3.30.0, tabela dbo._Izvjestaji_Tipovi) ----------
 # Ugradjeni tipovi: kljuc = kod tipa. Vlastiti tipovi (Vlastiti upit): kljuc = 'SQL:' + naziv tipa - naziv je u pravilima
 # (acParametri.tipNaziv), pa se preimenovanje upise u sva pravila tog tipa; u tabeli su samo ikonica i boja.
@@ -5418,6 +5888,8 @@ function Save-ORepTypes {
 
 $orBtnTypes = $oWin.FindName('BtnRepTypes'); $orBtnPreview = $oWin.FindName('BtnRepPreview')
 $orBtnTypes.Add_Click({ Show-ORepTypes })
+$orBtnSectors = $oWin.FindName('BtnRepSectors')                                 # 3.68.0
+$orBtnSectors.Add_Click({ Show-ORepSectors $oWin })
 $orBtnPreview.Add_Click({ Invoke-ORepPreviewSel })
 
 # ---------- Navigacija, pretraga, izvoz, precice ----------

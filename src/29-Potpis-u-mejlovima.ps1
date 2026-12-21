@@ -345,7 +345,7 @@ function Get-SigBanLink([string]$t) {
     if ($t -match '^(?i)[a-z0-9][a-z0-9\-\.]*\.[a-z]{2,}(:\d+)?(/[^\s"<>]*)?$') { return 'https://' + $t }
     return ''
 }
-function Initialize-CerGif { if (-not ('CerGif' -as [type])) { Add-Type -TypeDefinition $CerGifCs } }
+function Initialize-CerGif { if (-not ('CerGif' -as [type])) { Add-CerType 'CerGif' $CerGifCs } }
 # HTML banera za kraj potpisa i slike za mejl. Vraca $null (nema ukljucenih banera) ili @{ Html; Rows (@{ Cid; Type; Bytes }); Bytes; Kind; W; H }.
 function Build-SigBanners($ban) {
     if ($null -eq $ban) { return $null }
@@ -871,6 +871,123 @@ function Invoke-SigTest {
     else { Set-Msg $s.SigStatus ('Potpis je sačuvan, ali slanje NEUSPJELO: ' + [string]$res.Rows[0]['acPoruka']) 'err' }
 }
 
+# ---------- 3.68.0: preuzimanje potpisa (sablon za rucno podesavanje u mejl programu) ----------
+# ZIP sa potpisom kakav ide uz mejlove (tekst, slike i baneri iz editora, bez napomene): <naziv>.htm + <naziv>.txt + folder
+# <naziv>_files sa slikama (oblik foldera Signatures u Outlooku za Windows), <naziv> (jedan fajl).html sa slikama ugradjenim u
+# fajl (otvori u browseru, Ctrl+A, Ctrl+C, zalijepi u editor potpisa) i Uputstvo.txt. Pravi se iz trenutnog stanja editora.
+$SigExportName = 'Potpis'
+function Get-SigImgExt([string]$type) {
+    switch -regex ([string]$type) { 'gif' { return 'gif' } 'jpe?g' { return 'jpg' } 'bmp' { return 'bmp' } default { return 'png' } }
+}
+# HTML potpisa -> obican tekst (Outlook .txt potpis)
+function ConvertTo-SigPlainText([string]$html) {
+    $x = [regex]::Replace([string]$html, '(?is)<(script|style)\b.*?</\1>', '')
+    $x = [regex]::Replace($x, '(?is)<img\b[^>]*\balt="([^"]+)"[^>]*>', ' $1 ')
+    $x = [regex]::Replace($x, '(?i)<br\s*/?>|</p>|</div>|</tr>|</h\d>|</li>', "`r`n")
+    $x = [regex]::Replace($x, '(?i)</td>', ' ')
+    $x = [regex]::Replace($x, '(?s)<[^>]+>', '')
+    $x = [System.Net.WebUtility]::HtmlDecode($x).Replace([string][char]0xA0, ' ')
+    $x = [regex]::Replace($x, '[ \t]+(\r?\n)', '$1')
+    $x = [regex]::Replace($x, '[ \t]{2,}', ' ')
+    return ([regex]::Replace($x, '(\r?\n){3,}', "`r`n`r`n")).Trim()
+}
+# Fajlovi paketa: [ordered] relativna putanja -> byte[]; $images = @{ Cid; Type; Bytes } (samo slike na koje upucuje HTML)
+function New-SigExportFiles([string]$html, $images, [string]$name) {
+    if (-not $name) { $name = $SigExportName }
+    $files = [ordered]@{}
+    $dir = $name + '_files'
+    $htm = [string]$html; $one = [string]$html
+    $n = 0; $nb = 0; $pics = New-Object System.Collections.ArrayList
+    foreach ($im in @($images)) {
+        if ($null -eq $im -or -not ($im.Bytes -is [byte[]])) { continue }
+        $cid = [string]$im.Cid
+        if (-not $cid -or $html.IndexOf('cid:' + $cid, [StringComparison]::Ordinal) -lt 0) { continue }
+        $ext = Get-SigImgExt ([string]$im.Type)
+        if ($cid -like 'cerit-baner*') { $nb++; $fn = 'baner' + $(if ($cid -like 'cerit-baneri*') { 'i' } else { [string]$nb }) + '.' + $ext }
+        else { $n++; $fn = 'slika' + $n + '.' + $ext }
+        $mime = $(if ($im.Type) { [string]$im.Type } else { 'image/png' })
+        $htm = $htm.Replace('cid:' + $cid, [Uri]::EscapeDataString($dir) + '/' + $fn)
+        $one = $one.Replace('cid:' + $cid, 'data:' + $mime + ';base64,' + [Convert]::ToBase64String([byte[]]$im.Bytes))
+        $files[$dir + '/' + $fn] = [byte[]]$im.Bytes
+        [void]$pics.Add($fn)
+    }
+    $enc = New-Object System.Text.UTF8Encoding($false)
+    $utf = { param([string]$x) [byte[]](@(0xEF, 0xBB, 0xBF) + $enc.GetBytes($x)) }      # UTF-8 sa BOM (Outlook i Notepad)
+    $t = [System.Net.WebUtility]::HtmlEncode($name)
+    $head = '<!DOCTYPE html>' + "`r`n" + '<html><head><meta http-equiv="Content-Type" content="text/html; charset=utf-8"><title>' + $t + '</title></head>' + "`r`n" + '<body style="margin:0">' + "`r`n"
+    $tail = "`r`n</body></html>`r`n"
+    $out = [ordered]@{}
+    $out[$name + '.htm'] = & $utf ($head + $htm + $tail)
+    $out[$name + '.txt'] = & $utf ((ConvertTo-SigPlainText $html) + "`r`n")
+    $out[$name + ' (jedan fajl).html'] = & $utf ($head.Replace('<body style="margin:0">', '<body style="margin:0;padding:16px">') + $one + $tail)
+    foreach ($k in $files.Keys) { $out[$k] = $files[$k] }
+    $u = @(
+        "Potpis iz Cer IT-a - ručno podešavanje u mejl programu"
+        "======================================================"
+        ""
+        "Outlook za Windows (klasični)"
+        "  1. Zatvori Outlook."
+        "  2. Win+R, upiši  %APPDATA%\Microsoft\Signatures  i Enter (ako folder ne postoji, napravi ga)."
+        "  3. Kopiraj u taj folder: `"$name.htm`", `"$name.txt`" i cijeli folder `"$dir`"."
+        "  4. Otvori Outlook: Datoteka > Opcije > Pošta > Potpisi - izaberi `"$name`" za nove poruke i za odgovore."
+        ""
+        "Novi Outlook, Outlook na webu (Microsoft 365), Gmail i ostali"
+        "  1. Otvori `"$name (jedan fajl).html`" u browseru (dvoklik)."
+        "  2. Ctrl+A, pa Ctrl+C."
+        "  3. U podešavanjima potpisa klikni u polje za potpis i Ctrl+V."
+        "  4. Ako se slike ne zalijepe, ubaci ih dugmetom za sliku u editoru potpisa iz foldera `"$dir`"."
+        ""
+        "Napomene"
+        "  - Linkovi na banerima i slikama ostaju kao u Cer IT-u."
+        $(if (@($pics | Where-Object { $_ -like 'baneri.*' }).Count) { "  - Slajder banera je animirana GIF slika; neke verzije Outlooka za Windows prikazuju samo prvu sliku." })
+        "  - Napravljeno u Cer IT-u $((Get-Date).ToString('dd.MM.yyyy HH:mm')); slika u potpisu: $($pics.Count)."
+    ) | Where-Object { $null -ne $_ }
+    $out['Uputstvo.txt'] = & $utf (($u -join "`r`n") + "`r`n")
+    return $out
+}
+function Write-SigExportZip([string]$path, $files) {
+    Add-Type -AssemblyName System.IO.Compression
+    $fs = [IO.File]::Open($path, [IO.FileMode]::Create)
+    try {
+        $zip = New-Object System.IO.Compression.ZipArchive($fs, [System.IO.Compression.ZipArchiveMode]::Create)
+        try {
+            foreach ($k in $files.Keys) {
+                $e = $zip.CreateEntry([string]$k, [System.IO.Compression.CompressionLevel]::Optimal)
+                $st = $e.Open(); try { $b = [byte[]]$files[$k]; $st.Write($b, 0, $b.Length) } finally { $st.Dispose() }
+            }
+        } finally { $zip.Dispose() }
+    } finally { $fs.Dispose() }
+}
+# Dugme "Preuzmi potpis...": isti potpis kao pri cuvanju (editor + baneri), u ZIP po izboru
+function Invoke-SigDownload {
+    $s = $state.Sig
+    try { $html = ConvertTo-SigMailHtml $s.SigRtb } catch { Set-Msg $s.SigStatus ('Potpis se ne može pripremiti: ' + $_.Exception.Message) 'err'; return }
+    $bn = $null
+    try { $bn = Build-SigBanners $s.Ban } catch { Set-Msg $s.SigStatus ('Baneri se ne mogu pripremiti: ' + $_.Exception.Message) 'err'; return }
+    $imgs = New-Object System.Collections.ArrayList
+    foreach ($im in @($s.Images)) { [void]$imgs.Add($im) }
+    if ($null -ne $bn) { $html += $bn.Html; foreach ($x in $bn.Rows) { [void]$imgs.Add($x) } }
+    if (-not $html) { Set-Msg $s.SigStatus 'Potpis je prazan - nema šta da se preuzme.' 'err'; return }
+    $dlg = New-Object Microsoft.Win32.SaveFileDialog
+    $dlg.Title = 'Preuzmi potpis'
+    $dlg.Filter = 'ZIP arhiva (*.zip)|*.zip'
+    $dlg.DefaultExt = '.zip'; $dlg.AddExtension = $true
+    $dlg.FileName = 'Potpis - Cer IT ' + (Get-Date).ToString('yyyy-MM-dd') + '.zip'
+    $dir = $state.ExportDir
+    if (-not $dir -or -not (Test-Path -LiteralPath $dir -PathType Container)) { $dir = [Environment]::GetFolderPath('MyDocuments') }
+    $dlg.InitialDirectory = $dir
+    if ($dlg.ShowDialog($s.Win) -ne $true) { return }
+    try {
+        $files = New-SigExportFiles $html $imgs $SigExportName
+        Write-SigExportZip $dlg.FileName $files
+    } catch { Set-Msg $s.SigStatus ('Potpis nije sačuvan: ' + $_.Exception.Message) 'err'; return }
+    $state.ExportDir = Split-Path -Parent $dlg.FileName
+    $np = @($files.Keys | Where-Object { $_ -like '*_files/*' }).Count
+    Write-AuditLog "OPER    [$($s.Conn.Server) / $($s.Conn.Database)]  Izvjestaji: potpis preuzet u ZIP ($np slika)"
+    Set-Msg $s.SigStatus ("Potpis je sačuvan: $($dlg.FileName) (slika: $np). U ZIP-u je Uputstvo.txt - Outlook za Windows, novi Outlook, web i Gmail.") 'ok'
+    try { Start-Process explorer.exe ('/select,"' + $dlg.FileName + '"') } catch { }
+}
+
 # Stanje potpisa u bazi, jednom recenicom (kartice u Podesavanjima i Podesavanjima slanja)
 function Get-SigStatusText($conn) {
     try {
@@ -903,7 +1020,7 @@ function Show-SigDialog($conn, $owner) {
     $s = @{ Win = $w; Conn = $conn; Images = (New-Object System.Collections.ArrayList); Dirty = $false; NoSetup = $false; Loading = $false; ComboBusy = $false; NoteCols = $false
             Logo = $null; Ban = (New-SigBanState) }
     foreach ($n in @('SigBold', 'SigItalic', 'SigUnder', 'SigFont', 'SigSize', 'SigColor', 'SigImg', 'SigImgW', 'SigClear', 'SigRtb', 'SigImgInfo', 'SigNote', 'SigNoteOn', 'SigNoteReset', 'SigNoteHint',
-                     'SigOn', 'SigTestTo', 'SigTest', 'SigStatus', 'SigSave', 'SigLogoImg', 'SigLogoNone', 'SigLogoInfo', 'SigLogoPick', 'SigLogoDel', 'SigBanImg', 'SigBanInfo', 'SigBanEdit')) { $s[$n] = $w.FindName($n) }
+                     'SigOn', 'SigTestTo', 'SigTest', 'SigStatus', 'SigSave', 'SigLogoImg', 'SigLogoNone', 'SigLogoInfo', 'SigLogoPick', 'SigLogoDel', 'SigBanImg', 'SigBanInfo', 'SigBanEdit', 'SigDownload')) { $s[$n] = $w.FindName($n) }
     $state.Sig = $s
     # raniji editor (TinyMCE) vise ne postoji - njegove raspakovane fajlove obrisi
     try { $old = Join-Path $cfgDir 'editor'; if (Test-Path -LiteralPath $old) { Remove-Item -LiteralPath $old -Recurse -Force -ErrorAction SilentlyContinue } } catch { }
@@ -954,6 +1071,7 @@ function Show-SigDialog($conn, $owner) {
     $s.SigBanEdit.Add_Click({ Show-SigBanDialog })
     Update-SigBrandUi
     $s.SigTest.Add_Click({ Invoke-SigTest })
+    $s.SigDownload.Add_Click({ Invoke-SigDownload })                         # 3.68.0
     $w.Add_PreviewKeyDown({
         param($sender, $e)
         $ctrl = ([System.Windows.Input.Keyboard]::Modifiers -band [System.Windows.Input.ModifierKeys]::Control)

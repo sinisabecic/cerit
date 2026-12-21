@@ -30,7 +30,8 @@ WHERE m.adDate >= @od AND m.adDate < @do
   AND (@dob = '' OR si.acSupplier LIKE @dob)
   AND (@nobj = 0 OR m.acIssuer IN (SELECT o FROM @obj))
   AND (@odj = '' OR m.acDept LIKE @odj)
-  AND (@nos = '' OR mi.acCostDrv LIKE @nos)
+  AND (@nos = '' OR mi.acCostDrv LIKE @nos
+       OR EXISTS (SELECT 1 FROM dbo.tHE_CostDrv cdn WHERE cdn.acCostDrv = mi.acCostDrv AND cdn.acName LIKE N'%' + @nos + N'%'))
   AND (@odg = '' OR u.acSubject LIKE @odg OR u.acUserId LIKE @odg)
   AND (@np = '' OR m.acPayMethod LIKE @np)
   AND (@pref = 0 OR (@pref = 1 AND mi.anQty > 0) OR (@pref = 2 AND mi.anQty < 0))

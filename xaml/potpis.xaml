@@ -129,10 +129,15 @@
       </Grid>
     </Border>
     <TextBlock x:Name="SigStatus" Grid.Row="7" Margin="0,10,0,0" TextWrapping="Wrap" FontSize="12"/>
-    <StackPanel Grid.Row="8" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
+    <Grid Grid.Row="8" Margin="0,12,0,0">
+    <!-- 3.68.0: potpis u ZIP (Outlook .htm + slike, jedan HTML, tekst, uputstvo) za rucno podesavanje u mejl programu -->
+    <Button x:Name="SigDownload" HorizontalAlignment="Left" Height="38" Padding="14,0" Content="Preuzmi potpis..."
+            ToolTip="Sačuvaj potpis (sa slikama i banerima) u ZIP za ručno podešavanje u Outlooku, Gmailu ili drugom mejl programu"/>
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
       <Button x:Name="SigSave" Style="{StaticResource AccentButton}" Height="38" Width="130" Margin="0,0,10,0" Content="Sačuvaj"/>
       <Button Height="38" Width="110" Content="Zatvori" IsCancel="True"/>
     </StackPanel>
+    </Grid>
     <!-- Indikator ucitavanja (dok upit traje u pozadini) -->
     <Border x:Name="LoaderPanel" Grid.RowSpan="20" Grid.ColumnSpan="20" Margin="-24,-20,-24,-18" Background="#40000000"
             Visibility="Collapsed" Panel.ZIndex="1000">

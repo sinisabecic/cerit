@@ -10,9 +10,10 @@ CerIT\
 ├─ CerIT.ps1                 pokretanje iz izvornog koda (razvoj)
 ├─ Pokreni.bat, Testiraj.bat, Build.bat
 ├─ src\                      moduli (učitavaju se redom, po broju u nazivu)
-├─ xaml\                     izgled prozora (52 fajl, styles.xaml = zajednički stilovi)
-├─ sql\                      SQL upiti (102 fajla; mogu se otvoriti i pokrenuti u SSMS-u)
-├─ resursi\                  šablon za config.ini, ikonica, font Inter (macOS izgled, SIL OFL), CerPdf.cs i CerGif.cs (C#)
+├─ xaml\                     izgled prozora (53 fajla, styles.xaml = zajednički stilovi)
+├─ sql\                      SQL upiti (105 fajlova; mogu se otvoriti i pokrenuti u SSMS-u)
+├─ resursi\                  šablon za config.ini, ikonica, font Inter (macOS izgled, SIL OFL), CerPdf.cs i CerGif.cs (C#),
+│                            ikonice-sektora.txt (biblioteka ikonica sektora; Lucide, ISC - Lucide-LICENSE.txt)
 ├─ alati\
 │  ├─ Build-CerIT.ps1        sastavljanje izdanja u jedan fajl -> dist\CerIT.ps1
 │  └─ Test-CerIT.ps1         provjere prije izdanja
@@ -25,12 +26,12 @@ CerIT\
 
 | Modul | Redova | Sadržaj |
 |---|---:|---|
-| `00-Zaglavlje.ps1` | 473 | Opis aplikacije i istorija verzija (samo komentar). |
-| `01-Osnova.ps1` | 277 | Podrazumijevane vrijednosti, Win32 (runas /netonly, naslovna traka), jedna instanca. |
+| `00-Zaglavlje.ps1` | 492 | Opis aplikacije i istorija verzija (samo komentar). |
+| `01-Osnova.ps1` | 319 | Podrazumijevane vrijednosti, Win32 (runas /netonly, naslovna traka), jedna instanca. |
 | `02-Konfiguracija.ps1` | 722 | config.ini (čitanje, šablon, upis), licenca i dozvole, nalog, lozinka (DPAPI), način prijave Windows / SQL (3.47.0), logotipi; Set-IniSection - zamjena cijele sekcije (3.53.0). |
 | `03-Stilovi.ps1` | 21 | Fluent stilovi svih prozora (xaml/styles.xaml). |
 | `04-Teme.ps1` | 484 | Teme: osnova × boja (i macOS teme), font (SF Pro / ugrađeni Inter), veličina prikaza, stil prozora; primjena na prozore. |
-| `05-Zajednicko.ps1` | 484 | Zajedničke funkcije: prozori (moderna traka, dugmad prozora uz ivicu kao u Windowsu), poruke i obavještenja, audit log. |
+| `05-Zajednicko.ps1` | 494 | Zajedničke funkcije: prozori (moderna traka, dugmad prozora uz ivicu kao u Windowsu), poruke i obavještenja, audit log. |
 | `06-Excel-i-email.ps1` | 4591 | Izvoz u Excel (.xlsx bez Excela, izbor izgleda i pregled tabele, slike artikala u ćelijama), standardni prozor Pošalji na e-mail (primaoci, CC, BCC iz Kontakata, izgled priloga sa pregledom), meniji (Popup), dugme Izvoz (Excel / PDF), oblik ispisa PDF-a, izbor kolona, SQL (netonly); desni klik kroz cijelu aplikaciju (tabele i polja za tekst); filter u zaglavlju kolone u svim tabelama (3.44.0); izvoz u više fajlova po koloni (3.45.0), pravilo za nazive fajlova, Slika artikla i više priloga u mejlu (3.46.0); Pošalji na e-mail - prilog PDF / Excel / oba, PDF istim C# motorom kao server (3.63.0). |
 | `07-Dijalozi.ps1` | 62 | Dijalog za potvrdu; obavještenje sa rezultatom (3.48.0). |
 | `08-Prijava.ps1` | 5 | Prozor za prijavu. |
@@ -53,8 +54,8 @@ CerIT\
 | `25-Operacije-UI.ps1` | 285 | Dugme X u poljima pretrage, spisak ID-eva (lijepljenje, dugme Proširi - prozor sa formaterom i provjerom u bazi) i ostalo zajedničko za Operacije. |
 | `26-Artikal-prozor.ps1` | 937 | Prozor artikla: osnovni podaci, opis, polja po želji, atributi, slika, zaliha, kalkulacija. |
 | `27-Cijene-i-akcije.ps1` | 1098 | Cijene i akcije: dokumenti (nivelacije + dokumenti Cer IT-a) sa stavkama, cijene po objektima, uvoz i uklanjanje akcijskih popusta, vraćanje po dokumentu. |
-| `28-Izvjestaji.ps1` | 5689 | Izvještaji komercijalistima: pravila, tipovi, slanje (server Posalji-Izvjestaje.ps1 1.33.0; sektor - obilježje izvještaja i kalendar tačnih datuma slanja, 3.67.0; zarada (RUC) i izgled kartica sa pregledom, 3.66.0; kolona Slika artikla, akcijske kolone, Marža %, više priloga u jednom mejlu); Zadnja slanja - dvoklik = Detalji slanja: mejl, prilog i podaci iz njega, greška, snimak pravila (3.54.0); tip Prati artikal - izbor artikala, šta se prati, PDF / Excel (3.58.0); prilog PDF / Excel za sve tipove, Prodaja - izbor artikala i kolone u dokumentu, dugme Ponovo mi pošalji izvještaj (Podešavanja slanja, Provjeri prijem) (3.60.0); Obračun - spisak artikala, Dokument u prilogu u kartici izgleda tabele i pregled PDF strane, prozor čekanja pokazuje šta server radi (3.61.0); kartica Dokument u prilogu kao Prati artikal, kolone po izboru u Obračunu, Bez prodaje i Vlastitom upitu (3.62.0); kartice u mejlu i animacije po izboru, faza servera dok se čeka (3.64.0). |
-| `29-Potpis-u-mejlovima.ps1` | 969 | Potpis u mejlovima: lijepljenje (Outlook, Word, web), Outlook .htm, slike kao cid, pregled, probni mejl; logo na karticama analitike i baneri (promocije) - slajder (animirani GIF) ili jedan ispod drugog (3.63.0); bez reda linkova ispod slajdera (3.67.0). |
+| `28-Izvjestaji.ps1` | 6161 | Izvještaji komercijalistima: pravila, tipovi, slanje (server Posalji-Izvjestaje.ps1 1.34.0; sektori u bazi i prozor Sektori, nosilac troška sa spiska u Obračunu, 3.68.0; sektor - obilježje izvještaja i kalendar tačnih datuma slanja, 3.67.0; zarada (RUC) i izgled kartica sa pregledom, 3.66.0; kolona Slika artikla, akcijske kolone, Marža %, više priloga u jednom mejlu); Zadnja slanja - dvoklik = Detalji slanja: mejl, prilog i podaci iz njega, greška, snimak pravila (3.54.0); tip Prati artikal - izbor artikala, šta se prati, PDF / Excel (3.58.0); prilog PDF / Excel za sve tipove, Prodaja - izbor artikala i kolone u dokumentu, dugme Ponovo mi pošalji izvještaj (Podešavanja slanja, Provjeri prijem) (3.60.0); Obračun - spisak artikala, Dokument u prilogu u kartici izgleda tabele i pregled PDF strane, prozor čekanja pokazuje šta server radi (3.61.0); kartica Dokument u prilogu kao Prati artikal, kolone po izboru u Obračunu, Bez prodaje i Vlastitom upitu (3.62.0); kartice u mejlu i animacije po izboru, faza servera dok se čeka (3.64.0). |
+| `29-Potpis-u-mejlovima.ps1` | 1087 | Potpis u mejlovima: lijepljenje (Outlook, Word, web), Outlook .htm, slike kao cid, pregled, probni mejl; logo na karticama analitike i baneri (promocije) - slajder (animirani GIF) ili jedan ispod drugog (3.63.0); bez reda linkova ispod slajdera (3.67.0); Preuzmi potpis... - ZIP za ručno podešavanje potpisa (3.68.0). |
 | `30-Podesavanja.ps1` | 577 | Podešavanja (config.ini) i izgled. |
 | `31-Sifarnici.ps1` | 355 | Šifarnici: Korisnici, Objekti, Kupci, Kontakt osobe, SQL prijave (pregled, kolone, izmjena označenih); telefoni u pretrazi u bilo kom zapisu (3.46.0). |
 | `32-Sifarnici-stavka.ps1` | 2782 | Prozor stavke šifarnika: pregled i izmjena sa provjerama; Korisnici: novi korisnik, aktiviraj / deaktiviraj, obriši (3.46.0); Kontakt osobe: nova kontakt osoba; SQL prijave: forma (3.47.0), izmjena naziva prijave (3.56.0), novo korisničko ime korisnika Pantheona (3.57.0); SQL prijave: uloge u bazi i na serveru kvačicama; Kupci: novi kupac, obriši; Kontakt osobe: obriši (3.48.0); Kupci: nova šifra kupca sa svim vezama (3.59.0). |
@@ -107,6 +108,11 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\alati\Test-CerIT.ps1
 ```
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\alati\Build-CerIT.ps1
 ```
+
+Od 3.68.0 izdanje je bez komentara (uklanjaju se preko PowerShell tokenizera; provjera da je niz tokena ostao isti) i sa
+**paketom resursa**: svi XAML, SQL, CSS, C# i slike idu u jedan sabijeni (Deflate) base64 blok na vrhu fajla, a `Get-CerPack`
+ih raspakuje pri pokretanju (oko 0,1 s). Fajl je oko trećine manji i ps2exe / antivirus ga brže pregledaju. Za čitljivo izdanje
+(komentari i resursi kao ranije): `Build-CerIT.ps1 -Citljivo`.
 
 Rezultat je `dist\CerIT.ps1` (i `dist\CerIT.exe`). Verzija nije u nazivu fajla: čita se iz `$AppVersion` u `src\01-Osnova.ps1`, a .exe je ima i u svojstvima fajla.
 Izdanje se instalira kao i ranije: zamijeni se `.ps1` pored `config.ini`.
@@ -255,6 +261,33 @@ početku kruga -> GREŠKA.
 (`$r.OCC` Obračun - `acParametri.kolone`, ključevi `$RepObrColCat` = `$ObrColCat` u skripti; `$r.QCC` Vlastiti upit -
 `acParametri.bezKolona`), Bez prodaje u kartici prodaje (`Get-ORepSalesColSpec`, `acParametri.koloneNeprodati` = `$UnsoldColCat`).
 Artikli - Akcija (atribut): `sql\OpArtOutlet.sql` sa `@attName` (Outlet / Akcija), vrijednost različita od prazne dodaje atribut.
+
+## Sektori u bazi, nosilac troška, preuzimanje potpisa, brzina (3.68.0)
+
+Sektori: tabela `dbo._Izvjestaji_Sektori` (`server\SETUP_-_Cer_IT_sektori.sql`; kolone `acKljuc` PK, `acNaziv`, `acBoja`,
+`acSvijetla`, `acIkona` - SVG putanja 24 x 24, `acRijeci` - riječi za predlog, `anRedoslijed`, `anAktivan`; `DELETE_-_Cer_IT_sektori.sql`
+je uklanja). SETUP upiše 7 ugrađenih sektora. Bez tabele sve radi kao u 3.67 (ugrađeni `$RepSectors` / `$Sectors`).
+`sql\RepLoad.sql` vraća šesti rezultat (sektori) i kolonu `Sektori` u prvom; Cer IT: `Set-ORepSectors`, `Read-ORepSectors`,
+`Show-ORepSectors` (`xaml\repSektori.xaml`: spisak, boje, biblioteka ikonica sa pretragom, Uvezi SVG, putanja, riječi, aktivan,
+redoslijed, novi / obriši - brisanje nije dozvoljeno ako ga koristi neko pravilo), upis bez transakcije (`UPDATE ... IF @@ROWCOUNT = 0
+INSERT`, brisanje uklonjenih ključeva). `ConvertFrom-ORepSvg`: viewBox 0 0 24 24, path / circle / ellipse / rect / line / polyline /
+polygon / g, bez transformacija. Server: `Read-Sectors` (poslije `Read-TypeNames`) zamijeni `$script:Sectors` iz baze. Biblioteka:
+`resursi\ikonice-sektora.txt` (ključ, naziv, riječi za pretragu, putanja; 7 Cer IT + 184 Lucide, licenca `resursi\Lucide-LICENSE.txt`,
+link *licenca* u prozoru Sektori).
+
+Obračun izdatih računa - nosilac troška: `sql\RepObrLists.sql` vraća treći rezultat (`tHE_CostDrv`: šifra, naziv); `RuObrNos` je
+ComboBox sa unosom (`Set-ORepNosList`, `Get-ORepNosValue`: izabrana stavka = šifra, upisan tekst ide kakav je). Filter u
+`RepObrCheck.sql` i skripti: `mi.acCostDrv LIKE @nos` ili naziv nosioca sadrži tekst (ranije samo šifra, pa upisan naziv nije
+nalazio ništa).
+
+Preuzimanje potpisa (`Invoke-SigDownload`, dugme *Preuzmi potpis...*): ZIP sa `Potpis.htm` + `Potpis_files\` (Outlook za Windows),
+`Potpis (jedan fajl).html` (slike ugrađene - za novi Outlook, web i Gmail: otvori, označi sve, kopiraj, zalijepi u podešavanje
+potpisa), `Potpis.txt` i `Uputstvo.txt`. Isti HTML kao pri čuvanju (`ConvertTo-SigMailHtml` + `Build-SigBanners`).
+
+Brzina: `Add-CerType` (01, i u skripti) prevodi C# jednom i čuva DLL u `%LOCALAPPDATA%\CerIT\kes` (skripta: `kes` pored nje); ključ je
+SHA256 koda, referenci i verzije PowerShella / .NET-a, stari DLL istog tipa se briše; ako keš ne radi, prevod u memoriji kao ranije.
+Tabele: virtualizacija kolona i recikliranje redova (`styles.xaml`). `pokretanje.log` (`Write-StartLog`): vrijeme prije skripte
+(pokretanje .exe-a, provjera antivirusa, mreža), host (exe / ps1), lokacija (lokalni / mrežni disk / UNC) i C# (iz keša / prevod).
 
 ## GitHub i povjerljivi podaci (3.67.1)
 

@@ -1,6 +1,6 @@
 ﻿<#
     Cer IT - alati za Pantheon ERP (CEROVO): Pokreni SSMS, Sesije i odjava, Negativne zalihe, Operacije, Sifarnici,
-    Podesavanja   -   WPF / macOS izgled   -   3.67.1
+    Podesavanja   -   WPF / macOS izgled   -   3.68.0
 
     - Sva podesavanja su u config.ini pored skripte (ili pored .exe-a): licenca, nalog, lozinka,
       server/baza, putanja SSMS-a, kolone i boje tabele Sesije, putanja audit loga.
@@ -42,6 +42,13 @@
     powershell.exe -NoProfile -ExecutionPolicy Bypass -STA -WindowStyle Hidden -File .\CerIT.ps1
 
     Istorija:
+    3.68.0 - Izvjestaji (server Posalji-Izvjestaje.ps1 1.34.0): Obracun izdatih racuna - nosilac troska se bira sa padajuceg
+             spiska svih nosilaca iz Pantheona (ili se upise sifra / dio naziva); filter radi i po nazivu nosioca. Sektori
+             u bazi (dbo._Izvjestaji_Sektori, SETUP_-_Cer_IT_sektori.sql): dugme Sektori... i Uredi sektore... - nazivi, boje,
+             ikonice iz biblioteke (Lucide, ISC licenca) ili uvoz SVG-a, rijeci za predlog, redoslijed, novi sektori. Potpis:
+             Preuzmi potpis... (Potpis.htm sa slikama, jedan HTML fajl, tekst i uputstvo, u zip-u). Brze: C# se prevodi jednom i
+             cuva u %LOCALAPPDATA%\CerIT\kes (i na serveru), CerIT.ps1 bez komentara i sa sabijenim resursima (oko trecine
+             manji), tabele sa recikliranjem redova i kolona, detaljniji pokretanje.log.
     3.67.1 - Izvorni kod na GitHub-u (javni repozitorij): bez internih adresa, naloga i imena u kodu i dokumentaciji (primjeri
              su opsti). Server Posalji-Izvjestaje.ps1 1.33.1: adresa SQL servera i baza u Posalji-Izvjestaje.ini pored skripte.
     3.67.0 - Izvjestaji (server Posalji-Izvjestaje.ps1 1.33.0): sektor kao obiljezje izvjestaja (Vodovod, Struja, Masine i alat,

@@ -1088,6 +1088,12 @@
   <Setter Property="HorizontalScrollBarVisibility" Value="Auto"/>
   <Setter Property="VerticalScrollBarVisibility" Value="Auto"/>
   <Setter Property="EnableRowVirtualization" Value="True"/>
+  <!-- 3.68.0: brze listanje velikih tabela - redovi se ponovo koriste (Recycling), kolone van ekrana se ne crtaju -->
+  <Setter Property="EnableColumnVirtualization" Value="True"/>
+  <Setter Property="VirtualizingPanel.IsVirtualizing" Value="True"/>
+  <Setter Property="VirtualizingPanel.VirtualizationMode" Value="Recycling"/>
+  <Setter Property="VirtualizingPanel.IsVirtualizingWhenGrouping" Value="True"/>
+  <Setter Property="ScrollViewer.CanContentScroll" Value="True"/>
 </Style>
 
 <!-- stilovi celija (poravnanje) -->

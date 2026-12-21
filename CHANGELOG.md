@@ -2,6 +2,18 @@
 
 Svaka verzija je opisana i u zaglavlju aplikacije (`src/00-Zaglavlje.ps1`). Najnovija je prva.
 
+## 3.68.0
+
+- **Obračun izdatih računa - nosilac troška sa spiska.** Polje *Nosilac troška* je padajući spisak svih nosilaca troška iz Pantheona (šifra - naziv), sa pretragom dok se kuca. Može se i upisati šifra ili dio naziva; prazno = svi nosioci. Ispravka: filter je ranije tražio samo po šifri, pa upisan naziv nosioca nije nalazio nijedan račun - sada traži po šifri ili nazivu (u Cer IT-u i na serveru).
+- **Sektori - izmjena i novi sektori.** Dugme **Sektori...** (Izvještaji) i **Uredi sektore...** (u pravilu): naziv, boja (paleta ili #RRGGBB), ikonica iz biblioteke od 191 ikonice sa pretragom (riječi na našem jeziku: slavina, sijalica, alat, kada, bašta...) ili **Uvezi SVG...** (24 x 24, sa linijama - npr. lucide.dev), riječi za predlog po nazivu pravila, aktivan / neaktivan, redoslijed, novi sektor, brisanje (ne može ako ga koristi neko pravilo). Pregled oznake i kartice uživo. Sektori se čuvaju u bazi (nova tabela **`dbo._Izvjestaji_Sektori`** - pokrenuti **`SETUP_-_Cer_IT_sektori.sql`**, koji upiše postojećih 7 sektora); server ih čita iz baze, pa se nove ikonice vide i u mejlu, PDF-u i Excelu. Bez tabele sve radi kao do sada. Ikonice: Cer IT i [Lucide](https://lucide.dev) (ISC licenca, link *licenca* u prozoru Sektori).
+- **Preuzmi potpis...** (prozor Potpis u mejlovima): ZIP sa potpisom za ručno podešavanje u poslovnom mejlu - `Potpis.htm` sa folderom slika (Outlook za Windows: kopirati u folder potpisa), `Potpis (jedan fajl).html` sa ugrađenim slikama i banerima (novi Outlook, Outlook na webu, Gmail: otvoriti, označiti sve, kopirati, zalijepiti), `Potpis.txt` i `Uputstvo.txt`. Isti potpis i baneri kao u izvještajima.
+- **Brže pokretanje i rad:**
+  - C# dijelovi (naslovna traka, prečice, PDF, akcijske cijene, tabele) prevode se **jednom** i čuvaju u `%LOCALAPPDATA%\CerIT\kes` - ranije se prevodili pri svakom pokretanju (pola sekunde do nekoliko sekundi). Prvo pokretanje nove verzije ih prevede, sljedeća samo učitaju. Isto na serveru (folder `kes` pored skripte).
+  - `CerIT.ps1` je oko trećine manji (bez komentara, resursi sabijeni u jedan blok): 2,7 MB umjesto 4 MB, brže čitanje, ps2exe i antivirus imaju manje posla.
+  - Tabele: virtualizacija kolona i recikliranje redova (brže pomjeranje i učitavanje velikih tabela).
+  - `pokretanje.log` sada pokazuje i vrijeme **prije** skripte (pokretanje .exe-a, provjera antivirusa, mreža), da li je pokrenut .exe ili .ps1, sa lokalnog ili mrežnog diska, i C# iz keša / prevod.
+- Server: `Posalji-Izvjestaje.ps1` **1.34.0** (zamijeniti na serveru; `Posalji-Izvjestaje.ini` ostaje).
+
 ## 3.67.1
 
 - **Izvorni kod na GitHub-u** (javni repozitorij). Iz koda i dokumentacije su uklonjeni interni podaci: adresa SQL servera, mejl nalog za slanje, nazivi SQL prijava i računara, ime iz primjera i broj telefona iz primjera (zamijenjeni opštim primjerima).

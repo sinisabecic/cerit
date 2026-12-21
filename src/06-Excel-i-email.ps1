@@ -8,7 +8,7 @@
 # Cijena sa akcijskim popustom u Excelu / PDF-u (Cer IT 3.42.0 / skripta 1.22.0): u celiji je nova cijena (zbirovi, grupe i
 # analitika je racunaju kao broj), a prikaze se kao precrtana stara cijena i nova cijena crvenom bojom u istoj celiji.
 if (-not ('CerAkcPrice' -as [type])) {
-    Add-Type -TypeDefinition @'
+    Add-CerType 'CerAkcPrice' @'
 using System;
 using System.Globalization;
 // Cijena sa akcijskim popustom za izvoz (Cer IT 3.42.0): racuna se kao nova cijena (zbirovi, grupe), a Excel / PDF je prikazu
@@ -1807,7 +1807,8 @@ $XlsxBgFns = @('Get-XlsxColName', 'ConvertTo-XmlText', 'Get-XlsxSheetName', 'Wri
                'Get-XlsxChartTx', 'New-XlsxChartXml', 'New-XlsxAnalytics', 'Test-GenNum', 'Get-GenKey', 'Format-GenLabel', 'Get-GenColKinds', 'Format-GenRows',
                'Get-GenAgg', 'Get-GenGroups', 'Get-GenSummaryBlocks', 'Get-GenTopShare', 'New-GenAnalytics', 'New-GenTotalRow', 'Get-GenXlsxParts',
                'Get-MailInsertPos', 'New-MailGridXlsx', 'Get-XlsxPicBytes',
-               'ConvertTo-PdfCellText', 'ConvertTo-PdfData', 'Write-CerPdf', 'ConvertTo-CerJpeg', 'Get-PdfPicMap', 'Write-MailTable', 'ConvertTo-PdfAna')
+               'ConvertTo-PdfCellText', 'ConvertTo-PdfData', 'Write-CerPdf', 'ConvertTo-CerJpeg', 'Get-PdfPicMap', 'Write-MailTable', 'ConvertTo-PdfAna',
+               'Add-CerType')                                                    # 3.68.0: CerPdf iz kesa i u pozadini
 function Get-XlsxBgDefs {
     if ($state.XlsxBgDefs) { return $state.XlsxBgDefs }
     $sb = New-Object System.Text.StringBuilder
@@ -1820,7 +1821,7 @@ function Get-XlsxBgDefs {
     $state.XlsxBgDefs = $sb.ToString()
     return $state.XlsxBgDefs
 }
-function Get-XlsxBgVars { return @{ XlsxPalette = $XlsxPalette; XS = $XS; ChartColors = $ChartColors; CerPdfCs = $CerPdfCs } }
+function Get-XlsxBgVars { return @{ XlsxPalette = $XlsxPalette; XS = $XS; ChartColors = $ChartColors; CerPdfCs = $CerPdfCs; CerTypeDir = $CerTypeDir; CerTypeStats = $CerTypeStats } }
 $MailBgWorker = {
     param([string]$defs, $vars, $a)
     $ErrorActionPreference = 'Stop'
@@ -2181,7 +2182,7 @@ function Write-MailTable([string]$path, [string]$sheet, [string[]]$heads, $rows,
     if ($fmt -ne 'PDF') { Write-Xlsx $path $sheet $heads $rows $layout $extra $pics }
     if ($fmt -eq 'XLSX') { return }
     $pp = $(if ($fmt -eq 'PDF') { $path } else { [IO.Path]::ChangeExtension($path, '.pdf') })
-    if (-not ('CerPdf' -as [type])) { Add-Type -TypeDefinition $CerPdfCs }
+    if (-not ('CerPdf' -as [type])) { Add-CerType 'CerPdf' $CerPdfCs }
     $accent = $(if ($pdf.Accent) { [string]$pdf.Accent } else { '#E8830C' })
     $pd = ConvertTo-PdfData $heads $rows $layout $accent
     $px = $(if ($null -ne $pics -and [int]$pics.Px -gt 0) { [int]$pics.Px } else { 40 })
@@ -4237,8 +4238,7 @@ public static class CerColVals {
     }
 }
 '@ }
-    if ($PSVersionTable.PSEdition -ne 'Core') { $ctArgs.ReferencedAssemblies = @('System.Data', 'System.Xml') }     # Windows PowerShell 5.1
-    Add-Type @ctArgs
+    Add-CerType 'CerColVals' ([string]$ctArgs.TypeDefinition) $(if ($PSVersionTable.PSEdition -ne 'Core') { @('System.Data', 'System.Xml') } else { @() })     # 3.68.0: kes (Windows PowerShell 5.1: System.Data, System.Xml)
 }
 $colFilterXaml = Get-CerText 'xaml\colFilter.xaml'
 $FltInv = [System.Globalization.CultureInfo]::InvariantCulture

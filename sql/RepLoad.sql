@@ -3,7 +3,8 @@ SELECT CAST(1 AS bit) AS Postoji,
        CAST(CASE WHEN OBJECT_ID('dbo._Izvjestaji_Tipovi', 'U') IS NULL THEN 0 ELSE 1 END AS bit) AS Tipovi,
        CAST(CASE WHEN COL_LENGTH('dbo._Izvjestaji_Tipovi', 'anSkriven') IS NULL THEN 0 ELSE 1 END AS bit) AS TipoviSkriven,
        CAST(CASE WHEN OBJECT_ID('dbo._Izvjestaji_Pracenje', 'U') IS NOT NULL AND OBJECT_ID('dbo._Izvjestaji_PracenjeOznake', 'U') IS NOT NULL
-                 THEN 1 ELSE 0 END AS bit) AS Pracenje;                      -- 3.58.0: tabele za Prati artikal (SETUP - Cer IT pracenje artikala)
+                 THEN 1 ELSE 0 END AS bit) AS Pracenje,                      -- 3.58.0: tabele za Prati artikal (SETUP - Cer IT pracenje artikala)
+       CAST(CASE WHEN OBJECT_ID('dbo._Izvjestaji_Sektori', 'U') IS NULL THEN 0 ELSE 1 END AS bit) AS Sektori;      -- 3.68.0: SETUP - Cer IT sektori
 SELECT
     CAST(0 AS bit)                                         AS Oznaci,
     p.anId                                                 AS Id,
@@ -64,3 +65,8 @@ ELSE
         CAST(NULL AS varchar(9)) AS Boja,
         CAST(NULL AS bit) AS Skriven
     WHERE 1 = 0;
+-- 3.68.0: sektori - obiljezje izvjestaja (tabelu pravi SETUP - Cer IT sektori; bez nje ugradjeni sektori)
+IF OBJECT_ID('dbo._Izvjestaji_Sektori', 'U') IS NOT NULL
+    EXEC sp_executesql N'SELECT acKljuc AS Kljuc, acNaziv AS Naziv, acBoja AS Boja, ISNULL(acSvijetla, '''') AS Svijetla, acIkona AS Ikona, ISNULL(acRijeci, N'''') AS Rijeci, anRedoslijed AS Redoslijed, anAktivan AS Aktivan FROM dbo._Izvjestaji_Sektori ORDER BY anRedoslijed, acNaziv;';
+ELSE
+    SELECT CAST(NULL AS varchar(30)) AS Kljuc WHERE 1 = 0;

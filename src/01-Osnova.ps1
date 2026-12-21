@@ -3,7 +3,7 @@ $CerStartWatch = [Diagnostics.Stopwatch]::StartNew()      # trajanje pokretanja 
 
 # ---------- Podrazumijevane vrijednosti (koriste se ako ih nema u config.ini) ----------
 $DefaultLogin = ''                       # nalog se upisuje samo u config.ini ([Prijava] Nalog = DOMEN\korisnik)
-$AppVersion   = '3.67.1'
+$AppVersion   = '3.68.0'
 $DefaultPath  = 'C:\Program Files\Microsoft SQL Server Management Studio 22\Release\Common7\IDE\SSMS.exe'
 # 3.49.0: korisnik Pantheona za evidenciju izmjena (anUserIns / anUserChg) u upitima Cer IT-a: povezani korisnik prijave
 # (Sifarnici - SQL prijave, dbo._CerIT_Prijave; Cer IT ga postavlja u SESSION_CONTEXT svake konekcije) ili prijava
@@ -16,6 +16,48 @@ $VisibleColumns = @('IdKorisnika', 'Korisnik', 'ImePrezime', 'KodOperatera', 'Br
                     'Aplikacija', 'Neaktivno')
 
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, System.Xaml, System.Data, System.Security
+# ---------- 3.68.0: C# se prevodi jednom (brze pokretanje) ----------
+# Add-Type u Windows PowerShellu 5.1 svaki put pokrece prevodilac (csc) - oko pola sekunde do nekoliko sekundi po bloku. Prevedeni
+# DLL se cuva u %LOCALAPPDATA%\CerIT\kes (naziv tipa + hash koda, verzije PowerShella i .NET-a); sljedeci put se samo ucita. Promjena koda = novi
+# hash = novi prevod; stari DLL istog tipa se brise (ako ga drugi pokrenuti proces ne drzi). Greska kesa = prevod u memoriji kao ranije.
+$CerTypeStats = @{ Kes = 0; Prevod = 0; Ms = 0 }
+function Add-CerType([string]$Name, [string]$Code, [string[]]$Refs = @()) {
+    if ($Name -and ($Name -as [type])) { return }
+    $sw = [Diagnostics.Stopwatch]::StartNew()
+    try {
+        $dir = $CerTypeDir
+        if ($dir) {
+            try {
+                $sha = [System.Security.Cryptography.SHA256]::Create()
+                $key = $Code + "`n" + ($Refs -join ';') + "`n" + [string]$PSVersionTable.PSVersion + "`n" + [string][Environment]::Version
+                $h = ([BitConverter]::ToString($sha.ComputeHash([Text.Encoding]::UTF8.GetBytes($key))) -replace '-', '').Substring(0, 20)
+                $safe = ($Name -replace '[^\w]', '_')
+                $dll = Join-Path $dir ($safe + '-' + $h + '.dll')
+                if (-not (Test-Path -LiteralPath $dll)) {
+                    if (-not (Test-Path -LiteralPath $dir)) { [void](New-Item -ItemType Directory -Path $dir -Force) }
+                    $a = @{ TypeDefinition = $Code; OutputAssembly = $dll; OutputType = 'Library'; ErrorAction = 'Stop' }
+                    if ($Refs.Count) { $a.ReferencedAssemblies = $Refs }
+                    Add-Type @a
+                    $CerTypeStats.Prevod++
+                } else { $CerTypeStats.Kes++ }
+                if (-not ($Name -as [type])) { Add-Type -Path $dll -ErrorAction Stop }
+                if ($Name -as [type]) {
+                    foreach ($old in @(Get-ChildItem -LiteralPath $dir -Filter ($safe + '-*.dll') -ErrorAction SilentlyContinue)) {
+                        if ($old.FullName -ne $dll) { try { Remove-Item -LiteralPath $old.FullName -Force -ErrorAction Stop } catch { } }
+                    }
+                    return
+                }
+            } catch { }
+        }
+        if ($Name -as [type]) { return }
+        $a = @{ TypeDefinition = $Code; ErrorAction = 'Stop' }
+        if ($Refs.Count) { $a.ReferencedAssemblies = $Refs }
+        Add-Type @a
+        $CerTypeStats.Prevod++
+    } finally { $CerTypeStats.Ms += $sw.ElapsedMilliseconds }
+}
+$CerTypeDir = $null
+try { $tb0 = $env:LOCALAPPDATA; if (-not $tb0) { $tb0 = [IO.Path]::GetTempPath() }; $CerTypeDir = Join-Path $tb0 'CerIT\kes' } catch { }
 
 # Impersonacija (WindowsImpersonationContext) postoji samo u .NET Frameworku -> samo Windows PowerShell 5.1
 if ($PSVersionTable.PSEdition -eq 'Core') {
@@ -37,7 +79,7 @@ if (-not $mutexNew) {
 # NetOnly:        CreateProcessWithLogonW sa LOGON_NETCREDENTIALS_ONLY (pokretanje SSMS-a)
 # NetCredContext: LogonUser(NEW_CREDENTIALS) + impersonacija = /netonly za SqlClient konekcije
 # WinChrome:      tamna naslovna traka (Windows 10/11) i boja naslovne trake (Windows 11)
-Add-Type -TypeDefinition @"
+Add-CerType 'WinChrome' @"
 using System;
 using System.IO;
 using System.Runtime.InteropServices;
@@ -243,7 +285,7 @@ public static class WinChrome
 # pa precica radi bez obzira gdje je fokus u prozoru (i kad ga nema). PowerShell se poziva samo za Ctrl+K (ne za svaku poruku).
 # Ako se ne prevede, ostaje Ctrl+K preko PreviewKeyDown prozora.
 try {
-    Add-Type -ReferencedAssemblies ([System.Windows.Interop.ComponentDispatcher].Assembly.Location) -TypeDefinition @"
+    Add-CerType 'CerKeys' -Refs @([System.Windows.Interop.ComponentDispatcher].Assembly.Location) -Code @"
 using System;
 using System.Runtime.InteropServices;
 using System.Windows.Interop;

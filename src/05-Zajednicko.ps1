@@ -20,7 +20,17 @@ function Write-StartLog {
         $f = Join-Path $dir 'pokretanje.log'
         $proc = 0.0
         try { $proc = ((Get-Date) - [Diagnostics.Process]::GetCurrentProcess().StartTime).TotalSeconds } catch { }
-        $line = '{0:yyyy-MM-dd HH:mm:ss}  {1}  od pokretanja procesa {2:N2} s  |  skripta: Prijava vidljiva {3:N2} s, spremno {4:N2} s  |  stilovi {5} ms ({6})  |  prozori: {7}' -f (Get-Date), $AppVersion, $proc, [double]$state.StartShown, $CerStartWatch.Elapsed.TotalSeconds, $StylesMs, $(if ($SharedStyles) { 'jednom' } else { 'po prozoru' }), (@($state.WinTimes) -join ', ')
+        # 3.68.0: vrijeme prije prvog reda skripte (pokretanje PowerShella / .exe, citanje i provjera skripte, antivirus),
+        # odakle je pokrenuto (lokalni disk / mreza) i C# (iz kesa / preveden)
+        $pre = [Math]::Max(0.0, $proc - $CerStartWatch.Elapsed.TotalSeconds)
+        $host0 = 'ps1'; $loc = 'lokalni disk'
+        try {
+            $exe = [Diagnostics.Process]::GetCurrentProcess().MainModule.FileName
+            $sp = $(if ($exe -match '(?i)\\CerIT\.exe$') { $host0 = 'exe'; $exe } elseif ($AppScript) { $AppScript } else { $exe })
+            if ($sp.StartsWith('\\')) { $loc = 'mreža (UNC)' } elseif ((New-Object IO.DriveInfo ($sp.Substring(0, 1))).DriveType -eq 'Network') { $loc = 'mrežni disk' }
+        } catch { }
+        $cs = $(if ($CerTypeStats) { "C#: iz keša $($CerTypeStats.Kes), prevedeno $($CerTypeStats.Prevod), $($CerTypeStats.Ms) ms" } else { 'C#: ?' })
+        $line = '{0:yyyy-MM-dd HH:mm:ss}  {1}  od pokretanja procesa {2:N2} s  |  prije skripte {8:N2} s ({9}, {10})  |  skripta: Prijava vidljiva {3:N2} s, spremno {4:N2} s  |  {11}  |  stilovi {5} ms ({6})  |  prozori: {7}' -f (Get-Date), $AppVersion, $proc, [double]$state.StartShown, $CerStartWatch.Elapsed.TotalSeconds, $StylesMs, $(if ($SharedStyles) { 'jednom' } else { 'po prozoru' }), (@($state.WinTimes) -join ', '), $pre, $host0, $loc, $cs
         $old = @(); if (Test-Path -LiteralPath $f) { $old = @(Get-Content -LiteralPath $f -Encoding UTF8 | Select-Object -Last 29) }
         Set-Content -LiteralPath $f -Value (@($old) + $line) -Encoding UTF8
     } catch { }

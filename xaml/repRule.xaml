@@ -195,7 +195,11 @@
                 <Border x:Name="RuSekBox" Margin="0,12,0,0" Padding="14,12,14,10" CornerRadius="10" BorderThickness="1"
                         BorderBrush="{DynamicResource ControlStrokeBrush}" Background="{DynamicResource BgBrush}">
                   <StackPanel>
-                    <TextBlock Text="Sektor - obilježje izvještaja" FontWeight="SemiBold"/>
+                    <DockPanel>
+                      <Button x:Name="RuSekEdit" DockPanel.Dock="Right" Height="28" MinHeight="28" Padding="10,0" Content="Uredi sektore..."
+                              ToolTip="Izmjena i dodavanje sektora: naziv, boja i ikonica (važi za sve korisnike)"/>
+                      <TextBlock Text="Sektor - obilježje izvještaja" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                    </DockPanel>
                     <TextBlock Text="Znak sektora ide u kartice i naslov Analitike u mejlu, pored naslova svake strane PDF-a i u Excel (znak desno od zaglavlja i boja lista)"
                                FontSize="11" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,2,0,10"/>
                     <WrapPanel x:Name="RuSekChips"/>
@@ -1018,7 +1022,9 @@
                     </StackPanel>
                     <StackPanel Margin="0,0,0,10">
                       <TextBlock Text="Nosilac troška" Style="{StaticResource Label}"/>
-                      <TextBox x:Name="RuObrNos" MaxLength="200"/>
+                      <!-- 3.68.0: svi nosioci troska (tHE_CostDrv) u padajucem spisku; moze i upis sifre ili dijela naziva -->
+                      <ComboBox x:Name="RuObrNos" Style="{StaticResource EditCombo}" IsEditable="True" Height="36" IsTextSearchEnabled="True"
+                                ToolTip="Izaberi nosioca troška sa spiska ili upiši šifru ili dio naziva; prazno = svi nosioci"/>
                     </StackPanel>
                     <StackPanel Margin="10,0,0,10">
                       <TextBlock Text="Odg. osoba" Style="{StaticResource Label}"/>

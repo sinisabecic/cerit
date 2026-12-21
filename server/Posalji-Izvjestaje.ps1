@@ -98,6 +98,9 @@
     slajdera banera u potpisu se ne salju (i iz ranije sacuvanih potpisa). U futeru PDF-a "IT sektor Podgorica" umjesto skripte.
     1.33.1 (Cer IT 3.67.1): adresa SQL servera i baza nisu vise u skripti nego u Posalji-Izvjestaje.ini pored nje (javni repozitorij);
     bez ini fajla i parametara skripta upise gresku u izvjestaji.log i stane. Bez naziva mail naloga u porukama.
+    1.34.0 (Cer IT 3.68.0): sektori (naziv, boja, ikonica) iz tabele dbo._Izvjestaji_Sektori ako postoji (inace ugradjeni);
+    Obracun izdatih racuna - nosilac troska po sifri ili dijelu naziva; C# (PDF, IMAP, akcijske cijene) se prevodi jednom
+    i cuva u folderu kes pored skripte.
 
     Adresa SQL servera i baza su u fajlu Posalji-Izvjestaje.ini pored skripte (1.33.1 - nisu u kodu):
         Server = <server,port>     (kao u SSMS-u)
@@ -124,7 +127,7 @@ $ErrorActionPreference = 'Stop'
 $Here    = Split-Path -Parent $MyInvocation.MyCommand.Path
 $PwdFile = Join-Path $Here 'smtp.lozinka'
 $LogFile = Join-Path $Here 'izvjestaji.log'
-$Version = '1.33.1'
+$Version = '1.34.0'
 $DocOrg = 'IT sektor Podgorica'                         # 1.33.0: potpis u futeru PDF-a (umjesto naziva i verzije skripte)
 
 function Write-FileLog([string]$text) {
@@ -159,6 +162,48 @@ if (-not $SetPassword -and (-not $Server -or -not $Database)) {
     Write-Host $m
     exit 1
 }
+
+# ---------- 3.68.0: C# se prevodi jednom (brze pokretanje) ----------
+# Add-Type u Windows PowerShellu 5.1 svaki put pokrece prevodilac (csc) - oko pola sekunde do nekoliko sekundi po bloku. Prevedeni
+# DLL se cuva u folderu kes pored skripte (naziv tipa + hash koda, verzije PowerShella i .NET-a); sljedeci put se samo ucita. Promjena koda = novi
+# hash = novi prevod; stari DLL istog tipa se brise (ako ga drugi pokrenuti proces ne drzi). Greska kesa = prevod u memoriji kao ranije.
+$CerTypeStats = @{ Kes = 0; Prevod = 0; Ms = 0 }
+function Add-CerType([string]$Name, [string]$Code, [string[]]$Refs = @()) {
+    if ($Name -and ($Name -as [type])) { return }
+    $sw = [Diagnostics.Stopwatch]::StartNew()
+    try {
+        $dir = $CerTypeDir
+        if ($dir) {
+            try {
+                $sha = [System.Security.Cryptography.SHA256]::Create()
+                $key = $Code + "`n" + ($Refs -join ';') + "`n" + [string]$PSVersionTable.PSVersion + "`n" + [string][Environment]::Version
+                $h = ([BitConverter]::ToString($sha.ComputeHash([Text.Encoding]::UTF8.GetBytes($key))) -replace '-', '').Substring(0, 20)
+                $safe = ($Name -replace '[^\w]', '_')
+                $dll = Join-Path $dir ($safe + '-' + $h + '.dll')
+                if (-not (Test-Path -LiteralPath $dll)) {
+                    if (-not (Test-Path -LiteralPath $dir)) { [void](New-Item -ItemType Directory -Path $dir -Force) }
+                    $a = @{ TypeDefinition = $Code; OutputAssembly = $dll; OutputType = 'Library'; ErrorAction = 'Stop' }
+                    if ($Refs.Count) { $a.ReferencedAssemblies = $Refs }
+                    Add-Type @a
+                    $CerTypeStats.Prevod++
+                } else { $CerTypeStats.Kes++ }
+                if (-not ($Name -as [type])) { Add-Type -Path $dll -ErrorAction Stop }
+                if ($Name -as [type]) {
+                    foreach ($old in @(Get-ChildItem -LiteralPath $dir -Filter ($safe + '-*.dll') -ErrorAction SilentlyContinue)) {
+                        if ($old.FullName -ne $dll) { try { Remove-Item -LiteralPath $old.FullName -Force -ErrorAction Stop } catch { } }
+                    }
+                    return
+                }
+            } catch { }
+        }
+        if ($Name -as [type]) { return }
+        $a = @{ TypeDefinition = $Code; ErrorAction = 'Stop' }
+        if ($Refs.Count) { $a.ReferencedAssemblies = $Refs }
+        Add-Type @a
+        $CerTypeStats.Prevod++
+    } finally { $CerTypeStats.Ms += $sw.ElapsedMilliseconds }
+}
+$CerTypeDir = Join-Path $Here 'kes'
 
 # ---------- lozinka SMTP naloga ----------
 Add-Type -AssemblyName System.Security
@@ -237,7 +282,7 @@ function Get-Str($v) { if ($v -is [DBNull] -or $null -eq $v) { return '' } retur
 # Cijena sa akcijskim popustom u Excelu / PDF-u (Cer IT 3.42.0 / skripta 1.22.0): u celiji je nova cijena (zbirovi, grupe i
 # analitika je racunaju kao broj), a prikaze se kao precrtana stara cijena i nova cijena crvenom bojom u istoj celiji.
 if (-not ('CerAkcPrice' -as [type])) {
-    Add-Type -TypeDefinition @'
+    Add-CerType 'CerAkcPrice' @'
 using System;
 using System.Globalization;
 // Cijena sa akcijskim popustom za izvoz (Cer IT 3.42.0): racuna se kao nova cijena (zbirovi, grupe), a Excel / PDF je prikazu
@@ -1745,7 +1790,7 @@ function Format-Html([string]$s) { return [System.Net.WebUtility]::HtmlEncode($s
 # _Izvjestaji_Postavke.anPonoviMin minuta (prazno = 10). Kolone podesavanja dodaje SETUP - Cer IT ponovno slanje; bez njih je
 # sve iskljuceno. IMAP: server / port / veza iz podesavanja (prazno = SMTP server, 993, SSL), korisnik i lozinka = SMTP nalog.
 if (-not ('CerImap' -as [type])) {
-    Add-Type -TypeDefinition @'
+    Add-CerType 'CerImap' @'
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -3137,6 +3182,30 @@ function Get-SectorImg($sek, [string]$var, [string]$col) {
     }
     return $cid
 }
+# 1.34.0: sektori iz dbo._Izvjestaji_Sektori (Cer IT 3.68.0 - Sektori...); bez tabele ili prazne ostaju ugradjeni ($Sectors gore)
+function Get-SectorLight([string]$hex) {
+    $h = ([string]$hex).TrimStart('#')
+    if ($h -notmatch '^[0-9A-Fa-f]{6}$') { return '#F2F2F2' }
+    $c = @(0, 2, 4 | ForEach-Object { [Convert]::ToInt32($h.Substring($_, 2), 16) })
+    return ('#' + (($c | ForEach-Object { '{0:X2}' -f [int][Math]::Round($_ + (255 - $_) * 0.9) }) -join ''))
+}
+function Read-Sectors($conn) {
+    try {
+        $t = Get-Table $conn ("IF OBJECT_ID('dbo._Izvjestaji_Sektori', 'U') IS NOT NULL " +
+                              "EXEC sp_executesql N'SELECT acKljuc, acNaziv, acBoja, acSvijetla, acIkona, acRijeci FROM dbo._Izvjestaji_Sektori ORDER BY anRedoslijed, acNaziv;' " +
+                              "ELSE SELECT CAST(NULL AS varchar(30)) AS acKljuc WHERE 1 = 0;")
+        if ($t.Rows.Count -eq 0 -or -not $t.Columns.Contains('acIkona')) { return }
+        $m = [ordered]@{}
+        foreach ($r in $t.Rows) {
+            $k = (Get-Str $r['acKljuc']).Trim().ToUpperInvariant(); $c = (Get-Str $r['acBoja']).Trim(); $p = (Get-Str $r['acIkona']).Trim()
+            if (-not $k -or $c -notmatch '^#[0-9A-Fa-f]{6}$' -or -not $p) { continue }
+            $l = (Get-Str $r['acSvijetla']).Trim(); if ($l -notmatch '^#[0-9A-Fa-f]{6}$') { $l = Get-SectorLight $c }
+            $w = @((Get-Str $r['acRijeci']) -split '[,;]' | ForEach-Object { $_.Trim().ToLowerInvariant() } | Where-Object { $_ })
+            $m[$k] = @{ Name = (Get-Str $r['acNaziv']).Trim(); Color = $c.ToUpperInvariant(); Light = $l.ToUpperInvariant(); Keys = $w; Path = $p }
+        }
+        if ($m.Count) { $script:Sectors = $m }
+    } catch { Write-FileLog "Sektori iz baze se ne mogu ucitati ($($_.Exception.Message)) - koriste se ugradjeni." }
+}
 # sektor pravila (acParametri.sektor) ili $null; nepoznat kljuc = bez obiljezja
 function Get-RuleSector($raw) {
     if ($null -eq $raw) { return $null }
@@ -4252,7 +4321,8 @@ WHERE m.adDate >= @od AND m.adDate < @do
   AND (@dob = '' OR si.acSupplier LIKE @dob)
   AND (@nobj = 0 OR m.acIssuer IN (SELECT o FROM @obj))
   AND (@odj = '' OR m.acDept LIKE @odj)
-  AND (@nos = '' OR mi.acCostDrv LIKE @nos)
+  AND (@nos = '' OR mi.acCostDrv LIKE @nos                                     -- 1.34.0: sifra nosioca ili dio naziva
+       OR EXISTS (SELECT 1 FROM dbo.tHE_CostDrv cdn WHERE cdn.acCostDrv = mi.acCostDrv AND cdn.acName LIKE N'%' + @nos + N'%'))
   AND (@odg = '' OR u.acSubject LIKE @odg OR u.acUserId LIKE @odg)
   AND (@np = '' OR m.acPayMethod LIKE @np)
   AND (@pref = 0 OR (@pref = 1 AND mi.anQty > 0) OR (@pref = 2 AND mi.anQty < 0))
@@ -4625,7 +4695,7 @@ foreach ($e in @(@(0x0160, 0x8A, 667, 667), @(0x0161, 0x9A, 500, 556), @(0x017D,
 $PdfEncDiff = '/Differences [129 /Cacute 141 /Ccaron 144 /cacute 157 /ccaron 208 /Dcroat 240 /dcroat]'
 # 1.28.0: racun i crtanje PDF-a u C# (isti izgled kao 1.26.0; PowerShell je za 10.000+ redova trajao minutima)
 if (-not ('CerPdf' -as [type])) {
-    Add-Type -TypeDefinition @'
+    Add-CerType 'CerPdf' @'
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -6637,6 +6707,7 @@ try {
     $script:SetRow = $set
     $script:ResendOn = ($set.Table.Columns.Contains('anPonovi') -and $set['anPonovi'] -isnot [DBNull] -and [bool]$set['anPonovi'])      # 1.27.0
     Read-TypeNames $conn
+    Read-Sectors $conn                                                       # 1.34.0: sektori iz baze (Cer IT - Sektori...)
     if ($set.Table.Columns.Contains('anNapomena')) { $script:NoteOn = [bool]$set['anNapomena'] }
     if ($set.Table.Columns.Contains('acNapomena')) { $script:NoteText = Get-Str $set['acNapomena'] }
     if ($set.Table.Columns.Contains('anDanaPriloga') -and $set['anDanaPriloga'] -isnot [DBNull]) { $script:LogDays = [Math]::Max(0, [int]$set['anDanaPriloga']) }   # 1.25.0
