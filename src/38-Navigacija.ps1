@@ -1,7 +1,7 @@
 ﻿# =====================================================================
 #  NAVIGACIJA (3.36.0)
-#  * Traka modula lijevo (3.36.1): Nazad (kad je modul otvoren iz drugog modula), Pocetna, Moduli (meni sa svim modulima).
-#    Izabrani modul se otvori ispred, a trenutni ostaje otvoren iza: Nazad / X vraca u prethodni, Pocetna na Launcher.
+#  * 3.70.0: jedan prozor - Pocetna i moduli su stranice na istom mjestu (Show-CerMain), X zatvara aplikaciju; zajednicki
+#    bocni meni lijevo (xaml\rail.xaml) sa poljem Pretrazi meni; kartice Pocetne iz istog spiska stavki.
 #  * Polje pretrage kao na macOS-u (xaml\searchField.xaml); dok je aktivno, ostatak prozora je zatamnjen.
 #  * Pretraga cijele aplikacije: polje na sredini trake (Launcher i svi moduli), precica Ctrl+K. Rezultati su grupisani po
 #    modulu / sekciji: moduli i stavke, radnje, kontakti, korisnici Pantheona, pravila izvjestaja, problemi i rjesenja,
@@ -24,10 +24,73 @@ $CerMods = @(
 )
 function Get-CerMod([string]$key) { foreach ($m in $CerMods) { if ($m.Key -eq $key) { return $m } }; return $null }
 function Get-CerModOfWin($win) { foreach ($m in $CerMods) { if ($null -ne $m.Win -and [object]::ReferenceEquals($m.Win, $win)) { return $m } }; return $null }
-# $true = modul je otvoren (SSMS: pokrenut). Modul otvoren iz drugog modula (Moduli, pretraga) pamti odakle je otvoren - dugme
-# Nazad vraca tamo; otvoren iz Launchera - bez dugmeta Nazad.
-$state.NavBack = @{}
-function Get-CerActiveModWin { foreach ($m in $CerMods) { if ($null -ne $m.Win -and $m.Win.IsVisible -and $m.Win.IsActive) { return $m.Win } }; return $null }
+# ---------- 3.70.0: jedan prozor ----------
+# Pocetna (Launcher) i moduli su i dalje posebni WPF prozori (kod modula ostaje isti), ali se ponasaju kao JEDAN prozor:
+# vidljiv je uvijek samo jedan, na istom mjestu i iste velicine (i uvecan), sa istim bocnim menijem lijevo. Prelazak na
+# drugu stranicu zatvara trenutni modul kao ranije dugme Pocetna (oslobadja podatke; Kompanija pita za nesacuvane
+# izmjene), a Pocetna se samo sakrije. X (ili Alt+F4) na bilo kojoj stranici zatvara aplikaciju - kao X na Launcheru.
+# Pokreni SSMS ostaje posebna aplikacija.
+$CerMainWins = @(@($lnWin) + @($CerMods | Where-Object { $null -ne $_.Win } | ForEach-Object { $_.Win }))
+$state.CerNavClosing = $false
+$state.CerLeaveOk = $false
+function Test-CerMainWin($w) { foreach ($x in $CerMainWins) { if ([object]::ReferenceEquals($x, $w)) { return $true } }; return $false }
+# trenutna stranica: vidljiv glavni prozor (aktivni ima prednost), osim $except (ciljne stranice)
+function Get-CerCurMain($except) {
+    $vis = @($CerMainWins | Where-Object { $_.IsVisible -and -not [object]::ReferenceEquals($_, $except) })
+    foreach ($w in $vis) { if ($w.IsActive) { return $w } }
+    if ($vis.Count -gt 0) { return $vis[0] }
+    return $null
+}
+# polozaj, velicina i uvecanje prelaze sa stranice na stranicu
+function Copy-CerBounds($from, $to) {
+    try {
+        $max = ($from.WindowState -eq [System.Windows.WindowState]::Maximized)
+        $r = $(if ($from.WindowState -ne [System.Windows.WindowState]::Normal) { $from.RestoreBounds } else { [System.Windows.Rect]::new($from.Left, $from.Top, $from.ActualWidth, $from.ActualHeight) })
+        $to.WindowStartupLocation = [System.Windows.WindowStartupLocation]::Manual
+        if ($to.WindowState -ne [System.Windows.WindowState]::Normal) { $to.WindowState = [System.Windows.WindowState]::Normal }
+        if (-not $r.IsEmpty -and $r.Width -ge 200 -and $r.Height -ge 200 -and -not [double]::IsInfinity($r.Left) -and -not [double]::IsNaN($r.Left)) {
+            $to.Left = $r.Left; $to.Top = $r.Top; $to.Width = $r.Width; $to.Height = $r.Height
+        }
+        if ($max) { $to.WindowState = [System.Windows.WindowState]::Maximized }
+    } catch { }
+}
+# moze li se napustiti trenutna stranica (Kompanija: nesacuvane izmjene); potvrda vazi do kraja tog prelaska
+function Confirm-CerLeave($cur) {
+    if ($state.CerLeaveOk -or $null -eq $cur) { return $true }
+    if ([object]::ReferenceEquals($cur, $fWin) -and (Get-FChanges).Count -gt 0) {
+        if (-not (Show-Confirm $fWin 'Nesačuvane izmjene' 'Ima izmjena koje nisu upisane u Pantheon. Preći na drugu stranicu bez upisa?' 'Pređi bez upisa' $true)) { return $false }
+    }
+    $state.CerLeaveOk = $true
+    return $true
+}
+# prikaz stranice: ista mjesto i velicina kao trenutna, pa se trenutna zatvori (modul) ili sakrije (Pocetna)
+function Show-CerMain($target) {
+    $cur = Get-CerCurMain $target
+    if ($null -ne $cur -and -not (Confirm-CerLeave $cur)) { return $false }
+    try {
+        [void](Initialize-CerSide $target)
+        if ($target.IsVisible) {
+            if ($target.WindowState -eq [System.Windows.WindowState]::Minimized) { $target.WindowState = [System.Windows.WindowState]::Normal }
+        } else {
+            if ($null -ne $cur) { Copy-CerBounds $cur $target }
+            elseif (-not [object]::ReferenceEquals($target, $lnWin)) { Set-ToolWindowSize $target }
+            $target.Show()
+        }
+        [void]$target.Activate()
+        foreach ($w in $CerMainWins) {
+            if ([object]::ReferenceEquals($w, $target) -or -not $w.IsVisible) { continue }
+            if ([object]::ReferenceEquals($w, $lnWin)) { $w.Hide(); continue }
+            $state.CerNavClosing = $true
+            try { $w.Close() } catch { Write-AuditLog "NAVIGACIJA zatvaranje ($($w.Title)): $($_.Exception.Message)" } finally { $state.CerNavClosing = $false }
+            if ($w.IsVisible) { $w.Hide() }                                   # zatvaranje odbijeno - stranica se ipak skloni
+        }
+        Update-CerSideSel $target
+    }
+    finally { $state.CerLeaveOk = $false }
+    return $true
+}
+# $true = modul je otvoren (SSMS: pokrenut). Otvaranje ide kroz plocicu (licenca, server / baza, prvo ucitavanje), a
+# provjera napustanja trenutne stranice ide PRIJE nje (plocica poslije prikaza ucitava podatke).
 function Open-CerModule([string]$key) {
     $m = Get-CerMod $key
     if ($null -eq $m -or -not $m.On) { return $false }
@@ -35,105 +98,10 @@ function Open-CerModule([string]$key) {
         Show-Toast 'Prijava je istekla - odjavi se i prijavi ponovo.' 'err'
         return $false
     }
-    $from = Get-CerActiveModWin
-    $m.Tile.RaiseEvent((New-Object System.Windows.RoutedEventArgs([System.Windows.Controls.Primitives.ButtonBase]::ClickEvent)))
-    if ($null -ne $m.Win) {
-        if ($null -ne $from -and -not [object]::ReferenceEquals($from, $m.Win)) { $state.NavBack[$m.Key] = $from }
-        elseif ($null -eq $from) { $state.NavBack.Remove($m.Key) }
-        Update-CerBackButton $m.Win
-    }
+    if ($null -ne $m.Win -and -not $m.Win.IsVisible -and -not (Confirm-CerLeave (Get-CerCurMain $m.Win))) { return $false }
+    try { $m.Tile.RaiseEvent((New-Object System.Windows.RoutedEventArgs([System.Windows.Controls.Primitives.ButtonBase]::ClickEvent))) }
+    finally { $state.CerLeaveOk = $false }
     return ($null -eq $m.Win -or $m.Win.IsVisible)
-}
-# Nazad: vidljivo kad je modul otvoren iz drugog modula koji je jos otvoren; oblacic kaze kamo
-function Update-CerBackButton($win) {
-    $m = Get-CerModOfWin $win
-    if ($null -eq $m -or $null -eq $m.Back) { return }
-    $t = $state.NavBack[$m.Key]
-    $on = ($null -ne $t -and $t.IsVisible)
-    $m.Back.Visibility = $(if ($on) { 'Visible' } else { 'Collapsed' })
-    if ($on) { $tm = Get-CerModOfWin $t; $m.Back.ToolTip = "Nazad u $(if ($tm) { $tm.Title } else { 'prethodni modul' }) (ovaj modul se zatvara)" }
-}
-function Invoke-CerBack($win) {
-    $m = Get-CerModOfWin $win
-    if ($null -eq $m) { return }
-    $t = $state.NavBack[$m.Key]
-    $state.NavBack.Remove($m.Key)
-    $win.Close()
-    if ($null -ne $t -and $t.IsVisible) {
-        if ($t.WindowState -eq [System.Windows.WindowState]::Minimized) { $t.WindowState = [System.Windows.WindowState]::Normal }
-        [void]$t.Activate()
-    }
-}
-
-# redoslijed aktiviranja prozora modula: X na modulu vraca u zadnji aktivni koji je jos otvoren (Show-Home)
-$state.ModOrder = New-Object System.Collections.ArrayList
-foreach ($m in $CerMods) {
-    if ($null -eq $m.Win) { continue }
-    $m.Win.Add_Activated({ param($s, $e) [void]$state.ModOrder.Remove($s); [void]$state.ModOrder.Add($s); Update-CerBackButton $s })
-}
-
-# ---------- traka modula lijevo: Nazad, Pocetna, Moduli (3.36.1) ----------
-# dugme sa ikonom i tekstom (stil NavButton); $chev = strelica nadolje (meni)
-function New-CerNavButton($win, [int]$glyph, [string]$text, [switch]$Chevron) {
-    $b = New-Object System.Windows.Controls.Button
-    $b.Style = $win.FindResource('NavButton')
-    $sp = New-Object System.Windows.Controls.StackPanel; $sp.Orientation = 'Horizontal'
-    $ic = New-Object System.Windows.Controls.TextBlock
-    $ic.FontFamily = $win.FindResource('IconFont'); $ic.Text = [string][char]$glyph; $ic.VerticalAlignment = 'Center'
-    $ic.FontSize = $(if ($glyph -eq 0xE76B) { 11 } else { 13 })
-    $ic.Margin = New-Object System.Windows.Thickness(0, 1, 7, 0)
-    $tx = New-Object System.Windows.Controls.TextBlock; $tx.Text = $text; $tx.VerticalAlignment = 'Center'; $tx.Margin = New-Object System.Windows.Thickness(0, 0, 0, 1)
-    [void]$sp.Children.Add($ic); [void]$sp.Children.Add($tx)
-    if ($Chevron) {
-        $cv = New-Object System.Windows.Controls.TextBlock
-        $cv.FontFamily = $win.FindResource('IconFont'); $cv.Text = [string][char]0xE70D; $cv.FontSize = 8; $cv.VerticalAlignment = 'Center'
-        $cv.Margin = New-Object System.Windows.Thickness(7, 2, 0, 0); $cv.Opacity = 0.6
-        [void]$sp.Children.Add($cv)
-    }
-    $b.Content = $sp
-    return $b
-}
-function Add-CerModButton($win, [string]$homeName) {
-    $hb = $win.FindName($homeName)
-    if ($null -eq $hb -or $hb.Parent -isnot [System.Windows.Controls.Grid]) { return }
-    $cur = Get-CerModOfWin $win
-    $g = $hb.Parent
-    $idx = $g.Children.IndexOf($hb)
-    $col = [System.Windows.Controls.Grid]::GetColumn($hb)
-    $g.Children.RemoveAt($idx)
-    $sp = New-Object System.Windows.Controls.StackPanel
-    $sp.Orientation = 'Horizontal'; $sp.VerticalAlignment = 'Center'
-    [System.Windows.Controls.Grid]::SetColumn($sp, $col)
-    # Nazad (lijevo od Pocetne): samo kad je modul otvoren iz drugog modula
-    $back = New-CerNavButton $win 0xE76B 'Nazad'
-    $back.Visibility = 'Collapsed'; $back.Margin = New-Object System.Windows.Thickness(0, 0, 4, 0)
-    $back.Add_Click({ param($s, $e) Invoke-CerBack ([System.Windows.Window]::GetWindow($s)) })
-    [void]$sp.Children.Add($back)
-    [void]$sp.Children.Add($hb)
-    $hb.ToolTip = 'Početna (Launcher) - ovaj modul se zatvara'
-    $b = New-CerNavButton $win 0xE8A9 'Moduli' -Chevron
-    $b.Margin = New-Object System.Windows.Thickness(4, 0, 0, 0)
-    $b.ToolTip = 'Pređi u drugi modul (ovaj ostaje otvoren iza)'
-    [void]$sp.Children.Add($b)
-    $g.Children.Insert($idx, $sp)
-    if ($null -ne $cur) { $cur.Back = $back }
-    $m = New-CerPopupMenu $win $b 240                                       # meni ide u isti panel (boje teme prozora)
-    $m.Pop.VerticalOffset = 6
-    Initialize-CerMenu $m.Pop $b
-    # Pocetna kao dugme Pocetna: zatvara ovaj modul (zadnji aktivni - meni je kliknut u njemu) i vraca na Launcher
-    [void](Add-CerMenuItem $win $m.Pop $m.Panel ([string][char]0xE80F) 'Početna' 'Nazad na Launcher (ovaj modul se zatvara)' '' {
-        if ($state.ModOrder.Count -gt 0) { $w = $state.ModOrder[$state.ModOrder.Count - 1]; if ($null -ne $w -and $w.IsVisible) { $w.Close() } }
-        Show-Home -Launcher
-    })
-    Add-CerMenuSep $m.Panel
-    Add-CerMenuHeader $m.Panel 'Moduli'
-    foreach ($x in $CerMods) {
-        if (-not $x.On) { continue }
-        $isCur = ($null -ne $cur -and $cur.Key -eq $x.Key)
-        $act = $(if ($isCur) { [scriptblock]{ } } else { [scriptblock]::Create("[void](Open-CerModule '$($x.Key)')") })
-        $mi = Add-CerMenuItem $win $m.Pop $m.Panel ([string][char]$x.Glyph) $x.Title '' $(if ($isCur) { '✓' } else { '' }) $act
-        if ($isCur) { $mi.FontWeight = [System.Windows.FontWeights]::SemiBold }
-    }
 }
 
 # ---------- pretraga: podaci ----------
@@ -174,10 +142,10 @@ function Get-CerSearchRules([switch]$NoLoad) {
     if ($NoLoad) { return $null }
     $conn = Get-CerDbConn $orStatus
     if (-not $conn) { return $null }
-    Invoke-OSql $conn $sqlRepCheck @{} 'scalar' 30
-    if ([int]$state.ORes -ne 1) { $state.Gs.Rules = New-Object System.Data.DataTable; return , $state.Gs.Rules }
-    Invoke-OSql $conn $sqlRepLoad @{} 'table' 60
-    $state.Gs.Rules = $state.ORes.Tables[1]
+    if ([int](Invoke-OSql $conn $sqlRepCheck @{} 'scalar' 30 -PassThru) -ne 1) { $state.Gs.Rules = New-Object System.Data.DataTable; return , $state.Gs.Rules }
+    $ds = Invoke-OSql $conn $sqlRepLoad @{} 'table' 60 -PassThru
+    if ($ds -isnot [System.Data.DataSet] -or $ds.Tables.Count -lt 2) { return $null }      # 3.70.0
+    $state.Gs.Rules = $ds.Tables[1]
     return , $state.Gs.Rules
 }
 # jednom po sesiji (pri prvom fokusu na polje): kontakti, problemi, sifarnici, pravila izvjestaja
@@ -201,28 +169,13 @@ function Pop-CerBg($id) {
     foreach ($t in @($state.BgStack)) { if ($t.Id -eq $id) { [void]$state.BgStack.Remove($t) } }
     Update-CerBgView
 }
+# 3.70.0: pozadinsko ucitavanje se vise NE prikazuje u polju pretrage (krug + "Ucitavam..." je zbunjivao, a ostajao je
+# vidljiv kad spoljni upit ostane da ceka - popravljeno u Flush-UI). Rad u pozadini se i dalje vodi ($state.BgStack), a
+# kad se kuca dok se podaci jos pripremaju, rezultati to kazu u jednom redu.
 function Update-CerBgView {
-    $top = $(if ($state.BgStack.Count -gt 0) { $state.BgStack[$state.BgStack.Count - 1] } else { $null })
     foreach ($c in @($state.GsCtxs)) {
         if ($null -eq $c.Busy) { continue }
-        try {
-            $rot = $c.BusySpin.RenderTransform
-            if ($null -ne $top) {
-                $c.BusyText.Text = $top.Text
-                $c.Busy.ToolTip = $top.Detail
-                $c.Busy.Visibility = 'Visible'
-                if (-not $c.BusyOn) {
-                    $a = New-Object System.Windows.Media.Animation.DoubleAnimation(0.0, 360.0, (New-Object System.Windows.Duration([TimeSpan]::FromMilliseconds(900))))
-                    $a.RepeatBehavior = [System.Windows.Media.Animation.RepeatBehavior]::Forever
-                    $rot.BeginAnimation([System.Windows.Media.RotateTransform]::AngleProperty, $a)
-                    $c.BusyOn = $true
-                }
-            } else {
-                $c.Busy.Visibility = 'Collapsed'
-                if ($c.BusyOn) { $rot.BeginAnimation([System.Windows.Media.RotateTransform]::AngleProperty, $null); $c.BusyOn = $false }
-            }
-            Update-CerSearchPh $c
-        } catch { }
+        try { $c.Busy.Visibility = 'Collapsed'; Update-CerSearchPh $c } catch { }
     }
 }
 function Initialize-CerSearchData {
@@ -1043,8 +996,7 @@ function Update-CerSearchPh($ctx) {
         $ctx.Icon.Text = [string][char]$(if ($ctx.Sql) { 0xE943 } else { 0xE721 })
     }
     $ctx.Ph.Visibility = $(if ($empty) { 'Visible' } else { 'Collapsed' })
-    $bg = ($state.BgStack.Count -gt 0)
-    $ctx.Kb.Visibility = $(if ($empty -and -not $focus -and -not $bg -and $state.GsCfg.OznakaCtrlK -and $state.GsCfg.CtrlK) { 'Visible' } else { 'Collapsed' })
+    $ctx.Kb.Visibility = $(if ($empty -and -not $focus -and $state.GsCfg.OznakaCtrlK -and $state.GsCfg.CtrlK) { 'Visible' } else { 'Collapsed' })
     if ($null -ne $ctx.BusyText) { $ctx.BusyText.Visibility = $(if ($empty) { 'Visible' } else { 'Collapsed' }) }
     $ctx.Clr.Visibility = $(if ($empty) { 'Collapsed' } else { 'Visible' })
     if ($focus -and $state.GsCfg.Prsten) {
@@ -1340,7 +1292,7 @@ function Update-CerSearch($ctx, [switch]$Keep) {
     else {
         $groups = Find-CerSearch $q $ctx.Scope
         $sc = Get-CerGsScope $ctx.Scope
-        if ($state.Gs.Loading) { Add-CerGsNote $ctx 'Učitavam podatke za pretragu (kontakti, korisnici, šifarnici, izvještaji)...' }
+        if ($state.Gs.Loading) { Add-CerGsNote $ctx 'Podaci za pretragu se još pripremaju (kontakti, korisnici, šifarnici, izvještaji) - rezultati se dopunjuju.' }
         $pend = Test-CerGsDbPending $q $ctx.Scope
         $data = @($groups | Where-Object { $_.Key -ne 'art' -and $_.Key -ne 'doc' }).Count
         if ($data -eq 0 -and -not $state.Gs.Loading -and -not $pend) { Add-CerGsNote $ctx ('Nema rezultata za „' + $q + '“' + $(if ($ctx.Scope -ne 'all') { " (vrsta pretrage: $($sc.T))" } else { '' }) + '.') }
@@ -1988,25 +1940,118 @@ function Add-CerSearchBox($win, $themeBtn) {
     Register-CerSearchWindow $win $ctx
 }
 
-# ---------- 3.69.0 (novi izgled): traka modula lijevo u svakom prozoru modula ----------
-# Uska traka (64 px) sa ikonama, kao bocna navigacija Launchera: Pocetna, moduli prema licenci (i Izvjestaji = Operacije -
-# Izvjestaji), Podesavanja. Trenutni modul je oznacen; u Operacijama i stranica (Izvjestaji / ostale). Klik otvara modul ispred
-# (ovaj ostaje otvoren iza, kao meni Moduli); Pocetna radi kao dugme Pocetna u traci (modul se zatvara, Launcher).
-# Traka se dodaje lijevo od cijelog sadrzaja prozora (unutar okvira macOS stila), prozor postaje 64 px siri.
-$railXaml = Get-CerText 'xaml\rail.xaml'
-$CerRailItems = @(
-    @{ N = 'RailHome'; Key = '' }, @{ N = 'RailSesije'; Key = 'Sesije' }, @{ N = 'RailOperacije'; Key = 'Operacije' }, @{ N = 'RailIzvjestaji'; Key = 'R' },
-    @{ N = 'RailZalihe'; Key = 'Zalihe' }, @{ N = 'RailSifarnici'; Key = 'Sifarnici' }, @{ N = 'RailKontakti'; Key = 'Kontakti' },
-    @{ N = 'RailProblemi'; Key = 'Problemi' }, @{ N = 'RailKompanija'; Key = 'Kompanija' }, @{ N = 'RailSSMS'; Key = 'SSMS' },
-    @{ N = 'RailPodesavanja'; Key = 'Podesavanja' }
-)
-function Add-CerRail($win, [string]$homeName) {
-    $cur = Get-CerModOfWin $win
-    if ($null -eq $cur) { return }
-    $rail = [System.Windows.Markup.XamlReader]::Parse($railXaml)
+# ---------- 3.70.0: zajednicki bocni meni (xaml\rail.xaml) i kartice Pocetne ----------
+# Jedan spisak stavki ($CerSideItems) za bocni meni svih stranica i za kartice Pocetne: grupe Pantheon, Operacije (stranice
+# Operacija su stavke menija - unutrasnji meni Operacija se sklanja), Tim i alati; dolje Podesavanja. Sifarnici i Kompanija
+# imaju podstavke (njihove sekcije) koje se vide na njihovoj stranici; unutrasnji meni i tu se sklanja (Ctrl+1..5 rade i dalje).
+# Bocni meni se pravi kad se stranica prvi put prikaze (Initialize-CerSide) - jedan XamlReader po prozoru, bez sporog
+# pravljenja dugme po dugme. Polje "Pretrazi meni" suzava stavke (i podstavke svih modula).
+$CerSideW = 236
+$sideXamlTpl = Get-CerText 'xaml\rail.xaml'
+# stavke ListBox-a (unutrasnji meni): tekst i ikonica iz sadrzaja stavke
+function Get-CerNavItems($lb) {
+    $r = New-Object System.Collections.ArrayList
+    if ($null -eq $lb) { return , $r }
+    $i = 0
+    foreach ($it in $lb.Items) {
+        $t = ''; $g = 0
+        if ($it -is [System.Windows.Controls.ListBoxItem] -and $it.Content -is [System.Windows.Controls.Panel]) {
+            $tbs = @($it.Content.Children | Where-Object { $_ -is [System.Windows.Controls.TextBlock] })
+            if ($tbs.Count -ge 2) { $t = [string]$tbs[$tbs.Count - 1].Text; if (([string]$tbs[0].Text).Length -eq 1) { $g = [int][char]([string]$tbs[0].Text)[0] } }
+        }
+        [void]$r.Add(@{ T = $t; G = $g; Lbi = $it; Idx = $i })
+        $i++
+    }
+    return , $r
+}
+$CerSideItems = New-Object System.Collections.ArrayList
+function Add-CerSideItem([hashtable]$d) {
+    $d.N = $CerSideItems.Count
+    if (-not $d.Kind) { $d.Kind = 'item' }
+    $d.Name = $(switch ($d.Kind) { 'hdr' { "SbH$($d.N)" } 'sub' { "SbS$($d.N)" } default { "SbI$($d.N)" } })
+    $d.F = ConvertTo-CerFoldRaw ("$($d.T) $($d.K) $($d.PT)")
+    [void]$CerSideItems.Add($d)
+}
+$CerOPageInfo = @{
+    A = @('Spisak idenata: webshop, brend, klasifikacije i druge izmjene.', '#E07F0A', 'artikli ident webshop brend klasifikacija naziv')
+    P = @('Slike artikala: dodavanje, provjera i izvoz.', '#D4537E', 'slike fotografije')
+    D = @('Računi i dokumenti: nosilac troška, kupac, PDF i štampa.', '#378ADD', 'dokumenti racuni fakture nosilac troska kupac')
+    O = @('Narudžbenice po periodu, kupcu i broju.', '#1D9E75', 'narudzbenice narudzbe')
+    R = @('Izvještaji komercijalistima: pravila, raspored i slanje.', '#7F77DD', 'izvjestaji komercijalisti pravila slanje raspored')
+    C = @('Cijene po objektima, nivelacije, uvoz i uklanjanje akcija.', '#D85A30', 'cijene akcije nivelacije popust')
+    L = @('Ko je šta radio u Pantheonu: prijave, otvaranja, ispisi.', '#888780', 'logovi log izmjene dnevnik')
+}
+function Initialize-CerSideItems {
+    $CerSideItems.Clear()
+    Add-CerSideItem @{ Act = 'home'; Id = 'home'; T = 'Početna'; G = 0xE80F; K = 'pocetna launcher'; Tip = 'Početna: pregled, kartice i stanje' }
+    Add-CerSideItem @{ Kind = 'hdr'; T = 'Pantheon' }
+    Add-CerSideItem @{ Act = 'mod'; Id = 'Sesije'; Mod = 'Sesije'; T = 'Sesije i odjava'; G = 0xE716; K = 'sesije odjava prijavljeni korisnici'; D = 'Ko je prijavljen u Pantheon, odjava i automatska odjava.'; C = '#7F77DD' }
+    Add-CerSideItem @{ Act = 'mod'; Id = 'Zalihe'; Mod = 'Zalihe'; T = 'Negativne zalihe'; G = 0xE719; K = 'negativne zalihe minus skladista'; D = 'Dozvola rada u minusu po skladištima.'; C = '#1D9E75' }
+    foreach ($x in @(@('Sifarnici', 'Šifarnici', 0xE8F1, 'sifarnici', 'Korisnici, objekti, kupci, kontakt osobe i SQL prijave.', '#D85A30', $kNav),
+                     @('Kompanija', 'Kompanija', 0xE731, 'kompanija firma', 'Podaci firme, zaglavlje ispisa i oblici ispisa.', '#00897B', $fNav))) {
+        Add-CerSideItem @{ Act = 'mod'; Id = $x[0]; Mod = $x[0]; T = $x[1]; G = $x[2]; K = $x[3]; D = $x[4]; C = $x[5]; HasSub = $true }
+        foreach ($s in (Get-CerNavItems $x[6])) {
+            if (-not $s.T) { continue }
+            Add-CerSideItem @{ Kind = 'sub'; Act = 'sub'; Mod = $x[0]; Parent = $x[0]; PT = $x[1]; T = $s.T; G = $s.G; Lb = $x[6]; Lbi = $s.Lbi; Idx = $s.Idx; K = '' }
+        }
+    }
+    Add-CerSideItem @{ Kind = 'hdr'; T = 'Operacije' }
+    foreach ($s in (Get-CerNavItems $oNav)) {
+        if (-not $s.T -or $s.Idx -ge $OPageKeys.Count) { continue }
+        $k = [string]$OPageKeys[$s.Idx]; $inf = $CerOPageInfo[$k]
+        Add-CerSideItem @{ Act = 'page'; Id = "O:$k"; Mod = 'Operacije'; Page = $k; T = $s.T; G = $s.G; Lbi = $s.Lbi; K = "operacije $(if ($inf) { $inf[2] })"
+                           D = $(if ($inf) { $inf[0] } else { '' }); C = $(if ($inf) { $inf[1] } else { '#E07F0A' }) }
+    }
+    Add-CerSideItem @{ Kind = 'hdr'; T = 'Tim i alati' }
+    Add-CerSideItem @{ Act = 'mod'; Id = 'Kontakti'; Mod = 'Kontakti'; T = 'Kontakti'; G = 0xE77B; K = 'kontakti telefoni email kolege'; D = 'Kolege: brojevi, e-mail, odjeljenja i paketi.'; C = '#1E88E5' }
+    Add-CerSideItem @{ Act = 'mod'; Id = 'Problemi'; Mod = 'Problemi'; T = 'Problemi i rješenja'; G = 0xE82F; K = 'problemi rjesenja baza znanja'; D = 'Baza znanja za česte tehničke probleme.'; C = '#B8860B' }
+    Add-CerSideItem @{ Act = 'mod'; Id = 'SSMS'; Mod = 'SSMS'; T = 'Pokreni SSMS'; G = 0xE943; K = 'ssms sql server management studio'; Ext = $true; D = 'SQL Server Management Studio (posebna aplikacija).'; C = '#378ADD' }
+    Add-CerSideItem @{ Act = 'mod'; Id = 'Podesavanja'; Mod = 'Podesavanja'; T = 'Podešavanja'; G = 0xE713; K = 'podesavanja tema server baza izgled'; Bottom = $true; Tip = 'Tema, server i baza, objekti za zalihe, slike artikla, polja po želji' }
+    $state.SideXaml = $null
+}
+# XAML bocnog menija (jednom): stavke se umecu u sablon
+function Get-CerSideXaml {
+    if ($null -ne $state.SideXaml) { return $state.SideXaml }
+    $e = { param($v) [System.Security.SecurityElement]::Escape([string]$v) }
+    $sbI = New-Object System.Text.StringBuilder; $sbB = New-Object System.Text.StringBuilder
+    foreach ($it in $CerSideItems) {
+        $g = $(if ([int]$it.G -gt 0) { '&#x{0:X4};' -f [int]$it.G } else { '' })          # bez ikonice: prazno (&#x0; nije dozvoljen)
+        if ($it.Kind -eq 'hdr') {
+            $x = "<TextBlock x:Name=""$($it.Name)"" Text=""$(& $e ([string]$it.T).ToUpper())"" FontSize=""10.5"" FontWeight=""SemiBold"" Margin=""10,14,0,6"" Foreground=""{DynamicResource MutedBrush}""/>"
+        } elseif ($it.Kind -eq 'sub') {
+            $x = "<Button x:Name=""$($it.Name)"" Style=""{DynamicResource SideSubButton}"" ToolTip=""$(& $e "$($it.PT) - $($it.T)")""><Grid><Grid.ColumnDefinitions><ColumnDefinition Width=""24""/><ColumnDefinition Width=""*""/></Grid.ColumnDefinitions>" +
+                 "<TextBlock FontFamily=""{DynamicResource IconFont}"" Text=""$g"" FontSize=""12"" Opacity=""0.8"" VerticalAlignment=""Center""/>" +
+                 "<TextBlock Grid.Column=""1"" Text=""$(& $e $it.T)"" VerticalAlignment=""Center"" TextTrimming=""CharacterEllipsis""/></Grid></Button>"
+        } else {
+            $tip = $(if ($it.Tip) { $it.Tip } elseif ($it.D) { $it.D } else { $it.T })
+            $right = $(if ($it.Ext) { "<TextBlock Grid.Column=""2"" FontFamily=""{DynamicResource IconFont}"" Text=""&#xE8A7;"" FontSize=""10"" Opacity=""0.55"" VerticalAlignment=""Center""/>" } else { '' })
+            $x = "<Button x:Name=""$($it.Name)"" Style=""{DynamicResource SideNavButton}"" ToolTip=""$(& $e $tip)""><Grid><Grid.ColumnDefinitions><ColumnDefinition Width=""28""/><ColumnDefinition Width=""*""/><ColumnDefinition Width=""Auto""/></Grid.ColumnDefinitions>" +
+                 "<TextBlock FontFamily=""{DynamicResource IconFont}"" Text=""$g"" FontSize=""15"" VerticalAlignment=""Center""/>" +
+                 "<TextBlock Grid.Column=""1"" Text=""$(& $e $it.T)"" VerticalAlignment=""Center"" TextTrimming=""CharacterEllipsis""/>$right</Grid></Button>"
+        }
+        if ($it.Bottom) { [void]$sbB.Append($x) } else { [void]$sbI.Append($x) }
+    }
+    $state.SideXaml = $sideXamlTpl.Replace('<!-- ITEMS -->', $sbI.ToString()).Replace('<!-- BOTTOM -->', $sbB.ToString())
+    return $state.SideXaml
+}
+# licenca i skrivene stavke unutrasnjeg menija
+function Test-CerSideOn($it) {
+    if ($it.Act -eq 'home') { return $true }
+    $m = Get-CerMod $it.Mod
+    if ($null -eq $m -or -not $m.On) { return $false }
+    if ($null -ne $it.Lbi -and $it.Lbi.Visibility -ne [System.Windows.Visibility]::Visible) { return $false }
+    return $true
+}
+$state.Side = @{}
+function Get-CerSideOf($el) {
+    try { $w = [System.Windows.Window]::GetWindow($el); if ($null -ne $w) { return $state.Side[(Get-CerId $w)] } } catch { }
+    return $null
+}
+# bocni meni u prozor: lijevo meni, desno dosadasnji sadrzaj (traka i stranica); uvecanje prikaza ide na novi korijen
+function Add-CerSideToWin($win, $side) {
     $macRoot = ($win.Content -is [System.Windows.Controls.Border] -and [string]$win.Content.Tag -eq 'MacRoot')
     $old = $(if ($macRoot) { $win.Content.Child } else { $win.Content })
-    if ($old -isnot [System.Windows.FrameworkElement]) { return }
+    if ($old -isnot [System.Windows.FrameworkElement]) { throw 'prozor nema sadrzaj za bocni meni' }
     $g = New-Object System.Windows.Controls.Grid
     $c0 = New-Object System.Windows.Controls.ColumnDefinition; $c0.Width = [System.Windows.GridLength]::Auto
     $c1 = New-Object System.Windows.Controls.ColumnDefinition; $c1.Width = New-Object System.Windows.GridLength(1, [System.Windows.GridUnitType]::Star)
@@ -2014,52 +2059,237 @@ function Add-CerRail($win, [string]$homeName) {
     if ($macRoot) { $win.Content.Child = $null }
     else {
         $win.Content = $null
-        if ($null -ne $old.LayoutTransform -and -not $old.LayoutTransform.Value.IsIdentity) { $g.LayoutTransform = $old.LayoutTransform; $old.LayoutTransform = $null }   # uvecanje prikaza
+        if ($null -ne $old.LayoutTransform -and -not $old.LayoutTransform.Value.IsIdentity) { $g.LayoutTransform = $old.LayoutTransform; $old.LayoutTransform = $null }
     }
     [System.Windows.Controls.Grid]::SetColumn($old, 1)
-    [void]$g.Children.Add($rail); [void]$g.Children.Add($old)
+    [void]$g.Children.Add($side); [void]$g.Children.Add($old)
     if ($macRoot) { $win.Content.Child = $g } else { $win.Content = $g }
-    if (-not [double]::IsNaN($win.Width)) { $win.Width = $win.Width + 64 }
-    if ($win.MinWidth -gt 0) { $win.MinWidth = $win.MinWidth + 64 }
-    foreach ($it in $CerRailItems) {
-        $b = $rail.FindName($it.N)
+}
+# unutrasnji meni stranica (Operacije, Sifarnici, Kompanija) se sklanja - stavke su u bocnom meniju; vraca njegovu sirinu
+function Hide-CerInnerNav($lb) {
+    try {
+        $bd = $lb.Parent
+        while ($null -ne $bd -and $bd -isnot [System.Windows.Controls.Border]) { $bd = $bd.Parent }
+        $g = $bd.Parent
+        if ($g -isnot [System.Windows.Controls.Grid] -or $g.ColumnDefinitions.Count -lt 2) { return 0 }
+        $w0 = [double]$g.ColumnDefinitions[0].Width.Value
+        $bd.Visibility = [System.Windows.Visibility]::Collapsed
+        $g.ColumnDefinitions[0].Width = New-Object System.Windows.GridLength(0)
+        return $w0
+    } catch { return 0 }
+}
+# traka stranice modula: dugme Pocetna i znak Cer IT (bocni meni ih ima) se sklanjaju
+$CerHomeBtns = @(@($sWin, 'BtnHomeS'), @($wWin, 'BtnHomeW'), @($oWin, 'BtnHomeO'), @($kWin, 'BtnHomeK'), @($pWin, 'BtnHomeP'), @($fWin, 'BtnHomeF'), @($prWin, 'BtnHomePr'), @($ktWin, 'BtnHomeKt'))
+function Hide-CerTitleHome($win) {
+    foreach ($x in $CerHomeBtns) {
+        if (-not [object]::ReferenceEquals($x[0], $win)) { continue }
+        $hb = $win.FindName($x[1])
+        if ($null -eq $hb -or $hb.Parent -isnot [System.Windows.Controls.Grid]) { return }
+        foreach ($c in @($hb.Parent.Children)) { if ([System.Windows.Controls.Grid]::GetColumn($c) -le 2) { $c.Visibility = [System.Windows.Visibility]::Collapsed } }
+    }
+}
+# zajednicka najmanja velicina stranica (svaka sa bocnim menijem, bez unutrasnjeg menija), u granicama ekrana
+function Get-CerInnerNavOf($win) {
+    if ([object]::ReferenceEquals($win, $oWin)) { return $oNav }
+    if ([object]::ReferenceEquals($win, $kWin)) { return $kNav }
+    if ([object]::ReferenceEquals($win, $fWin)) { return $fNav }
+    return $null
+}
+$CerMinW = 0.0; $CerMinH = 0.0
+foreach ($w in $CerMainWins) {
+    $inner = 0.0
+    $lb = Get-CerInnerNavOf $w
+    if ($null -ne $lb) { try { $bd = $lb.Parent; while ($null -ne $bd -and $bd -isnot [System.Windows.Controls.Border]) { $bd = $bd.Parent }; $inner = [double]$bd.Parent.ColumnDefinitions[0].Width.Value } catch { } }
+    $mw = $(if ([double]::IsNaN($w.MinWidth)) { 0.0 } else { [double]$w.MinWidth }); $mh = $(if ([double]::IsNaN($w.MinHeight)) { 0.0 } else { [double]$w.MinHeight })
+    $CerMinW = [Math]::Max($CerMinW, $mw + $CerSideW - $inner); $CerMinH = [Math]::Max($CerMinH, $mh)
+}
+try { $waM = [System.Windows.SystemParameters]::WorkArea; $CerMinW = [Math]::Min($CerMinW, $waM.Width - 16); $CerMinH = [Math]::Min($CerMinH, $waM.Height - 8) } catch { }
+function Initialize-CerSide($win) {
+    if (-not (Test-CerMainWin $win)) { return $null }
+    $id = Get-CerId $win
+    if ($state.Side.ContainsKey($id)) { return $state.Side[$id] }
+    $root = [System.Windows.Markup.XamlReader]::Parse((Get-CerSideXaml))
+    $sb = @{ Win = $win; Root = $root; Find = $root.FindName('SbFind'); Ph = $root.FindName('SbFindPh'); Clr = $root.FindName('SbFindClr')
+             Empty = $root.FindName('SbEmpty'); Btn = @{}; Hdr = @{} }
+    foreach ($it in $CerSideItems) {
+        $el = $root.FindName($it.Name)
+        if ($null -eq $el) { continue }
+        if ($it.Kind -eq 'hdr') { $sb.Hdr[$it.N] = $el; continue }
+        $sb.Btn[$it.N] = $el
+        $el.Add_Click([scriptblock]::Create("param(`$s, `$e) Invoke-CerSideItem $($it.N) `$s"))
+    }
+    $sb.Find.Tag = @{ SideFind = $true }
+    $sb.Find.Add_TextChanged({ param($s, $e) $x = Get-CerSideOf $s; if ($null -ne $x) { Update-CerSide $x } })
+    $sb.Find.AddHandler([System.Windows.UIElement]::PreviewKeyDownEvent, [System.Windows.Input.KeyEventHandler]{ param($s, $e) Invoke-CerSideKey $s $e }, $true)
+    $sb.Clr.Add_MouseLeftButtonUp({ param($s, $e) $e.Handled = $true; $x = Get-CerSideOf $s; if ($null -ne $x) { $x.Find.Text = ''; [void]$x.Find.Focus() } })
+    $root.FindName('SbLogout').Add_Click({ Invoke-Logout })
+    $root.FindName('SbBrand').Add_MouseLeftButtonDown({ param($s, $e) if ($state.WinStyle -eq 'macOS') { Invoke-MacDrag $s $e } })
+    Set-CerSideUser $sb
+    $inner = 0.0
+    $lb = Get-CerInnerNavOf $win
+    if ($null -ne $lb) { $inner = Hide-CerInnerNav $lb }
+    Hide-CerTitleHome $win
+    Add-CerSideToWin $win $root
+    if (-not [double]::IsNaN($win.Width)) { $win.Width = $win.Width + $CerSideW - $inner }
+    if ([object]::ReferenceEquals($win, $lnWin)) { $state.CerDesign = @($win.Width, $win.Height) }      # osnovna velicina jednog prozora
+    $win.MinWidth = $CerMinW; $win.MinHeight = $CerMinH
+    $win.WindowStartupLocation = [System.Windows.WindowStartupLocation]::Manual
+    $state.Side[$id] = $sb
+    Update-CerSide $sb
+    Update-CerSideSel $win
+    return $sb
+}
+# vidljivost stavki: licenca; bez pretrage - podstavke samo na stranici svog modula; sa pretragom - stavke ciji naziv (ili
+# kljucne rijeci / naziv modula) sadrzi tekst, roditelj ako ima pogodjenu podstavku; grupa ako ima vidljivu stavku
+function Update-CerSide($sb) {
+    $f = (ConvertTo-CerFoldRaw ([string]$sb.Find.Text)).Trim()
+    $m = Get-CerModOfWin $sb.Win
+    $cur = $(if ($null -ne $m) { $m.Key } else { '' })
+    $vis = @{}
+    foreach ($it in $CerSideItems) {
+        if ($it.Kind -eq 'hdr') { continue }
+        $on = Test-CerSideOn $it
+        if ($on) {
+            if ($it.Kind -eq 'sub') { $on = $(if ($f) { $it.F.Contains($f) } else { $it.Parent -eq $cur }) }
+            elseif ($f -and -not $it.HasSub) { $on = $it.F.Contains($f) }
+        }
+        $vis[$it.N] = [bool]$on
+    }
+    foreach ($it in $CerSideItems) {                                          # roditelj: sam pogodjen ili ima pogodjenu podstavku
+        if (-not $it.HasSub -or -not $f -or -not (Test-CerSideOn $it)) { continue }
+        $any = $false
+        foreach ($s in $CerSideItems) { if ($s.Kind -eq 'sub' -and $s.Parent -eq $it.Mod -and $vis[$s.N]) { $any = $true; break } }
+        $vis[$it.N] = ($any -or $it.F.Contains($f))
+    }
+    $hdr = $null; $hdrAny = $false; $n = 0
+    foreach ($it in $CerSideItems) {
+        if ($it.Kind -eq 'hdr') {
+            if ($null -ne $hdr -and $null -ne $sb.Hdr[$hdr]) { Show-Visible $sb.Hdr[$hdr] $hdrAny }
+            $hdr = $it.N; $hdrAny = $false; continue
+        }
+        $b = $sb.Btn[$it.N]
         if ($null -eq $b) { continue }
-        $on = $(if ($it.Key -eq '') { $true } elseif ($it.Key -eq 'R') { [bool](Get-CerMod 'Operacije').On } else { $m = Get-CerMod $it.Key; ($null -ne $m -and $m.On) })
-        if (-not $on) { $b.Visibility = 'Collapsed'; continue }
-        $act = $(if ($it.Key -eq '') { "Invoke-CerRailHome '$homeName'" } elseif ($it.Key -eq 'R') { "[void](Open-CerOPage 'R')" } else { "[void](Open-CerModule '$($it.Key)')" })
-        $b.Add_Click([scriptblock]::Create($act))
+        Show-Visible $b $vis[$it.N]
+        if ($vis[$it.N]) { $n++; if (-not $it.Bottom) { $hdrAny = $true } }
     }
-    $cur.Rail = $rail
-    Update-CerRailSel $win
+    if ($null -ne $hdr -and $null -ne $sb.Hdr[$hdr]) { Show-Visible $sb.Hdr[$hdr] $hdrAny }
+    $txt = [string]$sb.Find.Text
+    Show-Visible $sb.Ph (-not $txt)
+    Show-Visible $sb.Clr ([bool]$txt)
+    $sb.Empty.Text = "Nema stavke menija za ""$($txt.Trim())"". Za podatke (artikli, dokumenti, kontakti...) koristi pretragu na vrhu (Ctrl+K)."
+    Show-Visible $sb.Empty ($f -and $n -eq 0)
 }
-# Pocetna u traci = dugme Pocetna tog prozora (zatvara modul i vraca na Launcher); naziv dugmeta je jedinstven po prozoru
-function Invoke-CerRailHome([string]$homeName) {
-    foreach ($m in $CerMods) {
-        if ($null -eq $m.Win) { continue }
-        $hb = $m.Win.FindName($homeName)
-        if ($null -ne $hb) { $hb.RaiseEvent((New-Object System.Windows.RoutedEventArgs([System.Windows.Controls.Primitives.ButtonBase]::ClickEvent))); return }
-    }
-    Show-Home -Launcher
-}
-# oznaka trenutnog modula (Operacije: stranica Izvjestaji = stavka Izvjestaji)
-function Update-CerRailSel($win) {
+# oznaka trenutne stranice (Operacije: stranica; Sifarnici / Kompanija: sekcija, modul podebljan)
+function Update-CerSideSel($win) {
+    $sb = $state.Side[(Get-CerId $win)]
+    if ($null -eq $sb) { return }
     $m = Get-CerModOfWin $win
-    if ($null -eq $m -or $null -eq $m.Rail) { return }
-    $sel = $m.Key
-    if ($m.Key -eq 'Operacije' -and (Get-OPageKey) -eq 'R') { $sel = 'R' }
-    foreach ($it in $CerRailItems) {
-        $b = $m.Rail.FindName($it.N)
-        if ($null -ne $b) { $b.Tag = $(if ($it.Key -and $it.Key -eq $sel) { 'Sel' } else { $null }) }
+    $cur = $(if ([object]::ReferenceEquals($win, $lnWin)) { 'home' } elseif ($null -ne $m) { $m.Key } else { '' })
+    $page = $(if ($cur -eq 'Operacije') { [string](Get-OPageKey) } else { '' })
+    $subIdx = $(if ($cur -eq 'Sifarnici') { $kNav.SelectedIndex } elseif ($cur -eq 'Kompanija') { $fNav.SelectedIndex } else { -1 })
+    foreach ($it in $CerSideItems) {
+        $b = $sb.Btn[$it.N]
+        if ($null -eq $b) { continue }
+        $tag = $null
+        if ($it.Kind -eq 'sub') { if ($it.Parent -eq $cur -and $it.Idx -eq $subIdx) { $tag = 'Sel' } }
+        elseif ($it.Act -eq 'page') { if ($cur -eq 'Operacije' -and $it.Page -eq $page) { $tag = 'Sel' } }
+        elseif ($it.Id -eq $cur) { $tag = $(if ($it.HasSub -and $subIdx -ge 0) { 'Open' } else { 'Sel' }) }
+        $b.Tag = $tag
     }
 }
+# korisnik u bocnom meniju (inicijali, nalog, licenca) - poslije prijave u svim napravljenim menijima
+function Set-CerSideUser($sb) {
+    try {
+        $sb.Root.FindName('SbUser').Text = [string]$LoginUser + $(if ($state.AuthMode -eq 'SQL') { '  (SQL)' } else { '' })
+        $sb.Root.FindName('SbInit').Text = ((@(([string]$LoginName -split '[\.\s_\-@]+') | Where-Object { $_ } | Select-Object -First 2 | ForEach-Object { $_.Substring(0, 1).ToUpper() })) -join '')
+        $sb.Root.FindName('SbRole').Text = "Licenca: $RoleName"
+    } catch { }
+}
+function Update-CerSideUser { foreach ($sb in @($state.Side.Values)) { Set-CerSideUser $sb } }
+# klik na stavku (i Enter u polju za pretragu menija): poslije izbora meni je opet pun
+function Invoke-CerSideItem([int]$n, $src) {
+    $it = $CerSideItems[$n]
+    $sb = $(if ($null -ne $src) { Get-CerSideOf $src } else { $null })
+    if ($null -ne $sb -and $sb.Find.Text) { $sb.Find.Text = '' }
+    switch ($it.Act) {
+        'home' { Show-Home -Launcher }
+        'mod'  { [void](Open-CerModule $it.Mod) }
+        'page' { [void](Open-CerOPage $it.Page) }
+        'sub'  { if (Open-CerModule $it.Mod) { $it.Lb.SelectedIndex = $it.Idx } }
+    }
+}
+# polje "Pretrazi meni": Enter = prva vidljiva stavka, Esc = obrisi (prazno: fokus nazad na stranicu)
+function Invoke-CerSideKey($s, $e) {
+    $sb = Get-CerSideOf $s
+    if ($null -eq $sb) { return }
+    if ($e.Key -eq [System.Windows.Input.Key]::Return) {
+        $e.Handled = $true
+        if (-not ([string]$sb.Find.Text).Trim()) { return }
+        foreach ($it in $CerSideItems) {
+            if ($it.Kind -eq 'hdr') { continue }
+            $b = $sb.Btn[$it.N]
+            if ($null -ne $b -and $b.Visibility -eq [System.Windows.Visibility]::Visible) { Invoke-CerSideItem $it.N $s; return }
+        }
+        return
+    }
+    if ($e.Key -eq [System.Windows.Input.Key]::Escape) {
+        $e.Handled = $true
+        if ($sb.Find.Text) { $sb.Find.Text = '' } else { [System.Windows.Input.Keyboard]::ClearFocus(); [void]$sb.Win.Focus() }
+    }
+}
+# ---------- kartice Pocetne: iste grupe i stavke kao bocni meni (bez Pocetne i Podesavanja), prema licenci ----------
+function Get-CerHomeXaml {
+    $e = { param($v) [System.Security.SecurityElement]::Escape([string]$v) }
+    $x = New-Object System.Text.StringBuilder
+    [void]$x.Append('<StackPanel xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">')
+    $grp = $null; $cards = New-Object System.Collections.ArrayList
+    $flush = {
+        if ($null -ne $grp -and $cards.Count -gt 0) {
+            [void]$x.Append("<TextBlock Text=""$(& $e $grp)"" FontSize=""15"" FontWeight=""SemiBold"" Margin=""0,22,0,6""/><UniformGrid Columns=""4"" Margin=""-6,0,-6,0"">")
+            foreach ($c in $cards) { [void]$x.Append($c) }
+            [void]$x.Append('</UniformGrid>')
+        }
+    }
+    foreach ($it in $CerSideItems) {
+        if ($it.Kind -eq 'hdr') { & $flush; $grp = $it.T; $cards.Clear(); continue }
+        if ($it.Kind -ne 'item' -or $it.Act -eq 'home' -or $it.Bottom -or -not (Test-CerSideOn $it)) { continue }
+        $col = $(if ($it.C) { [string]$it.C } else { '#888780' }); $soft = '#1F' + $col.TrimStart('#')
+        $g = $(if ([int]$it.G -gt 0) { '&#x{0:X4};' -f [int]$it.G } else { '' })
+        $ext = $(if ($it.Ext) { "<TextBlock Grid.Column=""2"" FontFamily=""{DynamicResource IconFont}"" Text=""&#xE8A7;"" FontSize=""11"" Opacity=""0.55"" VerticalAlignment=""Top"" Margin=""6,2,0,0""/>" } else { '' })
+        [void]$cards.Add("<Button x:Name=""Hc$($it.N)"" Style=""{DynamicResource TileButton}"" Padding=""14,12"" Margin=""6"" ToolTip=""$(& $e $it.D)""><Grid>" +
+            "<Grid.ColumnDefinitions><ColumnDefinition Width=""Auto""/><ColumnDefinition Width=""*""/><ColumnDefinition Width=""Auto""/></Grid.ColumnDefinitions>" +
+            "<Border Width=""38"" Height=""38"" CornerRadius=""10"" Background=""$soft"" VerticalAlignment=""Top""><TextBlock FontFamily=""{DynamicResource IconFont}"" Text=""$g"" FontSize=""17"" Foreground=""$col"" HorizontalAlignment=""Center"" VerticalAlignment=""Center""/></Border>" +
+            "<StackPanel Grid.Column=""1"" Margin=""12,1,0,0""><TextBlock Text=""$(& $e $it.T)"" FontSize=""14"" FontWeight=""SemiBold"" TextTrimming=""CharacterEllipsis""/>" +
+            "<TextBlock Text=""$(& $e $it.D)"" FontSize=""12"" Margin=""0,3,0,0"" Foreground=""{DynamicResource MutedBrush}"" TextWrapping=""Wrap"" MaxHeight=""32"" TextTrimming=""CharacterEllipsis""/></StackPanel>$ext</Grid></Button>")
+    }
+    & $flush
+    [void]$x.Append('</StackPanel>')
+    return $x.ToString()
+}
+function Update-CerHome {
+    if ($null -eq $lnHome -or $lnHome.Children.Count -gt 0) { return }
+    $p = [System.Windows.Markup.XamlReader]::Parse((Get-CerHomeXaml))
+    foreach ($it in $CerSideItems) {
+        $b = $p.FindName("Hc$($it.N)")
+        if ($null -ne $b) { $b.Add_Click([scriptblock]::Create("param(`$s, `$e) Invoke-CerSideItem $($it.N) `$null")) }
+    }
+    [void]$lnHome.Children.Add($p)
+    # 4 kartice u redu; u uskom prozoru 3 ili 2
+    $lnHome.Add_SizeChanged({ param($s, $e) $c = $(if ($e.NewSize.Width -ge 860) { 4 } elseif ($e.NewSize.Width -ge 600) { 3 } else { 2 }); foreach ($u in (Get-CerUniformGrids $s)) { $u.Columns = $c } })
+}
+function Get-CerUniformGrids($el) {
+    $r = New-Object System.Collections.ArrayList
+    if ($el -is [System.Windows.Controls.Primitives.UniformGrid]) { [void]$r.Add($el); return , $r }
+    if ($el -is [System.Windows.Controls.Panel]) { foreach ($c in $el.Children) { foreach ($u in (Get-CerUniformGrids $c)) { [void]$r.Add($u) } } }
+    return , $r
+}
+Initialize-CerSideItems
+# oznaka u bocnom meniju prati stranicu / sekciju (i Ctrl+1..7)
+$oNav.Add_SelectionChanged({ Update-CerSideSel $oWin })
+$kNav.Add_SelectionChanged({ Update-CerSideSel $kWin })
+$fNav.Add_SelectionChanged({ Update-CerSideSel $fWin })
 
 # ---------- ukljucivanje u prozore ----------
-foreach ($x in @(@($sWin, 'BtnHomeS'), @($wWin, 'BtnHomeW'), @($oWin, 'BtnHomeO'), @($kWin, 'BtnHomeK'), @($pWin, 'BtnHomeP'), @($fWin, 'BtnHomeF'), @($prWin, 'BtnHomePr'), @($ktWin, 'BtnHomeKt'))) {
-    try { Add-CerModButton $x[0] $x[1] } catch { Write-AuditLog "NAVIGACIJA dugme Moduli ($($x[1])): $($_.Exception.Message)" }
-    try { Add-CerRail $x[0] $x[1] } catch { Write-AuditLog "NAVIGACIJA traka modula ($($x[1])): $($_.Exception.Message)" }        # 3.69.0
-}
-# Operacije: oznaka u traci prati stranicu (Izvjestaji / ostale)
-$oNav.Add_SelectionChanged({ Update-CerRailSel $oWin })
 # Launcher i moduli: polje na sredini trake prozora (3.37.0: i Launcher, kao moduli)
 foreach ($x in @(@($lnWin, $lnBtnTheme), @($sWin, $sBtnTheme), @($wWin, $wBtnTheme), @($oWin, $oBtnTheme), @($kWin, $kBtnTheme), @($pWin, $pBtnTheme), @($fWin, $fBtnTheme), @($prWin, $prBtnTheme), @($ktWin, $ktBtnTheme))) {
     try { Add-CerSearchBox $x[0] $x[1] } catch { Write-AuditLog "NAVIGACIJA pretraga ($($x[0].Title)): $($_.Exception.Message)" }
@@ -2081,7 +2311,6 @@ if ('CerKeys' -as [type]) {
 # odjava: podaci pretrage se ucitaju ponovo pri sljedecoj prijavi
 function Reset-CerSearchData {
     $state.Gs = @{ Loaded = $false; Loading = $false; Cache = @{}; Rules = $null }
-    $state.ModOrder.Clear(); $state.NavBack.Clear()
     try { $state.GsDbTimer.Stop(); Stop-CerGsDb } catch { }                 # 3.56.0: pretraga u bazi
     $state.GsDb = @{ Key = ''; Res = $null; Err = ''; Run = $null; Want = '' }
     $state.SqlDraft = $null                                                 # nacrt rucnog SQL upita
@@ -2094,45 +2323,19 @@ function Reset-CerSearchData {
     }
 }
 # polje pretrage (Ctrl+K) ima svoje tastere: precice prozora (npr. Enter = Trazi u Operacijama) ga preskacu
-function Test-CerGsFocus { $fe = [System.Windows.Input.Keyboard]::FocusedElement; return ($fe -is [System.Windows.Controls.TextBox] -and $fe.Tag -is [hashtable] -and $fe.Tag.GsBox) }
+# (3.70.0: i polje "Pretrazi meni" u bocnom meniju)
+function Test-CerGsFocus { $fe = [System.Windows.Input.Keyboard]::FocusedElement; return ($fe -is [System.Windows.Controls.TextBox] -and $fe.Tag -is [hashtable] -and ($fe.Tag.GsBox -or $fe.Tag.SideFind)) }
 
-# ---------- 3.69.0 (novi izgled): Launcher - bocna navigacija, glavne radnje u zaglavlju i brze akcije ----------
-# Svaka stavka otvara modul istim putem kao kartica (Open-CerModule: licenca, server / baza, prvo ucitavanje); brze akcije i
-# Izvjestaji otvaraju Operacije na trazenoj stranici. Novi izvjestaj = Operacije - Izvjestaji i dugme Novi izvjestaj.
+# ---------- Pocetna: glavne radnje u zaglavlju (3.69.0); stranice Operacija iz bocnog menija i kartica ----------
+# Svaka stavka otvara modul istim putem kao kartica (Open-CerModule: licenca, server / baza, prvo ucitavanje). Novi izvjestaj =
+# Operacije - Izvjestaji i dugme Novi izvjestaj (poslije ucitavanja pravila - Invoke-Later ide iza njega).
 function Open-CerOPage([string]$key) {
     if (-not (Open-CerModule 'Operacije')) { return $false }
-    if ($key -eq 'R' -and -not $state.ORepLoaded) { Update-ORep }
     $i = [array]::IndexOf([string[]]$OPageKeys, $key)
-    if ($i -ge 0) { Select-OPage $i }
+    if ($i -ge 0) { Select-OPage $i }                                       # Izvjestaji: Select-OPage ucita pravila (jednom)
     return $true
 }
-function Invoke-CerLauncherNav([string]$what) {
-    switch ($what) {
-        'NavSessL'   { [void](Open-CerModule 'Sesije') }
-        'HdrSessL'   { [void](Open-CerModule 'Sesije') }
-        'NavOpsL'    { [void](Open-CerModule 'Operacije') }
-        'NavWhL'     { [void](Open-CerModule 'Zalihe') }
-        'NavSifL'    { [void](Open-CerModule 'Sifarnici') }
-        'NavKntL'    { [void](Open-CerModule 'Kontakti') }
-        'NavPrbL'    { [void](Open-CerModule 'Problemi') }
-        'NavFirmaL'  { [void](Open-CerModule 'Kompanija') }
-        'NavSetL'    { [void](Open-CerModule 'Podesavanja') }
-        'NavGoL'     { [void](Open-CerModule 'SSMS') }
-        'NavRepL'    { [void](Open-CerOPage 'R') }
-        'QaRepL'     { [void](Open-CerOPage 'R') }
-        'QaArtL'     { [void](Open-CerOPage 'A') }
-        'QaPicL'     { [void](Open-CerOPage 'P') }
-        'QaDocL'     { [void](Open-CerOPage 'D') }
-        'HdrRepL'    {
-            if (Open-CerOPage 'R') {
-                Invoke-Later $oWin { $orBtnNew.RaiseEvent((New-Object System.Windows.RoutedEventArgs([System.Windows.Controls.Primitives.ButtonBase]::ClickEvent))) }
-            }
-        }
-        'NavSearchL' { $c = Get-CerGsCtx $lnWin; if (Test-CerGsReady $c) { Enter-CerSearch $c } }
-    }
-}
-foreach ($n in @($lnNav.Keys)) {
-    $b = $lnNav[$n]
-    if ($b -isnot [System.Windows.Controls.Button] -or $n -eq 'NavHomeL') { continue }      # Pocetna je trenutna stranica
-    try { $b.Add_Click([scriptblock]::Create("Invoke-CerLauncherNav '$n'")) } catch { Write-AuditLog "NAVIGACIJA Launcher ($n): $($_.Exception.Message)" }
-}
+$lnNav['HdrSessL'].Add_Click({ [void](Open-CerModule 'Sesije') })
+$lnNav['HdrRepL'].Add_Click({
+    if (Open-CerOPage 'R') { Invoke-Later $oWin { $orBtnNew.RaiseEvent((New-Object System.Windows.RoutedEventArgs([System.Windows.Controls.Primitives.ButtonBase]::ClickEvent))) } }
+})

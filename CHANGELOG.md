@@ -2,6 +2,19 @@
 
 Svaka verzija je opisana i u zaglavlju aplikacije (`src/00-Zaglavlje.ps1`). Najnovija je prva.
 
+## 3.70.0
+
+- **Jedan prozor.** Početna i svi moduli su stranice istog prozora: nova stranica se prikaže na istom mjestu, iste veličine (i uvećana, ako je prozor uvećan), a prethodna se zatvori kao ranije dugme Početna (podaci se oslobode; Kompanija pita za nesačuvane izmjene). U traci zadataka je uvijek jedan prozor. **X (ili Alt+F4) zatvara aplikaciju** na svakoj stranici, kao ranije na Početnoj. *Pokreni SSMS* je i dalje posebna aplikacija. Dugmad *Nazad*, *Početna* i meni *Moduli* u trakama modula više nisu potrebni.
+- **Zajednički bočni meni** (lijevo, na svakoj stranici): znak Cer IT, polje **Pretraži meni**, *Početna*; grupe **Pantheon** (Sesije i odjava, Negativne zalihe, Šifarnici, Kompanija), **Operacije** (Artikli, Slike, Dokumenti, Narudžbenice, Izvještaji, Cijene i akcije, Logovi - stranice Operacija su stavke menija) i **Tim i alati** (Kontakti, Problemi i rješenja, Pokreni SSMS ↗); dolje *Podešavanja*, prijavljeni korisnik i **odjava**. Sekcije Šifarnika (Korisnici, Objekti, Kupci, Kontakt osobe, SQL prijave) i Kompanije su podstavke na svojoj stranici; dosadašnji unutrašnji meniji tih stranica su sklonjeni (Ctrl+1...7 rade i dalje). Trenutna stranica je označena. Stavke prema licenci.
+- **Pretraži meni**: kucanjem se suzi meni na stavke čiji naziv odgovara (i podstavke svih modula, npr. "kup" → Šifarnici - Kupci); Enter otvara prvu, Esc briše. Pretraga podataka (artikli, dokumenti, kontakti...) ostaje u polju na vrhu (Ctrl+K).
+- **Početna**: kartice u istim grupama kao bočni meni (do 4 u redu; u užem prozoru 3 ili 2), glavne radnje *Sesije i odjava* i *Novi izvještaj*, kartica **Stanje** (baza, server, način prijave, verzija i poruka zadnje radnje).
+- **Izvještaji - greška "Cannot index into a null array"**: učitavanje pravila je otpornije - rezultat upita se uzima direktno (ne preko zajedničke promjenljive koju je mogao promijeniti drugi upit), provjerava se da je stiglo svih 6 tabela, jedno pravilo sa neočekivanim parametrima više ne ruši cijeli spisak (opis: "Opis nije moguće prikazati: ..."), a greška se upiše u audit.log sa mjestom gdje je nastala. Ista zaštita i za pretragu (pravila izvještaja) i provjeru nove verzije.
+- **"Učitavam..." u polju pretrage** više se ne prikazuje. Uzrok zaglavljivanja je popravljen: kad se za vrijeme pozadinskog učitavanja klikne nešto što i samo čeka bazu, spoljno čekanje je ostajalo zauvijek (zajednički okvir u `Flush-UI`) - sada svako čekanje ima svoj okvir. Ako se kuca dok se podaci još pripremaju, rezultati to kažu u jednom redu.
+- Polje pretrage na vrhu je više (42 px) i sa malo većim tekstom.
+- Prsten fokusa na stavkama menija i karticama vidi se samo kad se do njih dođe tastaturom (Tab), ne poslije klika mišem.
+- Podešavanja - Izgled - Veličina prozora važi odmah (za sve stranice).
+- Server: bez izmjena (`Posalji-Izvjestaje.ps1` 1.35.0), bez SETUP skripte.
+
 ## 3.69.0
 
 - **Novi izgled (redizajn po nacrtu "Cer IT - nacrt redizajna").**

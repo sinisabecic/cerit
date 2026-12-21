@@ -1264,11 +1264,30 @@
 </Style>
 
 <!-- ===== Plocica u Launcheru (modul) ===== -->
+<!-- prsten fokusa samo kad se do dugmeta dodje tastaturom (Tab) - poslije klika misem se ne vidi (3.70.0) -->
+<Style x:Key="CerFocusVisual8">
+  <Setter Property="Control.Template">
+    <Setter.Value>
+      <ControlTemplate>
+        <Border CornerRadius="8" BorderThickness="2" BorderBrush="{DynamicResource FocusRingBrush}"/>
+      </ControlTemplate>
+    </Setter.Value>
+  </Setter>
+</Style>
+<Style x:Key="CerFocusVisual14">
+  <Setter Property="Control.Template">
+    <Setter.Value>
+      <ControlTemplate>
+        <Border CornerRadius="14" BorderThickness="2" BorderBrush="{DynamicResource FocusRingBrush}"/>
+      </ControlTemplate>
+    </Setter.Value>
+  </Setter>
+</Style>
 <Style x:Key="TileButton" TargetType="Button">
   <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
   <Setter Property="Padding" Value="22,20,22,18"/>
   <Setter Property="Cursor" Value="Hand"/>
-  <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+  <Setter Property="FocusVisualStyle" Value="{StaticResource CerFocusVisual14}"/>
   <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
   <Setter Property="VerticalContentAlignment" Value="Stretch"/>
   <Setter Property="Template">
@@ -1279,8 +1298,6 @@
                   BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1" Padding="{TemplateBinding Padding}">
             <ContentPresenter HorizontalAlignment="Stretch" VerticalAlignment="Stretch"/>
           </Border>
-          <Border x:Name="Focus" CornerRadius="14" BorderThickness="2" BorderBrush="{DynamicResource FocusRingBrush}"
-                  Visibility="Hidden" IsHitTestVisible="False"/>
         </Grid>
         <ControlTemplate.Triggers>
           <Trigger Property="IsMouseOver" Value="True">
@@ -1290,9 +1307,6 @@
                 <DropShadowEffect BlurRadius="18" ShadowDepth="4" Direction="270" Opacity="0.10" Color="#0F172A"/>
               </Setter.Value>
             </Setter>
-          </Trigger>
-          <Trigger Property="IsKeyboardFocused" Value="True">
-            <Setter TargetName="Focus" Property="Visibility" Value="Visible"/>
           </Trigger>
           <Trigger Property="IsPressed" Value="True">
             <Setter TargetName="Bd" Property="Background" Value="{DynamicResource ControlPressedBrush}"/>
@@ -1376,27 +1390,24 @@
 </Style>
 
 <!-- polje u vise redova (spisak ID-eva / brojeva) -->
-<!-- ===== 3.69.0: novi izgled - bocna navigacija Launchera, brze akcije, kartica ===== -->
-<!-- stavka bocne navigacije: ikona + tekst; Tag="Sel" = trenutna stranica (narandzasta podloga, kao izabrana stavka menija) -->
+<!-- ===== 3.69.0: novi izgled; 3.70.0: jedan prozor - zajednicki bocni meni (xaml\rail.xaml) ===== -->
+<!-- stavka bocnog menija: ikona + tekst; Tag="Sel" = trenutna stranica (podloga akcenta), Tag="Open" = modul cija je
+     podstavka izabrana (podebljano) -->
 <Style x:Key="SideNavButton" TargetType="Button">
   <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
   <Setter Property="FontSize" Value="13.5"/>
-  <Setter Property="Height" Value="36"/>
+  <Setter Property="Height" Value="34"/>
   <Setter Property="Padding" Value="10,0"/>
-  <Setter Property="Margin" Value="0,0,0,2"/>
+  <Setter Property="Margin" Value="0,0,0,1"/>
   <Setter Property="Cursor" Value="Hand"/>
-  <Setter Property="HorizontalContentAlignment" Value="Left"/>
-  <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+  <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+  <Setter Property="FocusVisualStyle" Value="{StaticResource CerFocusVisual8}"/>
   <Setter Property="Template">
     <Setter.Value>
       <ControlTemplate TargetType="Button">
-        <Grid>
-          <Border x:Name="Bd" CornerRadius="8" Background="Transparent" Padding="{TemplateBinding Padding}">
-            <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center"/>
-          </Border>
-          <Border x:Name="Focus" CornerRadius="8" BorderThickness="2" BorderBrush="{DynamicResource FocusRingBrush}"
-                  Visibility="Hidden" IsHitTestVisible="False"/>
-        </Grid>
+        <Border x:Name="Bd" CornerRadius="8" Background="Transparent" Padding="{TemplateBinding Padding}">
+          <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center"/>
+        </Border>
         <ControlTemplate.Triggers>
           <Trigger Property="IsMouseOver" Value="True">
             <Setter TargetName="Bd" Property="Background" Value="{DynamicResource ControlHoverBrush}"/>
@@ -1404,8 +1415,8 @@
           <Trigger Property="IsPressed" Value="True">
             <Setter TargetName="Bd" Property="Background" Value="{DynamicResource ControlPressedBrush}"/>
           </Trigger>
-          <Trigger Property="IsKeyboardFocused" Value="True">
-            <Setter TargetName="Focus" Property="Visibility" Value="Visible"/>
+          <Trigger Property="Tag" Value="Open">
+            <Setter Property="FontWeight" Value="SemiBold"/>
           </Trigger>
           <Trigger Property="Tag" Value="Sel">
             <Setter TargetName="Bd" Property="Background" Value="{DynamicResource NavSelBrush}"/>
@@ -1420,39 +1431,11 @@
     </Setter.Value>
   </Setter>
 </Style>
-<!-- dugme trake modula (lijevo u prozorima modula): samo ikona, oblacic = naziv; Tag="Sel" = trenutni modul -->
-<Style x:Key="RailButton" TargetType="Button">
-  <Setter Property="Foreground" Value="{DynamicResource MutedBrush}"/>
-  <Setter Property="FontFamily" Value="{StaticResource IconFont}"/>
-  <Setter Property="FontSize" Value="16"/>
-  <Setter Property="Width" Value="44"/>
-  <Setter Property="Height" Value="40"/>
-  <Setter Property="Margin" Value="0,0,0,4"/>
-  <Setter Property="HorizontalAlignment" Value="Center"/>
-  <Setter Property="Cursor" Value="Hand"/>
-  <Setter Property="Focusable" Value="False"/>
-  <Setter Property="Template">
-    <Setter.Value>
-      <ControlTemplate TargetType="Button">
-        <Border x:Name="Bd" CornerRadius="10" Background="Transparent">
-          <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-        </Border>
-        <ControlTemplate.Triggers>
-          <Trigger Property="IsMouseOver" Value="True">
-            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource ControlHoverBrush}"/>
-            <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
-          </Trigger>
-          <Trigger Property="IsPressed" Value="True">
-            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource ControlPressedBrush}"/>
-          </Trigger>
-          <Trigger Property="Tag" Value="Sel">
-            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource NavSelBrush}"/>
-            <Setter Property="Foreground" Value="{DynamicResource NavSelTextBrush}"/>
-          </Trigger>
-        </ControlTemplate.Triggers>
-      </ControlTemplate>
-    </Setter.Value>
-  </Setter>
+<!-- podstavka (sekcija Sifarnika / Kompanije): uvucena, manja -->
+<Style x:Key="SideSubButton" TargetType="Button" BasedOn="{StaticResource SideNavButton}">
+  <Setter Property="Height" Value="30"/>
+  <Setter Property="FontSize" Value="12.5"/>
+  <Setter Property="Margin" Value="20,0,0,1"/>
 </Style>
 <!-- red brze akcije: ikona, naslov i opis, strelica desno (podloga kao polje) -->
 <Style x:Key="QuickRow" TargetType="Button">

@@ -40,9 +40,10 @@ function Get-UpdConn {                             # tiho: bez poruka (provjera 
 function Get-UpdStatus {
     $conn = Get-UpdConn
     if (-not $conn) { $state.Upd.Info = 'Provjera nije moguća: server, baza ili prijava nisu dostupni.'; return $null }
-    try { Invoke-OSql $conn $sqlUpdLatest @{ '@moja' = @{ Type = [System.Data.SqlDbType]::BigInt; Value = (ConvertTo-VerNum $AppVersion) } } 'table' 30 }
+    $ds = $null
+    try { $ds = Invoke-OSql $conn $sqlUpdLatest @{ '@moja' = @{ Type = [System.Data.SqlDbType]::BigInt; Value = (ConvertTo-VerNum $AppVersion) } } 'table' 30 -PassThru }
     catch { $state.Upd.Info = "Provjera nije uspjela: $($_.Exception.Message)"; return $null }
-    $ds = $state.ORes
+    if ($ds -isnot [System.Data.DataSet] -or $ds.Tables.Count -lt 4) { $state.Upd.Info = 'Provjera nije uspjela: server nije vratio podatke o verzijama.'; return $null }      # 3.70.0
     if (-not [bool]$ds.Tables[0].Rows[0]['Postoji']) { $state.Upd.Info = "Kanal za ažuriranje još nije postavljen - na serveru pokreni $UpdSetupFile."; return $null }
     if ($ds.Tables[1].Rows.Count -eq 0) { $state.Upd.Info = 'U bazi još nema objavljenih verzija.'; return @{ Newer = $false; Mandatory = $false; Latest = $null; Notes = $null } }
     $l = $ds.Tables[1].Rows[0]

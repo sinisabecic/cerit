@@ -27,10 +27,9 @@ $mLblAcc   = $mainWin.FindName('LblAccount')
 $mSqlUser  = $mainWin.FindName('TxtSqlUser')
 $mLblPwd   = $mainWin.FindName('LblPwd')
 
-# Launcher: plocice (nazivi $mBtnGo / $mBtnSess / $mBtnWh su ostali isti kao kad su bili dugmad glavnog prozora)
-$lnLogo     = $lnWin.FindName('LogoL')
-$lnUser     = $lnWin.FindName('UserL')
-$lnRole     = $lnWin.FindName('RoleL')
+# Launcher: plocice (nazivi $mBtnGo / $mBtnSess / $mBtnWh su ostali isti kao kad su bili dugmad glavnog prozora).
+# 3.70.0: plocice su skrivene (otvaranje modula ide preko njih), Pocetna ima kartice u grupama bocnog menija (Navigacija);
+# korisnik, licenca i odjava su u bocnom meniju (xaml\rail.xaml)
 $lnGreet    = $lnWin.FindName('GreetL')
 $lnSub      = $lnWin.FindName('SubL')
 $lnTiles    = $lnWin.FindName('TilesL')
@@ -49,20 +48,14 @@ $mBtnSet    = $lnWin.FindName('BtnSet')
 $mBtnFirma  = $lnWin.FindName('BtnFirma')
 $mBtnPrb    = $lnWin.FindName('BtnPrb')
 $mBtnKnt    = $lnWin.FindName('BtnKnt')
-$lnInit     = $lnWin.FindName('UserInit')
-# 3.69.0 (novi izgled): bocna navigacija, glavne radnje u zaglavlju, brze akcije i kartica Stanje (povezuje ih Navigacija - 38)
+# 3.69.0 (novi izgled): glavne radnje u zaglavlju i kartica Stanje (povezuje ih Navigacija - 38); 3.70.0: kartice Pocetne
 $lnNav = [ordered]@{}
-foreach ($n in @('NavHomeL', 'NavSessL', 'NavOpsL', 'NavRepL', 'NavWhL', 'NavSifL', 'NavKntL', 'NavPrbL', 'NavFirmaL', 'NavGoL', 'NavSetL',
-                 'NavSearchL', 'HdrSessL', 'HdrRepL', 'QaRepL', 'QaArtL', 'QaPicL', 'QaDocL', 'QuickCardL', 'StateCardL')) { $lnNav[$n] = $lnWin.FindName($n) }
+foreach ($n in @('HdrSessL', 'HdrRepL', 'StateCardL')) { $lnNav[$n] = $lnWin.FindName($n) }
+$lnHome = $lnWin.FindName('HomeGroupsL')
 $lnConn = @{ Bg = $lnWin.FindName('ConnBgL'); Dot = $lnWin.FindName('ConnDotL'); Text = $lnWin.FindName('ConnTextL') }
 $lnSt = @{ Db = $lnWin.FindName('StDbL'); DbDot = $lnWin.FindName('StDbDotL'); Srv = $lnWin.FindName('StSrvL'); SrvDot = $lnWin.FindName('StSrvDotL')
            Auth = $lnWin.FindName('StAuthL'); Ver = $lnWin.FindName('StVerL') }
 
-# znak Cer IT je vektorski (stil BrandLogo)
-$lnUser.Text = $LoginUser
-# inicijali u krugu (ime.prezime -> IP, DOMEN\ime.prezime -> IP)
-$lnInit.Text = ((@(($LoginName -split '[\.\s_\-@]+') | Where-Object { $_ } | Select-Object -First 2 | ForEach-Object { $_.Substring(0, 1).ToUpper() })) -join '')
-$lnRole.Text = "Licenca: $RoleName"
 $lnFoot.Text = "Cer IT $AppVersion    ·    CEROVO d.o.o."
 $lnBtnOut.ToolTip = 'Odjava: zatvara prozore modula i vraća na prijavu.'
 $mBtnGo.ToolTip   = 'Pokreće SSMS sa mrežnim kredencijalima naloga. Lozinka se provjerava pri spajanju na server u SSMS-u.'
@@ -79,30 +72,14 @@ Show-Visible $mBtnSet  $false               # 3.69.0: Podesavanja su u bocnoj na
 Show-Visible $mBtnFirma $Perm.Sifarnici
 Show-Visible $mBtnPrb $AnyPerm            # lokalni podaci (bez baze)
 Show-Visible $mBtnKnt $AnyPerm
-# Launcher (3.69.0): kartice modula do 4 u redu (5-6 kartica: 3 u redu); bocna navigacija i brze akcije prema istoj licenci
-$tileCount = @(@($Perm.SSMS, $Perm.Sesije, $Perm.Zalihe, $Perm.Operacije, $Perm.Sifarnici, $Perm.Sifarnici, $AnyPerm, $AnyPerm) | Where-Object { $_ }).Count
-$tileCols  = if ($tileCount -ge 7 -or $tileCount -eq 4) { 4 } elseif ($tileCount -ge 5) { 3 } else { [Math]::Max(1, $tileCount) }
-$lnTiles.Columns = $tileCols
-$lnTiles.Rows    = [int][Math]::Max(1, [Math]::Ceiling($tileCount / $tileCols))
-foreach ($x in @(@('NavGoL', $Perm.SSMS), @('NavSessL', $Perm.Sesije), @('HdrSessL', $Perm.Sesije), @('NavWhL', $Perm.Zalihe), @('NavOpsL', $Perm.Operacije),
-                 @('NavRepL', $Perm.Operacije), @('HdrRepL', $Perm.Operacije), @('NavSifL', $Perm.Sifarnici), @('NavFirmaL', $Perm.Sifarnici),
-                 @('NavPrbL', $AnyPerm), @('NavKntL', $AnyPerm), @('NavSetL', $AnyPerm), @('NavSearchL', $AnyPerm),
-                 @('QaRepL', $Perm.Operacije), @('QaArtL', $Perm.Operacije), @('QaPicL', $Perm.Operacije), @('QaDocL', $Perm.Operacije), @('QuickCardL', $Perm.Operacije))) {
-    Show-Visible $lnNav[$x[0]] ([bool]$x[1])
-}
-if (-not $Perm.Operacije) {                  # bez brzih akcija: kartica Stanje preko cijele sirine
-    [System.Windows.Controls.Grid]::SetColumn($lnNav['StateCardL'], 0); [System.Windows.Controls.Grid]::SetColumnSpan($lnNav['StateCardL'], 3)
-}
-# velicina prozora u granicama ekrana (dizajn 1240 x 820; na malom ekranu manje, sadrzaj se pomjera)
+# glavne radnje u zaglavlju Pocetne prema licenci (kartice i bocni meni: Navigacija - 38)
+foreach ($x in @(@('HdrSessL', $Perm.Sesije), @('HdrRepL', $Perm.Operacije))) { Show-Visible $lnNav[$x[0]] ([bool]$x[1]) }
+# velicina prozora u granicama ekrana (dizajn 1004 + bocni meni 236 = 1240 x 820; na malom ekranu manje, sadrzaj se pomjera)
 try {
     $wa0 = [System.Windows.SystemParameters]::WorkArea
-    $lnWin.Width = [Math]::Min($lnWin.Width, [Math]::Max(900, $wa0.Width - 40))
+    $lnWin.Width = [Math]::Min($lnWin.Width, [Math]::Max(664, $wa0.Width - 276))
     $lnWin.Height = [Math]::Min($lnWin.Height, [Math]::Max(600, $wa0.Height - 30))
 } catch { }
-# macOS stil (bez naslovne trake Windowsa): prozor se pomjera i preko vrha bocne navigacije (znak Cer IT)
-if ($lnLogo.Parent -is [System.Windows.UIElement]) {
-    $lnLogo.Parent.Add_MouseLeftButtonDown({ param($s, $e) if ($state.WinStyle -eq 'macOS') { Invoke-MacDrag $s $e } })
-}
 $mHint.Text = (@(
     $(if ($Perm.SSMS)   { 'Pokreni SSMS' }),
     $(if ($Perm.Sesije) { 'Sesije i odjava' }),
@@ -211,10 +188,15 @@ $mChkShow.Add_Click({
 })
 
 # ---------- Plocica "Pokreni SSMS" u Launcheru (samo administrator) ----------
+# 3.70.0: pokrece se i iz bocnog menija sa bilo koje stranice - kad Pocetna nije vidljiva, poruka ide i kao obavjestenje
+function Set-CerGoMsg([string]$text, [string]$kind) {
+    Set-Msg $lnStatus $text $kind -NoToast
+    if ($text -and -not $lnWin.IsVisible) { try { Show-Toast $text $kind (Get-CerCurMain $null) } catch { } }
+}
 $mBtnGo.Add_Click({
     if (-not $Perm.SSMS) { return }
     $pass = Get-Pass
-    if (-not $pass) { Set-Msg $lnStatus 'Prijava je istekla - odjavi se i prijavi ponovo.' 'err'; return }
+    if (-not $pass) { Set-CerGoMsg 'Prijava je istekla - odjavi se i prijavi ponovo.' 'err'; return }
 
     $exe = $state.Path
     if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) {
@@ -222,7 +204,7 @@ $mBtnGo.Add_Click({
         $dlg = New-Object Microsoft.Win32.OpenFileDialog
         $dlg.Title  = 'Pronađi SSMS.exe'
         $dlg.Filter = 'SSMS.exe|SSMS.exe|Programi (*.exe)|*.exe'
-        if ($dlg.ShowDialog() -ne $true) { Set-Msg $lnStatus 'SSMS.exe nije pronađen.' 'err'; return }
+        if ($dlg.ShowDialog() -ne $true) { Set-CerGoMsg 'SSMS.exe nije pronađen.' 'err'; return }
         $exe = $dlg.FileName
         $state.Path = $exe
         Save-Config
@@ -230,8 +212,7 @@ $mBtnGo.Add_Click({
 
     $mBtnGo.IsEnabled = $false
     $mGoText.Text = 'Pokrećem...'
-    Set-Msg $lnStatus '' 'muted'
-    Flush-UI $lnWin
+        Flush-UI $lnWin
 
     try {
         if ($state.AuthMode -eq 'SQL') {
@@ -239,16 +220,16 @@ $mBtnGo.Add_Click({
             $q = { param($v) '"' + ([string]$v).Replace('"', '') + '"' }
             $args2 = @('-S', (& $q $sServer.Text.Trim()), '-d', (& $q $sDb.Text.Trim()), '-U', (& $q $state.SqlUser), '-nosplash') -join ' '
             $pr = Start-Process -FilePath $exe -ArgumentList $args2 -PassThru
-            Set-Msg $lnStatus "SSMS pokrenut (PID $($pr.Id)) za SQL login $($state.SqlUser) na $($sServer.Text.Trim()).`nLozinku SQL logina upiši u SSMS-u (SSMS je ne prima iz komandne linije)." 'ok' -NoToast
+            Set-CerGoMsg "SSMS pokrenut (PID $($pr.Id)) za SQL login $($state.SqlUser) na $($sServer.Text.Trim()).`nLozinku SQL logina upiši u SSMS-u (SSMS je ne prima iz komandne linije)." 'ok'
         } else {
             $processId = [NetOnly]::Start($WinLoginName, $WinLoginDomain, $pass, $exe, '')
             # Napomena: netonly ne provjerava lozinku pri pokretanju - pogresna lozinka se vidi tek pri spajanju u SSMS-u.
-            Set-Msg $lnStatus "SSMS pokrenut (PID $processId). Mrežni kredencijali: $WinAccount.`nLozinka se provjerava tek pri spajanju na server u SSMS-u." 'ok' -NoToast
+            Set-CerGoMsg "SSMS pokrenut (PID $processId). Mrežni kredencijali: $WinAccount.`nLozinka se provjerava tek pri spajanju na server u SSMS-u." 'ok'
             Sync-RememberedPassword
         }
     }
     catch {
-        Set-Msg $lnStatus ("Greška: " + $_.Exception.Message) 'err'
+        Set-CerGoMsg ("Greška: " + $_.Exception.Message) 'err'
     }
     finally {
         $mBtnGo.IsEnabled = $true

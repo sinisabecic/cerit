@@ -854,7 +854,7 @@ $fWin.Add_PreviewKeyDown({
 $fWin.Add_Closing({
     param($sender, $e)
     if ($state.AppClosing) { return }
-    if ((Get-FChanges).Count -gt 0 -and -not (Show-Confirm $fWin 'Nesačuvane izmjene' 'Ima izmjena koje nisu upisane u Pantheon. Zatvoriti bez upisa?' 'Zatvori bez upisa' $true)) { $e.Cancel = $true; return }
+    if (-not $state.CerLeaveOk -and (Get-FChanges).Count -gt 0 -and -not (Show-Confirm $fWin 'Nesačuvane izmjene' 'Ima izmjena koje nisu upisane u Pantheon. Zatvoriti bez upisa?' 'Zatvori bez upisa' $true)) { $e.Cancel = $true; return }
     $e.Cancel = $true
     $state.Firma = $null
     $sender.Hide()

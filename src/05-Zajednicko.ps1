@@ -43,6 +43,8 @@ function Add-Chrome($win) {
     $win.Add_SourceInitialized({
         param($sender, $e)
         Set-WindowCaption $sender
+        # 3.70.0: stranice jednog prozora (Pocetna i moduli) bez animacije Windowsa pri prikazu / skrivanju
+        try { if (Test-CerMainWin $sender) { [WinChrome]::NoTransitions((New-Object System.Windows.Interop.WindowInteropHelper($sender)).Handle) } } catch { }
     })
     if ($appIcon) { $win.Icon = $appIcon }
     if ($state.WinStyle -eq 'macOS' -and $win.WindowStyle -ne [System.Windows.WindowStyle]::None) {
@@ -358,11 +360,12 @@ function Hide-Toast($t) {
 
 
 # Iscrtaj stanje prozora prije dugotrajne (blokirajuce) operacije
+# 3.70.0: zavrsetak dobija SVOJ okvir (ranije zajednicki $state.Frame): klik za vrijeme upita koji i sam ceka bazu
+# (ugnijezdeno) vise ne ostavlja spoljni upit da zauvijek ceka - npr. "Ucitavam..." u polju pretrage koje se ne gasi
 function Flush-UI($win) {
     $frame = New-Object System.Windows.Threading.DispatcherFrame
-    $state.Frame = $frame
     [void]$win.Dispatcher.BeginInvoke([System.Windows.Threading.DispatcherPriority]::Background,
-                                      [System.Action]{ $state.Frame.Continue = $false })
+                                      [System.Windows.Threading.DispatcherOperationCallback]{ param($f) $f.Continue = $false; return $null }, $frame)
     [System.Windows.Threading.Dispatcher]::PushFrame($frame)
 }
 
@@ -467,6 +470,13 @@ function Save-Password([string]$plain) {
 # ---------- Evidencija (audit log) ----------
 # Svaka odjava / izmjena se upisuje u audit log (config.ini -> [Evidencija] AuditLog): vrijeme, Windows korisnik
 # koji je pokrenuo alat, racunar, licenca i opis. (U bazi se vidi samo zajednicki nalog, pa je ovo jedini trag.)
+# 3.70.0: gdje je greska nastala (funkcija i red) - kratko, za poruku i dnevnik
+function Get-CerErrWhere($err) {
+    try {
+        $lines = @(([string]$err.ScriptStackTrace) -split "`r?`n" | Where-Object { $_ -match '^at ' } | Select-Object -First 3)
+        return (@($lines | ForEach-Object { ($_ -replace '^at ', '' -replace ',\s*[^,]*?:\s*line\s*', ':' -replace ',\s*<No file>', '').Trim() }) -join ' < ')
+    } catch { return '' }
+}
 function Write-AuditLog([string]$text) {
     try {
         $dir = Split-Path -Parent $auditFile

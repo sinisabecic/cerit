@@ -3,7 +3,7 @@ $CerStartWatch = [Diagnostics.Stopwatch]::StartNew()      # trajanje pokretanja 
 
 # ---------- Podrazumijevane vrijednosti (koriste se ako ih nema u config.ini) ----------
 $DefaultLogin = ''                       # nalog se upisuje samo u config.ini ([Prijava] Nalog = DOMEN\korisnik)
-$AppVersion   = '3.69.0'
+$AppVersion   = '3.70.0'
 $DefaultPath  = 'C:\Program Files\Microsoft SQL Server Management Studio 22\Release\Common7\IDE\SSMS.exe'
 # 3.49.0: korisnik Pantheona za evidenciju izmjena (anUserIns / anUserChg) u upitima Cer IT-a: povezani korisnik prijave
 # (Sifarnici - SQL prijave, dbo._CerIT_Prijave; Cer IT ga postavlja u SESSION_CONTEXT svake konekcije) ili prijava
@@ -260,6 +260,13 @@ public static class WinChrome
     {
         try { return GetSystemMetrics(32) + GetSystemMetrics(92); }  // SM_CXSIZEFRAME + SM_CXPADDEDBORDER
         catch { return 8; }
+    }
+
+    // 3.70.0 (jedan prozor): bez animacije pojavljivanja / skrivanja - prelazak sa stranice na stranicu bez treptanja
+    public static void NoTransitions(IntPtr hwnd)
+    {
+        try { int on = 1; DwmSetWindowAttribute(hwnd, 3, ref on, 4); }   // DWMWA_TRANSITIONS_FORCEDISABLED
+        catch { }
     }
 
     // obavjestenje (3.34.3): ne pojavljuje se u Alt+Tab i klik na njega ne oduzima fokus prozoru u kome se radi

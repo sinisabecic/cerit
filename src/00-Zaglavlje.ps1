@@ -1,6 +1,6 @@
 ﻿<#
     Cer IT - alati za Pantheon ERP (CEROVO): Pokreni SSMS, Sesije i odjava, Negativne zalihe, Operacije, Sifarnici,
-    Podesavanja   -   WPF / macOS izgled   -   3.69.0
+    Podesavanja   -   WPF / macOS izgled   -   3.70.0
 
     - Sva podesavanja su u config.ini pored skripte (ili pored .exe-a): licenca, nalog, lozinka,
       server/baza, putanja SSMS-a, kolone i boje tabele Sesije, putanja audit loga.
@@ -42,6 +42,12 @@
     powershell.exe -NoProfile -ExecutionPolicy Bypass -STA -WindowStyle Hidden -File .\CerIT.ps1
 
     Istorija:
+    3.70.0 - Jedan prozor: Pocetna i svi moduli su stranice istog prozora (isto mjesto, velicina i uvecanje; X zatvara
+             aplikaciju), sa zajednickim bocnim menijem - grupe Pantheon, Operacije (stranice Operacija su stavke menija),
+             Tim i alati; sekcije Sifarnika i Kompanije kao podstavke; dolje Podesavanja, korisnik i odjava. Pretrazi meni
+             (polje u bocnom meniju) suzava stavke menija. Pocetna: kartice u istim grupama kao meni i kartica Stanje.
+             Izvjestaji: popravljena greska "Cannot index into a null array" (ucitavanje pravila); polje pretrage na vrhu
+             vise, bez "Ucitavam..." (pozadinsko ucitavanje se vise ne zaglavi); prsten fokusa samo za tastaturu.
     3.69.0 - Novi izgled (redizajn po nacrtu): teme Cer IT svijetla i Cer IT tamna (jednom se ukljuce same, ranije teme ostaju u
              Podesavanjima), font Inter, ravno tamno glavno dugme (u tamnoj temi narandzasto), zaobljenije kartice i polja, tiha
              strelica padajuceg spiska, izabrana stavka menija narandzasto. Launcher: bocna navigacija, pozdrav sa stanjem veze,

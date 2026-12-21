@@ -85,7 +85,7 @@
                 </WrapPanel>
               </Border>
               <TextBlock x:Name="TxtGlassP" Style="{StaticResource Hint}" Margin="0,6,0,0" TextWrapping="Wrap"/>
-              <TextBlock Text="Veličina prozora pri otvaranju modula" Style="{StaticResource Label}" Margin="0,14,0,0"/>
+              <TextBlock Text="Veličina prozora" Style="{StaticResource Label}" Margin="0,14,0,0"/>
               <Border Style="{StaticResource SegTrack}" Margin="0,2,0,0">
                 <WrapPanel>
                   <RadioButton x:Name="RdWinCompactP" Style="{StaticResource SegRadio}" GroupName="WinSizeP" Content="Kompaktno"/>

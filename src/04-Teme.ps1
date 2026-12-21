@@ -469,7 +469,10 @@ function Set-ToolWindowSize($win) {
     if ($null -eq $state.WinSized) { $state.WinSized = @{} }
     $id = [System.Runtime.CompilerServices.RuntimeHelpers]::GetHashCode($win)
     $rec = $state.WinSized[$id]
-    if ($null -eq $rec) { $rec = @{ W = $win.Width; H = $win.Height; Mode = '' }; $state.WinSized[$id] = $rec }   # dizajn iz XAML-a (prvi put)
+    if ($null -eq $rec) {                                                   # dizajn iz XAML-a (prvi put); 3.70.0: jedan prozor - dizajn Pocetne
+        $rec = $(if ($null -ne $state.CerDesign) { @{ W = $state.CerDesign[0]; H = $state.CerDesign[1]; Mode = '' } } else { @{ W = $win.Width; H = $win.Height; Mode = '' } })
+        $state.WinSized[$id] = $rec
+    }
     if ($rec.Mode -eq $mode) { return }
     $rec.Mode = $mode
     if ($mode -eq 'Maksimalno') { $win.WindowState = [System.Windows.WindowState]::Maximized; return }
@@ -481,41 +484,20 @@ function Set-ToolWindowSize($win) {
     $win.Left = $wa.Left + ($wa.Width - $sz[0]) / 2; $win.Top = $wa.Top + ($wa.Height - $sz[1]) / 2
 }
 
-# Samostalan (ne-modalni) prozor: glavni prozor ostaje slobodan (pomjeranje, minimizovanje).
-# Ako je prozor vec otvoren, samo se vrati u prvi plan.
-function Show-ToolWindow($win) {
-    if ($win.IsVisible) {
-        if ($win.WindowState -eq [System.Windows.WindowState]::Minimized) { $win.WindowState = [System.Windows.WindowState]::Normal }
-        [void]$win.Activate()
-    } else {
-        if ($null -eq $lnWin -or -not [object]::ReferenceEquals($win, $lnWin)) { Set-ToolWindowSize $win }
-        $win.Show()
-        [void]$win.Activate()
-        Invoke-FadeIn $win
-    }
-    # Launcher je pocetna tacka: dok je modul otvoren, Launcher je sakriven (Pocetna ili X na modulu ga vraca)
-    if ($null -ne $lnWin -and -not [object]::ReferenceEquals($win, $lnWin) -and $lnWin.IsVisible) { $lnWin.Hide() }
-}
+# Prozor modula (plocica / Open-CerModule). 3.70.0: jedan prozor - modul se prikaze na mjestu i u velicini trenutne
+# stranice, a trenutna se zatvori / sakrije (Show-CerMain, Navigacija). Ako je vec otvoren, samo se vrati u prvi plan.
+function Show-ToolWindow($win) { [void](Show-CerMain $win) }
 
 # Pojavljivanje sadrzaja prozora / stranice. 3.34.0 (macOS, minimum animacija): prozori i stranice se prikazuju odmah,
 # bez prelaza (ranije: providnost 0 -> 1 i pomak 8 px). Funkcija ostaje zbog poziva iz modula.
 function Invoke-FadeIn($el, [int]$ms = 0) { }
 
-# Povratak na Launcher (dugme Pocetna ili X na prozoru modula). 3.36.0: X na modulu vraca u zadnji aktivni modul koji je jos
-# otvoren (prelazak preko dugmeta Moduli / pretrage), a ako ga nema - na Launcher; Pocetna (-Launcher) uvijek na Launcher.
+# Povratak na Pocetnu (-Launcher: stavka Pocetna u bocnom meniju) ili poziv iz zatvaranja prozora modula (bez -Launcher):
+# 3.70.0 (jedan prozor) - prelazak na drugu stranicu zatvara modul (Show-CerMain postavi CerNavClosing) i tada se ovdje ne
+# radi nista; inace je to X / Alt+F4 na stranici modula = izlaz iz aplikacije, kao X na Launcheru.
 function Show-Home([switch]$Launcher) {
     if ($state.AppClosing -or -not $state.LoggedIn) { return }
-    if (-not $Launcher -and $null -ne $state.ModOrder) {
-        for ($i = $state.ModOrder.Count - 1; $i -ge 0; $i--) {
-            $w = $state.ModOrder[$i]
-            if ($null -ne $w -and $w.IsVisible) {
-                if ($w.WindowState -eq [System.Windows.WindowState]::Minimized) { $w.WindowState = [System.Windows.WindowState]::Normal }
-                [void]$w.Activate()
-                return
-            }
-        }
-    }
-    if (-not $lnWin.IsVisible) { $lnWin.Show(); Invoke-FadeIn $lnWin }
-    if ($lnWin.WindowState -eq [System.Windows.WindowState]::Minimized) { $lnWin.WindowState = [System.Windows.WindowState]::Normal }
-    [void]$lnWin.Activate()
+    if ($Launcher) { [void](Show-CerMain $lnWin); return }
+    if ($state.CerNavClosing) { return }
+    Exit-App
 }

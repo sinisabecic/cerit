@@ -1,8 +1,8 @@
 ﻿
-# ---------- Dugme Pocetna u traci svakog modula: zatvara modul i vraca na Launcher (X na modulu: u zadnji otvoreni modul) ----------
+# ---------- Dugme Pocetna u traci svakog modula (3.70.0: skriveno - Pocetna je u bocnom meniju; ostaje za tastaturu / kod) ----------
 foreach ($hp in @(@($sWin, 'BtnHomeS'), @($wWin, 'BtnHomeW'), @($oWin, 'BtnHomeO'), @($kWin, 'BtnHomeK'), @($pWin, 'BtnHomeP'), @($fWin, 'BtnHomeF'), @($prWin, 'BtnHomePr'), @($ktWin, 'BtnHomeKt'))) {
     $hb = $hp[0].FindName($hp[1])
-    if ($null -ne $hb) { $hb.Tag = $hp[0]; $hb.Add_Click({ param($s, $e) $s.Tag.Close(); Show-Home -Launcher }) }      # 3.36.0: uvijek na Launcher
+    if ($null -ne $hb) { $hb.Add_Click({ Show-Home -Launcher }) }
 }
 
 # =====================================================================
@@ -63,8 +63,7 @@ function Set-CerLoginIdentity {
     if ($state.AuthMode -eq 'SQL') { $script:LoginUser = [string]$state.SqlUser; $script:LoginName = [string]$state.SqlUser; $script:LoginDomain = $null }
     else { $script:LoginUser = $WinAccount; $script:LoginName = $WinLoginName; $script:LoginDomain = $WinLoginDomain }
     $kind = $(if ($state.AuthMode -eq 'SQL') { 'SQL Server' } else { 'Windows, netonly' })
-    $lnUser.Text = $LoginUser + $(if ($state.AuthMode -eq 'SQL') { '  (SQL)' } else { '' })
-    $lnInit.Text = ((@(($LoginName -split '[\.\s_\-@]+') | Where-Object { $_ } | Select-Object -First 2 | ForEach-Object { $_.Substring(0, 1).ToUpper() })) -join '')
+    Update-CerSideUser                                                      # 3.70.0: korisnik u bocnom meniju (svi prozori)
     $evid = $(if ($state.CerUidSrc -eq 'veza') { "    |    Izmjene kao: $($state.CerUidName)" } else { '' })     # 3.49.0: povezani korisnik Pantheona
     foreach ($t in @($sSubTitle, $wSubTitle, $oSubTitle)) { if ($null -ne $t) { $t.Text = "Nalog: $LoginUser ($kind)    |    Licenca: $RoleName$evid" } }
     $mBtnGo.ToolTip = $(if ($state.AuthMode -eq 'SQL') { 'Pokreće SSMS sa serverom, bazom i SQL loginom; lozinka se upisuje u SSMS-u.' }
@@ -154,14 +153,16 @@ function Show-Launcher([string]$check) {
         default   { Set-Msg $lnStatus "Prijavljen u $t. Lozinka nije provjerena jer server i baza još nisu upisani (upisuju se u prozoru Sesije i odjava)." 'muted' }
     }
     Update-LauncherState $check $srv $db
+    # 3.70.0: jedan prozor - bocni meni, kartice Pocetne i velicina iz Podesavanja - Izgled (Pocetna je prva stranica)
+    [void](Initialize-CerSide $lnWin)
+    Update-CerHome
+    Set-ToolWindowSize $lnWin
     $mainWin.Hide()
     $lnWin.Show()
     [void]$lnWin.Activate()
-    Invoke-FadeIn $lnWin
+    Update-CerSideSel $lnWin
     # nova verzija: provjera odmah poslije prikaza Launchera (ako je server dostupan) i svaka 3 sata
     if ($check -eq 'ok' -and $UpdCheckOn) { Invoke-Later $lnWin { Invoke-UpdCheck -Startup }; $UpdTimer.Start() }
-    # fokus na prvu vidljivu plocicu (Enter / Space je otvara, Tab prelazi na sljedecu) - redoslijed kao na ekranu (3.69.0)
-    foreach ($b in @($mBtnSess, $mBtnOps, $mBtnWh, $mBtnSif, $mBtnKnt, $mBtnPrb, $mBtnFirma, $mBtnGo, $mBtnSet)) { if ($b.Visibility -eq [System.Windows.Visibility]::Visible) { [void]$b.Focus(); break } }
 }
 
 # Odjava: prozori modula se zatvaraju (sakrivaju), lozinka se brise ako nije zapamcena, nazad na prijavu
@@ -169,6 +170,7 @@ function Invoke-Logout {
     $state.LoggedIn = $false
     $UpdTimer.Stop()            # prozori modula se zatvaraju bez povratka na Launcher
     try { Reset-CerSearchData } catch { }                                    # pretraga: podaci se citaju ponovo (3.36.0)
+    try { $cur = Get-CerCurMain $lnWin; if ($null -ne $cur) { Copy-CerBounds $cur $lnWin } } catch { }     # 3.70.0: Pocetna na mjestu stranice
     foreach ($w in @($sWin, $wWin, $oWin, $kWin, $pWin, $fWin, $prWin, $ktWin)) { try { if ($w.IsVisible) { $w.Close() } } catch { } }
     if ($mChkRem.IsChecked -ne $true) { $mPwdBox.Clear(); $mPwdText.Clear() }
     Write-AuditLog 'ODJAVA   iz Launchera'

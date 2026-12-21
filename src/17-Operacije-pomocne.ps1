@@ -161,7 +161,8 @@ function Test-OSqlReadOnly([string]$sql) {
 # cim tekuci upit zavrsi.
 $state.OSqlAfter = @{}
 function Add-OSqlAfter([string]$key, [scriptblock]$sb) { $state.OSqlAfter[$key] = $sb }
-function Invoke-OSql($conn, [string]$sql, $params, [string]$mode = 'table', [int]$timeout = 90) {
+# 3.70.0: -PassThru vraca rezultat i direktno (isti kao $state.ORes) - za mjesta gdje izmedju upita moze krenuti drugi upit
+function Invoke-OSql($conn, [string]$sql, $params, [string]$mode = 'table', [int]$timeout = 90, [switch]$PassThru) {
     $nestedUser = $false
     if ($state.OSqlBusy) {
         if ($state.OSqlQuietRun -and -not $state.OSqlUserRun) { $nestedUser = $true }       # korisnik ne ceka pozadinsko ucitavanje
@@ -225,6 +226,7 @@ function Invoke-OSql($conn, [string]$sql, $params, [string]$mode = 'table', [int
         throw $r.Error
     }
     $state.ORes = $r.Value
+    if ($PassThru) { return , $r.Value }
 }
 
 # Spisak iz teksta: razdvojeno novim redom, zarezom, tackom-zarezom ili razmakom; navodnici se skidaju; bez duplikata.

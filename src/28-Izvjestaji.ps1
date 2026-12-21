@@ -943,16 +943,20 @@ function Update-ORepObjInfo($pk) {
 
 function Update-ORepCount { Update-OCount $orGrid $orMaster $orCount 'pravila' '' }
 
+# 3.70.0: jedno ucitavanje u isto vrijeme (Izvjestaji iz trake, stranice i pretrage), rezultat upita direktno (-PassThru),
+# provjera da je stiglo svih 6 tabela, pravilo sa neocekivanim parametrima ne kvari cijeli spisak, a greska se upise u
+# audit.log sa mjestom gdje je nastala
 function Update-ORep {
+    if ($state.ORepBusy) { return }
     $conn = Get-OConn $orStatus
     if (-not $conn) { return }
     $state.ORConn = $conn
     $state.RepObjList = $null                                            # spisak objekata se ucita ponovo (3.31.0)
     $keep = Get-OKeep $orGrid 'Id'
     Set-Busy $oWin $true
+    $state.ORepBusy = $true
     try {
-        Invoke-OSql $conn $sqlRepCheck @{} 'scalar' 30
-        $exists = [int]$state.ORes
+        $exists = [int](Invoke-OSql $conn $sqlRepCheck @{} 'scalar' 30 -PassThru)
         $state.ORepLoaded = $true
         if ($exists -eq 2) {
             $orGrid.ItemsSource = $null; $orLog.ItemsSource = $null; $state.RepSet = $null
@@ -964,8 +968,8 @@ function Update-ORep {
             Set-Msg $orStatus 'Potrebno je ponovo pokrenuti SETUP skriptu izvještaja.' 'err'
             return
         }
-        if ($exists -eq 1) { Invoke-OSql $conn $sqlRepLoad @{} 'table' 60 }
-        $ds = $state.ORes
+        $ds = $null
+        if ($exists -eq 1) { $ds = Invoke-OSql $conn $sqlRepLoad @{} 'table' 60 -PassThru }
         if ($exists -eq 0) {
             $orGrid.ItemsSource = $null; $orLog.ItemsSource = $null; $state.RepSet = $null
             Update-OEmpty $orGrid
@@ -975,6 +979,10 @@ function Update-ORep {
             Update-ORepCount
             Set-Msg $orStatus 'Tabele _Izvjestaji_* ne postoje u ovoj bazi.' 'err'
             return
+        }
+        if ($ds -isnot [System.Data.DataSet] -or $ds.Tables.Count -lt 4 -or $ds.Tables[0].Rows.Count -eq 0) {
+            $state.ORepLoaded = $false
+            throw 'server nije vratio spisak pravila (pokušaj ponovo: Osvježi / F5).'
         }
         $rules = $ds.Tables[1]
         # nazivi, ikonice i boje tipova po izboru (3.30.0; bez tabele _Izvjestaji_Tipovi - podrazumijevano)
@@ -996,17 +1004,24 @@ function Update-ORep {
         $hasIcon = $rules.Columns.Contains('TipIkona')
         foreach ($c in @('Dani', 'Kolone', 'TipNaziv', 'TipBoja', 'Detalji')) { $rules.Columns[$c].ReadOnly = $false }
         if ($hasIcon) { $rules.Columns['TipIkona'].ReadOnly = $false }
+        $badRows = 0
         foreach ($r in $rules.Rows) {
-            $r['Dani'] = Format-ORepSchedule ([string]$r['DaniMaska']) ([string]$r['Parametri'])      # 3.67.0: i tacni datumi
-            $tk = [string]$r['Tip']
-            $r['Kolone'] = $(if ($tk -eq 'PRATI') { Format-ORepWatchCols ([string]$r['KoloneKljucevi']) } else { Format-ORepCols ([string]$r['KoloneKljucevi']) })
-            $r['TipNaziv'] = $(if ($RepTypes.Contains($tk)) { $RepTypes[$tk].Label } else { $tk })
-            $tn = Get-ORepSqlTypeName ([string]$r['Parametri'])                # vlastiti naziv tipa (3.32.0: za sve tipove)
-            if ($tn) { $r['TipNaziv'] = $tn }
-            $st = Get-ORepTypeStyle $tk $tn
-            $r['TipBoja'] = $st.Color
-            if ($hasIcon) { $r['TipIkona'] = [string][char]$st.Icon }
-            $r['Detalji'] = Get-ORepDetails $r
+            try {
+                $r['Dani'] = Format-ORepSchedule ([string]$r['DaniMaska']) ([string]$r['Parametri'])      # 3.67.0: i tacni datumi
+                $tk = [string]$r['Tip']
+                $r['Kolone'] = $(if ($tk -eq 'PRATI') { Format-ORepWatchCols ([string]$r['KoloneKljucevi']) } else { Format-ORepCols ([string]$r['KoloneKljucevi']) })
+                $r['TipNaziv'] = $(if ($RepTypes.Contains($tk)) { $RepTypes[$tk].Label } else { $tk })
+                $tn = Get-ORepSqlTypeName ([string]$r['Parametri'])                # vlastiti naziv tipa (3.32.0: za sve tipove)
+                if ($tn) { $r['TipNaziv'] = $tn }
+                $st = Get-ORepTypeStyle $tk $tn
+                $r['TipBoja'] = $st.Color
+                if ($hasIcon) { $r['TipIkona'] = [string][char]$st.Icon }
+                $r['Detalji'] = Get-ORepDetails $r
+            } catch {
+                $badRows++
+                $r['Detalji'] = 'Opis nije moguće prikazati: ' + $_.Exception.Message
+                if ($badRows -le 3) { Write-AuditLog "IZVJESTAJI pravilo $($r['Id']) ($([string]$r['Naziv'])): $($_.Exception.Message) | $(Get-CerErrWhere $_)" }
+            }
         }
         [void](Set-OTable $orGrid $rules 'Id' $keep 0)
         Update-ORepTypeFilter
@@ -1014,10 +1029,14 @@ function Update-ORep {
         $state.RepSet = $(if ($ds.Tables[3].Rows.Count -gt 0) { $ds.Tables[3].Rows[0] } else { $null })
         Update-ORepInfo
         Update-ORepCount
-        Set-Msg $orStatus "Pravila: $($rules.Rows.Count)    |    zapisa u logu (zadnjih 200): $($ds.Tables[2].Rows.Count)" 'text'
+        Set-Msg $orStatus "Pravila: $($rules.Rows.Count)    |    zapisa u logu (zadnjih 200): $($ds.Tables[2].Rows.Count)$(if ($badRows) { "    |    pravila bez opisa: $badRows" })" 'text'
     }
-    catch { Set-Msg $orStatus ('Greška: ' + $_.Exception.Message) 'err' }
-    finally { Set-Busy $oWin $false }
+    catch {
+        $where = Get-CerErrWhere $_
+        Write-AuditLog "IZVJESTAJI ucitavanje: $($_.Exception.Message) | $where"
+        Set-Msg $orStatus ('Greška: ' + $_.Exception.Message + $(if ($where) { "  [$where]" })) 'err'
+    }
+    finally { $state.ORepBusy = $false; Set-Busy $oWin $false }
 }
 
 # Kartica gore: podesavanja slanja i da li server (job) radi
@@ -5898,7 +5917,7 @@ function Select-OPage([int]$i) {
     if ($oNav.SelectedIndex -ne $i) { $oNav.SelectedIndex = $i; return }      # SelectionChanged poziva ovu funkciju ponovo
     for ($k = 0; $k -lt $oPages.Count; $k++) { Show-Visible $oPages[$k] ($k -eq $i) }
     Invoke-FadeIn $oPages[$i] 180
-    if ($OPageKeys[$i] -eq 'R' -and -not $state.ORepLoaded) { Invoke-Later $oWin { Update-ORep } }
+    if ($OPageKeys[$i] -eq 'R' -and -not $state.ORepLoaded) { Invoke-Later $oWin { if (-not $state.ORepLoaded) { Update-ORep } } }
     if ($OPageKeys[$i] -eq 'C' -and $null -eq $state.Prc.Wh) { Invoke-Later $oWin { Initialize-OPriceWh $null } }
     if ($OPageKeys[$i] -eq 'L' -and -not $state.OLog.Inited) { Invoke-Later $oWin { Initialize-OLog } }        # 3.55.0: spisak korisnika
 }

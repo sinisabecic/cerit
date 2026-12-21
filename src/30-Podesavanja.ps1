@@ -167,7 +167,7 @@ function Save-Settings {
     Set-Msg $pStatus 'Podešavanja su sačuvana.' 'ok'
 }
 
-$pWin.FindName('BtnOpenFirmaP').Add_Click({ $pWin.Close(); Invoke-Later $lnWin { $mBtnFirma.RaiseEvent((New-Object System.Windows.RoutedEventArgs([System.Windows.Controls.Primitives.ButtonBase]::ClickEvent))) } })
+$pWin.FindName('BtnOpenFirmaP').Add_Click({ [void](Open-CerModule 'Kompanija') })        # 3.70.0: jedan prozor - prelazak na stranicu Kompanija
 $pWin.FindName('BtnStockDefP').Add_Click({ $pWin.FindName('TxtStockP').Text = ($DefaultStockWh -join ', ') })
 # ---------- Izgled: tema, boja, font, velicina prikaza ----------
 function Initialize-PLook {
@@ -276,6 +276,7 @@ function Initialize-PLook {
         $pWin.FindName($rn).Add_Checked({
             if ($state.LookSync) { return }
             Set-WinSizeMode (@{ RdWinCompactP = 'Kompaktno'; RdWinStdP = 'Standardno'; RdWinLargeP = 'Veliko'; RdWinMaxP = 'Maksimalno' }[[string]$this.Name])
+            if ($pWin.IsVisible) { Set-ToolWindowSize $pWin }                 # 3.70.0: jedan prozor - vazi odmah (ostale stranice preuzimaju)
             Update-PLook
         })
     }
@@ -347,11 +348,11 @@ function Update-PLook {
         $pWin.FindName('RdWinCompactP').IsChecked = ($wm -eq 'Kompaktno'); $pWin.FindName('RdWinStdP').IsChecked = ($wm -eq 'Standardno')
         $pWin.FindName('RdWinLargeP').IsChecked = ($wm -eq 'Veliko'); $pWin.FindName('RdWinMaxP').IsChecked = ($wm -eq 'Maksimalno')
         $pWin.FindName('TxtWinP').Text = $(switch ($wm) {
-            'Kompaktno'  { 'Manji prozori (oko 80% osnovne veličine) - više mjesta za druge programe.' }
+            'Kompaktno'  { 'Manji prozor (oko 80% osnovne veličine) - više mjesta za druge programe.' }
             'Veliko'     { 'Prozor zauzima skoro cijeli ekran (94%), centriran - više redova u tabelama.' }
-            'Maksimalno' { 'Prozor se otvara preko cijelog ekrana.' }
-            default      { 'Osnovna veličina svakog prozora (na manjem ekranu se smanji da stane).' }
-        }) + ' Važi pri sljedećem otvaranju modula; ručno promijenjena veličina se pamti dok ne promijeniš ovaj izbor.'
+            'Maksimalno' { 'Prozor je preko cijelog ekrana.' }
+            default      { 'Osnovna veličina prozora (na manjem ekranu se smanji da stane).' }
+        }) + ' Cer IT je jedan prozor: izbor važi odmah i za sve stranice; ručno promijenjena veličina se pamti dok ne promijeniš ovaj izbor.'
         # stil prozora
         $sv = [string]$state.IniSaved['Izgled/Stil']; if (-not $sv) { $sv = $state.WinStyle }
         $pWin.FindName('RdStyleMacP').IsChecked = ($sv -ne 'Windows'); $pWin.FindName('RdStyleWinP').IsChecked = ($sv -eq 'Windows')
