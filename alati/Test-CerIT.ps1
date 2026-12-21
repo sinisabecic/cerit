@@ -9,6 +9,7 @@
       5. DynamicResource cetke postoje u temi (04-Teme.ps1)
       6. FindName('...') -> element postoji u nekom prozoru
       7. pozvane funkcije (Glagol-Imenica) su definisane ili su ugradjene komande
+      7e. DataTable se ne vraca kroz $( ) (razmota se u niz redova)
       8. sastavljanje u jedan fajl (u privremeni folder) i provjera sintakse
     Pokretanje:  powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\alati\Test-CerIT.ps1
 #>
@@ -286,6 +287,16 @@ for ($mi = 0; $mi -lt $mods.Count; $mi++) {
 }
 if ($ordChecked -eq 0) { Write-Err 'provjera redoslijeda nije nasla nijedan poziv - provjera ne radi' }
 elseif (-not $ordBad) { Write-Ok "$ordChecked poziva pri ucitavanju - sve funkcije su vec definisane" }
+
+Write-Host '7e. DataTable kroz $( ) (3.70.1)'
+# $( if ... { $ds.Tables[n] } ) "razmota" DataTable u niz redova: .Rows postane niz $null, a $red['Kolona'] baca
+# "Cannot index into a null array" (Izvjestaji / sektori, 3.68.0 - 3.70.0). Prvo u promjenljivu ($t = $null; if (...) { $t = ... }).
+$dtTrap = @($ast.FindAll({ param($n) $n -is [System.Management.Automation.Language.SubExpressionAst] }, $true) | Where-Object {
+    @($_.FindAll({ param($x) $x -is [System.Management.Automation.Language.IndexExpressionAst] -and $x.Target -is [System.Management.Automation.Language.MemberExpressionAst] -and
+                             [string]$x.Target.Member -eq 'Tables' -and $x.Parent -is [System.Management.Automation.Language.CommandExpressionAst] -and
+                             $x.Parent.Parent -is [System.Management.Automation.Language.PipelineAst] -and $x.Parent.Parent.PipelineElements.Count -eq 1 }, $true)).Count -gt 0 })
+$dtTrap | ForEach-Object { Write-Err "DataTable iz `$( ) se razmota u redove: $($_.Extent.Text.Substring(0, [Math]::Min(110, $_.Extent.Text.Length)))" }
+if (-not $dtTrap.Count) { Write-Ok 'nema' }
 
 Write-Host '8. Sastavljanje u jedan fajl'
 $tmp = Join-Path ([IO.Path]::GetTempPath()) ("CerIT_test_{0}.ps1" -f [Guid]::NewGuid().ToString('N').Substring(0, 8))

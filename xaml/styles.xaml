@@ -1392,8 +1392,10 @@
 <!-- polje u vise redova (spisak ID-eva / brojeva) -->
 <!-- ===== 3.69.0: novi izgled; 3.70.0: jedan prozor - zajednicki bocni meni (xaml\rail.xaml) ===== -->
 <!-- stavka bocnog menija: ikona + tekst; Tag="Sel" = trenutna stranica (podloga akcenta), Tag="Open" = modul cija je
-     podstavka izabrana (podebljano) -->
+     podstavka izabrana (podebljano). 3.70.1: ne uzima fokus (klik ne odvlaci fokus sa stranice i nema prstena oko stavke);
+     tastaturom: polje Pretrazi meni + Enter -->
 <Style x:Key="SideNavButton" TargetType="Button">
+  <Setter Property="Focusable" Value="False"/>
   <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
   <Setter Property="FontSize" Value="13.5"/>
   <Setter Property="Height" Value="34"/>

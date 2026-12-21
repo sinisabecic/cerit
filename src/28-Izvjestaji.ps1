@@ -1000,7 +1000,10 @@ function Update-ORep {
         Set-ORepTypeOverrides $tt
         # 3.68.0: sektori iz baze (bez tabele: ugradjeni)
         $state.RepSektoriTable = ($ds.Tables[0].Columns.Contains('Sektori') -and [bool]$ds.Tables[0].Rows[0]['Sektori'])
-        Set-ORepSectors $(if ($state.RepSektoriTable -and $ds.Tables.Count -gt 5) { $ds.Tables[5] } else { $null })
+        # 3.70.1: tabela u promjenljivu, ne kroz $( ) - $( ) je razmota u niz redova ("Cannot index into a null array" od 3.68.0)
+        $secT = $null
+        if ($state.RepSektoriTable -and $ds.Tables.Count -gt 5) { $secT = $ds.Tables[5] }
+        Set-ORepSectors $secT
         $hasIcon = $rules.Columns.Contains('TipIkona')
         foreach ($c in @('Dani', 'Kolone', 'TipNaziv', 'TipBoja', 'Detalji')) { $rules.Columns[$c].ReadOnly = $false }
         if ($hasIcon) { $rules.Columns['TipIkona'].ReadOnly = $false }
@@ -5168,7 +5171,10 @@ function ConvertTo-ORepSectorKey([string]$name, $taken) {
 }
 # spisak sektora iz tabele ($dt: Kljuc, Naziv, Boja, Svijetla, Ikona, Rijeci, Redoslijed, Aktivan); $null / prazna = ugradjeni
 function Set-ORepSectors($dt) {
-    if ($null -eq $dt -or $dt.Rows.Count -eq 0) { $script:RepSectors = $RepSectorsBuiltin; return }
+    # 3.70.1: i ako stigne razmotana tabela (red ili niz redova) - uzme se tabela tih redova
+    if ($dt -is [System.Data.DataRow]) { $dt = $dt.Table }
+    elseif ($dt -is [array] -and $dt.Count -gt 0 -and $dt[0] -is [System.Data.DataRow]) { $dt = $dt[0].Table }
+    if ($dt -isnot [System.Data.DataTable] -or $dt.Rows.Count -eq 0) { $script:RepSectors = $RepSectorsBuiltin; return }
     $m = [ordered]@{}
     foreach ($row in $dt.Rows) {
         $k = ([string]$row['Kljuc']).Trim().ToUpperInvariant(); $c = ([string]$row['Boja']).Trim(); $p = ([string]$row['Ikona']).Trim()
@@ -5192,7 +5198,8 @@ function Read-ORepSectors($conn) {
         Invoke-OSql $conn $sqlRepSectors @{} 'table' 30
         $t = $state.ORes.Tables[0]
         $state.RepSektoriTable = $t.Columns.Contains('Naziv')
-        Set-ORepSectors $(if ($state.RepSektoriTable) { $t } else { $null })
+        if (-not $state.RepSektoriTable) { $t = $null }                       # 3.70.1: bez $( ) (razmota tabelu u redove)
+        Set-ORepSectors $t
     } catch { }
 }
 

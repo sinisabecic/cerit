@@ -2,6 +2,12 @@
 
 Svaka verzija je opisana i u zaglavlju aplikacije (`src/00-Zaglavlje.ps1`). Najnovija je prva.
 
+## 3.70.1
+
+- **Izvještaji - "Cannot index into a null array" (pravi uzrok)**: od 3.68.0, kad u bazi postoji tabela sektora sa više od jednog sektora, spisak sektora je u Update-ORep (i Read-ORepSectors) prosleđivan kroz `$( )`, koji PowerShell "razmota" iz tabele u niz redova - `.Rows` je tada niz praznih vrijednosti i prvi `$red['Kljuc']` baca grešku, pa se pravila uopšte ne prikažu. Slanje na serveru nije bilo pogođeno. Tabela sada ide kroz promjenljivu, a `Set-ORepSectors` prihvata i razmotanu tabelu. Mjesto greške je pronađeno zahvaljujući dijagnostici iz 3.70.0.
+- **Test-CerIT 7e**: greška ako se `$x.Tables[n]` vraća kroz `$( )`.
+- Stavke bočnog menija ne uzimaju fokus: klik ne odvlači fokus sa stranice i oko stavke nema prstena (tastaturom: *Pretraži meni* + Enter).
+
 ## 3.70.0
 
 - **Jedan prozor.** Početna i svi moduli su stranice istog prozora: nova stranica se prikaže na istom mjestu, iste veličine (i uvećana, ako je prozor uvećan), a prethodna se zatvori kao ranije dugme Početna (podaci se oslobode; Kompanija pita za nesačuvane izmjene). U traci zadataka je uvijek jedan prozor. **X (ili Alt+F4) zatvara aplikaciju** na svakoj stranici, kao ranije na Početnoj. *Pokreni SSMS* je i dalje posebna aplikacija. Dugmad *Nazad*, *Početna* i meni *Moduli* u trakama modula više nisu potrebni.
