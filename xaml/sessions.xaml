@@ -91,7 +91,7 @@
           </Grid.RowDefinitions>
 
           <!-- Automatska odjava: podesavanja su u bazi (tabele _AutoKill_*), odjavu radi SQL Agent job na serveru -->
-          <Border x:Name="AutoPanel" Grid.Row="2" Margin="24,16,24,0" Padding="16,12,16,12" CornerRadius="8"
+          <Border x:Name="AutoPanel" Grid.Row="2" Margin="24,16,24,0" Padding="16,12,16,12" CornerRadius="12"
                   Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1">
             <Grid>
               <Grid.RowDefinitions>

@@ -92,7 +92,7 @@
           <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE712;" FontSize="16" HorizontalAlignment="Center" VerticalAlignment="Center"/>
         </Button>
         <Popup x:Name="PopMoreKt" PlacementTarget="{Binding ElementName=BtnMoreKt}" Placement="Bottom" VerticalOffset="6" StaysOpen="False" AllowsTransparency="True" PopupAnimation="None">
-          <Border Margin="0,0,16,16" Padding="5" MinWidth="210" CornerRadius="8" Background="{DynamicResource CardBrush}"
+          <Border Margin="0,0,16,16" Padding="5" MinWidth="210" CornerRadius="12" Background="{DynamicResource CardBrush}"
                   BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1">
             <Border.Effect>
               <DropShadowEffect BlurRadius="16" ShadowDepth="4" Direction="270" Opacity="0.22"/>
@@ -102,12 +102,12 @@
         </Popup>
       </WrapPanel>
       <!-- tabela -->
-      <Border Grid.Row="2" Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1" CornerRadius="10" Padding="6">
+      <Border Grid.Row="2" Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1" CornerRadius="12" Padding="6">
         <DataGrid x:Name="GridKt" SelectionMode="Extended"/>
       </Border>
       <!-- desni klik na red -->
       <Popup x:Name="PopCtxKt" Placement="MousePoint" StaysOpen="False" AllowsTransparency="True" PopupAnimation="None">
-        <Border Margin="0,0,16,16" Padding="5" MinWidth="210" CornerRadius="8" Background="{DynamicResource CardBrush}"
+        <Border Margin="0,0,16,16" Padding="5" MinWidth="210" CornerRadius="12" Background="{DynamicResource CardBrush}"
                 BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1">
           <Border.Effect>
             <DropShadowEffect BlurRadius="16" ShadowDepth="4" Direction="270" Opacity="0.22"/>
@@ -127,7 +127,7 @@
     <!-- Indikator ucitavanja (dok upit traje u pozadini) -->
     <Border x:Name="LoaderPanel" Grid.RowSpan="20" Grid.ColumnSpan="20" Background="#40000000"
             Visibility="Collapsed" Panel.ZIndex="1000">
-      <Border HorizontalAlignment="Center" VerticalAlignment="Center" Padding="26,18" CornerRadius="10"
+      <Border HorizontalAlignment="Center" VerticalAlignment="Center" Padding="26,18" CornerRadius="12"
               Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1">
         <StackPanel Orientation="Horizontal">
           <Grid Width="34" Height="34">

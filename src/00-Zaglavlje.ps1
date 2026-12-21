@@ -1,6 +1,6 @@
 ﻿<#
     Cer IT - alati za Pantheon ERP (CEROVO): Pokreni SSMS, Sesije i odjava, Negativne zalihe, Operacije, Sifarnici,
-    Podesavanja   -   WPF / macOS izgled   -   3.68.0
+    Podesavanja   -   WPF / macOS izgled   -   3.69.0
 
     - Sva podesavanja su u config.ini pored skripte (ili pored .exe-a): licenca, nalog, lozinka,
       server/baza, putanja SSMS-a, kolone i boje tabele Sesije, putanja audit loga.
@@ -42,6 +42,12 @@
     powershell.exe -NoProfile -ExecutionPolicy Bypass -STA -WindowStyle Hidden -File .\CerIT.ps1
 
     Istorija:
+    3.69.0 - Novi izgled (redizajn po nacrtu): teme Cer IT svijetla i Cer IT tamna (jednom se ukljuce same, ranije teme ostaju u
+             Podesavanjima), font Inter, ravno tamno glavno dugme (u tamnoj temi narandzasto), zaobljenije kartice i polja, tiha
+             strelica padajuceg spiska, izabrana stavka menija narandzasto. Launcher: bocna navigacija, pozdrav sa stanjem veze,
+             kartice modula, brze akcije i kartica Stanje. Prozori modula: traka modula lijevo (ikone, trenutni modul oznacen).
+             Izvjestaji (server Posalji-Izvjestaje.ps1 1.35.0): zarada (RUC) bez nevazecih nabavnih cijena - Obracun vise ne puca
+             (Arithmetic overflow), nema milijarderskih gubitaka; READ_-_Neispravne_nabavne_cijene.sql.
     3.68.0 - Izvjestaji (server Posalji-Izvjestaje.ps1 1.34.0): Obracun izdatih racuna - nosilac troska se bira sa padajuceg
              spiska svih nosilaca iz Pantheona (ili se upise sifra / dio naziva); filter radi i po nazivu nosioca. Sektori
              u bazi (dbo._Izvjestaji_Sektori, SETUP_-_Cer_IT_sektori.sql): dugme Sektori... i Uredi sektore... - nazivi, boje,

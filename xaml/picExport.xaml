@@ -50,7 +50,7 @@
       <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
         <StackPanel Margin="0,0,6,0">
           <!-- folder -->
-          <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1" CornerRadius="8" Padding="16,12" Margin="0,0,0,12">
+          <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1" CornerRadius="12" Padding="16,12" Margin="0,0,0,12">
             <StackPanel>
               <TextBlock Text="Izlazni folder" FontWeight="SemiBold" Margin="0,0,0,8"/>
               <DockPanel>
@@ -64,7 +64,7 @@
             </StackPanel>
           </Border>
           <!-- dimenzije -->
-          <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1" CornerRadius="8" Padding="16,12" Margin="0,0,0,12">
+          <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1" CornerRadius="12" Padding="16,12" Margin="0,0,0,12">
             <StackPanel>
               <TextBlock Text="Dimenzije" FontWeight="SemiBold" Margin="0,0,0,8"/>
               <Grid>
@@ -105,7 +105,7 @@
             </StackPanel>
           </Border>
           <!-- format -->
-          <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1" CornerRadius="8" Padding="16,12" Margin="0,0,0,12">
+          <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1" CornerRadius="12" Padding="16,12" Margin="0,0,0,12">
             <StackPanel>
               <TextBlock Text="Format i kvalitet" FontWeight="SemiBold" Margin="0,0,0,8"/>
               <Border Style="{StaticResource SegTrack}">
@@ -133,7 +133,7 @@
             </StackPanel>
           </Border>
           <!-- nazivi -->
-          <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1" CornerRadius="8" Padding="16,12">
+          <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1" CornerRadius="12" Padding="16,12">
             <StackPanel>
               <TextBlock Text="Nazivi fajlova" FontWeight="SemiBold" Margin="0,0,0,8"/>
               <ComboBox x:Name="PxName" Height="36"/>
@@ -143,7 +143,7 @@
       </ScrollViewer>
 
       <!-- ===== pregled ===== -->
-      <Border Grid.Column="2" Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1" CornerRadius="8" Padding="16,12">
+      <Border Grid.Column="2" Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1" CornerRadius="12" Padding="16,12">
         <Grid>
           <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>

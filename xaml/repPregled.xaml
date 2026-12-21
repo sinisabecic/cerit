@@ -17,7 +17,7 @@
     <StackPanel>
       <TextBlock x:Name="PvTitle" Text="Pregled izvještaja" FontSize="22" FontWeight="Bold" TextTrimming="CharacterEllipsis"/>
     </StackPanel>
-    <Border Grid.Row="1" Margin="0,14,0,12" Padding="16,12" CornerRadius="8" Background="{DynamicResource CardBrush}"
+    <Border Grid.Row="1" Margin="0,14,0,12" Padding="16,12" CornerRadius="12" Background="{DynamicResource CardBrush}"
             BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1">
       <Grid>
         <Grid.ColumnDefinitions>

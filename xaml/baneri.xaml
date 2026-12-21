@@ -45,7 +45,7 @@
       <!-- izgled i pregled -->
       <ScrollViewer Grid.Column="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
         <StackPanel>
-          <Border Padding="14,12" CornerRadius="8" Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1">
+          <Border Padding="14,12" CornerRadius="12" Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1">
             <StackPanel>
               <TextBlock Text="Prikaz u mejlu" FontSize="15" FontWeight="SemiBold"/>
               <Border Style="{StaticResource SegTrack}" HorizontalAlignment="Stretch" Margin="0,10,0,0">
@@ -73,7 +73,7 @@
               <TextBlock x:Name="BanHint" Margin="0,8,0,0" FontSize="11" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"/>
             </StackPanel>
           </Border>
-          <Border Margin="0,10,0,0" Padding="14,12" CornerRadius="8" Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1">
+          <Border Margin="0,10,0,0" Padding="14,12" CornerRadius="12" Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1">
             <StackPanel>
               <TextBlock Text="Pregled" FontSize="15" FontWeight="SemiBold"/>
               <Border Margin="0,10,0,0" Padding="8" CornerRadius="6" Background="#FFFFFF" BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1">

@@ -101,6 +101,9 @@
     1.34.0 (Cer IT 3.68.0): sektori (naziv, boja, ikonica) iz tabele dbo._Izvjestaji_Sektori ako postoji (inace ugradjeni);
     Obracun izdatih racuna - nosilac troska po sifri ili dijelu naziva; C# (PDF, IMAP, akcijske cijene) se prevodi jednom
     i cuva u folderu kes pored skripte.
+    1.35.0 (Cer IT 3.69.0): nabavna vrijednost (zarada / RUC) samo uz ispravnu nabavnu cijenu stavke ($sqlNabApply) - Pantheonova
+    prosjecna cijena zaliha zna "eksplodirati", pa je Obracun pucao (Arithmetic overflow ... float to numeric), a prodaja imala
+    gubitke u milijardama. Neispravna stavka = zarada 0, broj takvih stavki u napomeni mejla.
 
     Adresa SQL servera i baza su u fajlu Posalji-Izvjestaje.ini pored skripte (1.33.1 - nisu u kodu):
         Server = <server,port>     (kao u SSMS-u)
@@ -127,7 +130,7 @@ $ErrorActionPreference = 'Stop'
 $Here    = Split-Path -Parent $MyInvocation.MyCommand.Path
 $PwdFile = Join-Path $Here 'smtp.lozinka'
 $LogFile = Join-Path $Here 'izvjestaji.log'
-$Version = '1.34.0'
+$Version = '1.35.0'
 $DocOrg = 'IT sektor Podgorica'                         # 1.33.0: potpis u futeru PDF-a (umjesto naziva i verzije skripte)
 
 function Write-FileLog([string]$text) {
@@ -2615,6 +2618,21 @@ $SummaryDims = [ordered]@{
 }
 $SalesGroupDim = @{ 'PROD_OBJEKAT' = 'objekat'; 'PROD_KORISNIK' = 'korisnik'; 'PROD_KUPAC' = 'kupac'; 'PROD_ARTIKAL' = 'artikal' }
 
+# 1.35.0: nabavna vrijednost stavke samo uz ispravnu nabavnu (zalihe) cijenu. Pantheonova prosjecna cijena zaliha zna "eksplodirati"
+# (npr. zaliha 0,0001 kom sa ostatkom vrijednosti -> cijena 500.000 po komadu), pa je zarada bila negativna u milijardama, a
+# pretvaranje u decimal je pucalo (Arithmetic overflow error converting float to data type numeric). Ispravna je cijena 0 (usluge, kao
+# ranije) ili pozitivna cijena kod koje je nabavna vrijednost stavke najvise 50 x vrijednost bez PDV (prodaja ispod 2 % nabavne se ne
+# dogadja); stavka bez prodajne vrijednosti (poklon, 0 EUR) do 100.000 nabavne. Neispravna stavka: nabavna = vrijednost bez PDV
+# (zarada te stavke 0) i broji se u NabLosih - napomena u mejlu i READ_-_Neispravne_nabavne_cijene.sql za provjeru u Pantheonu.
+$sqlNabApply = @'
+    CROSS APPLY (SELECT CASE WHEN ISNULL(mi.anStockPrice, 0) = 0 THEN 1
+                             WHEN mi.anStockPrice < 0 OR mi.anStockPrice >= 1e9 OR ABS(mi.anQty * mi.anStockPrice) >= 1e12 THEN 0
+                             WHEN ABS(ISNULL(mi.anPVVATBase, 0)) >= 0.01
+                                  THEN CASE WHEN ABS(mi.anQty * mi.anStockPrice) <= 50 * ABS(mi.anPVVATBase) THEN 1 ELSE 0 END
+                             WHEN ABS(mi.anQty * mi.anStockPrice) <= 100000 THEN 1 ELSE 0 END AS Ok) nk
+    CROSS APPLY (SELECT CAST(CASE WHEN nk.Ok = 1 THEN ISNULL(mi.anQty * mi.anStockPrice, 0) ELSE ISNULL(mi.anPVVATBase, 0) END AS decimal(19, 4)) AS Nab) nv
+'@
+
 $sqlSales = @'
 SET NOCOUNT ON;
 DECLARE @obj TABLE (o varchar(30) COLLATE DATABASE_DEFAULT PRIMARY KEY);
@@ -2625,7 +2643,7 @@ INSERT INTO @vr (v) SELECT DISTINCT LTRIM(RTRIM(x.i.value('.', 'varchar(4)'))) F
 
 IF OBJECT_ID('tempdb..#b') IS NOT NULL DROP TABLE #b;
 SELECT m.acKey, m.acDocType, CAST(m.adDate AS date) AS Datum, m.acIssuer, m.acReceiver, mi.acIdent, mi.anQty, mi.anPVVATBase, mi.anPVVAT, mi.anPVForPay,
-       ISNULL(mi.anQty * mi.anStockPrice, 0) AS anNab,                          -- 1.32.0: nabavna vrijednost (kolicina x nabavna cijena sa stavke)
+       nv.Nab AS anNab, nk.Ok AS NabOk,                                         -- 1.32.0: nabavna vrijednost (kolicina x nabavna cijena sa stavke); 1.35.0: samo ispravna
        ISNULL(NULLIF(LTRIM(RTRIM(mi.acCostDrv)), ''), '') AS acCostDrv,         -- korisnik (radnik) = nosilac troska na stavci
        CAST(ISNULL(NULLIF(LTRIM(RTRIM(si.acClassif)), ''), N'(bez klasifikacije)') AS nvarchar(60)) AS Klas
 INTO #b
@@ -2633,6 +2651,7 @@ FROM dbo.tHE_Move m
     JOIN @vr vr ON vr.v = m.acDocType
     JOIN dbo.tHE_MoveItem mi ON mi.acKey = m.acKey
     LEFT JOIN dbo.tHE_SetItem si ON si.acIdent = mi.acIdent
+__NABAPPLY__
 WHERE m.adDate >= @od AND m.adDate < @do
   AND (@nobj = 0 OR m.acIssuer IN (SELECT o FROM @obj))
   AND (@ncl = 0
@@ -2663,11 +2682,12 @@ SELECT COUNT(DISTINCT b.acKey) AS Dokumenata, CAST(ISNULL(SUM(b.anQty), 0) AS de
        CAST(ISNULL(SUM(b.anPVVATBase), 0) AS decimal(19, 2)) AS BezPDV, CAST(ISNULL(SUM(b.anPVVAT), 0) AS decimal(19, 2)) AS PDV,
        CAST(ISNULL(SUM(b.anPVForPay), 0) AS decimal(19, 2)) AS SaPDV, COUNT(*) AS Stavki,
        COUNT(DISTINCT b.acIdent) AS Artikala, COUNT(DISTINCT b.acReceiver) AS Kupaca, COUNT(DISTINCT b.acIssuer) AS Objekata, COUNT(DISTINCT b.Datum) AS Dana,
-       CAST(ISNULL(SUM(b.anNab), 0) AS decimal(19, 2)) AS Nabavna
+       CAST(ISNULL(SUM(b.anNab), 0) AS decimal(19, 2)) AS Nabavna, ISNULL(SUM(CASE WHEN b.NabOk = 0 THEN 1 ELSE 0 END), 0) AS NabLosih
 FROM #b b;
 __EXTRA__
 DROP TABLE #b;
 '@
+$sqlSales = $sqlSales.Replace('__NABAPPLY__', $sqlNabApply.TrimEnd())
 # Zbir po jednom kriterijumu (sumarna tabela i analitika); __J__ / __G__ / __O__ su fiksni izrazi iz $SalesDimSql (nikad tekst od korisnika)
 $sqlSalesDim = @'
 SELECT x.G AS Grupa, COUNT(DISTINCT b.acIdent) AS Artikala, CAST(SUM(b.anQty) AS decimal(19, 3)) AS Kolicina, COUNT(DISTINCT b.acKey) AS Dokumenata,
@@ -3585,6 +3605,13 @@ function Get-ProfitInfo($bez, $nab) {
               Marza = $(if ($b -ne 0) { [decimal][Math]::Round($r / $b * 100, 2) } else { $null })
               NaNab = $(if ($n -ne 0) { [decimal][Math]::Round($r / $n * 100, 2) } else { $null }) }
 }
+# 1.35.0: napomena kad stavke imaju neispravnu nabavnu cijenu ($sqlNabApply: za njih je zarada 0) - samo uz prikaz zarade
+function Get-NabNote($tot, [bool]$zarada) {
+    if (-not $zarada -or $null -eq $tot -or -not $tot.Table.Columns.Contains('NabLosih')) { return '' }
+    $n = 0; try { $n = [int]$tot['NabLosih'] } catch { }
+    if ($n -le 0) { return '' }
+    return " Zarada: $n $(if ($n % 10 -eq 1 -and $n % 100 -ne 11) { 'stavka ima' } else { 'stavki ima' }) neispravnu nabavnu cijenu u Pantheonu (npr. prevelika prosječna cijena zaliha) - za njih zarada nije računata (0)."
+}
 # Istaknut iznos zarade u tekstu mejla (ispod osnovnih brojeva): boja zarade iz teme (zelena / zlatna), gubitak crveno.
 # Obicna tabela sa podlogom i lijevom linijom - isto izgleda i u Outlooku za Windows.
 function Get-ProfitMailHtml($pi, $l) {
@@ -4018,6 +4045,7 @@ function Invoke-SalesReport($conn, $set, $rule, [string[]]$to, [string]$folder) 
     if ($prm.Top -gt 0) { $note += $(if ($sl.Layout) { " Prikazano prvih $($prm.Top) po vrijednosti u svakoj grupi." } else { " Prikazano prvih $($prm.Top) po vrijednosti." }) }
     if ($sl.Layout) { $note += " $(if ($sl.Layout -eq 'KARTICE') { 'Kartice' } else { 'Grupe' }) po koloni $(Format-Html $SummaryDims[$sl.Dim])." }
     if ($keys -contains 'Zaliha') { $note += ' Zaliha sada: ' + (Format-Html $(if ($sklad.Count) { $sklad -join ', ' } else { 'svi objekti' })) + '.' }
+    $note += Format-Html (Get-NabNote $tot $prm.Zarada)
     $html = @"
 <div style="font-family:Segoe UI,Arial,sans-serif;font-size:14px;color:#222">
 <p>Poštovani,</p>
@@ -4295,7 +4323,7 @@ IF OBJECT_ID('tempdb..#b') IS NOT NULL DROP TABLE #b;
 SELECT
     m.acKey, m.acDocType, CAST(m.adDate AS date) AS Datum, m.adDate, m.acKeyView, mi.anNo, m.acIssuer, m.acReceiver, mi.acIdent,
     mi.anQty, ISNULL(mi.anPVVATBase, 0) AS anPVVATBase, ISNULL(mi.anPVVAT, 0) AS anPVVAT, ISNULL(mi.anPVForPay, 0) AS anPVForPay,
-    ISNULL(mi.anQty * mi.anStockPrice, 0) AS anNab,                                  -- 1.32.0: nabavna vrijednost stavke
+    nv.Nab AS anNab, nk.Ok AS NabOk,                                                 -- 1.32.0: nabavna vrijednost stavke; 1.35.0: samo ispravna
     ISNULL(NULLIF(LTRIM(RTRIM(mi.acCostDrv)), ''), '') AS acCostDrv,
     CAST(ISNULL(NULLIF(LTRIM(RTRIM(si.acClassif)), ''), N'(bez klasifikacije)') AS nvarchar(60)) AS Klas,
     ISNULL(dt.acName, '') AS VrstaNaziv, ISNULL(s.acName2, m.acReceiver) AS Kupac, ISNULL(mi.acName, '') AS Naziv, ISNULL(mi.acUM, '') AS JM,
@@ -4308,6 +4336,7 @@ FROM dbo.tHE_Move m
     LEFT JOIN dbo.tHE_SetSubj s ON s.acSubject = m.acReceiver
     LEFT JOIN dbo.tPA_SetDocType dt ON dt.acDocType = m.acDocType
     LEFT JOIN (SELECT x.anUserId, MIN(x.acSubject) AS acSubject, MIN(x.acUserId) AS acUserId FROM dbo.tPA_User x GROUP BY x.anUserId) u ON u.anUserId = m.anClerk
+__NABAPPLY__
 WHERE m.adDate >= @od AND m.adDate < @do
   AND (@nit = 0 OR si.acSetOfItem IN (SELECT v FROM @it))
   AND (@ident = '' OR mi.acIdent LIKE @ident)
@@ -4356,11 +4385,12 @@ SELECT COUNT(DISTINCT b.acKey) AS Dokumenata, CAST(ISNULL(SUM(b.anQty), 0) AS de
        CAST(ISNULL(SUM(b.anPVVATBase), 0) AS decimal(19, 2)) AS BezPDV, CAST(ISNULL(SUM(b.anPVVAT), 0) AS decimal(19, 2)) AS PDV,
        CAST(ISNULL(SUM(b.anPVForPay), 0) AS decimal(19, 2)) AS SaPDV, COUNT(*) AS Stavki,
        COUNT(DISTINCT b.acIdent) AS Artikala, COUNT(DISTINCT b.acReceiver) AS Kupaca, COUNT(DISTINCT b.acIssuer) AS Objekata, COUNT(DISTINCT b.Datum) AS Dana,
-       CAST(ISNULL(SUM(b.anNab), 0) AS decimal(19, 2)) AS Nabavna
+       CAST(ISNULL(SUM(b.anNab), 0) AS decimal(19, 2)) AS Nabavna, ISNULL(SUM(CASE WHEN b.NabOk = 0 THEN 1 ELSE 0 END), 0) AS NabLosih
 FROM #b b;
 __EXTRA__
 DROP TABLE #b;
 '@
+$sqlObracun = $sqlObracun.Replace('__NABAPPLY__', $sqlNabApply.TrimEnd())
 
 # Tekst kriterijuma -> LIKE obrazac (bez % = tacno; [ i _ se ne tumace kao dzokeri)
 function ConvertTo-LikeArg([string]$s) {
@@ -4658,7 +4688,7 @@ $(Get-ProfitMailHtml $extra.Profit (Get-AnaLook $prm))
 $(if ($typeHtml) { "<p style=""margin-top:14px;color:#666;font-size:12px"">Po vrstama dokumenata (dokumenata, vrijednost bez PDV):</p><table style=""border-collapse:collapse;font-size:13px"">$typeHtml</table>" })
 $(Get-AnaMailHtml $extra.Analytics $prm $out)
 $(Get-SummaryHtml $extra.Summary $out.Xlsx)
-<p style="color:#666;font-size:12px">Vrste dokumenata: $(Format-Html ($vrste -join ', ')).$(Format-Html $picNote)</p>
+<p style="color:#666;font-size:12px">Vrste dokumenata: $(Format-Html ($vrste -join ', ')).$(Format-Html (Get-NabNote $tot $prm.Zarada))$(Format-Html $picNote)</p>
 </div>
 "@
     Send-ReportOut $set $to $subject $html $out $prm.Cc

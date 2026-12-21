@@ -18,7 +18,7 @@
       <TextBlock Text="Naziv šablona" Style="{StaticResource Label}" Margin="0,16,0,6"/>
       <TextBox x:Name="PtName" Height="36" MaxLength="60" ToolTip="Naziv u Brzom izboru (do 60 znakova)"/>
       <Border x:Name="PtDescBox" Margin="0,14,0,0" Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource CardStrokeBrush}"
-              BorderThickness="1" CornerRadius="8" Padding="14,10">
+              BorderThickness="1" CornerRadius="12" Padding="14,10">
         <StackPanel>
           <TextBlock Text="Šablon pamti" Style="{StaticResource Label}"/>
           <TextBlock x:Name="PtDesc" TextWrapping="Wrap"/>

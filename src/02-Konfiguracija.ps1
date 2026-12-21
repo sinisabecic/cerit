@@ -257,6 +257,8 @@ $MacMigrate = (-not $StyleRaw)
 # Kontrast, Magla, Lavanda); prazno = kao Windows (rezim aplikacija)
 $ThemeRaw = (Get-IniValue $ini 'Izgled' 'Tema' '').Trim()
 $StartTheme = switch -Regex ($ThemeRaw.ToLower()) {
+    '^(moderna|cer it|cer it svijetla|cerit)$' { 'Moderna'; break }          # 3.69.0: novi izgled
+    '^(modernatamna|cer it tamna)$' { 'ModernaTamna'; break }
     '^(macsvijetla|macos|mac|macos svijetla|mac svijetla|macos light)$' { 'MacSvijetla'; break }
     '^(mactamna|macos tamna|mac tamna|macos dark)$' { 'MacTamna'; break }
     '^(tamna|dark)$'         { 'Tamna'; break }
@@ -292,6 +294,19 @@ if ($MacMigrate) {
     if (Update-IniFile $IniFile ([ordered]@{ 'Izgled/Stil' = 'macOS'; 'Izgled/Tema' = $StartTheme; 'Izgled/Akcent' = $StartAccent; 'Izgled/Font' = $StartFont })) {
         $ThemeRaw = $StartTheme; $StyleRaw = 'macOS'
         Add-IniNote 'Novi izgled (macOS): tema, boja i font se mijenjaju u Podešavanja - Izgled.' 'muted'
+    }
+}
+# 3.69.0: redizajn - prvo pokretanje 3.69.0 prelazi jednom na novi izgled Cer IT (svijetli ili tamni prema dosadasnjoj temi,
+# narandzasta boja, font Inter); [Izgled] Redizajn = 3.69 pamti da je prelazak uradjen, pa se izbor u Podesavanjima postuje.
+$RedesignRaw = (Get-IniValue $ini 'Izgled' 'Redizajn' '').Trim()
+$LookMigrated = $false
+if (-not $RedesignRaw) {
+    $wasDark = @('Tamna', 'Ponoc', 'Ugalj', 'Arktik', 'Suma', 'Kafa', 'Kontrast', 'MacTamna', 'ModernaTamna') -contains $StartTheme
+    $StartTheme = $(if ($wasDark) { 'ModernaTamna' } else { 'Moderna' })
+    $StartAccent = 'Cerovo'; $StartFont = 'macOS'
+    if (Update-IniFile $IniFile ([ordered]@{ 'Izgled/Tema' = $StartTheme; 'Izgled/Akcent' = $StartAccent; 'Izgled/Font' = $StartFont; 'Izgled/Redizajn' = '3.69' })) {
+        $ThemeRaw = $StartTheme; $LookMigrated = $true                         # IniSaved: upisane vrijednosti (vidi dolje)
+        Add-IniNote 'Novi izgled Cer IT (svijetla i tamna tema). Ranije teme su i dalje u Podešavanja - Izgled.' 'muted'
     }
 }
 $StartZoom = 100
@@ -508,8 +523,8 @@ $state = @{
         'SQL/Baza'     = $cfgRaw.Database
         'SSMS/Putanja' = $cfgRaw.Path
         'Izgled/Tema'  = $ThemeRaw
-        'Izgled/Akcent' = $(if ($MacMigrate -and $StyleRaw) { $StartAccent } else { (Get-IniValue $ini 'Izgled' 'Akcent' '').Trim() })
-        'Izgled/Font' = $(if ($MacMigrate -and $StyleRaw) { $StartFont } else { (Get-IniValue $ini 'Izgled' 'Font' '').Trim() })
+        'Izgled/Akcent' = $(if (($MacMigrate -and $StyleRaw) -or $LookMigrated) { $StartAccent } else { (Get-IniValue $ini 'Izgled' 'Akcent' '').Trim() })
+        'Izgled/Font' = $(if (($MacMigrate -and $StyleRaw) -or $LookMigrated) { $StartFont } else { (Get-IniValue $ini 'Izgled' 'Font' '').Trim() })
         'Izgled/Stil' = $StyleRaw
         'Izgled/Velicina' = (Get-IniValue $ini 'Izgled' 'Velicina' '').Trim()
         'Izgled/Staklo' = (Get-IniValue $ini 'Izgled' 'Staklo' '').Trim()

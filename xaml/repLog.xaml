@@ -78,7 +78,7 @@
             </StackPanel>
           </Border>
           <!-- slanje -->
-          <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1" CornerRadius="8" Padding="16,12" Margin="0,0,0,12">
+          <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1" CornerRadius="12" Padding="16,12" Margin="0,0,0,12">
             <StackPanel>
               <TextBlock Text="Slanje" FontWeight="SemiBold" Margin="0,0,0,8"/>
               <Grid x:Name="RlInfo">
@@ -98,7 +98,7 @@
             </StackPanel>
           </Border>
           <!-- izvjestaj (pravilo) -->
-          <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1" CornerRadius="8" Padding="16,12" Margin="0,0,0,12">
+          <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1" CornerRadius="12" Padding="16,12" Margin="0,0,0,12">
             <StackPanel>
               <DockPanel Margin="0,0,0,8">
                 <Button x:Name="RlRule" DockPanel.Dock="Right" Height="30" Padding="12,0" Content="Otvori izvještaj..." ToolTip="Prozor izvještaja sa trenutnim podešavanjima"/>
@@ -117,7 +117,7 @@
             </StackPanel>
           </Border>
           <!-- istorija istog izvjestaja -->
-          <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1" CornerRadius="8" Padding="16,12">
+          <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1" CornerRadius="12" Padding="16,12">
             <StackPanel>
               <TextBlock Text="Zadnja slanja ovog izvještaja" FontWeight="SemiBold" Margin="0,0,0,8"/>
               <TextBlock x:Name="RlHistHint" FontSize="11.5" Margin="0,0,0,8" Foreground="{DynamicResource MutedBrush}" Text="Klik na red otvara to slanje."/>
@@ -133,7 +133,7 @@
           <RowDefinition Height="Auto"/>
           <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
-        <Border Padding="16,10" CornerRadius="8" Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1" Margin="0,0,0,10">
+        <Border Padding="16,10" CornerRadius="12" Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1" Margin="0,0,0,10">
           <Grid>
             <Grid.ColumnDefinitions>
               <ColumnDefinition Width="Auto"/>
@@ -203,7 +203,7 @@
     <!-- ucitavanje (Invoke-OSql) -->
     <Border x:Name="LoaderPanel" Grid.RowSpan="20" Grid.ColumnSpan="20" Margin="-24,-18,-24,-18" Background="#40000000"
             Visibility="Collapsed" Panel.ZIndex="1000">
-      <Border HorizontalAlignment="Center" VerticalAlignment="Center" Padding="26,18" CornerRadius="10"
+      <Border HorizontalAlignment="Center" VerticalAlignment="Center" Padding="26,18" CornerRadius="12"
               Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1">
         <StackPanel Orientation="Horizontal">
           <Grid Width="34" Height="34">

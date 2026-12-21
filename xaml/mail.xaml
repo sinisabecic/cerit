@@ -47,7 +47,7 @@
       </ScrollViewer>
       <!-- dokument u prilogu (tabela iz aplikacije): format (PDF / Excel / oba), Tabela, Kolona (i objekti), Vrijednost, dodaci, pregled -->
       <ScrollViewer x:Name="MlOptScroll" Grid.Column="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
-        <Border x:Name="MlOptCard" Padding="16,12,16,14" CornerRadius="8" Background="{DynamicResource CardBrush}"
+        <Border x:Name="MlOptCard" Padding="16,12,16,14" CornerRadius="12" Background="{DynamicResource CardBrush}"
                 BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1" Visibility="Collapsed">
           <StackPanel>
             <TextBlock x:Name="MlOptTitle" Text="Dokument u prilogu" FontSize="15" FontWeight="SemiBold"/>
@@ -155,7 +155,7 @@
     <!-- Indikator ucitavanja (dok upit traje u pozadini) -->
     <Border x:Name="LoaderPanel" Grid.RowSpan="20" Grid.ColumnSpan="20" Margin="0" Background="#40000000"
             Visibility="Collapsed" Panel.ZIndex="1000">
-      <Border HorizontalAlignment="Center" VerticalAlignment="Center" Padding="26,18" CornerRadius="10"
+      <Border HorizontalAlignment="Center" VerticalAlignment="Center" Padding="26,18" CornerRadius="12"
               Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1">
         <StackPanel Orientation="Horizontal">
           <Grid Width="34" Height="34">

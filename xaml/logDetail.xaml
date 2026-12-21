@@ -46,7 +46,7 @@
     <ScrollViewer x:Name="LdScroll" Grid.Row="1" Margin="0,14,0,0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
       <StackPanel Margin="0,0,6,0">
         <!-- sta je uradjeno -->
-        <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1" CornerRadius="8" Padding="16,12" Margin="0,0,0,12">
+        <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1" CornerRadius="12" Padding="16,12" Margin="0,0,0,12">
           <StackPanel>
             <DockPanel Margin="0,0,0,8">
               <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
@@ -64,7 +64,7 @@
           </StackPanel>
         </Border>
         <!-- staro -> novo -->
-        <Border x:Name="LdChgCard" Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1" CornerRadius="8" Padding="16,12" Margin="0,0,0,12">
+        <Border x:Name="LdChgCard" Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1" CornerRadius="12" Padding="16,12" Margin="0,0,0,12">
           <StackPanel>
             <DockPanel Margin="0,0,0,4">
               <CheckBox x:Name="LdTech" DockPanel.Dock="Right" Content="i tehnička polja" FontSize="12" VerticalAlignment="Center"
@@ -77,7 +77,7 @@
           </StackPanel>
         </Border>
         <!-- istorija zapisa -->
-        <Border x:Name="LdHistCard" Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1" CornerRadius="8" Padding="16,12">
+        <Border x:Name="LdHistCard" Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1" CornerRadius="12" Padding="16,12">
           <StackPanel>
             <TextBlock x:Name="LdHistTitle" Text="Istorija zapisa" FontWeight="SemiBold" Margin="0,0,0,4"/>
             <TextBlock x:Name="LdHistHint" FontSize="11.5" Margin="0,0,0,8" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"
@@ -106,7 +106,7 @@
     <!-- ucitavanje (Invoke-OSql) -->
     <Border x:Name="LoaderPanel" Grid.RowSpan="20" Grid.ColumnSpan="20" Margin="-24,-18,-24,-18" Background="#40000000"
             Visibility="Collapsed" Panel.ZIndex="1000">
-      <Border HorizontalAlignment="Center" VerticalAlignment="Center" Padding="26,18" CornerRadius="10"
+      <Border HorizontalAlignment="Center" VerticalAlignment="Center" Padding="26,18" CornerRadius="12"
               Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1">
         <StackPanel Orientation="Horizontal">
           <Grid Width="34" Height="34">

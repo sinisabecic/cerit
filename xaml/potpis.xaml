@@ -58,7 +58,7 @@
     </Border>
     <TextBlock x:Name="SigImgInfo" Grid.Row="3" Margin="2,8,0,0" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"/>
     <!-- napomena na kraju svakog mejla (dodaje je server; tekst je u bazi) -->
-    <Border Grid.Row="4" Margin="0,10,0,0" Padding="14,10" CornerRadius="8" Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1">
+    <Border Grid.Row="4" Margin="0,10,0,0" Padding="14,10" CornerRadius="12" Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1">
       <StackPanel>
         <Grid>
           <CheckBox x:Name="SigNoteOn" VerticalAlignment="Center" FontWeight="SemiBold" Content="Napomena na kraju svakog mejla (ispod potpisa)"/>
@@ -69,7 +69,7 @@
       </StackPanel>
     </Border>
     <!-- 3.63.0: logo na karticama analitike (i bez potpisa) i baneri (promocije) na kraju potpisa -->
-    <Border Grid.Row="5" Margin="0,10,0,0" Padding="14,10" CornerRadius="8" Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1">
+    <Border Grid.Row="5" Margin="0,10,0,0" Padding="14,10" CornerRadius="12" Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1">
       <Grid>
         <Grid.ColumnDefinitions>
           <ColumnDefinition Width="*"/>
@@ -116,7 +116,7 @@
         </Grid>
       </Grid>
     </Border>
-    <Border Grid.Row="6" Margin="0,10,0,0" Padding="14,10" CornerRadius="8" Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1">
+    <Border Grid.Row="6" Margin="0,10,0,0" Padding="14,10" CornerRadius="12" Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1">
       <Grid>
         <Grid.ColumnDefinitions>
           <ColumnDefinition Width="*"/>
@@ -141,7 +141,7 @@
     <!-- Indikator ucitavanja (dok upit traje u pozadini) -->
     <Border x:Name="LoaderPanel" Grid.RowSpan="20" Grid.ColumnSpan="20" Margin="-24,-20,-24,-18" Background="#40000000"
             Visibility="Collapsed" Panel.ZIndex="1000">
-      <Border HorizontalAlignment="Center" VerticalAlignment="Center" Padding="26,18" CornerRadius="10"
+      <Border HorizontalAlignment="Center" VerticalAlignment="Center" Padding="26,18" CornerRadius="12"
               Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1">
         <StackPanel Orientation="Horizontal">
           <Grid Width="34" Height="34">

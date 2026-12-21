@@ -2,6 +2,15 @@
 
 Svaka verzija je opisana i u zaglavlju aplikacije (`src/00-Zaglavlje.ps1`). Najnovija je prva.
 
+## 3.69.0
+
+- **Novi izgled (redizajn po nacrtu "Cer IT - nacrt redizajna").**
+  - Teme **Cer IT svijetla** i **Cer IT tamna**: svijetle neutralne površine (u tamnoj temi grafitne), bijele kartice sa tankim okvirom, glavno dugme tamno (u tamnoj temi narandžasto), izabrana stavka menija narandžasta, zaglavlja tabela blago osjenčena, tiha strelica padajućih spiskova, zaobljenije kartice, dugmad i polja, font Inter. Pri prvom pokretanju 3.69.0 nova tema se uključi sama (svijetla ili tamna prema dosadašnjoj); ranije teme su i dalje u Podešavanja - Izgled, a dugme sunce / mjesec prelazi između Cer IT svijetle i tamne.
+  - **Početna (Launcher)**: bočna navigacija (Početna, moduli, Izvještaji, Podešavanja, prijavljeni korisnik, Pretraga Ctrl K), pozdrav sa oznakom stanja veze ("Povezano sa bazom ..." / "Server nije dostupan"), dugmad *Sesije i odjava* i *Novi izvještaj*, kartice modula (do 4 u redu), **Brze akcije** (Pošalji izvještaj odmah, Webshop i artikli, Dodaj slike artiklima, Nosilac troška i kupac na dokumentu) i kartica **Stanje** (baza, server, način prijave, verzija). Prozor se može uvećati i mijenjati mu se veličina.
+  - **Prozori modula**: uska traka modula lijevo (ikone): Početna, moduli prema licenci, Izvještaji, Podešavanja; trenutni modul je označen (u Operacijama i stranica Izvještaji). Klik otvara modul ispred, kao meni Moduli.
+- **Izvještaji - zarada (RUC)**: nabavna vrijednost stavke se računa samo uz ispravnu nabavnu (zalihe) cijenu. Pantheonova prosječna cijena zaliha zna "eksplodirati" (npr. zaliha 0,0001 kom sa ostatkom vrijednosti), pa je **Obračun izdatih računa pucao** (*Arithmetic overflow error converting float to data type numeric*), a izvještaji prodaje imali **gubitke u milijardama**. Za stavku sa neispravnom cijenom (negativna, ogromna ili nabavna vrijednost veća od 50 × prodajne bez PDV) zarada je 0, a mejl to navodi u napomeni. Nova skripta **`READ_-_Neispravne_nabavne_cijene.sql`** pokazuje takve stavke i artikle (sa trenutnom prosječnom cijenom zaliha) - ispravljaju se u Pantheonu (preračun zaliha).
+- Server: `Posalji-Izvjestaje.ps1` **1.35.0** (zamijeniti na serveru).
+
 ## 3.68.0
 
 - **Obračun izdatih računa - nosilac troška sa spiska.** Polje *Nosilac troška* je padajući spisak svih nosilaca troška iz Pantheona (šifra - naziv), sa pretragom dok se kuca. Može se i upisati šifra ili dio naziva; prazno = svi nosioci. Ispravka: filter je ranije tražio samo po šifri, pa upisan naziv nosioca nije nalazio nijedan račun - sada traži po šifri ili nazivu (u Cer IT-u i na serveru).

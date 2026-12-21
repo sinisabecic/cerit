@@ -1,10 +1,33 @@
 ﻿
 # =====================================================================
-#  TEME: osnova (13: tamne i svijetle, macOS) x boja (akcent, 15) + gotove kombinacije, font i velicina prikaza
+#  TEME: osnova (15: Cer IT svijetla / tamna (3.69.0), tamne i svijetle, macOS) x boja (akcent, 15) + gotove kombinacije, font i velicina prikaza
 # =====================================================================
 # Sve boje u XAML-u su DynamicResource, pa promjena teme samo zamijeni cetke u resursima prozora.
 # Izbor se pamti u config.ini -> [Izgled] Tema, Akcent, Font, Velicina.
 $ThemeBases = [ordered]@{
+    # 3.69.0: novi izgled Cer IT (redizajn po nacrtu): svijetle neutralne povrsine, bijele kartice sa tankim okvirom, tamno glavno
+    # dugme (u tamnoj temi narandzasto), izabrana stavka menija narandzasto. PrimaryBrush / NavSelTextBrush / GridHeaderBrush su
+    # samo u ovim osnovama (ostale teme: glavno dugme u boji akcenta, kao ranije).
+    Moderna = @{ Label = 'Cer IT svijetla'; Dark = $false; Caption = 0xFFFFFF; Text = 0x28231F; P = [ordered]@{
+        BgBrush = '#F6F7F9'; CardBrush = '#FFFFFF'; CardStrokeBrush = '#E6E8EC'; ControlBrush = '#FFFFFF'
+        ControlHoverBrush = '#F2F3F5'; ControlPressedBrush = '#E9EBEE'; ControlStrokeBrush = '#DADDE2'; TextBrush = '#1F2328'
+        MutedBrush = '#5F6673'; DisabledBrush = '#A0A6B0'; DangerBrush = '#C8333E'; DangerHoverBrush = '#DE4A55'; DangerPressedBrush = '#A82A34'
+        OkBrush = '#14713F'; ErrBrush = '#B42318'; GrayBrush = '#3E4752'; BannerBrush = '#FFFFFF'; RowHoverBrush = '#F7F8FA'
+        RowSelectedBrush = '#EEF0F3'; RowAltBrush = '#FCFCFD'; HeaderHoverBrush = '#F2F3F5'; ThumbBrush = '#D3D7DD'
+        ThumbHoverBrush = '#A0A6B0'; AppBarBrush = '#FFFFFF'; SidebarBrush = '#FFFFFF'
+        InputHoverStrokeBrush = '#BFC4CC'; SaleBrush = '#B42318'; SegTrackBrush = '#EBEDF0'; SegSelBrush = '#FFFFFF'
+        SwitchOffBrush = '#DADDE2'; NavSelBrush = '#FFF1E3'; NavSelTextBrush = '#9A4A00'; WarnBrush = '#8A5A00'
+        GridHeaderBrush = '#FAFAFB'; PrimaryBrush = '#1F2328'; PrimaryHoverBrush = '#30363E'; PrimaryPressedBrush = '#14171A'
+        OnPrimaryBrush = '#FFFFFF' } }
+    ModernaTamna = @{ Label = 'Cer IT tamna'; Dark = $true; Caption = 0x221E1B; Text = 0xEDEAE8; P = [ordered]@{
+        BgBrush = '#15171A'; CardBrush = '#1E2125'; CardStrokeBrush = '#2C3036'; ControlBrush = '#24282D'
+        ControlHoverBrush = '#2B3036'; ControlPressedBrush = '#202328'; ControlStrokeBrush = '#383D44'; TextBrush = '#E8EAED'
+        MutedBrush = '#A3AAB4'; DisabledBrush = '#646B75'; DangerBrush = '#C8333E'; DangerHoverBrush = '#DE4A55'; DangerPressedBrush = '#A82A34'
+        OkBrush = '#5FD39A'; ErrBrush = '#FF8A80'; GrayBrush = '#3A3F46'; BannerBrush = '#1E2125'; RowHoverBrush = '#23272C'
+        RowSelectedBrush = '#2A2F35'; RowAltBrush = '#1B1E22'; HeaderHoverBrush = '#23272C'; ThumbBrush = '#3A3F46'
+        ThumbHoverBrush = '#5A616B'; AppBarBrush = '#1B1E22'; SidebarBrush = '#1B1E22'
+        InputHoverStrokeBrush = '#4A5058'; SaleBrush = '#FF8A80'; SegTrackBrush = '#15171A'; SegSelBrush = '#2F343B'
+        SwitchOffBrush = '#3A3F46'; NavSelBrush = '#3A2A18'; NavSelTextBrush = '#FFB566'; GridHeaderBrush = '#1B1E22' } }
     # 3.34.0: macOS (sadrzaj bijeli / tamni, bocni meni i traka u sivoj, kao Finder i Podesavanja na macOS-u)
     MacSvijetla = @{ Label = 'macOS svijetla'; Dark = $false; Caption = 0xF7F6F6; Text = 0x1F1D1D; P = [ordered]@{
         BgBrush = '#FFFFFF'; CardBrush = '#F5F5F7'; CardStrokeBrush = '#E3E3E8'; ControlBrush = '#FFFFFF'
@@ -125,6 +148,8 @@ $ThemeAccents = [ordered]@{
 }
 # Gotove kombinacije (3.33.0): osnova + boja jednim klikom (Podesavanja - Izgled)
 $ThemePresets = [ordered]@{
+    Moderna   = @{ Label = 'Cer IT svijetla'; Base = 'Moderna';      Accent = 'Cerovo' }       # 3.69.0: novi izgled
+    ModernaNoc = @{ Label = 'Cer IT tamna';   Base = 'ModernaTamna'; Accent = 'Cerovo' }
     MacDan    = @{ Label = 'macOS svijetla'; Base = 'MacSvijetla'; Accent = 'MacPlava' }
     MacNoc    = @{ Label = 'macOS tamna';    Base = 'MacTamna';    Accent = 'MacPlava' }
     Klasik    = @{ Label = 'Cerovo klasik';  Base = 'Tamna';    Accent = 'Cerovo' }
@@ -228,6 +253,17 @@ function Get-ThemePalette {
     $p['SegSelBrush'] = $(if ($b.P.Contains('SegSelBrush')) { $b.P['SegSelBrush'] } elseif ($b.Dark) { $b.P['ControlHoverBrush'] } else { $b.P['CardBrush'] })
     $p['SwitchOffBrush'] = $(if ($b.P.Contains('SwitchOffBrush')) { $b.P['SwitchOffBrush'] } else { $b.P['ControlStrokeBrush'] })
     $p['NavSelBrush'] = $(if ($b.P.Contains('NavSelBrush')) { $b.P['NavSelBrush'] } else { $b.P['RowSelectedBrush'] })
+    # 3.69.0 (novi izgled): tekst izabrane stavke menija, zaglavlje tabele, glavno dugme (u ostalim temama = akcent, kao ranije)
+    $p['NavSelTextBrush'] = $(if ($b.P.Contains('NavSelTextBrush')) { $b.P['NavSelTextBrush'] } else { $b.P['TextBrush'] })
+    $p['GridHeaderBrush'] = $(if ($b.P.Contains('GridHeaderBrush')) { $b.P['GridHeaderBrush'] } else { $b.P['CardBrush'] })
+    $p['PrimaryBrush'] = $(if ($b.P.Contains('PrimaryBrush')) { $b.P['PrimaryBrush'] } else { $a.A })
+    $p['PrimaryHoverBrush'] = $(if ($b.P.Contains('PrimaryHoverBrush')) { $b.P['PrimaryHoverBrush'] } else { $a.H })
+    $p['PrimaryPressedBrush'] = $(if ($b.P.Contains('PrimaryPressedBrush')) { $b.P['PrimaryPressedBrush'] } else { $a.Pr })
+    $p['OnPrimaryBrush'] = $(if ($b.P.Contains('OnPrimaryBrush')) { $b.P['OnPrimaryBrush'] } else { $a.On })
+    # strelica padajuceg spiska: u novom izgledu tiha (bez kvadrata u boji), u ostalim temama kao ranije (kvadrat u boji akcenta)
+    $nl = ($state.Theme -like 'Moderna*')
+    $p['ComboChevBrush'] = $(if ($nl) { '#00FFFFFF' } else { $a.A })
+    $p['ComboChevTextBrush'] = $(if ($nl) { $b.P['MutedBrush'] } else { $a.On })
     # prsten fokusa: puna boja (pola akcenta, pola pozadine polja) - crta ga okvir polja, pa nema providnih spojeva
     $p['FocusRingBrush'] = Get-MixColor $b.P['ControlBrush'] $a.A $(if ($b.Dark) { 0.7 } else { 0.5 })
     $p['MacLightOffBrush'] = $(if ($b.Dark) { '#4A4A4D' } else { '#D5D5D8' })
@@ -307,8 +343,8 @@ function Set-WindowTheme($win) {
     }
     $lg.Freeze()
     $mac = ($state.WinStyle -eq 'macOS')
-    # macOS: bez linije u boji ispod trake (traka se od sadrzaja odvaja samo tankom linijom)
-    $win.Resources['BrandLineBrush'] = $(if ($mac) { [System.Windows.Media.Brushes]::Transparent } else { $lg.psobject.BaseObject })
+    # macOS i novi izgled Cer IT (3.69.0): bez linije u boji ispod trake (traka se od sadrzaja odvaja samo tankom linijom)
+    $win.Resources['BrandLineBrush'] = $(if ($mac -or $state.Theme -like 'Moderna*') { [System.Windows.Media.Brushes]::Transparent } else { $lg.psobject.BaseObject })
     # elementi koji se vide samo uz Windows stil (logotip i razdjelnik u trakama modula)
     $win.Resources['WinOnlyVisibility'] = $(if ($mac) { [System.Windows.Visibility]::Collapsed } else { [System.Windows.Visibility]::Visible })
     # logotip: prilagodjena slika (BrandImage) ili vektorski znak Cer IT (BrandMarkVisibility)
@@ -397,6 +433,7 @@ function Set-AppLogo([string]$path) {
 # Dugme sunce / mjesec: tamna <-> svijetla osnova (sve tamne -> Svijetla, sve svijetle -> Tamna; macOS teme -> par macOS)
 function Switch-AppTheme {
     $mac = ($state.Theme -like 'Mac*')
+    if ($state.Theme -like 'Moderna*') { Set-AppTheme $(if (Test-ThemeDark) { 'Moderna' } else { 'ModernaTamna' }); return }     # 3.69.0
     if (Test-ThemeDark) { Set-AppTheme $(if ($mac) { 'MacSvijetla' } else { 'Svijetla' }) }
     else { Set-AppTheme $(if ($mac) { 'MacTamna' } else { 'Tamna' }) }
 }

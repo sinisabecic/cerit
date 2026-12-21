@@ -1,6 +1,6 @@
 ﻿<Border xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Width="300" Margin="0,0,16,16" Padding="6" CornerRadius="8" Focusable="True" FocusVisualStyle="{x:Null}"
+        Width="300" Margin="0,0,16,16" Padding="6" CornerRadius="12" Focusable="True" FocusVisualStyle="{x:Null}"
         Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1"
         TextElement.Foreground="{DynamicResource TextBrush}" TextElement.FontSize="13">
   <!-- 3.44.0: filter u zaglavlju kolone (kao AutoFilter u Excelu) - sortiranje, vrijednosti sa kvacicama, pretraga -->

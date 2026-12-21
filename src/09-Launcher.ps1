@@ -50,6 +50,13 @@ $mBtnFirma  = $lnWin.FindName('BtnFirma')
 $mBtnPrb    = $lnWin.FindName('BtnPrb')
 $mBtnKnt    = $lnWin.FindName('BtnKnt')
 $lnInit     = $lnWin.FindName('UserInit')
+# 3.69.0 (novi izgled): bocna navigacija, glavne radnje u zaglavlju, brze akcije i kartica Stanje (povezuje ih Navigacija - 38)
+$lnNav = [ordered]@{}
+foreach ($n in @('NavHomeL', 'NavSessL', 'NavOpsL', 'NavRepL', 'NavWhL', 'NavSifL', 'NavKntL', 'NavPrbL', 'NavFirmaL', 'NavGoL', 'NavSetL',
+                 'NavSearchL', 'HdrSessL', 'HdrRepL', 'QaRepL', 'QaArtL', 'QaPicL', 'QaDocL', 'QuickCardL', 'StateCardL')) { $lnNav[$n] = $lnWin.FindName($n) }
+$lnConn = @{ Bg = $lnWin.FindName('ConnBgL'); Dot = $lnWin.FindName('ConnDotL'); Text = $lnWin.FindName('ConnTextL') }
+$lnSt = @{ Db = $lnWin.FindName('StDbL'); DbDot = $lnWin.FindName('StDbDotL'); Srv = $lnWin.FindName('StSrvL'); SrvDot = $lnWin.FindName('StSrvDotL')
+           Auth = $lnWin.FindName('StAuthL'); Ver = $lnWin.FindName('StVerL') }
 
 # znak Cer IT je vektorski (stil BrandLogo)
 $lnUser.Text = $LoginUser
@@ -68,16 +75,34 @@ Show-Visible $mBtnSess $Perm.Sesije
 Show-Visible $mBtnWh   $Perm.Zalihe
 Show-Visible $mBtnOps  $Perm.Operacije
 Show-Visible $mBtnSif  $Perm.Sifarnici
-Show-Visible $mBtnSet  $AnyPerm
+Show-Visible $mBtnSet  $false               # 3.69.0: Podesavanja su u bocnoj navigaciji (kartica ostaje skrivena)
 Show-Visible $mBtnFirma $Perm.Sifarnici
 Show-Visible $mBtnPrb $AnyPerm            # lokalni podaci (bez baze)
 Show-Visible $mBtnKnt $AnyPerm
-# Launcher: do 3 plocice u redu (4 plocice = 2 x 2); sirina prozora prati broj kolona
-$tileCount = @(@($Perm.SSMS, $Perm.Sesije, $Perm.Zalihe, $Perm.Operacije, $Perm.Sifarnici, $Perm.Sifarnici, $AnyPerm, $AnyPerm, $AnyPerm) | Where-Object { $_ }).Count
-$tileCols  = if ($tileCount -ge 5) { 3 } elseif ($tileCount -eq 4) { 2 } else { [Math]::Max(1, $tileCount) }
+# Launcher (3.69.0): kartice modula do 4 u redu (5-6 kartica: 3 u redu); bocna navigacija i brze akcije prema istoj licenci
+$tileCount = @(@($Perm.SSMS, $Perm.Sesije, $Perm.Zalihe, $Perm.Operacije, $Perm.Sifarnici, $Perm.Sifarnici, $AnyPerm, $AnyPerm) | Where-Object { $_ }).Count
+$tileCols  = if ($tileCount -ge 7 -or $tileCount -eq 4) { 4 } elseif ($tileCount -ge 5) { 3 } else { [Math]::Max(1, $tileCount) }
 $lnTiles.Columns = $tileCols
 $lnTiles.Rows    = [int][Math]::Max(1, [Math]::Ceiling($tileCount / $tileCols))
-$lnWin.Width = [Math]::Max(800, 80 + 300 * $tileCols)        # 3.36.0: bar 800 px (polje pretrage u traci)
+foreach ($x in @(@('NavGoL', $Perm.SSMS), @('NavSessL', $Perm.Sesije), @('HdrSessL', $Perm.Sesije), @('NavWhL', $Perm.Zalihe), @('NavOpsL', $Perm.Operacije),
+                 @('NavRepL', $Perm.Operacije), @('HdrRepL', $Perm.Operacije), @('NavSifL', $Perm.Sifarnici), @('NavFirmaL', $Perm.Sifarnici),
+                 @('NavPrbL', $AnyPerm), @('NavKntL', $AnyPerm), @('NavSetL', $AnyPerm), @('NavSearchL', $AnyPerm),
+                 @('QaRepL', $Perm.Operacije), @('QaArtL', $Perm.Operacije), @('QaPicL', $Perm.Operacije), @('QaDocL', $Perm.Operacije), @('QuickCardL', $Perm.Operacije))) {
+    Show-Visible $lnNav[$x[0]] ([bool]$x[1])
+}
+if (-not $Perm.Operacije) {                  # bez brzih akcija: kartica Stanje preko cijele sirine
+    [System.Windows.Controls.Grid]::SetColumn($lnNav['StateCardL'], 0); [System.Windows.Controls.Grid]::SetColumnSpan($lnNav['StateCardL'], 3)
+}
+# velicina prozora u granicama ekrana (dizajn 1240 x 820; na malom ekranu manje, sadrzaj se pomjera)
+try {
+    $wa0 = [System.Windows.SystemParameters]::WorkArea
+    $lnWin.Width = [Math]::Min($lnWin.Width, [Math]::Max(900, $wa0.Width - 40))
+    $lnWin.Height = [Math]::Min($lnWin.Height, [Math]::Max(600, $wa0.Height - 30))
+} catch { }
+# macOS stil (bez naslovne trake Windowsa): prozor se pomjera i preko vrha bocne navigacije (znak Cer IT)
+if ($lnLogo.Parent -is [System.Windows.UIElement]) {
+    $lnLogo.Parent.Add_MouseLeftButtonDown({ param($s, $e) if ($state.WinStyle -eq 'macOS') { Invoke-MacDrag $s $e } })
+}
 $mHint.Text = (@(
     $(if ($Perm.SSMS)   { 'Pokreni SSMS' }),
     $(if ($Perm.Sesije) { 'Sesije i odjava' }),

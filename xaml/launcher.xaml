@@ -1,252 +1,400 @@
 ﻿<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Cer IT" Width="1000" SizeToContent="Height"
-        WindowStartupLocation="CenterScreen" ResizeMode="CanMinimize"
+        Title="Cer IT" Width="1240" Height="820" MinWidth="980" MinHeight="620"
+        WindowStartupLocation="CenterScreen" ResizeMode="CanResize"
         Background="{DynamicResource BgBrush}" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="13"
         TextElement.Foreground="{DynamicResource TextBrush}" UseLayoutRounding="True" SnapsToDevicePixels="True">
   <Window.Resources>__RES__</Window.Resources>
-  <StackPanel>
-    <!-- Traka: Cer IT, prijavljeni nalog, tema, odjava -->
-    <Border x:Name="TitleBar" Background="{DynamicResource AppBarBrush}" BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="0,0,0,1" Height="52">
-      <Grid Margin="16,0,16,0">
-        <Grid.ColumnDefinitions>
-          <ColumnDefinition Width="Auto"/>
-          <ColumnDefinition Width="Auto"/>
-          <ColumnDefinition Width="*"/>
-          <ColumnDefinition Width="Auto"/>
-        </Grid.ColumnDefinitions>
-        <ContentControl x:Name="LogoL" Style="{StaticResource BrandLogo}" Visibility="{DynamicResource WinOnlyVisibility}"/>
-        <Rectangle Grid.Column="1" Width="1" Height="24" Margin="18,0" Fill="{DynamicResource CardStrokeBrush}" Visibility="{DynamicResource WinOnlyVisibility}"/>
-        <StackPanel Grid.Column="2" VerticalAlignment="Center">
-          <TextBlock Text="Početna" FontSize="15" FontWeight="Bold"/>
-          <TextBlock Text="Alati za Pantheon ERP" FontSize="11" Foreground="{DynamicResource MutedBrush}"/>
+  <!-- 3.69.0: novi izgled (nacrt "Cer IT - nacrt redizajna"): bocna navigacija lijevo, desno traka (pretraga, tema, odjava) i
+       pocetna strana - pozdrav, stanje veze, kartice modula, brze akcije i stanje. Kartice i stavke navigacije vide se prema licenci. -->
+  <Grid>
+    <Grid.ColumnDefinitions>
+      <ColumnDefinition Width="248"/>
+      <ColumnDefinition Width="*"/>
+    </Grid.ColumnDefinitions>
+
+    <!-- ===== Bocna navigacija ===== -->
+    <Border Background="{DynamicResource SidebarBrush}" BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="0,0,1,0" Padding="14,18,14,14">
+      <DockPanel>
+        <StackPanel DockPanel.Dock="Top" Margin="4,0,0,16">
+          <ContentControl x:Name="LogoL" Style="{StaticResource BrandLogo}" HorizontalAlignment="Left"/>
+          <TextBlock Text="CEROVO · Pantheon ERP" FontSize="11.5" Margin="44,0,0,0" Foreground="{DynamicResource MutedBrush}"/>
         </StackPanel>
-        <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center">
-          <Border CornerRadius="17" Padding="3,3,12,3" Margin="0,0,10,0" Background="{DynamicResource ControlBrush}"
-                  BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1" VerticalAlignment="Center">
+        <Button x:Name="NavSearchL" DockPanel.Dock="Top" Style="{StaticResource QuickRow}" Padding="10,0" Height="36" Margin="0,0,0,16"
+                ToolTip="Pretraga cijele aplikacije (Ctrl+K): moduli, radnje, kontakti, korisnici, pravila izvještaja, artikli i dokumenti">
+          <Grid>
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="Auto"/>
+              <ColumnDefinition Width="*"/>
+              <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE721;" FontSize="13" VerticalAlignment="Center" Foreground="{DynamicResource MutedBrush}"/>
+            <TextBlock Grid.Column="1" Text="Pretraga" Margin="10,0,0,1" VerticalAlignment="Center" Foreground="{DynamicResource MutedBrush}"/>
+            <Border Grid.Column="2" CornerRadius="6" BorderThickness="1" BorderBrush="{DynamicResource CardStrokeBrush}" Padding="6,1"
+                    Background="{DynamicResource CardBrush}" VerticalAlignment="Center">
+              <TextBlock Text="Ctrl K" FontSize="11" Foreground="{DynamicResource MutedBrush}"/>
+            </Border>
+          </Grid>
+        </Button>
+
+        <!-- dno: Podesavanja i prijavljeni korisnik -->
+        <StackPanel DockPanel.Dock="Bottom">
+          <Button x:Name="NavSetL" Style="{StaticResource SideNavButton}" ToolTip="Tema, server i baza, objekti za zalihe, slike artikla, polja po želji">
             <StackPanel Orientation="Horizontal">
-              <Border Width="28" Height="28" CornerRadius="14" Background="{DynamicResource AccentBrush}">
-                <TextBlock x:Name="UserInit" FontSize="12" FontWeight="Bold" Foreground="#FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-              </Border>
-              <StackPanel Margin="10,0,0,0" VerticalAlignment="Center">
-                <TextBlock x:Name="UserL" FontSize="12" FontWeight="SemiBold"/>
-                <TextBlock x:Name="RoleL" FontSize="10.5" Foreground="{DynamicResource MutedBrush}"/>
-              </StackPanel>
+              <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE713;" FontSize="15" Width="28" VerticalAlignment="Center"/>
+              <TextBlock Text="Podešavanja" VerticalAlignment="Center"/>
             </StackPanel>
-          </Border>
-          <Button x:Name="BtnThemeL" Style="{StaticResource AppBarButton}"/>
-          <Button x:Name="BtnLogout" Style="{StaticResource AppBarButton}" Content="&#xE7E8;" Margin="2,0,0,0"/>
+          </Button>
+          <Border Height="1" Background="{DynamicResource CardStrokeBrush}" Margin="0,8,0,12"/>
+          <Grid Margin="4,0,0,0">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="Auto"/>
+              <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+            <Border Width="32" Height="32" CornerRadius="16" Background="{DynamicResource AccentBrush}" VerticalAlignment="Center">
+              <TextBlock x:Name="UserInit" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource OnAccentBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            </Border>
+            <StackPanel Grid.Column="1" Margin="10,0,0,0" VerticalAlignment="Center">
+              <TextBlock x:Name="UserL" FontSize="12.5" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+              <TextBlock x:Name="RoleL" FontSize="11" Foreground="{DynamicResource MutedBrush}" TextTrimming="CharacterEllipsis"/>
+            </StackPanel>
+          </Grid>
         </StackPanel>
-      </Grid>
+
+        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+          <StackPanel>
+            <TextBlock Text="RADNI PROSTOR" FontSize="11" FontWeight="SemiBold" Margin="10,0,0,8" Foreground="{DynamicResource MutedBrush}"/>
+            <Button x:Name="NavHomeL" Style="{StaticResource SideNavButton}" Tag="Sel" ToolTip="Početna">
+              <StackPanel Orientation="Horizontal">
+                <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE80F;" FontSize="15" Width="28" VerticalAlignment="Center"/>
+                <TextBlock Text="Početna" VerticalAlignment="Center"/>
+              </StackPanel>
+            </Button>
+            <Button x:Name="NavSessL" Style="{StaticResource SideNavButton}" ToolTip="Prijavljeni korisnici, odjava sesija, serverska i Pantheonova automatska odjava">
+              <StackPanel Orientation="Horizontal">
+                <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE716;" FontSize="15" Width="28" VerticalAlignment="Center"/>
+                <TextBlock Text="Sesije i odjava" VerticalAlignment="Center"/>
+              </StackPanel>
+            </Button>
+            <Button x:Name="NavOpsL" Style="{StaticResource SideNavButton}" ToolTip="Artikli, slike, dokumenti, narudžbenice, cijene i akcije, logovi">
+              <StackPanel Orientation="Horizontal">
+                <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE90F;" FontSize="15" Width="28" VerticalAlignment="Center"/>
+                <TextBlock Text="Operacije" VerticalAlignment="Center"/>
+              </StackPanel>
+            </Button>
+            <Button x:Name="NavRepL" Style="{StaticResource SideNavButton}" ToolTip="Izvještaji komercijalistima: pravila, raspored, slanje (Operacije - Izvještaji)">
+              <StackPanel Orientation="Horizontal">
+                <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE715;" FontSize="15" Width="28" VerticalAlignment="Center"/>
+                <TextBlock Text="Izvještaji" VerticalAlignment="Center"/>
+              </StackPanel>
+            </Button>
+            <Button x:Name="NavWhL" Style="{StaticResource SideNavButton}" ToolTip="Dozvola rada u minusu po skladištima">
+              <StackPanel Orientation="Horizontal">
+                <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE719;" FontSize="15" Width="28" VerticalAlignment="Center"/>
+                <TextBlock Text="Negativne zalihe" VerticalAlignment="Center"/>
+              </StackPanel>
+            </Button>
+            <Button x:Name="NavSifL" Style="{StaticResource SideNavButton}" ToolTip="Korisnici, objekti, kupci, kontakt osobe i SQL prijave">
+              <StackPanel Orientation="Horizontal">
+                <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE8F1;" FontSize="15" Width="28" VerticalAlignment="Center"/>
+                <TextBlock Text="Šifarnici" VerticalAlignment="Center"/>
+              </StackPanel>
+            </Button>
+            <Button x:Name="NavKntL" Style="{StaticResource SideNavButton}" ToolTip="Kolege i korisnici: brojevi, e-mail, odjeljenja">
+              <StackPanel Orientation="Horizontal">
+                <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE77B;" FontSize="15" Width="28" VerticalAlignment="Center"/>
+                <TextBlock Text="Kontakti" VerticalAlignment="Center"/>
+              </StackPanel>
+            </Button>
+            <Button x:Name="NavPrbL" Style="{StaticResource SideNavButton}" ToolTip="Baza znanja: tehnički problemi i rješenja">
+              <StackPanel Orientation="Horizontal">
+                <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE82F;" FontSize="15" Width="28" VerticalAlignment="Center"/>
+                <TextBlock Text="Problemi i rješenja" VerticalAlignment="Center"/>
+              </StackPanel>
+            </Button>
+            <Button x:Name="NavFirmaL" Style="{StaticResource SideNavButton}" ToolTip="Podaci vlastite firme, zaglavlje ispisa i oblici ispisa">
+              <StackPanel Orientation="Horizontal">
+                <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE731;" FontSize="15" Width="28" VerticalAlignment="Center"/>
+                <TextBlock Text="Kompanija" VerticalAlignment="Center"/>
+              </StackPanel>
+            </Button>
+            <Button x:Name="NavGoL" Style="{StaticResource SideNavButton}" ToolTip="SQL Server Management Studio sa mrežnim kredencijalima naloga">
+              <StackPanel Orientation="Horizontal">
+                <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE943;" FontSize="15" Width="28" VerticalAlignment="Center"/>
+                <TextBlock Text="Pokreni SSMS" VerticalAlignment="Center"/>
+              </StackPanel>
+            </Button>
+          </StackPanel>
+        </ScrollViewer>
+      </DockPanel>
     </Border>
-    <Border Height="2" Background="{DynamicResource BrandLineBrush}"/>
 
-    <StackPanel Margin="32,28,32,0">
-      <TextBlock x:Name="GreetL" FontSize="28" FontWeight="Bold"/>
-      <TextBlock x:Name="SubL" Style="{StaticResource Hint}" FontSize="13" Margin="0,6,0,0"/>
+    <!-- ===== Desno: traka i sadrzaj ===== -->
+    <DockPanel Grid.Column="1">
+      <!-- traka: naslov, pretraga (ubacuje je Navigacija na sredinu), tema, odjava -->
+      <Border x:Name="TitleBar" DockPanel.Dock="Top" Background="{DynamicResource AppBarBrush}" BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="0,0,0,1" Height="52">
+        <Grid Margin="24,0,16,0">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="Auto"/>
+          </Grid.ColumnDefinitions>
+          <StackPanel VerticalAlignment="Center">
+            <TextBlock Text="Početna" FontSize="15" FontWeight="Bold"/>
+            <TextBlock Text="Alati za Pantheon ERP" FontSize="11" Foreground="{DynamicResource MutedBrush}"/>
+          </StackPanel>
+          <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+            <Button x:Name="BtnThemeL" Style="{StaticResource AppBarButton}"/>
+            <Button x:Name="BtnLogout" Style="{StaticResource AppBarButton}" Content="&#xE7E8;" Margin="2,0,0,0"/>
+          </StackPanel>
+        </Grid>
+      </Border>
+      <Border Height="2" DockPanel.Dock="Top" Background="{DynamicResource BrandLineBrush}"/>
 
-      <!-- Plocice: vidljive su samo one koje licenca dozvoljava -->
-      <UniformGrid x:Name="TilesL" Columns="3" Margin="-8,20,-8,0">
-        <Button x:Name="BtnGo" Style="{StaticResource TileButton}" Margin="8" MinHeight="178">
-          <Grid>
-            <Grid.RowDefinitions>
-              <RowDefinition Height="Auto"/>
-              <RowDefinition Height="Auto"/>
-              <RowDefinition Height="*"/>
-              <RowDefinition Height="Auto"/>
-            </Grid.RowDefinitions>
-            <Border Width="46" Height="46" CornerRadius="12" Background="#26378ADD" HorizontalAlignment="Left">
-              <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE943;" FontSize="21" Foreground="#378ADD"
-                         HorizontalAlignment="Center" VerticalAlignment="Center"/>
-            </Border>
-            <TextBlock Grid.Row="1" Text="Pokreni SSMS" FontSize="16" FontWeight="SemiBold" Margin="0,16,0,0"/>
-            <TextBlock Grid.Row="2" Style="{StaticResource Hint}" Margin="0,6,0,0" Text="SQL Server Management Studio sa mrežnim kredencijalima naloga (runas /netonly)."/>
-            <StackPanel Grid.Row="3" Orientation="Horizontal" Margin="0,14,0,0">
-              <TextBlock x:Name="BtnGoText" Text="Pokreni" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource AccentTextBrush}"/>
-              <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE72A;" FontSize="10" Margin="6,3,0,0"
-                         Foreground="{DynamicResource AccentTextBrush}"/>
-            </StackPanel>
-          </Grid>
-        </Button>
-        <Button x:Name="BtnSess" Style="{StaticResource TileButton}" Margin="8" MinHeight="178">
-          <Grid>
-            <Grid.RowDefinitions>
-              <RowDefinition Height="Auto"/>
-              <RowDefinition Height="Auto"/>
-              <RowDefinition Height="*"/>
-              <RowDefinition Height="Auto"/>
-            </Grid.RowDefinitions>
-            <Border Width="46" Height="46" CornerRadius="12" Background="#267F77DD" HorizontalAlignment="Left">
-              <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE716;" FontSize="21" Foreground="#7F77DD"
-                         HorizontalAlignment="Center" VerticalAlignment="Center"/>
-            </Border>
-            <TextBlock Grid.Row="1" Text="Sesije i odjava" FontSize="16" FontWeight="SemiBold" Margin="0,16,0,0"/>
-            <TextBlock Grid.Row="2" Style="{StaticResource Hint}" Margin="0,6,0,0" Text="Prijavljeni korisnici, odjava sesija, serverska i Pantheonova automatska odjava."/>
-            <StackPanel Grid.Row="3" Orientation="Horizontal" Margin="0,14,0,0">
-              <TextBlock Text="Otvori" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource AccentTextBrush}"/>
-              <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE72A;" FontSize="10" Margin="6,3,0,0"
-                         Foreground="{DynamicResource AccentTextBrush}"/>
-            </StackPanel>
-          </Grid>
-        </Button>
-        <Button x:Name="BtnWh" Style="{StaticResource TileButton}" Margin="8" MinHeight="178">
-          <Grid>
-            <Grid.RowDefinitions>
-              <RowDefinition Height="Auto"/>
-              <RowDefinition Height="Auto"/>
-              <RowDefinition Height="*"/>
-              <RowDefinition Height="Auto"/>
-            </Grid.RowDefinitions>
-            <Border Width="46" Height="46" CornerRadius="12" Background="#261D9E75" HorizontalAlignment="Left">
-              <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE719;" FontSize="21" Foreground="#1D9E75"
-                         HorizontalAlignment="Center" VerticalAlignment="Center"/>
-            </Border>
-            <TextBlock Grid.Row="1" Text="Negativne zalihe" FontSize="16" FontWeight="SemiBold" Margin="0,16,0,0"/>
-            <TextBlock Grid.Row="2" Style="{StaticResource Hint}" Margin="0,6,0,0" Text="Dozvola rada u minusu po skladištima, za jedno ili više odjednom."/>
-            <StackPanel Grid.Row="3" Orientation="Horizontal" Margin="0,14,0,0">
-              <TextBlock Text="Otvori" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource AccentTextBrush}"/>
-              <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE72A;" FontSize="10" Margin="6,3,0,0"
-                         Foreground="{DynamicResource AccentTextBrush}"/>
-            </StackPanel>
-          </Grid>
-        </Button>
-        <Button x:Name="BtnOps" Style="{StaticResource TileButton}" Margin="8" MinHeight="178">
-          <Grid>
-            <Grid.RowDefinitions>
-              <RowDefinition Height="Auto"/>
-              <RowDefinition Height="Auto"/>
-              <RowDefinition Height="*"/>
-              <RowDefinition Height="Auto"/>
-            </Grid.RowDefinitions>
-            <Border Width="46" Height="46" CornerRadius="12" Background="#26F7931D" HorizontalAlignment="Left">
-              <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE90F;" FontSize="21" Foreground="#F7931D"
-                         HorizontalAlignment="Center" VerticalAlignment="Center"/>
-            </Border>
-            <TextBlock Grid.Row="1" Text="Operacije" FontSize="16" FontWeight="SemiBold" Margin="0,16,0,0"/>
-            <TextBlock Grid.Row="2" Style="{StaticResource Hint}" Margin="0,6,0,0" Text="Webshop, artikli, slike, dokumenti, narudžbenice i izvještaji."/>
-            <StackPanel Grid.Row="3" Orientation="Horizontal" Margin="0,14,0,0">
-              <TextBlock Text="Otvori" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource AccentTextBrush}"/>
-              <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE72A;" FontSize="10" Margin="6,3,0,0"
-                         Foreground="{DynamicResource AccentTextBrush}"/>
-            </StackPanel>
-          </Grid>
-        </Button>
-        <Button x:Name="BtnSif" Style="{StaticResource TileButton}" Margin="8" MinHeight="178">
-          <Grid>
-            <Grid.RowDefinitions>
-              <RowDefinition Height="Auto"/>
-              <RowDefinition Height="Auto"/>
-              <RowDefinition Height="*"/>
-              <RowDefinition Height="Auto"/>
-            </Grid.RowDefinitions>
-            <Border Width="46" Height="46" CornerRadius="12" Background="#26D85A30" HorizontalAlignment="Left">
-              <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE8F1;" FontSize="21" Foreground="#D85A30"
-                         HorizontalAlignment="Center" VerticalAlignment="Center"/>
-            </Border>
-            <TextBlock Grid.Row="1" Text="Šifarnici" FontSize="16" FontWeight="SemiBold" Margin="0,16,0,0"/>
-            <TextBlock Grid.Row="2" Style="{StaticResource Hint}" Margin="0,6,0,0" Text="Korisnici, objekti i kupci: pregled, izbor kolona, izvoz i slanje na e-mail."/>
-            <StackPanel Grid.Row="3" Orientation="Horizontal" Margin="0,14,0,0">
-              <TextBlock Text="Otvori" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource AccentTextBrush}"/>
-              <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE72A;" FontSize="10" Margin="6,3,0,0"
-                         Foreground="{DynamicResource AccentTextBrush}"/>
-            </StackPanel>
-          </Grid>
-        </Button>
-        <Button x:Name="BtnFirma" Style="{StaticResource TileButton}" Margin="8" MinHeight="178">
-          <Grid>
-            <Grid.RowDefinitions>
-              <RowDefinition Height="Auto"/>
-              <RowDefinition Height="Auto"/>
-              <RowDefinition Height="*"/>
-              <RowDefinition Height="Auto"/>
-            </Grid.RowDefinitions>
-            <Border Width="46" Height="46" CornerRadius="12" Background="#2600897B" HorizontalAlignment="Left">
-              <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE731;" FontSize="21" Foreground="#00897B"
-                         HorizontalAlignment="Center" VerticalAlignment="Center"/>
-            </Border>
-            <TextBlock Grid.Row="1" Text="Kompanija" FontSize="16" FontWeight="SemiBold" Margin="0,16,0,0"/>
-            <TextBlock Grid.Row="2" Style="{StaticResource Hint}" Margin="0,6,0,0" Text="Podaci vlastite firme, zaglavlje ispisa (tekstovi i logo) i oblici ispisa u Pantheonu."/>
-            <StackPanel Grid.Row="3" Orientation="Horizontal" Margin="0,14,0,0">
-              <TextBlock Text="Otvori" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource AccentTextBrush}"/>
-              <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE72A;" FontSize="10" Margin="6,3,0,0"
-                         Foreground="{DynamicResource AccentTextBrush}"/>
-            </StackPanel>
-          </Grid>
-        </Button>
-        <Button x:Name="BtnPrb" Style="{StaticResource TileButton}" Margin="8" MinHeight="178">
-          <Grid>
-            <Grid.RowDefinitions>
-              <RowDefinition Height="Auto"/>
-              <RowDefinition Height="Auto"/>
-              <RowDefinition Height="*"/>
-              <RowDefinition Height="Auto"/>
-            </Grid.RowDefinitions>
-            <Border Width="46" Height="46" CornerRadius="12" Background="#265E35B1" HorizontalAlignment="Left">
-              <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE82F;" FontSize="21" Foreground="#5E35B1"
-                         HorizontalAlignment="Center" VerticalAlignment="Center"/>
-            </Border>
-            <TextBlock Grid.Row="1" Text="Problemi i rješenja" FontSize="16" FontWeight="SemiBold" Margin="0,16,0,0"/>
-            <TextBlock Grid.Row="2" Style="{StaticResource Hint}" Margin="0,6,0,0" Text="Baza znanja: tehnički problemi u kompaniji i njihova rješenja. Pretraga, filteri, Excel i PDF."/>
-            <StackPanel Grid.Row="3" Orientation="Horizontal" Margin="0,14,0,0">
-              <TextBlock Text="Otvori" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource AccentTextBrush}"/>
-              <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE72A;" FontSize="10" Margin="6,3,0,0"
-                         Foreground="{DynamicResource AccentTextBrush}"/>
-            </StackPanel>
-          </Grid>
-        </Button>
-        <Button x:Name="BtnKnt" Style="{StaticResource TileButton}" Margin="8" MinHeight="178">
-          <Grid>
-            <Grid.RowDefinitions>
-              <RowDefinition Height="Auto"/>
-              <RowDefinition Height="Auto"/>
-              <RowDefinition Height="*"/>
-              <RowDefinition Height="Auto"/>
-            </Grid.RowDefinitions>
-            <Border Width="46" Height="46" CornerRadius="12" Background="#261E88E5" HorizontalAlignment="Left">
-              <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE77B;" FontSize="21" Foreground="#1E88E5"
-                         HorizontalAlignment="Center" VerticalAlignment="Center"/>
-            </Border>
-            <TextBlock Grid.Row="1" Text="Kontakti" FontSize="16" FontWeight="SemiBold" Margin="0,16,0,0"/>
-            <TextBlock Grid.Row="2" Style="{StaticResource Hint}" Margin="0,6,0,0" Text="Kolege i korisnici: brojevi, e-mail, odjeljenja, paketi. Pretraga, uvoz iz pregleda potrošnje."/>
-            <StackPanel Grid.Row="3" Orientation="Horizontal" Margin="0,14,0,0">
-              <TextBlock Text="Otvori" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource AccentTextBrush}"/>
-              <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE72A;" FontSize="10" Margin="6,3,0,0"
-                         Foreground="{DynamicResource AccentTextBrush}"/>
-            </StackPanel>
-          </Grid>
-        </Button>
-        <Button x:Name="BtnSet" Style="{StaticResource TileButton}" Margin="8" MinHeight="178">
-          <Grid>
-            <Grid.RowDefinitions>
-              <RowDefinition Height="Auto"/>
-              <RowDefinition Height="Auto"/>
-              <RowDefinition Height="*"/>
-              <RowDefinition Height="Auto"/>
-            </Grid.RowDefinitions>
-            <Border Width="46" Height="46" CornerRadius="12" Background="#26888780" HorizontalAlignment="Left">
-              <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE713;" FontSize="21" Foreground="#888780"
-                         HorizontalAlignment="Center" VerticalAlignment="Center"/>
-            </Border>
-            <TextBlock Grid.Row="1" Text="Podešavanja" FontSize="16" FontWeight="SemiBold" Margin="0,16,0,0"/>
-            <TextBlock Grid.Row="2" Style="{StaticResource Hint}" Margin="0,6,0,0" Text="Tema, server i baza, objekti za zalihe, slike artikla, polja po želji."/>
-            <StackPanel Grid.Row="3" Orientation="Horizontal" Margin="0,14,0,0">
-              <TextBlock Text="Otvori" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource AccentTextBrush}"/>
-              <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE72A;" FontSize="10" Margin="6,3,0,0"
-                         Foreground="{DynamicResource AccentTextBrush}"/>
-            </StackPanel>
-          </Grid>
-        </Button>
-      </UniformGrid>
+      <!-- podnozje -->
+      <Border DockPanel.Dock="Bottom" Padding="36,9,36,11" BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="0,1,0,0">
+        <Grid>
+          <TextBlock x:Name="FootL" FontSize="11" Foreground="{DynamicResource DisabledBrush}"/>
+          <TextBlock x:Name="ServerL" FontSize="11" Foreground="{DynamicResource DisabledBrush}" HorizontalAlignment="Right"/>
+        </Grid>
+      </Border>
 
-      <TextBlock x:Name="StatusL" Margin="0,16,0,0" TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource MutedBrush}"/>
-    </StackPanel>
+      <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+        <StackPanel Margin="36,26,36,28">
+          <!-- pozdrav, stanje veze i datum; desno glavne radnje -->
+          <Grid>
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*"/>
+              <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <StackPanel>
+              <TextBlock x:Name="GreetL" FontSize="28" FontWeight="Bold" TextTrimming="CharacterEllipsis"/>
+              <WrapPanel Margin="0,8,0,0">
+                <!-- stanje veze: podloga je boja stanja (zelena / crvena / siva) providno, tacka i tekst u istoj boji -->
+                <Grid x:Name="ConnChipL" Margin="0,0,10,4" VerticalAlignment="Center">
+                  <Border x:Name="ConnBgL" CornerRadius="11" Background="{DynamicResource MutedBrush}" Opacity="0.13"/>
+                  <StackPanel Orientation="Horizontal" Margin="9,3,11,3">
+                    <Ellipse x:Name="ConnDotL" Width="7" Height="7" Fill="{DynamicResource MutedBrush}" VerticalAlignment="Center"/>
+                    <TextBlock x:Name="ConnTextL" Margin="7,0,0,1" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource MutedBrush}" Text="Veza nije provjerena"/>
+                  </StackPanel>
+                </Grid>
+                <TextBlock x:Name="SubL" FontSize="13" Margin="0,0,0,4" VerticalAlignment="Center" Foreground="{DynamicResource MutedBrush}"/>
+              </WrapPanel>
+            </StackPanel>
+            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top" Margin="16,4,0,0">
+              <Button x:Name="HdrSessL" Height="40" Padding="14,0" Margin="0,0,10,0" ToolTip="Sesije i odjava: ko je prijavljen u Pantheon i odjava">
+                <StackPanel Orientation="Horizontal">
+                  <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE716;" Margin="0,1,8,0" VerticalAlignment="Center"/>
+                  <TextBlock Text="Sesije i odjava" VerticalAlignment="Center"/>
+                </StackPanel>
+              </Button>
+              <Button x:Name="HdrRepL" Style="{StaticResource AccentButton}" Height="40" Padding="16,0" ToolTip="Novo pravilo izvještaja (Operacije - Izvještaji)">
+                <StackPanel Orientation="Horizontal">
+                  <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE710;" Margin="0,1,8,0" VerticalAlignment="Center"/>
+                  <TextBlock Text="Novi izvještaj" VerticalAlignment="Center"/>
+                </StackPanel>
+              </Button>
+            </StackPanel>
+          </Grid>
 
-    <!-- Podnozje -->
-    <Border Margin="0,22,0,0" Padding="32,10,32,12" BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="0,1,0,0">
-      <Grid>
-        <TextBlock x:Name="FootL" FontSize="11" Foreground="{DynamicResource DisabledBrush}"/>
-        <TextBlock x:Name="ServerL" FontSize="11" Foreground="{DynamicResource DisabledBrush}" HorizontalAlignment="Right"/>
-      </Grid>
-    </Border>
-  </StackPanel>
+          <!-- Moduli: vidljive su samo kartice koje licenca dozvoljava -->
+          <TextBlock Text="Moduli" FontSize="15" FontWeight="SemiBold" Margin="0,26,0,12"/>
+          <UniformGrid x:Name="TilesL" Columns="4" Margin="-7,0,-7,0">
+            <Button x:Name="BtnSess" Style="{StaticResource TileButton}" Padding="18,18,18,16" Margin="7" MinHeight="148">
+              <StackPanel>
+                <Border Width="40" Height="40" CornerRadius="11" Background="#1F7F77DD" HorizontalAlignment="Left">
+                  <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE716;" FontSize="19" Foreground="#7F77DD" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Border>
+                <TextBlock Text="Sesije i odjava" FontSize="14.5" FontWeight="SemiBold" Margin="0,14,0,0"/>
+                <TextBlock Style="{StaticResource Hint}" FontSize="12.5" Margin="0,5,0,0" TextWrapping="Wrap" Text="Ko je prijavljen u Pantheon, odjava i automatska odjava."/>
+              </StackPanel>
+            </Button>
+            <Button x:Name="BtnOps" Style="{StaticResource TileButton}" Padding="18,18,18,16" Margin="7" MinHeight="148">
+              <StackPanel>
+                <Border Width="40" Height="40" CornerRadius="11" Background="#1FF7931D" HorizontalAlignment="Left">
+                  <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE90F;" FontSize="19" Foreground="#E07F0A" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Border>
+                <TextBlock Text="Operacije" FontSize="14.5" FontWeight="SemiBold" Margin="0,14,0,0"/>
+                <TextBlock Style="{StaticResource Hint}" FontSize="12.5" Margin="0,5,0,0" TextWrapping="Wrap" Text="Artikli, slike, dokumenti, narudžbenice, izvještaji, cijene i akcije."/>
+              </StackPanel>
+            </Button>
+            <Button x:Name="BtnWh" Style="{StaticResource TileButton}" Padding="18,18,18,16" Margin="7" MinHeight="148">
+              <StackPanel>
+                <Border Width="40" Height="40" CornerRadius="11" Background="#1F1D9E75" HorizontalAlignment="Left">
+                  <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE719;" FontSize="19" Foreground="#1D9E75" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Border>
+                <TextBlock Text="Negativne zalihe" FontSize="14.5" FontWeight="SemiBold" Margin="0,14,0,0"/>
+                <TextBlock Style="{StaticResource Hint}" FontSize="12.5" Margin="0,5,0,0" TextWrapping="Wrap" Text="Dozvola rada u minusu po skladištima, za jedno ili više odjednom."/>
+              </StackPanel>
+            </Button>
+            <Button x:Name="BtnSif" Style="{StaticResource TileButton}" Padding="18,18,18,16" Margin="7" MinHeight="148">
+              <StackPanel>
+                <Border Width="40" Height="40" CornerRadius="11" Background="#1FD85A30" HorizontalAlignment="Left">
+                  <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE8F1;" FontSize="19" Foreground="#D85A30" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Border>
+                <TextBlock Text="Šifarnici" FontSize="14.5" FontWeight="SemiBold" Margin="0,14,0,0"/>
+                <TextBlock Style="{StaticResource Hint}" FontSize="12.5" Margin="0,5,0,0" TextWrapping="Wrap" Text="Korisnici, objekti, kupci, kontakt osobe i SQL prijave."/>
+              </StackPanel>
+            </Button>
+            <Button x:Name="BtnKnt" Style="{StaticResource TileButton}" Padding="18,18,18,16" Margin="7" MinHeight="148">
+              <StackPanel>
+                <Border Width="40" Height="40" CornerRadius="11" Background="#1F1E88E5" HorizontalAlignment="Left">
+                  <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE77B;" FontSize="19" Foreground="#1E88E5" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Border>
+                <TextBlock Text="Kontakti" FontSize="14.5" FontWeight="SemiBold" Margin="0,14,0,0"/>
+                <TextBlock Style="{StaticResource Hint}" FontSize="12.5" Margin="0,5,0,0" TextWrapping="Wrap" Text="Kolege i korisnici: brojevi, e-mail, odjeljenja i paketi."/>
+              </StackPanel>
+            </Button>
+            <Button x:Name="BtnPrb" Style="{StaticResource TileButton}" Padding="18,18,18,16" Margin="7" MinHeight="148">
+              <StackPanel>
+                <Border Width="40" Height="40" CornerRadius="11" Background="#1FD4A017" HorizontalAlignment="Left">
+                  <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE82F;" FontSize="19" Foreground="#B8860B" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Border>
+                <TextBlock Text="Problemi i rješenja" FontSize="14.5" FontWeight="SemiBold" Margin="0,14,0,0"/>
+                <TextBlock Style="{StaticResource Hint}" FontSize="12.5" Margin="0,5,0,0" TextWrapping="Wrap" Text="Baza znanja za česte tehničke probleme. Pretraga, Excel i PDF."/>
+              </StackPanel>
+            </Button>
+            <Button x:Name="BtnFirma" Style="{StaticResource TileButton}" Padding="18,18,18,16" Margin="7" MinHeight="148">
+              <StackPanel>
+                <Border Width="40" Height="40" CornerRadius="11" Background="#1F00897B" HorizontalAlignment="Left">
+                  <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE731;" FontSize="19" Foreground="#00897B" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Border>
+                <TextBlock Text="Kompanija" FontSize="14.5" FontWeight="SemiBold" Margin="0,14,0,0"/>
+                <TextBlock Style="{StaticResource Hint}" FontSize="12.5" Margin="0,5,0,0" TextWrapping="Wrap" Text="Podaci firme, zaglavlje ispisa (tekstovi i logo) i oblici ispisa."/>
+              </StackPanel>
+            </Button>
+            <Button x:Name="BtnGo" Style="{StaticResource TileButton}" Padding="18,18,18,16" Margin="7" MinHeight="148">
+              <StackPanel>
+                <Grid>
+                  <Border Width="40" Height="40" CornerRadius="11" Background="#1F378ADD" HorizontalAlignment="Left">
+                    <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE943;" FontSize="19" Foreground="#378ADD" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                  </Border>
+                  <TextBlock x:Name="BtnGoText" Text="Pokreni" FontSize="12" FontWeight="SemiBold" HorizontalAlignment="Right" VerticalAlignment="Top"
+                             Foreground="{DynamicResource AccentTextBrush}"/>
+                </Grid>
+                <TextBlock Text="Pokreni SSMS" FontSize="14.5" FontWeight="SemiBold" Margin="0,14,0,0"/>
+                <TextBlock Style="{StaticResource Hint}" FontSize="12.5" Margin="0,5,0,0" TextWrapping="Wrap" Text="SQL Server Management Studio sa mrežnim kredencijalima naloga."/>
+              </StackPanel>
+            </Button>
+            <!-- Podesavanja su u bocnoj navigaciji; kartica ostaje skrivena (otvaranje modula ide preko nje - Navigacija) -->
+            <Button x:Name="BtnSet" Style="{StaticResource TileButton}" Padding="18,18,18,16" Margin="7" MinHeight="148" Visibility="Collapsed">
+              <StackPanel>
+                <Border Width="40" Height="40" CornerRadius="11" Background="#1F888780" HorizontalAlignment="Left">
+                  <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE713;" FontSize="19" Foreground="#76756E" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Border>
+                <TextBlock Text="Podešavanja" FontSize="14.5" FontWeight="SemiBold" Margin="0,14,0,0"/>
+                <TextBlock Style="{StaticResource Hint}" FontSize="12.5" Margin="0,5,0,0" TextWrapping="Wrap" Text="Tema, server i baza, objekti za zalihe, slike artikla, polja po želji."/>
+              </StackPanel>
+            </Button>
+          </UniformGrid>
+
+          <!-- brze akcije i stanje -->
+          <Grid Margin="0,20,0,0">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="3*"/>
+              <ColumnDefinition Width="16"/>
+              <ColumnDefinition Width="2*"/>
+            </Grid.ColumnDefinitions>
+            <Border x:Name="QuickCardL" Style="{StaticResource Card}">
+              <StackPanel>
+                <TextBlock Text="Brze akcije" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,12"/>
+                <Button x:Name="QaRepL" Style="{StaticResource QuickRow}">
+                  <Grid>
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="34"/>
+                      <ColumnDefinition Width="*"/>
+                      <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE724;" FontSize="16" VerticalAlignment="Center"/>
+                    <StackPanel Grid.Column="1">
+                      <TextBlock Text="Pošalji izvještaj odmah" FontSize="13.5" FontWeight="SemiBold"/>
+                      <TextBlock Text="Pravila izvještaja: izaberi pravilo i Pošalji odmah, bez čekanja rasporeda" FontSize="12" Foreground="{DynamicResource MutedBrush}" TextTrimming="CharacterEllipsis"/>
+                    </StackPanel>
+                    <TextBlock Grid.Column="2" FontFamily="{StaticResource IconFont}" Text="&#xE76C;" FontSize="11" Margin="10,0,2,0" VerticalAlignment="Center" Foreground="{DynamicResource MutedBrush}"/>
+                  </Grid>
+                </Button>
+                <Button x:Name="QaArtL" Style="{StaticResource QuickRow}">
+                  <Grid>
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="34"/>
+                      <ColumnDefinition Width="*"/>
+                      <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE71D;" FontSize="16" VerticalAlignment="Center"/>
+                    <StackPanel Grid.Column="1">
+                      <TextBlock Text="Webshop i artikli" FontSize="13.5" FontWeight="SemiBold"/>
+                      <TextBlock Text="Zalijepi spisak idenata, pa uključi ili isključi webshop i druge izmjene označenih" FontSize="12" Foreground="{DynamicResource MutedBrush}" TextTrimming="CharacterEllipsis"/>
+                    </StackPanel>
+                    <TextBlock Grid.Column="2" FontFamily="{StaticResource IconFont}" Text="&#xE76C;" FontSize="11" Margin="10,0,2,0" VerticalAlignment="Center" Foreground="{DynamicResource MutedBrush}"/>
+                  </Grid>
+                </Button>
+                <Button x:Name="QaPicL" Style="{StaticResource QuickRow}">
+                  <Grid>
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="34"/>
+                      <ColumnDefinition Width="*"/>
+                      <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE8B9;" FontSize="16" VerticalAlignment="Center"/>
+                    <StackPanel Grid.Column="1">
+                      <TextBlock Text="Dodaj slike artiklima" FontSize="13.5" FontWeight="SemiBold"/>
+                      <TextBlock Text="Prevuci slike - spajaju se sa artiklima po identu iz naziva fajla" FontSize="12" Foreground="{DynamicResource MutedBrush}" TextTrimming="CharacterEllipsis"/>
+                    </StackPanel>
+                    <TextBlock Grid.Column="2" FontFamily="{StaticResource IconFont}" Text="&#xE76C;" FontSize="11" Margin="10,0,2,0" VerticalAlignment="Center" Foreground="{DynamicResource MutedBrush}"/>
+                  </Grid>
+                </Button>
+                <Button x:Name="QaDocL" Style="{StaticResource QuickRow}" Margin="0">
+                  <Grid>
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="34"/>
+                      <ColumnDefinition Width="*"/>
+                      <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE8A5;" FontSize="16" VerticalAlignment="Center"/>
+                    <StackPanel Grid.Column="1">
+                      <TextBlock Text="Nosilac troška i kupac na dokumentu" FontSize="13.5" FontWeight="SemiBold"/>
+                      <TextBlock Text="Dokumenti: pronađi račun po broju i promijeni nosioca troška ili kupca" FontSize="12" Foreground="{DynamicResource MutedBrush}" TextTrimming="CharacterEllipsis"/>
+                    </StackPanel>
+                    <TextBlock Grid.Column="2" FontFamily="{StaticResource IconFont}" Text="&#xE76C;" FontSize="11" Margin="10,0,2,0" VerticalAlignment="Center" Foreground="{DynamicResource MutedBrush}"/>
+                  </Grid>
+                </Button>
+              </StackPanel>
+            </Border>
+            <Border x:Name="StateCardL" Grid.Column="2" Style="{StaticResource Card}">
+              <DockPanel>
+                <TextBlock DockPanel.Dock="Top" Text="Stanje" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,12"/>
+                <Border DockPanel.Dock="Bottom" CornerRadius="10" Padding="12,10" Margin="0,12,0,0" Background="{DynamicResource BgBrush}">
+                  <TextBlock x:Name="StatusL" TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource MutedBrush}"/>
+                </Border>
+                <Grid>
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                  </Grid.ColumnDefinitions>
+                  <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                  </Grid.RowDefinitions>
+                  <Ellipse x:Name="StDbDotL" Width="8" Height="8" Fill="{DynamicResource MutedBrush}" VerticalAlignment="Center"/>
+                  <TextBlock Grid.Column="1" Text="Baza" Margin="10,5,10,5" Foreground="{DynamicResource MutedBrush}"/>
+                  <TextBlock x:Name="StDbL" Grid.Column="2" FontWeight="SemiBold" VerticalAlignment="Center" Text="-"/>
+                  <Ellipse x:Name="StSrvDotL" Grid.Row="1" Width="8" Height="8" Fill="{DynamicResource MutedBrush}" VerticalAlignment="Center"/>
+                  <TextBlock Grid.Row="1" Grid.Column="1" Text="Server" Margin="10,5,10,5" Foreground="{DynamicResource MutedBrush}"/>
+                  <TextBlock x:Name="StSrvL" Grid.Row="1" Grid.Column="2" FontWeight="SemiBold" VerticalAlignment="Center" Text="-" TextTrimming="CharacterEllipsis" MaxWidth="190"/>
+                  <Ellipse Grid.Row="2" Width="8" Height="8" Fill="{DynamicResource AccentBrush}" VerticalAlignment="Center"/>
+                  <TextBlock Grid.Row="2" Grid.Column="1" Text="Prijava" Margin="10,5,10,5" Foreground="{DynamicResource MutedBrush}"/>
+                  <TextBlock x:Name="StAuthL" Grid.Row="2" Grid.Column="2" FontWeight="SemiBold" VerticalAlignment="Center" Text="-"/>
+                  <Ellipse Grid.Row="3" Width="8" Height="8" Fill="{DynamicResource AccentBrush}" VerticalAlignment="Center"/>
+                  <TextBlock Grid.Row="3" Grid.Column="1" Text="Verzija Cer IT-a" Margin="10,5,10,5" Foreground="{DynamicResource MutedBrush}"/>
+                  <TextBlock x:Name="StVerL" Grid.Row="3" Grid.Column="2" FontWeight="SemiBold" VerticalAlignment="Center" Text="-"/>
+                </Grid>
+              </DockPanel>
+            </Border>
+          </Grid>
+        </StackPanel>
+      </ScrollViewer>
+    </DockPanel>
+  </Grid>
 </Window>

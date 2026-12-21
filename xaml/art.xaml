@@ -87,7 +87,7 @@
               <TextBlock Grid.Row="2" Text="Naziv" VerticalAlignment="Center" Foreground="{DynamicResource MutedBrush}"/>
               <TextBox x:Name="ArtName" Grid.Row="2" Grid.Column="1" MaxLength="80"/>
             </Grid>
-            <Border Margin="0,18,0,0" Padding="18,12" CornerRadius="8" Background="{DynamicResource CardBrush}"
+            <Border Margin="0,18,0,0" Padding="18,12" CornerRadius="12" Background="{DynamicResource CardBrush}"
                     BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1">
               <Grid x:Name="ArtInfoGrid">
                 <Grid.ColumnDefinitions>
@@ -262,13 +262,13 @@
                 <ColumnDefinition Width="14"/>
                 <ColumnDefinition Width="1.3*"/>
               </Grid.ColumnDefinitions>
-              <Border Padding="18,14,18,12" CornerRadius="8" Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1">
+              <Border Padding="18,14,18,12" CornerRadius="12" Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1">
                 <StackPanel>
                   <TextBlock Text="Kupovina" FontSize="14" FontWeight="SemiBold" Margin="0,0,0,6"/>
                   <Grid x:Name="ArtCalcBuy"/>
                 </StackPanel>
               </Border>
-              <Border Grid.Column="2" Padding="18,14,18,12" CornerRadius="8" Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1">
+              <Border Grid.Column="2" Padding="18,14,18,12" CornerRadius="12" Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1">
                 <Grid>
                   <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*"/>
@@ -351,7 +351,7 @@
     <!-- Indikator ucitavanja (dok upit traje u pozadini) -->
     <Border x:Name="LoaderPanel" Grid.RowSpan="20" Grid.ColumnSpan="20" Margin="0" Background="#40000000"
             Visibility="Collapsed" Panel.ZIndex="1000">
-      <Border HorizontalAlignment="Center" VerticalAlignment="Center" Padding="26,18" CornerRadius="10"
+      <Border HorizontalAlignment="Center" VerticalAlignment="Center" Padding="26,18" CornerRadius="12"
               Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1">
         <StackPanel Orientation="Horizontal">
           <Grid Width="34" Height="34">

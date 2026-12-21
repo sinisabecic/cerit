@@ -275,7 +275,7 @@
                 </Button>
                 <Popup x:Name="PopWhOA" PlacementTarget="{Binding ElementName=BtnWhOA}" Placement="Bottom" StaysOpen="False"
                        AllowsTransparency="True" PopupAnimation="None">
-                  <Border Margin="0,4,0,8" Padding="8" CornerRadius="8" MinWidth="360" Background="{DynamicResource CardBrush}"
+                  <Border Margin="0,4,0,8" Padding="8" CornerRadius="12" MinWidth="360" Background="{DynamicResource CardBrush}"
                           BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1">
                     <StackPanel>
                       <TextBox x:Name="TxtWhFindOA" Style="{StaticResource SearchBox}" Margin="2,0,2,8"/>
@@ -436,7 +436,7 @@
           </StackPanel>
 
           <!-- nacin pretrage -->
-          <Border Grid.Row="1" Margin="0,14,0,0" Padding="14,10,14,12" CornerRadius="8" Background="{DynamicResource CardBrush}"
+          <Border Grid.Row="1" Margin="0,14,0,0" Padding="14,10,14,12" CornerRadius="12" Background="{DynamicResource CardBrush}"
                   BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1">
             <Grid>
             <Grid.ColumnDefinitions>
@@ -564,7 +564,7 @@
           <StackPanel>
             <TextBlock Text="Izvještaji komercijalistima" FontSize="22" FontWeight="Bold"/>
           </StackPanel>
-          <Border Grid.Row="1" Margin="0,14,0,0" Padding="16,10" CornerRadius="8" Background="{DynamicResource CardBrush}"
+          <Border Grid.Row="1" Margin="0,14,0,0" Padding="16,10" CornerRadius="12" Background="{DynamicResource CardBrush}"
                   BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1">
             <Grid>
               <Grid.ColumnDefinitions>
@@ -966,7 +966,7 @@
                     </Button>
                     <Popup x:Name="PopWhAK" PlacementTarget="{Binding ElementName=BtnWhAK}" Placement="Bottom" StaysOpen="False"
                            AllowsTransparency="True" PopupAnimation="None">
-                      <Border Margin="0,4,0,8" Padding="8" CornerRadius="8" MinWidth="300" Background="{DynamicResource CardBrush}"
+                      <Border Margin="0,4,0,8" Padding="8" CornerRadius="12" MinWidth="300" Background="{DynamicResource CardBrush}"
                               BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1">
                         <StackPanel>
                           <DockPanel Margin="2,0,2,6">
@@ -1059,7 +1059,7 @@
                   </Button>
                   <Popup x:Name="PopWhOC" PlacementTarget="{Binding ElementName=BtnWhOC}" Placement="Bottom" StaysOpen="False"
                          AllowsTransparency="True" PopupAnimation="None">
-                    <Border Margin="0,4,0,8" Padding="8" CornerRadius="8" MinWidth="300" Background="{DynamicResource CardBrush}"
+                    <Border Margin="0,4,0,8" Padding="8" CornerRadius="12" MinWidth="300" Background="{DynamicResource CardBrush}"
                             BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1">
                       <StackPanel>
                         <DockPanel Margin="2,0,2,6">
@@ -1482,7 +1482,7 @@
     <!-- Indikator ucitavanja (dok upit traje u pozadini) -->
     <Border x:Name="LoaderPanel" Grid.RowSpan="20" Grid.ColumnSpan="20" Margin="0" Background="#40000000"
             Visibility="Collapsed" Panel.ZIndex="1000">
-      <Border HorizontalAlignment="Center" VerticalAlignment="Center" Padding="26,18" CornerRadius="10"
+      <Border HorizontalAlignment="Center" VerticalAlignment="Center" Padding="26,18" CornerRadius="12"
               Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1">
         <StackPanel Orientation="Horizontal">
           <Grid Width="34" Height="34">

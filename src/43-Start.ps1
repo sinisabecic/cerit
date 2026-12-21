@@ -124,6 +124,20 @@ function Invoke-Login {
     Show-Launcher $res
 }
 
+# 3.69.0 (novi izgled): oznaka veze ispod pozdrava i kartica Stanje (baza, server, nacin prijave, verzija). Boje su iz teme
+# (OkBrush / ErrBrush / MutedBrush), pa prate promjenu teme.
+function Update-LauncherState([string]$check, [string]$srv, [string]$db) {
+    $k = $(switch ($check) { 'ok' { 'OkBrush' } 'offline' { 'ErrBrush' } default { 'MutedBrush' } })
+    $lnConn.Text.Text = $(switch ($check) { 'ok' { "Povezano sa bazom $db" } 'offline' { 'Server nije dostupan' } default { 'Server i baza nisu podešeni' } })
+    $lnConn.Bg.SetResourceReference([System.Windows.Controls.Border]::BackgroundProperty, $k)
+    $lnConn.Dot.SetResourceReference([System.Windows.Shapes.Shape]::FillProperty, $k)
+    $lnConn.Text.SetResourceReference([System.Windows.Controls.TextBlock]::ForegroundProperty, $k)
+    $lnSt.Db.Text = $(if ($db) { $db } else { '-' }); $lnSt.Srv.Text = $(if ($srv) { $srv } else { '-' }); $lnSt.Srv.ToolTip = $srv
+    $lnSt.DbDot.SetResourceReference([System.Windows.Shapes.Shape]::FillProperty, $k)
+    $lnSt.SrvDot.SetResourceReference([System.Windows.Shapes.Shape]::FillProperty, $k)
+    $lnSt.Auth.Text = $(if ($state.AuthMode -eq 'SQL') { "SQL login $($state.SqlUser)" } else { 'Windows nalog' })
+    $lnSt.Ver.Text = $AppVersion
+}
 function Show-Launcher([string]$check) {
     $state.LoggedIn = $true
     $now = Get-Date
@@ -139,14 +153,15 @@ function Show-Launcher([string]$check) {
         'offline' { Set-Msg $lnStatus ("Prijavljen u $t, ali lozinka NIJE provjerena: server $srv nije dostupan.`n" + $state.LoginErr) 'err' }
         default   { Set-Msg $lnStatus "Prijavljen u $t. Lozinka nije provjerena jer server i baza još nisu upisani (upisuju se u prozoru Sesije i odjava)." 'muted' }
     }
+    Update-LauncherState $check $srv $db
     $mainWin.Hide()
     $lnWin.Show()
     [void]$lnWin.Activate()
     Invoke-FadeIn $lnWin
     # nova verzija: provjera odmah poslije prikaza Launchera (ako je server dostupan) i svaka 3 sata
     if ($check -eq 'ok' -and $UpdCheckOn) { Invoke-Later $lnWin { Invoke-UpdCheck -Startup }; $UpdTimer.Start() }
-    # fokus na prvu vidljivu plocicu (Enter / Space je otvara, Tab prelazi na sljedecu)
-    foreach ($b in @($mBtnGo, $mBtnSess, $mBtnWh, $mBtnOps, $mBtnSif, $mBtnFirma, $mBtnPrb, $mBtnKnt, $mBtnSet)) { if ($b.Visibility -eq [System.Windows.Visibility]::Visible) { [void]$b.Focus(); break } }
+    # fokus na prvu vidljivu plocicu (Enter / Space je otvara, Tab prelazi na sljedecu) - redoslijed kao na ekranu (3.69.0)
+    foreach ($b in @($mBtnSess, $mBtnOps, $mBtnWh, $mBtnSif, $mBtnKnt, $mBtnPrb, $mBtnFirma, $mBtnGo, $mBtnSet)) { if ($b.Visibility -eq [System.Windows.Visibility]::Visible) { [void]$b.Focus(); break } }
 }
 
 # Odjava: prozori modula se zatvaraju (sakrivaju), lozinka se brise ako nije zapamcena, nazad na prijavu

@@ -46,6 +46,15 @@
 <SolidColorBrush x:Key="SearchFieldBrush" Color="#2BFFFFFF"/>
 <SolidColorBrush x:Key="SearchFieldStrokeBrush" Color="#29FFFFFF"/>
 <SolidColorBrush x:Key="DimBrush" Color="#73000000"/>
+<!-- 3.69.0 (novi izgled): glavno dugme, tekst izabrane stavke menija, zaglavlje tabele (Set-WindowTheme ih zamijeni) -->
+<SolidColorBrush x:Key="PrimaryBrush" Color="#F7931D"/>
+<SolidColorBrush x:Key="PrimaryHoverBrush" Color="#FFA43F"/>
+<SolidColorBrush x:Key="PrimaryPressedBrush" Color="#D97F0F"/>
+<SolidColorBrush x:Key="OnPrimaryBrush" Color="#1A1209"/>
+<SolidColorBrush x:Key="NavSelTextBrush" Color="#F4F4F5"/>
+<SolidColorBrush x:Key="GridHeaderBrush" Color="#1C1C20"/>
+<SolidColorBrush x:Key="ComboChevBrush" Color="#F7931D"/>
+<SolidColorBrush x:Key="ComboChevTextBrush" Color="#1A1209"/>
 
 <FontFamily x:Key="IconFont">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
 <!-- font aplikacije (Set-WindowTheme ga zamijeni izabranim; oblacici ga uzimaju odavde). WinOnlyVisibility (logotip u
@@ -342,7 +351,7 @@
   <Setter Property="Template">
     <Setter.Value>
       <ControlTemplate TargetType="Button">
-        <Border x:Name="Bd" CornerRadius="6" Background="{DynamicResource ControlBrush}"
+        <Border x:Name="Bd" CornerRadius="8" Background="{DynamicResource ControlBrush}"
                 BorderBrush="{DynamicResource ControlStrokeBrush}" BorderThickness="1" Padding="{TemplateBinding Padding}">
           <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" RecognizesAccessKey="True"/>
         </Border>
@@ -364,30 +373,23 @@
 <Style TargetType="Button" BasedOn="{StaticResource BtnBase}"/>
 
 <Style x:Key="AccentButton" TargetType="Button" BasedOn="{StaticResource BtnBase}">
-  <Setter Property="Foreground" Value="{DynamicResource OnAccentBrush}"/>
+  <!-- 3.69.0: glavno dugme = PrimaryBrush (novi izgled: tamno u svijetloj, narandzasto u tamnoj temi; ostale teme: akcent), ravno -->
+  <Setter Property="Foreground" Value="{DynamicResource OnPrimaryBrush}"/>
+  <Setter Property="FontWeight" Value="SemiBold"/>
   <Setter Property="Template">
     <Setter.Value>
       <ControlTemplate TargetType="Button">
         <Grid>
-          <Border x:Name="Bd" CornerRadius="6" Background="{DynamicResource AccentBrush}"
-                  BorderBrush="{DynamicResource AccentPressedBrush}" BorderThickness="1"/>
-          <!-- blagi sjaj odozgo, kao glavno dugme na macOS-u -->
-          <Border CornerRadius="6" IsHitTestVisible="False">
-            <Border.Background>
-              <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                <GradientStop Color="#2AFFFFFF" Offset="0"/>
-                <GradientStop Color="#00FFFFFF" Offset="1"/>
-              </LinearGradientBrush>
-            </Border.Background>
-          </Border>
+          <Border x:Name="Bd" CornerRadius="8" Background="{DynamicResource PrimaryBrush}"
+                  BorderBrush="{DynamicResource PrimaryPressedBrush}" BorderThickness="1"/>
           <ContentPresenter Margin="{TemplateBinding Padding}" HorizontalAlignment="Center" VerticalAlignment="Center" RecognizesAccessKey="True"/>
         </Grid>
         <ControlTemplate.Triggers>
           <Trigger Property="IsMouseOver" Value="True">
-            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource AccentHoverBrush}"/>
+            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource PrimaryHoverBrush}"/>
           </Trigger>
           <Trigger Property="IsPressed" Value="True">
-            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource AccentPressedBrush}"/>
+            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource PrimaryPressedBrush}"/>
           </Trigger>
           <Trigger Property="IsEnabled" Value="False">
             <Setter Property="Opacity" Value="0.45"/>
@@ -404,16 +406,8 @@
     <Setter.Value>
       <ControlTemplate TargetType="Button">
         <Grid>
-          <Border x:Name="Bd" CornerRadius="6" Background="{DynamicResource DangerBrush}"
+          <Border x:Name="Bd" CornerRadius="8" Background="{DynamicResource DangerBrush}"
                   BorderBrush="{DynamicResource DangerPressedBrush}" BorderThickness="1"/>
-          <Border CornerRadius="6" IsHitTestVisible="False">
-            <Border.Background>
-              <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                <GradientStop Color="#24FFFFFF" Offset="0"/>
-                <GradientStop Color="#00FFFFFF" Offset="1"/>
-              </LinearGradientBrush>
-            </Border.Background>
-          </Border>
           <ContentPresenter Margin="{TemplateBinding Padding}" HorizontalAlignment="Center" VerticalAlignment="Center" RecognizesAccessKey="True"/>
         </Grid>
         <ControlTemplate.Triggers>
@@ -516,7 +510,7 @@
     <Setter.Value>
       <ControlTemplate TargetType="TextBox">
         <Grid>
-          <Border x:Name="Bd" CornerRadius="6" Background="{DynamicResource ControlBrush}"
+          <Border x:Name="Bd" CornerRadius="8" Background="{DynamicResource ControlBrush}"
                   BorderBrush="{DynamicResource ControlStrokeBrush}" BorderThickness="1"/>
           <Grid Margin="1">
             <ScrollViewer x:Name="PART_ContentHost" Margin="{TemplateBinding Padding}" VerticalAlignment="Center"
@@ -552,7 +546,7 @@
     <Setter.Value>
       <ControlTemplate TargetType="PasswordBox">
         <Grid>
-          <Border x:Name="Bd" CornerRadius="6" Background="{DynamicResource ControlBrush}"
+          <Border x:Name="Bd" CornerRadius="8" Background="{DynamicResource ControlBrush}"
                   BorderBrush="{DynamicResource ControlStrokeBrush}" BorderThickness="1"/>
           <Grid Margin="1">
             <ScrollViewer x:Name="PART_ContentHost" Margin="{TemplateBinding Padding}" VerticalAlignment="Center"
@@ -583,7 +577,7 @@
     <Setter.Value>
       <ControlTemplate TargetType="TextBox">
         <Grid>
-          <Border x:Name="Bd" CornerRadius="7" Background="{DynamicResource ControlBrush}"
+          <Border x:Name="Bd" CornerRadius="9" Background="{DynamicResource ControlBrush}"
                   BorderBrush="{DynamicResource ControlStrokeBrush}" BorderThickness="1"/>
           <Grid Margin="1">
               <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE721;" FontSize="12" Margin="10,1,0,0" HorizontalAlignment="Left"
@@ -749,11 +743,11 @@
                         IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}">
             <ToggleButton.Template>
               <ControlTemplate TargetType="ToggleButton">
-                <Border x:Name="Bd" CornerRadius="6" Background="{DynamicResource ControlBrush}"
+                <Border x:Name="Bd" CornerRadius="8" Background="{DynamicResource ControlBrush}"
                         BorderBrush="{DynamicResource ControlStrokeBrush}" BorderThickness="1">
-                  <Border x:Name="Chev" HorizontalAlignment="Right" VerticalAlignment="Center" Width="18" Height="18" CornerRadius="4" Margin="0,0,5,0"
-                          Background="{DynamicResource AccentBrush}">
-                    <Path Data="M0.7,3.6 L3.5,0.8 L6.3,3.6 M0.7,7.4 L3.5,10.2 L6.3,7.4" Stroke="{DynamicResource OnAccentBrush}" StrokeThickness="1.4"
+                  <Border x:Name="Chev" HorizontalAlignment="Right" VerticalAlignment="Center" Width="18" Height="18" CornerRadius="5" Margin="0,0,6,0"
+                          Background="{DynamicResource ComboChevBrush}">
+                    <Path Data="M0.7,3.6 L3.5,0.8 L6.3,3.6 M0.7,7.4 L3.5,10.2 L6.3,7.4" Stroke="{DynamicResource ComboChevTextBrush}" StrokeThickness="1.4"
                           StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                   </Border>
                 </Border>
@@ -776,7 +770,7 @@
           <Popup x:Name="PART_Popup" Placement="Bottom" IsOpen="{TemplateBinding IsDropDownOpen}"
                  AllowsTransparency="True" Focusable="False" PopupAnimation="None">
             <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource CardStrokeBrush}"
-                    BorderThickness="1" CornerRadius="8" Margin="0,4,10,12" Padding="0,5"
+                    BorderThickness="1" CornerRadius="10" Margin="0,4,10,12" Padding="0,5"
                     MinWidth="{Binding ActualWidth, RelativeSource={RelativeSource TemplatedParent}}"
                     MaxHeight="{TemplateBinding MaxDropDownHeight}">
               <Border.Effect>
@@ -812,11 +806,11 @@
                         IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}">
             <ToggleButton.Template>
               <ControlTemplate TargetType="ToggleButton">
-                <Border x:Name="Bd" CornerRadius="6" Background="{DynamicResource ControlBrush}"
+                <Border x:Name="Bd" CornerRadius="8" Background="{DynamicResource ControlBrush}"
                         BorderBrush="{DynamicResource ControlStrokeBrush}" BorderThickness="1">
-                  <Border x:Name="Chev" HorizontalAlignment="Right" VerticalAlignment="Center" Width="18" Height="18" CornerRadius="4" Margin="0,0,5,0"
-                          Background="{DynamicResource AccentBrush}">
-                    <Path Data="M0.7,3.6 L3.5,0.8 L6.3,3.6 M0.7,7.4 L3.5,10.2 L6.3,7.4" Stroke="{DynamicResource OnAccentBrush}" StrokeThickness="1.4"
+                  <Border x:Name="Chev" HorizontalAlignment="Right" VerticalAlignment="Center" Width="18" Height="18" CornerRadius="5" Margin="0,0,6,0"
+                          Background="{DynamicResource ComboChevBrush}">
+                    <Path Data="M0.7,3.6 L3.5,0.8 L6.3,3.6 M0.7,7.4 L3.5,10.2 L6.3,7.4" Stroke="{DynamicResource ComboChevTextBrush}" StrokeThickness="1.4"
                           StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                   </Border>
                 </Border>
@@ -834,11 +828,11 @@
               </ControlTemplate>
             </TextBox.Template>
           </TextBox>
-          <Border x:Name="FocusRing" CornerRadius="6" BorderThickness="1" BorderBrush="Transparent" IsHitTestVisible="False"/>
+          <Border x:Name="FocusRing" CornerRadius="8" BorderThickness="1" BorderBrush="Transparent" IsHitTestVisible="False"/>
           <Popup x:Name="PART_Popup" Placement="Bottom" IsOpen="{TemplateBinding IsDropDownOpen}"
                  AllowsTransparency="True" Focusable="False" PopupAnimation="None">
             <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource CardStrokeBrush}"
-                    BorderThickness="1" CornerRadius="8" Margin="0,4,10,12" Padding="0,5"
+                    BorderThickness="1" CornerRadius="10" Margin="0,4,10,12" Padding="0,5"
                     MinWidth="{Binding ActualWidth, RelativeSource={RelativeSource TemplatedParent}}"
                     MaxHeight="{TemplateBinding MaxDropDownHeight}">
               <Border.Effect>
@@ -890,7 +884,7 @@
      vrijednosti za filter (kvacice, slika - ItemStatus = N, ili bez SortMemberPath) - nema dugmeta -->
 <Style TargetType="DataGridColumnHeader">
   <Setter Property="Foreground" Value="{DynamicResource MutedBrush}"/>
-  <Setter Property="FontSize" Value="12"/>
+  <Setter Property="FontSize" Value="11.5"/>
   <Setter Property="FontWeight" Value="SemiBold"/>
   <Setter Property="Padding" Value="10,0"/>
   <Setter Property="HorizontalContentAlignment" Value="Left"/>
@@ -899,7 +893,7 @@
     <Setter.Value>
       <ControlTemplate TargetType="DataGridColumnHeader">
         <Grid>
-          <Border x:Name="Bd" Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="0,0,0,1">
+          <Border x:Name="Bd" Background="{DynamicResource GridHeaderBrush}" BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="0,0,0,1">
             <Grid>
               <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*"/>
@@ -1272,6 +1266,7 @@
 <!-- ===== Plocica u Launcheru (modul) ===== -->
 <Style x:Key="TileButton" TargetType="Button">
   <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+  <Setter Property="Padding" Value="22,20,22,18"/>
   <Setter Property="Cursor" Value="Hand"/>
   <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
   <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
@@ -1280,16 +1275,21 @@
     <Setter.Value>
       <ControlTemplate TargetType="Button">
         <Grid>
-          <Border x:Name="Bd" CornerRadius="12" Background="{DynamicResource CardBrush}"
-                  BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1" Padding="22,20,22,18">
+          <Border x:Name="Bd" CornerRadius="14" Background="{DynamicResource CardBrush}"
+                  BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1" Padding="{TemplateBinding Padding}">
             <ContentPresenter HorizontalAlignment="Stretch" VerticalAlignment="Stretch"/>
           </Border>
-          <Border x:Name="Focus" CornerRadius="12" BorderThickness="2" BorderBrush="{DynamicResource FocusRingBrush}"
+          <Border x:Name="Focus" CornerRadius="14" BorderThickness="2" BorderBrush="{DynamicResource FocusRingBrush}"
                   Visibility="Hidden" IsHitTestVisible="False"/>
         </Grid>
         <ControlTemplate.Triggers>
           <Trigger Property="IsMouseOver" Value="True">
-            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource ControlHoverBrush}"/>
+            <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource InputHoverStrokeBrush}"/>
+            <Setter TargetName="Bd" Property="Effect">
+              <Setter.Value>
+                <DropShadowEffect BlurRadius="18" ShadowDepth="4" Direction="270" Opacity="0.10" Color="#0F172A"/>
+              </Setter.Value>
+            </Setter>
           </Trigger>
           <Trigger Property="IsKeyboardFocused" Value="True">
             <Setter TargetName="Focus" Property="Visibility" Value="Visible"/>
@@ -1344,7 +1344,7 @@
   <Setter Property="Template">
     <Setter.Value>
       <ControlTemplate TargetType="ListBoxItem">
-        <Border x:Name="Bd" Margin="0,0,0,2" CornerRadius="6" Background="Transparent" Padding="9,6">
+        <Border x:Name="Bd" Margin="0,0,0,2" CornerRadius="8" Background="Transparent" Padding="10,8">
           <ContentPresenter/>
         </Border>
         <ControlTemplate.Triggers>
@@ -1353,6 +1353,8 @@
           </Trigger>
           <Trigger Property="IsSelected" Value="True">
             <Setter TargetName="Bd" Property="Background" Value="{DynamicResource NavSelBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource NavSelTextBrush}"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
           </Trigger>
         </ControlTemplate.Triggers>
       </ControlTemplate>
@@ -1374,6 +1376,130 @@
 </Style>
 
 <!-- polje u vise redova (spisak ID-eva / brojeva) -->
+<!-- ===== 3.69.0: novi izgled - bocna navigacija Launchera, brze akcije, kartica ===== -->
+<!-- stavka bocne navigacije: ikona + tekst; Tag="Sel" = trenutna stranica (narandzasta podloga, kao izabrana stavka menija) -->
+<Style x:Key="SideNavButton" TargetType="Button">
+  <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+  <Setter Property="FontSize" Value="13.5"/>
+  <Setter Property="Height" Value="36"/>
+  <Setter Property="Padding" Value="10,0"/>
+  <Setter Property="Margin" Value="0,0,0,2"/>
+  <Setter Property="Cursor" Value="Hand"/>
+  <Setter Property="HorizontalContentAlignment" Value="Left"/>
+  <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+  <Setter Property="Template">
+    <Setter.Value>
+      <ControlTemplate TargetType="Button">
+        <Grid>
+          <Border x:Name="Bd" CornerRadius="8" Background="Transparent" Padding="{TemplateBinding Padding}">
+            <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center"/>
+          </Border>
+          <Border x:Name="Focus" CornerRadius="8" BorderThickness="2" BorderBrush="{DynamicResource FocusRingBrush}"
+                  Visibility="Hidden" IsHitTestVisible="False"/>
+        </Grid>
+        <ControlTemplate.Triggers>
+          <Trigger Property="IsMouseOver" Value="True">
+            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource ControlHoverBrush}"/>
+          </Trigger>
+          <Trigger Property="IsPressed" Value="True">
+            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource ControlPressedBrush}"/>
+          </Trigger>
+          <Trigger Property="IsKeyboardFocused" Value="True">
+            <Setter TargetName="Focus" Property="Visibility" Value="Visible"/>
+          </Trigger>
+          <Trigger Property="Tag" Value="Sel">
+            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource NavSelBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource NavSelTextBrush}"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+          </Trigger>
+          <Trigger Property="IsEnabled" Value="False">
+            <Setter Property="Opacity" Value="0.45"/>
+          </Trigger>
+        </ControlTemplate.Triggers>
+      </ControlTemplate>
+    </Setter.Value>
+  </Setter>
+</Style>
+<!-- dugme trake modula (lijevo u prozorima modula): samo ikona, oblacic = naziv; Tag="Sel" = trenutni modul -->
+<Style x:Key="RailButton" TargetType="Button">
+  <Setter Property="Foreground" Value="{DynamicResource MutedBrush}"/>
+  <Setter Property="FontFamily" Value="{StaticResource IconFont}"/>
+  <Setter Property="FontSize" Value="16"/>
+  <Setter Property="Width" Value="44"/>
+  <Setter Property="Height" Value="40"/>
+  <Setter Property="Margin" Value="0,0,0,4"/>
+  <Setter Property="HorizontalAlignment" Value="Center"/>
+  <Setter Property="Cursor" Value="Hand"/>
+  <Setter Property="Focusable" Value="False"/>
+  <Setter Property="Template">
+    <Setter.Value>
+      <ControlTemplate TargetType="Button">
+        <Border x:Name="Bd" CornerRadius="10" Background="Transparent">
+          <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+        </Border>
+        <ControlTemplate.Triggers>
+          <Trigger Property="IsMouseOver" Value="True">
+            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource ControlHoverBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+          </Trigger>
+          <Trigger Property="IsPressed" Value="True">
+            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource ControlPressedBrush}"/>
+          </Trigger>
+          <Trigger Property="Tag" Value="Sel">
+            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource NavSelBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource NavSelTextBrush}"/>
+          </Trigger>
+        </ControlTemplate.Triggers>
+      </ControlTemplate>
+    </Setter.Value>
+  </Setter>
+</Style>
+<!-- red brze akcije: ikona, naslov i opis, strelica desno (podloga kao polje) -->
+<Style x:Key="QuickRow" TargetType="Button">
+  <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+  <Setter Property="Cursor" Value="Hand"/>
+  <Setter Property="Margin" Value="0,0,0,8"/>
+  <Setter Property="Padding" Value="12,9"/>
+  <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+  <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+  <Setter Property="Template">
+    <Setter.Value>
+      <ControlTemplate TargetType="Button">
+        <Grid>
+          <Border x:Name="Bd" CornerRadius="10" Background="{DynamicResource BgBrush}" BorderBrush="{DynamicResource CardStrokeBrush}"
+                  BorderThickness="1" Padding="{TemplateBinding Padding}">
+            <ContentPresenter HorizontalAlignment="Stretch" VerticalAlignment="Center"/>
+          </Border>
+          <Border x:Name="Focus" CornerRadius="10" BorderThickness="2" BorderBrush="{DynamicResource FocusRingBrush}"
+                  Visibility="Hidden" IsHitTestVisible="False"/>
+        </Grid>
+        <ControlTemplate.Triggers>
+          <Trigger Property="IsMouseOver" Value="True">
+            <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource InputHoverStrokeBrush}"/>
+            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource ControlHoverBrush}"/>
+          </Trigger>
+          <Trigger Property="IsPressed" Value="True">
+            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource ControlPressedBrush}"/>
+          </Trigger>
+          <Trigger Property="IsKeyboardFocused" Value="True">
+            <Setter TargetName="Focus" Property="Visibility" Value="Visible"/>
+          </Trigger>
+          <Trigger Property="IsEnabled" Value="False">
+            <Setter Property="Opacity" Value="0.45"/>
+          </Trigger>
+        </ControlTemplate.Triggers>
+      </ControlTemplate>
+    </Setter.Value>
+  </Setter>
+</Style>
+<!-- kartica sadrzaja (bijela, tanak okvir, zaobljena 14 px) -->
+<Style x:Key="Card" TargetType="Border">
+  <Setter Property="Background" Value="{DynamicResource CardBrush}"/>
+  <Setter Property="BorderBrush" Value="{DynamicResource CardStrokeBrush}"/>
+  <Setter Property="BorderThickness" Value="1"/>
+  <Setter Property="CornerRadius" Value="14"/>
+  <Setter Property="Padding" Value="18"/>
+</Style>
 <Style x:Key="MultiLineBox" TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
   <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
   <Setter Property="CaretBrush" Value="{DynamicResource TextBrush}"/>
@@ -1673,8 +1799,8 @@
 
 <Style x:Key="SegTrack" TargetType="Border">
   <Setter Property="Background" Value="{DynamicResource SegTrackBrush}"/>
-  <Setter Property="CornerRadius" Value="8"/>
-  <Setter Property="Padding" Value="2"/>
+  <Setter Property="CornerRadius" Value="10"/>
+  <Setter Property="Padding" Value="3"/>
   <Setter Property="HorizontalAlignment" Value="Left"/>
 </Style>
 <Style x:Key="SegRadio" TargetType="RadioButton">
@@ -1684,7 +1810,7 @@
   <Setter Property="Template">
     <Setter.Value>
       <ControlTemplate TargetType="RadioButton">
-        <Border x:Name="Bd" Padding="14,5" CornerRadius="6" Background="Transparent">
+        <Border x:Name="Bd" Padding="14,6" CornerRadius="8" Background="Transparent">
           <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
         </Border>
         <ControlTemplate.Triggers>

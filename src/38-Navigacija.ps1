@@ -1988,10 +1988,78 @@ function Add-CerSearchBox($win, $themeBtn) {
     Register-CerSearchWindow $win $ctx
 }
 
+# ---------- 3.69.0 (novi izgled): traka modula lijevo u svakom prozoru modula ----------
+# Uska traka (64 px) sa ikonama, kao bocna navigacija Launchera: Pocetna, moduli prema licenci (i Izvjestaji = Operacije -
+# Izvjestaji), Podesavanja. Trenutni modul je oznacen; u Operacijama i stranica (Izvjestaji / ostale). Klik otvara modul ispred
+# (ovaj ostaje otvoren iza, kao meni Moduli); Pocetna radi kao dugme Pocetna u traci (modul se zatvara, Launcher).
+# Traka se dodaje lijevo od cijelog sadrzaja prozora (unutar okvira macOS stila), prozor postaje 64 px siri.
+$railXaml = Get-CerText 'xaml\rail.xaml'
+$CerRailItems = @(
+    @{ N = 'RailHome'; Key = '' }, @{ N = 'RailSesije'; Key = 'Sesije' }, @{ N = 'RailOperacije'; Key = 'Operacije' }, @{ N = 'RailIzvjestaji'; Key = 'R' },
+    @{ N = 'RailZalihe'; Key = 'Zalihe' }, @{ N = 'RailSifarnici'; Key = 'Sifarnici' }, @{ N = 'RailKontakti'; Key = 'Kontakti' },
+    @{ N = 'RailProblemi'; Key = 'Problemi' }, @{ N = 'RailKompanija'; Key = 'Kompanija' }, @{ N = 'RailSSMS'; Key = 'SSMS' },
+    @{ N = 'RailPodesavanja'; Key = 'Podesavanja' }
+)
+function Add-CerRail($win, [string]$homeName) {
+    $cur = Get-CerModOfWin $win
+    if ($null -eq $cur) { return }
+    $rail = [System.Windows.Markup.XamlReader]::Parse($railXaml)
+    $macRoot = ($win.Content -is [System.Windows.Controls.Border] -and [string]$win.Content.Tag -eq 'MacRoot')
+    $old = $(if ($macRoot) { $win.Content.Child } else { $win.Content })
+    if ($old -isnot [System.Windows.FrameworkElement]) { return }
+    $g = New-Object System.Windows.Controls.Grid
+    $c0 = New-Object System.Windows.Controls.ColumnDefinition; $c0.Width = [System.Windows.GridLength]::Auto
+    $c1 = New-Object System.Windows.Controls.ColumnDefinition; $c1.Width = New-Object System.Windows.GridLength(1, [System.Windows.GridUnitType]::Star)
+    $g.ColumnDefinitions.Add($c0); $g.ColumnDefinitions.Add($c1)
+    if ($macRoot) { $win.Content.Child = $null }
+    else {
+        $win.Content = $null
+        if ($null -ne $old.LayoutTransform -and -not $old.LayoutTransform.Value.IsIdentity) { $g.LayoutTransform = $old.LayoutTransform; $old.LayoutTransform = $null }   # uvecanje prikaza
+    }
+    [System.Windows.Controls.Grid]::SetColumn($old, 1)
+    [void]$g.Children.Add($rail); [void]$g.Children.Add($old)
+    if ($macRoot) { $win.Content.Child = $g } else { $win.Content = $g }
+    if (-not [double]::IsNaN($win.Width)) { $win.Width = $win.Width + 64 }
+    if ($win.MinWidth -gt 0) { $win.MinWidth = $win.MinWidth + 64 }
+    foreach ($it in $CerRailItems) {
+        $b = $rail.FindName($it.N)
+        if ($null -eq $b) { continue }
+        $on = $(if ($it.Key -eq '') { $true } elseif ($it.Key -eq 'R') { [bool](Get-CerMod 'Operacije').On } else { $m = Get-CerMod $it.Key; ($null -ne $m -and $m.On) })
+        if (-not $on) { $b.Visibility = 'Collapsed'; continue }
+        $act = $(if ($it.Key -eq '') { "Invoke-CerRailHome '$homeName'" } elseif ($it.Key -eq 'R') { "[void](Open-CerOPage 'R')" } else { "[void](Open-CerModule '$($it.Key)')" })
+        $b.Add_Click([scriptblock]::Create($act))
+    }
+    $cur.Rail = $rail
+    Update-CerRailSel $win
+}
+# Pocetna u traci = dugme Pocetna tog prozora (zatvara modul i vraca na Launcher); naziv dugmeta je jedinstven po prozoru
+function Invoke-CerRailHome([string]$homeName) {
+    foreach ($m in $CerMods) {
+        if ($null -eq $m.Win) { continue }
+        $hb = $m.Win.FindName($homeName)
+        if ($null -ne $hb) { $hb.RaiseEvent((New-Object System.Windows.RoutedEventArgs([System.Windows.Controls.Primitives.ButtonBase]::ClickEvent))); return }
+    }
+    Show-Home -Launcher
+}
+# oznaka trenutnog modula (Operacije: stranica Izvjestaji = stavka Izvjestaji)
+function Update-CerRailSel($win) {
+    $m = Get-CerModOfWin $win
+    if ($null -eq $m -or $null -eq $m.Rail) { return }
+    $sel = $m.Key
+    if ($m.Key -eq 'Operacije' -and (Get-OPageKey) -eq 'R') { $sel = 'R' }
+    foreach ($it in $CerRailItems) {
+        $b = $m.Rail.FindName($it.N)
+        if ($null -ne $b) { $b.Tag = $(if ($it.Key -and $it.Key -eq $sel) { 'Sel' } else { $null }) }
+    }
+}
+
 # ---------- ukljucivanje u prozore ----------
 foreach ($x in @(@($sWin, 'BtnHomeS'), @($wWin, 'BtnHomeW'), @($oWin, 'BtnHomeO'), @($kWin, 'BtnHomeK'), @($pWin, 'BtnHomeP'), @($fWin, 'BtnHomeF'), @($prWin, 'BtnHomePr'), @($ktWin, 'BtnHomeKt'))) {
     try { Add-CerModButton $x[0] $x[1] } catch { Write-AuditLog "NAVIGACIJA dugme Moduli ($($x[1])): $($_.Exception.Message)" }
+    try { Add-CerRail $x[0] $x[1] } catch { Write-AuditLog "NAVIGACIJA traka modula ($($x[1])): $($_.Exception.Message)" }        # 3.69.0
 }
+# Operacije: oznaka u traci prati stranicu (Izvjestaji / ostale)
+$oNav.Add_SelectionChanged({ Update-CerRailSel $oWin })
 # Launcher i moduli: polje na sredini trake prozora (3.37.0: i Launcher, kao moduli)
 foreach ($x in @(@($lnWin, $lnBtnTheme), @($sWin, $sBtnTheme), @($wWin, $wBtnTheme), @($oWin, $oBtnTheme), @($kWin, $kBtnTheme), @($pWin, $pBtnTheme), @($fWin, $fBtnTheme), @($prWin, $prBtnTheme), @($ktWin, $ktBtnTheme))) {
     try { Add-CerSearchBox $x[0] $x[1] } catch { Write-AuditLog "NAVIGACIJA pretraga ($($x[0].Title)): $($_.Exception.Message)" }
@@ -2027,3 +2095,44 @@ function Reset-CerSearchData {
 }
 # polje pretrage (Ctrl+K) ima svoje tastere: precice prozora (npr. Enter = Trazi u Operacijama) ga preskacu
 function Test-CerGsFocus { $fe = [System.Windows.Input.Keyboard]::FocusedElement; return ($fe -is [System.Windows.Controls.TextBox] -and $fe.Tag -is [hashtable] -and $fe.Tag.GsBox) }
+
+# ---------- 3.69.0 (novi izgled): Launcher - bocna navigacija, glavne radnje u zaglavlju i brze akcije ----------
+# Svaka stavka otvara modul istim putem kao kartica (Open-CerModule: licenca, server / baza, prvo ucitavanje); brze akcije i
+# Izvjestaji otvaraju Operacije na trazenoj stranici. Novi izvjestaj = Operacije - Izvjestaji i dugme Novi izvjestaj.
+function Open-CerOPage([string]$key) {
+    if (-not (Open-CerModule 'Operacije')) { return $false }
+    if ($key -eq 'R' -and -not $state.ORepLoaded) { Update-ORep }
+    $i = [array]::IndexOf([string[]]$OPageKeys, $key)
+    if ($i -ge 0) { Select-OPage $i }
+    return $true
+}
+function Invoke-CerLauncherNav([string]$what) {
+    switch ($what) {
+        'NavSessL'   { [void](Open-CerModule 'Sesije') }
+        'HdrSessL'   { [void](Open-CerModule 'Sesije') }
+        'NavOpsL'    { [void](Open-CerModule 'Operacije') }
+        'NavWhL'     { [void](Open-CerModule 'Zalihe') }
+        'NavSifL'    { [void](Open-CerModule 'Sifarnici') }
+        'NavKntL'    { [void](Open-CerModule 'Kontakti') }
+        'NavPrbL'    { [void](Open-CerModule 'Problemi') }
+        'NavFirmaL'  { [void](Open-CerModule 'Kompanija') }
+        'NavSetL'    { [void](Open-CerModule 'Podesavanja') }
+        'NavGoL'     { [void](Open-CerModule 'SSMS') }
+        'NavRepL'    { [void](Open-CerOPage 'R') }
+        'QaRepL'     { [void](Open-CerOPage 'R') }
+        'QaArtL'     { [void](Open-CerOPage 'A') }
+        'QaPicL'     { [void](Open-CerOPage 'P') }
+        'QaDocL'     { [void](Open-CerOPage 'D') }
+        'HdrRepL'    {
+            if (Open-CerOPage 'R') {
+                Invoke-Later $oWin { $orBtnNew.RaiseEvent((New-Object System.Windows.RoutedEventArgs([System.Windows.Controls.Primitives.ButtonBase]::ClickEvent))) }
+            }
+        }
+        'NavSearchL' { $c = Get-CerGsCtx $lnWin; if (Test-CerGsReady $c) { Enter-CerSearch $c } }
+    }
+}
+foreach ($n in @($lnNav.Keys)) {
+    $b = $lnNav[$n]
+    if ($b -isnot [System.Windows.Controls.Button] -or $n -eq 'NavHomeL') { continue }      # Pocetna je trenutna stranica
+    try { $b.Add_Click([scriptblock]::Create("Invoke-CerLauncherNav '$n'")) } catch { Write-AuditLog "NAVIGACIJA Launcher ($n): $($_.Exception.Message)" }
+}
