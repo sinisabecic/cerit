@@ -7,6 +7,7 @@ Svaka verzija je opisana i u zaglavlju aplikacije (`src/00-Zaglavlje.ps1`). Najn
 - **Izvorni kod na GitHub-u** (javni repozitorij). Iz koda i dokumentacije su uklonjeni interni podaci: adresa SQL servera, mejl nalog za slanje, nazivi SQL prijava i računara, ime iz primjera i broj telefona iz primjera (zamijenjeni opštim primjerima).
 - **Server `Posalji-Izvjestaje.ps1` 1.33.1**: adresa SQL servera i naziv baze više nisu u skripti nego u fajlu **`Posalji-Izvjestaje.ini`** pored nje (`Server = ...`, `Baza = ...`; ili parametri `-Server` / `-Database`). Bez tog fajla skripta upiše grešku u `izvjestaji.log` i stane - zato se ini fajl stavlja na server zajedno sa novom skriptom. Ini fajl, `config.ini`, `dist\` i `Skripte\` ne idu na GitHub (`.gitignore`).
 - Poruke o grešci mail servera više ne navode naziv naloga (opšte uputstvo).
+- **`Posalji-na-GitHub.bat`**: slanje izvornog koda iz foldera na GitHub jednim klikom - prvi put napravi Git repozitorij u folderu, pokaže spisak izmjena, provjeri da nema internih IP adresa, mejl adresa i lozinki, pita za opis i potvrdu, pa pošalje.
 
 ## 3.67.0
 

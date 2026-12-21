@@ -263,6 +263,14 @@ fajlovima koji ne idu na GitHub (`.gitignore`): `config.ini` (aplikacija), `Posa
 `Baza = <naziv baze>` - čita se na početku skripte ako nisu dati `-Server` / `-Database`), `smtp.lozinka` (DPAPI), `dist\`, `Skripte\`.
 `.gitattributes` (`* -text`) čuva fajlove bajt za bajt (UTF-8 BOM i CRLF su obavezni za PowerShell 5.1).
 
+`Posalji-na-GitHub.bat` (pored `Build.bat`) šalje sadržaj foldera na GitHub (`sinisabecic/cerit`, grana `main`). Prvi put napravi
+`.git` u folderu (treba Git for Windows; nudi instalaciju preko winget-a), a folder na mrežnom disku sam doda u `safe.directory`;
+prijava na GitHub ide kroz browser (Git Credential Manager), samo prvi put. Svaki put: zadnja verzija sa GitHub-a postaje osnova
+(`git reset --mixed origin/main` - fajlovi u folderu se ne diraju), pa je razlika tačno ono što je u folderu drugačije: nema
+sudaranja sa slanjem iz Claude sesije, jer Claude iste fajlove upisuje i u folder. Prije slanja: spisak izmjena, provjera zabranjenih
+fajlova i dodatih redova (interna IP adresa, mejl adresa osim `@firma.com`, lozinka) - ako nešto nađe, ništa ne šalje; zatim opis
+(podrazumijevano verzija i vrijeme) i potvrda D/N. Autor commita je `sinisabecic` sa GitHub noreply adresom (bez lične adrese).
+
 ## Sektor - obilježje, kalendar slanja, kartice iste visine (3.67.0)
 
 Sektor: `acParametri.sektor` (ključ iz `$Sectors` u skripti = `$RepSectors` u Cer IT-u - test `t_look`: naziv, boja, svijetla boja,
