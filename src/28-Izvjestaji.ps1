@@ -208,7 +208,7 @@ $sqlRepDocTypes = Get-CerText 'sql\RepDocTypes.sql'
 function Select-ORepType {
     $w = New-WpfWindow $repTypeXaml
     Add-Chrome $w
-    $w.Owner = $oWin
+    $w.Owner = (Get-CerOwner $oWin)
     $state.RepPick = $null
     $list = $w.FindName('TypeList')
     $mk = { param($hex) [System.Windows.Media.SolidColorBrush]::new([System.Windows.Media.Color][System.Windows.Media.ColorConverter]::ConvertFromString($hex)) }
@@ -1064,12 +1064,18 @@ function Update-ORepInfo {
         if ($min -gt 40) {
             $orJobInfo.Text = "$txt - prije $min min. Job možda ne radi (SQL Agent, putanja skripte)."
             $orJobInfo.SetResourceReference([System.Windows.Controls.TextBlock]::ForegroundProperty, 'ErrBrush')
+        } elseif ($null -ne $state.RepSrvVer -and $state.RepSrvVer -lt $RepSrvBundled) {
+            # 3.71.0: skripta na serveru starija od one koja ide uz ovu verziju aplikacije (server\Posalji-Izvjestaje.ps1)
+            $orJobInfo.Text = "$txt  ·  Na serveru je Posalji-Izvjestaje.ps1 $($state.RepSrvVer), a uz ovu verziju ide $RepSrvBundled (ispravan obračun i zarada, mejl za Outlook) - zamijeni fajl u C:\CEROVO\Izvjestaji na serveru baze (Posalji-Izvjestaje.ini ostaje)."
+            $orJobInfo.SetResourceReference([System.Windows.Controls.TextBlock]::ForegroundProperty, 'ErrBrush')
         } else {
-            $orJobInfo.Text = $txt
+            $orJobInfo.Text = "$txt  ·  skripta $(if ($null -ne $state.RepSrvVer) { $state.RepSrvVer } else { '?' })"
             $orJobInfo.SetResourceReference([System.Windows.Controls.TextBlock]::ForegroundProperty, 'MutedBrush')
         }
     }
 }
+# verzija serverske skripte koja ide uz ovu verziju Cer IT-a (server\Posalji-Izvjestaje.ps1)
+$RepSrvBundled = [version]'1.36.0'
 
 # Pokreni job odmah (da se zahtjev ne ceka do sljedeceg kruga). $false + poruka ako ne moze.
 function Start-ORepJob($conn) {
@@ -1197,7 +1203,7 @@ function Show-ORepRule($row, [string]$newType = 'ZALIHE') {   # $row = DataRowVi
     if ($null -eq $conn -or $null -eq $state.RepSet) { Set-Msg $orStatus 'Prvo klikni Osvježi.' 'err'; return }
     $w = New-WpfWindow $repRuleXaml
     Add-Chrome $w
-    $w.Owner = $oWin
+    $w.Owner = (Get-CerOwner $oWin)
     # komotan prozor (3.28), ali ne veci od ekrana na kome je Cer IT; na sredini tog ekrana
     $wa = Get-WindowWorkArea $oWin
     $w.Width = [Math]::Min($w.Width, $wa.Width - 40); $w.Height = [Math]::Min($w.Height, $wa.Height - 40)
@@ -2725,7 +2731,7 @@ function Invoke-ORepWatchFind {
 function Show-ORepArtPicker($owner, $conn, [string]$text, [string[]]$objs, $have, [string]$purpose = 'PRATI') {
     $w = New-WpfWindow $repArtPickXaml
     Add-Chrome $w
-    $w.Owner = $owner
+    $w.Owner = (Get-CerOwner $owner)
     $p = @{ Win = $w; Conn = $conn; Objs = $objs; Have = $have; Result = $null
             OkTxt = 'Dodaj u praćenje'; HaveTxt = 'već se prati'; Where = 'praćenje' }
     if ($purpose -eq 'PRODAJA') { $p.OkTxt = 'Dodaj u izvještaj'; $p.HaveTxt = 'već je u spisku'; $p.Where = 'izvještaj' }
@@ -4089,7 +4095,7 @@ function Show-ORepSettings {
     $s = $state.RepSet
     $w = New-WpfWindow $repSetXaml
     Add-Chrome $w
-    $w.Owner = $oWin
+    $w.Owner = (Get-CerOwner $oWin)
     $r = @{ Win = $w; Conn = $conn }
     foreach ($n in @('SeHost', 'SePort', 'SeSsl', 'SeNoCert', 'SeUser', 'SeFrom', 'SeFromName', 'SeObj', 'SeTestTo', 'SeTest', 'SeTestInfo', 'SeStatus', 'SeSave', 'SeSig', 'SeSigInfo',
                      'SeResCard', 'SeResOn', 'SeResInfo', 'SeResFields', 'SeImapHost', 'SeImapPort', 'SeImapSsl', 'SeResMin', 'SeImapTest', 'SeResStatus')) { $r[$n] = $w.FindName($n) }
@@ -4404,7 +4410,10 @@ function Invoke-ORepPreview([int]$ruleId, [string]$ruleName, $win, $statusTb) {
     }
     $st = [string]$res.Rows[0]['acStatus']; $msg = ([string]$res.Rows[0]['acPoruka']).Trim()
     if ($st -eq 'PRESKOČENO') { Set-Msg $statusTb ("Pregled: izvještaj se sada NE bi poslao - " + ($msg -replace '^Ne bi bilo poslato:\s*', '' -replace '\s*-\s*izvještaj nije poslat\.?$', '') + '.') 'muted'; return }
-    if ($st -ne 'OK') { Set-Msg $statusTb ("Pregled NEUSPJEO: $msg") 'err'; return }
+    if ($st -ne 'OK') {
+        $hint = $(if ($null -ne $si.Ver -and $si.Ver -lt $RepSrvBundled) { "  (Na serveru je Posalji-Izvjestaje.ps1 $($si.Ver) - zamijeni je verzijom $RepSrvBundled iz server\.)" } else { '' })
+        Set-Msg $statusTb ("Pregled NEUSPJEO: $msg$hint") 'err'; return
+    }
     try {
         $ccSel = $(if ($si.Stanje -eq 1) { "ISNULL(acCc, N'') AS Cc, ISNULL(acBcc, N'') AS Bcc" } else { "N'' AS Cc, N'' AS Bcc" })
         Invoke-OSql $conn ("SET NOCOUNT ON; SELECT ISNULL(acNaslov, N'') AS Naslov, ISNULL(acPrimaoci, N'') AS Primaoci, $ccSel, ISNULL(acTekst, N'') AS Tekst, " +
@@ -4442,7 +4451,7 @@ function Update-ORepServerVersion($conn, $si, [version]$need, $win) {
 function Show-ORepPreview($row, [string]$name, $owner) {
     $w = New-WpfWindow $repPreviewXaml
     Add-Chrome $w
-    $w.Owner = $owner
+    $w.Owner = (Get-CerOwner $owner)
     $wa = Get-WindowWorkArea $owner
     $w.Width = [Math]::Min($w.Width, $wa.Width - 40); $w.Height = [Math]::Min($w.Height, $wa.Height - 40)
     $p = @{ Win = $w; Name = $name; Bytes = $null; File = ''; HtmlPath = '' }
@@ -4628,7 +4637,7 @@ function Show-ORepLog([int]$id) {
     if ($null -eq $conn) { Set-Msg $orStatus 'Prvo klikni Osvježi.' 'err'; return }
     $w = New-WpfWindow $repLogXaml
     Add-Chrome $w
-    $w.Owner = $oWin
+    $w.Owner = (Get-CerOwner $oWin)
     $wa = Get-WindowWorkArea $oWin
     $w.Width = [Math]::Min($w.Width, $wa.Width - 40); $w.Height = [Math]::Min($w.Height, $wa.Height - 40)
     $g = @{ Win = $w; Id = 0; Data = $null; Bytes = $null; File = ''; HtmlPath = ''; MailShown = $false; DataShown = $false; Loading = $false
@@ -5314,7 +5323,7 @@ function Show-ORepSectors($owner) {
     Read-ORepSectors $conn
     $w = New-WpfWindow $repSekXaml
     Add-Chrome $w
-    $w.Owner = $owner
+    $w.Owner = (Get-CerOwner $owner)
     $k = @{ Win = $w; Conn = $conn; Items = (New-Object System.Collections.ArrayList); Cur = $null; Loading = $false; Saved = $false; IconEls = @{}; ColorEls = @{}; Deleted = (New-Object System.Collections.ArrayList) }
     foreach ($n in @('SkList', 'SkNew', 'SkDel', 'SkUp', 'SkDown', 'SkPrevBadge', 'SkPrevName', 'SkPrevSub', 'SkPrevPill', 'SkPrevPillIcon', 'SkPrevPillText', 'SkName', 'SkColors', 'SkHex',
                      'SkImport', 'SkSearch', 'SkIcons', 'SkIconInfo', 'SkLicense', 'SkPathShow', 'SkPathBox', 'SkPath', 'SkPathInfo', 'SkWords', 'SkActive', 'SkStatus', 'SkSave')) { $k[$n] = $w.FindName($n) }
@@ -5652,7 +5661,7 @@ function Show-ORepTypes {
     if ($null -eq $conn -or $null -eq $state.RepSet) { Set-Msg $orStatus 'Prvo klikni Osvježi.' 'err'; return }
     $w = New-WpfWindow $repTypesXaml
     Add-Chrome $w
-    $w.Owner = $oWin
+    $w.Owner = (Get-CerOwner $oWin)
     $t = @{ Win = $w; Conn = $conn; Items = (New-Object System.Collections.ArrayList); Cur = $null; Loading = $false; Saved = $false; IconEls = @{}; ColorEls = @{} }
     foreach ($n in @('TyList', 'TyPreview', 'TyPreviewIcon', 'TyPreviewText', 'TyKind', 'TyName', 'TyIcons', 'TyColors', 'TyHex', 'TyReset', 'TyStatus', 'TySave', 'TyNew', 'TyDel')) { $t[$n] = $w.FindName($n) }
     $state.RepDlg = $t

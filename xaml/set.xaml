@@ -95,6 +95,10 @@
                 </WrapPanel>
               </Border>
               <TextBlock x:Name="TxtWinP" Style="{StaticResource Hint}" Margin="0,6,0,0" TextWrapping="Wrap"/>
+              <CheckBox x:Name="ChkOneWinP" Style="{StaticResource SwitchCheck}" Margin="0,12,0,0"
+                        Content="Jedan prozor: stranice modula se otvaraju unutar prozora Početne"/>
+              <TextBlock x:Name="TxtOneWinP" Style="{StaticResource Hint}" Margin="0,4,0,0" TextWrapping="Wrap"
+                         Text="Važi poslije ponovnog pokretanja. Isključeno: svaki modul ima svoj prozor na istom mjestu (kao 3.70)."/>
               <TextBlock Text="Logotip aplikacije" Style="{StaticResource Label}" Margin="0,14,0,0"/>
               <Grid Margin="0,2,0,0">
                 <Grid.ColumnDefinitions>
@@ -260,6 +264,33 @@
                   <ComboBox x:Name="CmbGsListAnimP" Height="34"/>
                 </StackPanel>
               </Grid>
+            </StackPanel>
+          </StackPanel>
+        </Border>
+        <!-- 3.71.0: Pocetna - vremenska prognoza -->
+        <Border x:Name="CardHomeP" Margin="0,0,0,16" Padding="20,16,20,18" CornerRadius="12" Background="{DynamicResource CardBrush}"
+                BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1">
+          <StackPanel>
+            <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+              <Border Width="30" Height="30" CornerRadius="8" Background="{DynamicResource AccentSoftBrush}" Margin="0,0,12,0">
+                <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE80F;" FontSize="14" Foreground="{DynamicResource AccentTextBrush}"
+                           HorizontalAlignment="Center" VerticalAlignment="Center"/>
+              </Border>
+              <TextBlock Text="Početna" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center"/>
+            </StackPanel>
+            <StackPanel Margin="42,10,0,0">
+              <CheckBox x:Name="ChkWxP" Style="{StaticResource SwitchCheck}" Content="Vremenska prognoza na Početnoj"/>
+              <TextBlock Text="Mjesto" Style="{StaticResource Label}" Margin="0,12,0,4"/>
+              <Grid MaxWidth="460" HorizontalAlignment="Left">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="*"/>
+                  <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <TextBox x:Name="TxtWxCityP" MinWidth="240" Height="34" VerticalContentAlignment="Center"/>
+                <Button x:Name="BtnWxCityP" Grid.Column="1" Height="34" Padding="14,0" Margin="8,0,0,0" Content="Primijeni"/>
+              </Grid>
+              <TextBlock Style="{StaticResource Hint}" Margin="0,6,0,0" TextWrapping="Wrap"
+                         Text="Npr. Podgorica, Nikšić, Budva. Podaci: Open-Meteo.com (bez naloga), osvježava se svakih 30 minuta. Potreban je internet na ovom računaru."/>
             </StackPanel>
           </StackPanel>
         </Border>

@@ -143,7 +143,7 @@ function Show-PrbDialog($row, [switch]$View) {
     if (-not (Test-PrbReady)) { return }
     $w = New-WpfWindow $problemXaml
     Add-Chrome $w
-    $w.Owner = $prWin
+    $w.Owner = (Get-CerOwner $prWin)
     $d = @{ Win = $w; Ok = $false; View = $false }
     foreach ($n in @('DlgTitle', 'DlgArea', 'DlgAreaPick', 'DlgStatus', 'DlgFlag', 'DlgProblem', 'DlgSolution', 'DlgInfo', 'DlgMsg', 'DlgSave', 'DlgCancel')) { $d[$n] = $w.FindName($n) }
     $state.PrbDlg = $d

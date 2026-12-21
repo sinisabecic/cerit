@@ -773,7 +773,7 @@ function Show-OPicTplDialog([string]$mode) {
     $oi = $(if ($old) { Find-OPicTpl $old } else { -1 })
     $w = New-WpfWindow $picTplXaml
     Add-Chrome $w
-    $w.Owner = $d.Win
+    $w.Owner = (Get-CerOwner $d.Win)
     $t = @{ Win = $w; Mode = $mode; OldIdx = $oi; Ok = $false; Name = ''; WithFolder = $false }
     foreach ($n in @('PtTitle', 'PtSub', 'PtName', 'PtDescBox', 'PtDesc', 'PtFolder', 'PtFolderText', 'PtMsg', 'PtSave', 'PtCancel')) { $t[$n] = $w.FindName($n) }
     if ($mode -eq 'rename') {
@@ -916,7 +916,7 @@ function Show-OPicExport {
     if ($sel.Count -eq 0) { Set-Msg $oiStatus 'Označi bar jednu stavku sa slikom.' 'err'; return }
     $w = New-WpfWindow $picExportXaml
     Add-Chrome $w
-    $w.Owner = $oWin
+    $w.Owner = (Get-CerOwner $oWin)
     $rows = @(foreach ($r in $sel) { @{ Id = ([string]$r['Ident']).Trim(); Naziv = ([string]$r['Naziv']).Trim() } })
     $sumKb = 0.0; foreach ($r in $sel) { $sumKb += [double]$r['KB'] }
     $d = @{ Win = $w; Conn = $conn; Rows = $rows; Idx = 0; Cache = @{}; Loading = $true; Busy = $false; Again = $false; Result = $null
@@ -1380,7 +1380,7 @@ function Show-APicFull($grid, $drv) {
     $w.Topmost = $true
     $w.Title = "Slika artikla $ident"
     $w.Background = [System.Windows.Media.SolidColorBrush]::new([System.Windows.Media.Color]::FromArgb(0xEB, 0x0B, 0x0B, 0x0E))
-    if ($null -ne $owner) { $w.Owner = $owner; $w.WindowStartupLocation = [System.Windows.WindowStartupLocation]::Manual; $w.Left = $owner.Left + 20; $w.Top = $owner.Top + 20 }
+    if ($null -ne $owner) { $ow = Get-CerOwner $owner; $w.Owner = $ow; $w.WindowStartupLocation = [System.Windows.WindowStartupLocation]::Manual; $w.Left = $ow.Left + 20; $w.Top = $ow.Top + 20 }
     $w.Width = 400; $w.Height = 300
     $w.WindowState = [System.Windows.WindowState]::Maximized                 # ekran na kome je prozor Cer IT-a
     $g = [System.Windows.Controls.Grid]::new()
@@ -1839,7 +1839,7 @@ function Show-OPicImport([string[]]$Files = $null, $IdMap = $null) {
     $owner = $oWin
     $w = New-WpfWindow $picImportXaml
     Add-Chrome $w
-    $w.Owner = $owner
+    $w.Owner = (Get-CerOwner $owner)
     $t = New-Object System.Data.DataTable
     foreach ($c in @('Fajl', 'Putanja', 'Ident', 'Pravi', 'Naziv', 'Trenutna', 'Original', 'Nova', 'Status')) { [void]$t.Columns.Add($c, [string]) }
     [void]$t.Columns.Add('Ok', [bool]); [void]$t.Columns.Add('Stara', [long]); [void]$t.Columns.Add('Bytes', [object]); [void]$t.Columns.Add('Thumb', [object])

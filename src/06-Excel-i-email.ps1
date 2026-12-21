@@ -1351,7 +1351,7 @@ $XlsxPrevCulture = [System.Globalization.CultureInfo]::GetCultureInfo('de-DE')  
 function Show-MailDialog($o) {
     $w = New-WpfWindow $mailXaml
     Add-Chrome $w
-    $w.Owner = $o.Owner
+    $w.Owner = (Get-CerOwner $o.Owner)
     $m = @{ Win = $w; Conn = $o.Conn; Title = $o.Title; Ext = $(if ($o.Ext) { $o.Ext } else { 'xlsx' }); Make = $o.Make; Data = $o.Data; Sheet = $o.Sheet
             Sent = $false; Result = ''; Busy = $false; Watch = $null }
     foreach ($n in @('MlHead', 'MlInfo', 'MlContactsInfo', 'MlTo', 'MlCc', 'MlBcc', 'MlSubject', 'MlBody', 'MlFileLabel', 'MlFile', 'MlStatus', 'MlSend', 'MlPreview',
@@ -2518,7 +2518,7 @@ $exportXaml = Get-CerText 'xaml\export.xaml'
 function Show-ExportOptions($data, [string]$title, $owner, $conn) {
     $w = New-WpfWindow $exportXaml
     Add-Chrome $w
-    $w.Owner = $owner
+    $w.Owner = (Get-CerOwner $owner)
     $m = @{ Win = $w; Conn = $conn; Title = $title; Data = $data; Sheet = ($title -replace '[\\/:\*\?\[\]]', '_'); Ok = $false }
     foreach ($n in @('ExHead', 'ExInfo', 'ExOk', 'ExSplit', 'ExSplitLbl', 'ExSplitHint', 'ExSplitName', 'MlOptCard', 'MlLayout', 'MlGroupCol', 'MlObjPanel', 'MlObjHost', 'MlValCol', 'MlAna', 'MlSum', 'MlTot', 'MlOptHint', 'MlPrevHost', 'MlStatus', 'MlPicPanel', 'MlPicSize', 'MlPicHint')) { $m[$n] = $w.FindName($n) }
     $prev = $state.MailDlg
@@ -3780,7 +3780,7 @@ $PdfShapes = [ordered]@{
 function Show-PdfOptions($owner, [string]$title, [int]$nRows, [int]$nCols, [string[]]$heads = $null, [string[]]$align = $null, $pics = $null, $disp = $null) {
     $w = New-WpfWindow (Get-CerText 'xaml\pdfopt.xaml')
     Add-Chrome $w
-    $w.Owner = $owner
+    $w.Owner = (Get-CerOwner $owner)
     $o = @{ Win = $w; Ok = $false; Radios = @{}; GroupIdx = (New-Object System.Collections.ArrayList); HasNum = $false }
     foreach ($n in @('PoInfo', 'PoTitle', 'PoShapes', 'PoFirm', 'PoZebra', 'PoLines', 'PoMsg', 'PoOk', 'PoGroup', 'PoGroupCol', 'PoGroupSum', 'PoGroupHint', 'PoPicPanel', 'PoPicSize', 'PoPicHint', 'PoSplit', 'PoSplitLbl', 'PoSplitHint', 'PoSplitName')) { $o[$n] = $w.FindName($n) }
     $o.Disp = $disp

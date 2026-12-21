@@ -311,6 +311,13 @@ function Set-WindowCaption($win) {
         $c = $ThemeBases[$state.Theme]; if ($null -eq $c) { $c = $ThemeBases['Tamna'] }
         $dark = $(if ($c.Dark) { 1 } else { 0 })
         $src = [System.Windows.Interop.HwndSource]::FromHwnd($h)
+        # 3.71.0: stranica jednog prozora (child prozora Pocetne) - bez stakla i naslovne trake, puna pozadina (providna bi bila crna)
+        $child = $false; try { $child = ($null -ne $state.CerChild -and $state.CerChild.ContainsKey((Get-CerId $win))) } catch { }
+        if ($child) {
+            if ($state.GlassOn.ContainsKey([int64]$h)) { [void][WinChrome]::Backdrop($h, $dark, 0); $state.GlassOn.Remove([int64]$h) }
+            if ($src) { $src.CompositionTarget.BackgroundColor = [System.Windows.Media.ColorConverter]::ConvertFromString($c.P.BgBrush) }
+            return
+        }
         $g = Get-GlassType
         if ($g -gt 0) {
             # staklo: WPF crta poluprozirno preko efekta koji crta Windows (pozadina prozora = BgBrush sa providnoscu)

@@ -309,6 +309,13 @@ if (-not $RedesignRaw) {
         Add-IniNote 'Novi izgled Cer IT (svijetla i tamna tema). Ranije teme su i dalje u Podešavanja - Izgled.' 'muted'
     }
 }
+# 3.71.0: jedan prozor - stranice modula unutar prozora Pocetne (config.ini -> [Izgled] JedanProzor = 1 / 0; prazno = 1).
+# 0 = kao 3.70 (svaki modul svoj prozor na istom mjestu). Mijenja se u Podesavanja - Izgled, vazi poslije ponovnog pokretanja.
+$OneWinStart = ConvertTo-Bool (Get-IniValue $ini 'Izgled' 'JedanProzor' '1') $true
+# 3.71.0: vremenska prognoza na Pocetnoj (config.ini -> [Pocetna] Vrijeme = 1 / 0, prazno = 1; Grad = mjesto, prazno = Podgorica)
+$WxStartOn = ConvertTo-Bool (Get-IniValue $ini 'Pocetna' 'Vrijeme' '1') $true
+$WxStartCity = (Get-IniValue $ini 'Pocetna' 'Grad' '').Trim()
+if (-not $WxStartCity) { $WxStartCity = 'Podgorica' }
 $StartZoom = 100
 $zr = (Get-IniValue $ini 'Izgled' 'Velicina' '').Trim().TrimEnd('%').Trim()
 if ($zr -match '^\d{2,3}$' -and [int]$zr -ge 80 -and [int]$zr -le 150) { $StartZoom = [int]$zr }
@@ -529,6 +536,9 @@ $state = @{
         'Izgled/Velicina' = (Get-IniValue $ini 'Izgled' 'Velicina' '').Trim()
         'Izgled/Staklo' = (Get-IniValue $ini 'Izgled' 'Staklo' '').Trim()
         'Izgled/Prozori' = (Get-IniValue $ini 'Izgled' 'Prozori' '').Trim()
+        'Izgled/JedanProzor' = (Get-IniValue $ini 'Izgled' 'JedanProzor' '').Trim()     # 3.71.0
+        'Pocetna/Vrijeme' = (Get-IniValue $ini 'Pocetna' 'Vrijeme' '').Trim()            # 3.71.0
+        'Pocetna/Grad' = (Get-IniValue $ini 'Pocetna' 'Grad' '').Trim()
         'Azuriranje/FolderIzdanja' = (Get-IniValue $ini 'Azuriranje' 'FolderIzdanja' '').Trim()
         'Izgled/Logo' = (Get-IniValue $ini 'Izgled' 'Logo' '').Trim()
         'Izgled/Ikona' = (Get-IniValue $ini 'Izgled' 'Ikona' '').Trim()

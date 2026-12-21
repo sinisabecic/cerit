@@ -4,7 +4,7 @@ INSERT INTO @obj (o) SELECT DISTINCT LTRIM(RTRIM(x.i.value('.', 'varchar(30)')))
 DECLARE @nobj int = (SELECT COUNT(*) FROM @obj);
 DECLARE @vr TABLE (v char(4) COLLATE DATABASE_DEFAULT PRIMARY KEY);
 INSERT INTO @vr (v) SELECT DISTINCT LTRIM(RTRIM(x.i.value('.', 'varchar(4)'))) FROM @vrste.nodes('/r/i') x(i) WHERE LTRIM(RTRIM(x.i.value('.', 'varchar(4)'))) <> '';
-SELECT COUNT(DISTINCT m.acKey) AS Dokumenata, CAST(ISNULL(SUM(mi.anPVForPay), 0) AS decimal(19, 2)) AS SaPDV,
+SELECT COUNT(DISTINCT m.acKey) AS Dokumenata, CAST(ISNULL(SUM(CASE WHEN ABS(mi.anPVForPay) < 1e11 THEN mi.anPVForPay ELSE 0 END), 0) AS decimal(28, 2)) AS SaPDV,
        COUNT(DISTINCT mi.acIdent) AS Artikala, (SELECT COUNT(*) FROM @vr) AS Vrsta
 FROM dbo.tHE_Move m
     JOIN @vr vr ON vr.v = m.acDocType

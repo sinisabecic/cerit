@@ -74,6 +74,39 @@
           </StackPanel>
         </Grid>
 
+        <!-- 3.71.0: vremenska prognoza (Open-Meteo) - puni je Launcher (Update-CerWxView); iskljucuje se u Podesavanja - Pocetna -->
+        <Border x:Name="WxCardL" Style="{StaticResource Card}" Margin="0,20,0,0" Padding="0" Visibility="Collapsed">
+          <Grid>
+            <Border x:Name="WxTintL" CornerRadius="13" Opacity="0.16" IsHitTestVisible="False"/>
+            <Grid Margin="18,14,14,14">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+              </Grid.ColumnDefinitions>
+              <ContentControl x:Name="WxIconL" Width="60" Height="60" VerticalAlignment="Center" Focusable="False"/>
+              <StackPanel Grid.Column="1" Margin="14,0,22,0" VerticalAlignment="Center" MinWidth="150">
+                <StackPanel Orientation="Horizontal">
+                  <TextBlock x:Name="WxTempL" FontSize="34" FontWeight="Bold" Text="-" VerticalAlignment="Bottom"/>
+                  <TextBlock x:Name="WxRangeL" FontSize="12" Margin="10,0,0,8" VerticalAlignment="Bottom" Foreground="{DynamicResource MutedBrush}"/>
+                </StackPanel>
+                <TextBlock x:Name="WxDescL" FontSize="13" FontWeight="SemiBold" Margin="0,1,0,0" TextTrimming="CharacterEllipsis"/>
+                <StackPanel Orientation="Horizontal" Margin="0,3,0,0">
+                  <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE707;" FontSize="11" Margin="0,2,5,0" Foreground="{DynamicResource MutedBrush}"/>
+                  <TextBlock x:Name="WxCityL" FontSize="12" Foreground="{DynamicResource MutedBrush}" TextTrimming="CharacterEllipsis"/>
+                </StackPanel>
+              </StackPanel>
+              <UniformGrid x:Name="WxDaysL" Grid.Column="2" Rows="1" VerticalAlignment="Center"/>
+              <Grid Grid.Column="3" Margin="14,0,0,0">
+                <StackPanel x:Name="WxMoreL" VerticalAlignment="Center" Margin="0,0,30,0"/>
+                <Button x:Name="WxRefL" Style="{StaticResource AppBarButton}" Content="&#xE72C;" HorizontalAlignment="Right" VerticalAlignment="Top"
+                        Width="28" Height="28" FontSize="11" ToolTip="Osvježi prognozu"/>
+              </Grid>
+            </Grid>
+          </Grid>
+        </Border>
+
         <!-- kartice: iste grupe i stavke kao bocni meni (Pantheon, Operacije, Tim i alati) - pravi ih Navigacija -->
         <StackPanel x:Name="HomeGroupsL" Margin="0,6,0,0"/>
 

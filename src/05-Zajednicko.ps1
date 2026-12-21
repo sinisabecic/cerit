@@ -76,9 +76,32 @@ function Update-MacFrame($w) {
         $root.BorderThickness = [System.Windows.Thickness]::new($(if ($WinBuild -lt 22000) { 1 } else { 0 }))
     }
 }
+# 3.71.0 (jedan prozor): prozor modula je stranica unutar prozora Pocetne (child) - za pomjeranje, uvecanje, minimizovanje,
+# zatvaranje i vlasnika dijaloga vazi prozor Pocetne. Bez jednog prozora (ili za ostale prozore) vraca isti prozor.
+function Get-CerTopWin($w) {
+    if ($null -eq $w -or -not $state.OneWin -or $null -eq $state.CerChild -or $null -eq $lnWin) { return $w }
+    try { if ($state.CerChild.ContainsKey((Get-CerId $w))) { return $lnWin } } catch { }
+    return $w
+}
+function Get-CerOwner($w) { return (Get-CerTopWin $w) }
+# 3.71.0: animacije ukljucene (Podesavanja - Izgled - Animacije i Windows: Prikazi animacije)
+function Test-CerAnimOn {
+    if ($state.ContainsKey('AnimOn') -and -not $state.AnimOn) { return $false }
+    try { return [bool][System.Windows.SystemParameters]::ClientAreaAnimation } catch { return $true }
+}
+# aktivan prozor; u jednom prozoru je aktivna trenutna stranica modula (kad je prozor Pocetne aktivan), a ne sama Pocetna
+function Test-CerWinActive($w) {
+    if ($null -eq $w) { return $false }
+    if (-not $state.OneWin -or $null -eq $lnWin) { return [bool]$w.IsActive }
+    $pg = $state.CerPageWin
+    $hasPage = ($null -ne $pg -and $pg.IsVisible)
+    if ([object]::ReferenceEquals($w, $lnWin)) { return ([bool]$w.IsActive -and -not $hasPage) }
+    if ($hasPage -and [object]::ReferenceEquals($w, $pg)) { return [bool]$lnWin.IsActive }
+    return [bool]$w.IsActive
+}
 # klik na traku = pomjeranje prozora (i iz uvecanog, uz Aero Snap), dvoklik = uvecaj / vrati
 function Invoke-MacDrag($s, $e) {
-    $w = [System.Windows.Window]::GetWindow($s)
+    $w = Get-CerTopWin ([System.Windows.Window]::GetWindow($s))
     if ($null -eq $w) { return }
     if ($e.ClickCount -ge 2) { Switch-MacZoom $w; $e.Handled = $true; return }
     $h = (New-Object System.Windows.Interop.WindowInteropHelper($w)).Handle
@@ -100,9 +123,9 @@ function Add-MacChrome($win) {
     # 3.39.0: kao u Windowsu - dugme koje prozor nema se ne prikazuje (dijalog: samo zatvori)
     if (-not $bMin.IsEnabled) { $bMin.Visibility = [System.Windows.Visibility]::Collapsed }
     if (-not $bZoom.IsEnabled) { $bZoom.Visibility = [System.Windows.Visibility]::Collapsed }
-    $bClose.Add_Click({ param($s, $e) $w = [System.Windows.Window]::GetWindow($s); if ($null -ne $w) { $w.Close() } })
-    $bMin.Add_Click({ param($s, $e) $w = [System.Windows.Window]::GetWindow($s); if ($null -ne $w) { $w.WindowState = [System.Windows.WindowState]::Minimized } })
-    $bZoom.Add_Click({ param($s, $e) $w = [System.Windows.Window]::GetWindow($s); if ($null -ne $w) { Switch-MacZoom $w } })
+    $bClose.Add_Click({ param($s, $e) $w = Get-CerTopWin ([System.Windows.Window]::GetWindow($s)); if ($null -ne $w) { $w.Close() } })
+    $bMin.Add_Click({ param($s, $e) $w = Get-CerTopWin ([System.Windows.Window]::GetWindow($s)); if ($null -ne $w) { $w.WindowState = [System.Windows.WindowState]::Minimized } })
+    $bZoom.Add_Click({ param($s, $e) $w = Get-CerTopWin ([System.Windows.Window]::GetWindow($s)); if ($null -ne $w) { Switch-MacZoom $w } })
 
     $bar = $win.FindName('TitleBar')
     $old = $win.Content
@@ -239,7 +262,7 @@ function Get-NotifArea($ref) {
 function Get-NotifRefWindow($owner) {
     if ($null -ne $owner -and $owner.IsVisible) { return $owner }
     $app = [System.Windows.Application]::Current
-    if ($null -ne $app) { foreach ($w in @($app.Windows)) { if ($null -ne $w -and $w.IsActive -and $w.IsVisible -and $w.Title -notmatch 'Obavještenje') { return $w } } }
+    if ($null -ne $app) { foreach ($w in @($app.Windows)) { if ($null -ne $w -and (Test-CerWinActive $w) -and $w.IsVisible -and $w.Title -notmatch 'Obavještenje') { return (Get-CerTopWin $w) } } }
     foreach ($w in @($lnWin, $mainWin)) { if ($null -ne $w -and $w.IsVisible) { return $w } }
     return $null
 }

@@ -552,7 +552,7 @@ function Show-PrnDialog {
     catch { Set-Msg $d.Status ('Podaci za ispis se ne mogu učitati: ' + $_.Exception.Message) 'err'; return }
     $w = New-WpfWindow $prnXaml
     Add-Chrome $w
-    $w.Owner = $d.Win
+    $w.Owner = (Get-CerOwner $d.Win)
     $x = @{ Win = $w; Data = $data }
     foreach ($n in @('PrnTitle', 'PrnNote', 'PrnDesc', 'PrnLogo', 'PrnOpen', 'PrnInfo', 'PrnStatus', 'PrnPreview', 'PrnPrint', 'PrnPdf', 'PrnCompHint')) { $x[$n] = $w.FindName($n) }
     $state.PrnDlg = $x

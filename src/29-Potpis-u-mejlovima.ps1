@@ -471,7 +471,7 @@ function Show-SigBanDialog {
     if ($null -eq $s) { return }
     $w = New-WpfWindow $SigBanXaml
     Add-Chrome $w
-    $w.Owner = $s.Win
+    $w.Owner = (Get-CerOwner $s.Win)
     $b = @{ Win = $w; Work = (Copy-SigBanState $s.Ban); Ok = $false; Timer = $null; Deb = $null; Frames = @(); FrameIdx = 0; Loading = $true }
     foreach ($n in @('BanList', 'BanCount', 'BanAdd', 'BanModeSlide', 'BanModeList', 'BanSecPanel', 'BanSec', 'BanW', 'BanFade', 'BanHint', 'BanPrev', 'BanPrevLinks', 'BanPrevInfo', 'BanStatus', 'BanOk')) { $b[$n] = $w.FindName($n) }
     $state.SigBan = $b
@@ -1016,7 +1016,7 @@ function Get-SigStatusText($conn) {
 function Show-SigDialog($conn, $owner) {
     $w = New-WpfWindow $sigXaml
     Add-Chrome $w
-    $w.Owner = $owner
+    $w.Owner = (Get-CerOwner $owner)
     $s = @{ Win = $w; Conn = $conn; Images = (New-Object System.Collections.ArrayList); Dirty = $false; NoSetup = $false; Loading = $false; ComboBusy = $false; NoteCols = $false
             Logo = $null; Ban = (New-SigBanState) }
     foreach ($n in @('SigBold', 'SigItalic', 'SigUnder', 'SigFont', 'SigSize', 'SigColor', 'SigImg', 'SigImgW', 'SigClear', 'SigRtb', 'SigImgInfo', 'SigNote', 'SigNoteOn', 'SigNoteReset', 'SigNoteHint',

@@ -104,6 +104,10 @@
     1.35.0 (Cer IT 3.69.0): nabavna vrijednost (zarada / RUC) samo uz ispravnu nabavnu cijenu stavke ($sqlNabApply) - Pantheonova
     prosjecna cijena zaliha zna "eksplodirati", pa je Obracun pucao (Arithmetic overflow ... float to numeric), a prodaja imala
     gubitke u milijardama. Neispravna stavka = zarada 0, broj takvih stavki u napomeni mejla.
+    1.36.0 (Cer IT 3.71.0): Obracun / prodaja bez pretvaranja u decimal u #b (SQL Server racuna izraze i za stavke izvan perioda -
+    jedna pokvarena stavka bilo gdje rusila je "Ova godina"); kolicina >= 1e9 i iznosi >= 1e11 = 0 (ValLosih, napomena); zbirovi
+    decimal(28). Nabavna suprotnog znaka od prodaje = zarada i marza nisu pouzdane (bez besmislenih procenata). Kartice u mejlu za
+    Outlook za Windows: celije tabele sa bgcolor umjesto VML oblika (tamni rezim: brojevi se vise ne gube), znacke kao celije.
 
     Adresa SQL servera i baza su u fajlu Posalji-Izvjestaje.ini pored skripte (1.33.1 - nisu u kodu):
         Server = <server,port>     (kao u SSMS-u)
@@ -130,7 +134,7 @@ $ErrorActionPreference = 'Stop'
 $Here    = Split-Path -Parent $MyInvocation.MyCommand.Path
 $PwdFile = Join-Path $Here 'smtp.lozinka'
 $LogFile = Join-Path $Here 'izvjestaji.log'
-$Version = '1.35.0'
+$Version = '1.36.0'
 $DocOrg = 'IT sektor Podgorica'                         # 1.33.0: potpis u futeru PDF-a (umjesto naziva i verzije skripte)
 
 function Write-FileLog([string]$text) {
@@ -1510,7 +1514,8 @@ function Get-MailImages {
 # na ekranima sa uvecanjem pogresno racuna velicinu oblika).
 function Get-MailDocument([string]$full) {
     $vml = ($full.IndexOf('<v:roundrect', [StringComparison]::OrdinalIgnoreCase) -ge 0)
-    if ($full.IndexOf('<style', [StringComparison]::OrdinalIgnoreCase) -lt 0 -and -not $vml) { return $full }
+    $isMso = ($vml -or $full.IndexOf('<!--[if mso]>', [StringComparison]::OrdinalIgnoreCase) -ge 0)   # 1.36.0: i kartice kao celije tabele
+    if ($full.IndexOf('<style', [StringComparison]::OrdinalIgnoreCase) -lt 0 -and -not $isMso) { return $full }
     $css = New-Object System.Text.StringBuilder
     $seen = @{}
     $body = [regex]::Replace($full, '(?is)<style\b[^>]*>(.*?)</style>', {
@@ -1519,8 +1524,8 @@ function Get-MailDocument([string]$full) {
         if (-not $seen.ContainsKey($c)) { $seen[$c] = $true; [void]$css.Append($c) }
         return ''
     })
-    $ns = $(if ($vml) { ' xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office"' } else { '' })
-    $mso = $(if ($vml) { '<!--[if mso]><xml><o:OfficeDocumentSettings><o:AllowPNG/><o:PixelsPerInch>96</o:PixelsPerInch></o:OfficeDocumentSettings></xml><![endif]-->' } else { '' })
+    $ns = $(if ($vml) { ' xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office"' } elseif ($isMso) { ' xmlns:o="urn:schemas-microsoft-com:office:office"' } else { '' })
+    $mso = $(if ($isMso) { '<!--[if mso]><xml><o:OfficeDocumentSettings><o:AllowPNG/><o:PixelsPerInch>96</o:PixelsPerInch></o:OfficeDocumentSettings></xml><![endif]-->' } else { '' })
     $st = $(if ($css.Length -gt 0) { '<style type="text/css">' + $css.ToString() + '</style>' } else { '' })
     return '<!DOCTYPE html><html' + $ns + '><head><meta http-equiv="Content-Type" content="text/html; charset=utf-8">' +
            '<meta name="viewport" content="width=device-width, initial-scale=1">' + $mso + $st + '</head><body>' + $body + '</body></html>'
@@ -2624,13 +2629,22 @@ $SalesGroupDim = @{ 'PROD_OBJEKAT' = 'objekat'; 'PROD_KORISNIK' = 'korisnik'; 'P
 # ranije) ili pozitivna cijena kod koje je nabavna vrijednost stavke najvise 50 x vrijednost bez PDV (prodaja ispod 2 % nabavne se ne
 # dogadja); stavka bez prodajne vrijednosti (poklon, 0 EUR) do 100.000 nabavne. Neispravna stavka: nabavna = vrijednost bez PDV
 # (zarada te stavke 0) i broji se u NabLosih - napomena u mejlu i READ_-_Neispravne_nabavne_cijene.sql za provjeru u Pantheonu.
+# 1.36.0: sve u float, BEZ pretvaranja u decimal u #b - SQL Server izraz iz CROSS APPLY moze izracunati i za stavke koje WHERE
+# (period) kasnije izbaci, pa je jedna pokvarena stavka bilo gdje u bazi rusila obracun ("Ova godina": Arithmetic overflow).
+# Kolicina >= 1e9 i iznosi >= 1e11 (ocigledno pokvareni) racunaju se kao 0 i broje u ValLosih (napomena u mejlu).
 $sqlNabApply = @'
-    CROSS APPLY (SELECT CASE WHEN ISNULL(mi.anStockPrice, 0) = 0 THEN 1
-                             WHEN mi.anStockPrice < 0 OR mi.anStockPrice >= 1e9 OR ABS(mi.anQty * mi.anStockPrice) >= 1e12 THEN 0
-                             WHEN ABS(ISNULL(mi.anPVVATBase, 0)) >= 0.01
-                                  THEN CASE WHEN ABS(mi.anQty * mi.anStockPrice) <= 50 * ABS(mi.anPVVATBase) THEN 1 ELSE 0 END
-                             WHEN ABS(mi.anQty * mi.anStockPrice) <= 100000 THEN 1 ELSE 0 END AS Ok) nk
-    CROSS APPLY (SELECT CAST(CASE WHEN nk.Ok = 1 THEN ISNULL(mi.anQty * mi.anStockPrice, 0) ELSE ISNULL(mi.anPVVATBase, 0) END AS decimal(19, 4)) AS Nab) nv
+    CROSS APPLY (SELECT CASE WHEN ABS(ISNULL(mi.anQty, 0)) < 1e9 THEN ISNULL(mi.anQty, 0) ELSE 0 END AS Qty,
+                        CASE WHEN ABS(ISNULL(mi.anPVVATBase, 0)) < 1e11 THEN ISNULL(mi.anPVVATBase, 0) ELSE 0 END AS Base,
+                        CASE WHEN ABS(ISNULL(mi.anPVVAT, 0)) < 1e11 THEN ISNULL(mi.anPVVAT, 0) ELSE 0 END AS Vat,
+                        CASE WHEN ABS(ISNULL(mi.anPVForPay, 0)) < 1e11 THEN ISNULL(mi.anPVForPay, 0) ELSE 0 END AS Pay,
+                        CASE WHEN ABS(ISNULL(mi.anStockPrice, 0)) < 1e9 THEN ISNULL(mi.anStockPrice, 0) ELSE -1 END AS SP,
+                        CASE WHEN ABS(ISNULL(mi.anQty, 0)) < 1e9 AND ABS(ISNULL(mi.anPVVATBase, 0)) < 1e11 AND ABS(ISNULL(mi.anPVVAT, 0)) < 1e11
+                                  AND ABS(ISNULL(mi.anPVForPay, 0)) < 1e11 THEN 0 ELSE 1 END AS Los) cv
+    CROSS APPLY (SELECT CASE WHEN cv.SP = 0 THEN 1
+                             WHEN cv.SP < 0 THEN 0
+                             WHEN ABS(cv.Base) >= 0.01 THEN CASE WHEN ABS(cv.Qty * cv.SP) <= 50 * ABS(cv.Base) THEN 1 ELSE 0 END
+                             WHEN ABS(cv.Qty * cv.SP) <= 100000 THEN 1 ELSE 0 END AS Ok) nk
+    CROSS APPLY (SELECT CASE WHEN nk.Ok = 1 THEN cv.Qty * cv.SP ELSE cv.Base END AS Nab) nv
 '@
 
 $sqlSales = @'
@@ -2642,8 +2656,8 @@ DECLARE @vr TABLE (v char(4) COLLATE DATABASE_DEFAULT PRIMARY KEY);
 INSERT INTO @vr (v) SELECT DISTINCT LTRIM(RTRIM(x.i.value('.', 'varchar(4)'))) FROM @vrste.nodes('/r/i') x(i) WHERE LTRIM(RTRIM(x.i.value('.', 'varchar(4)'))) <> '';
 
 IF OBJECT_ID('tempdb..#b') IS NOT NULL DROP TABLE #b;
-SELECT m.acKey, m.acDocType, CAST(m.adDate AS date) AS Datum, m.acIssuer, m.acReceiver, mi.acIdent, mi.anQty, mi.anPVVATBase, mi.anPVVAT, mi.anPVForPay,
-       nv.Nab AS anNab, nk.Ok AS NabOk,                                         -- 1.32.0: nabavna vrijednost (kolicina x nabavna cijena sa stavke); 1.35.0: samo ispravna
+SELECT m.acKey, m.acDocType, CAST(m.adDate AS date) AS Datum, m.acIssuer, m.acReceiver, mi.acIdent, cv.Qty AS anQty, cv.Base AS anPVVATBase, cv.Vat AS anPVVAT, cv.Pay AS anPVForPay,
+       nv.Nab AS anNab, nk.Ok AS NabOk, cv.Los AS ValLos,                       -- 1.32.0: nabavna vrijednost (kolicina x nabavna cijena sa stavke); 1.35.0: samo ispravna; 1.36.0: float
        ISNULL(NULLIF(LTRIM(RTRIM(mi.acCostDrv)), ''), '') AS acCostDrv,         -- korisnik (radnik) = nosilac troska na stavci
        CAST(ISNULL(NULLIF(LTRIM(RTRIM(si.acClassif)), ''), N'(bez klasifikacije)') AS nvarchar(60)) AS Klas
 INTO #b
@@ -2668,21 +2682,21 @@ SELECT TOP (CASE WHEN @top > 0 THEN @top ELSE 2147483647 END)
     COUNT(DISTINCT b.acIdent)                       AS Artikala,
     COUNT(DISTINCT NULLIF(LTRIM(RTRIM(b.acReceiver)), '')) AS Kupaca,
     MAX(b.Datum)                                    AS Zadnja,
-    CAST(SUM(b.anQty) AS decimal(19, 3))            AS Kolicina,
-    CAST(SUM(b.anPVVATBase) AS decimal(19, 2))      AS BezPDV,
-    CAST(SUM(b.anPVVAT) AS decimal(19, 2))          AS PDV,
-    CAST(SUM(b.anPVForPay) AS decimal(19, 2))       AS SaPDV,
-    CAST(SUM(b.anNab) AS decimal(19, 2))            AS Nabavna
+    CAST(SUM(b.anQty) AS decimal(28, 3))            AS Kolicina,
+    CAST(SUM(b.anPVVATBase) AS decimal(28, 2))      AS BezPDV,
+    CAST(SUM(b.anPVVAT) AS decimal(28, 2))          AS PDV,
+    CAST(SUM(b.anPVForPay) AS decimal(28, 2))       AS SaPDV,
+    CAST(SUM(b.anNab) AS decimal(28, 2))            AS Nabavna
 FROM #b b
     __JOINS__
 GROUP BY __GROUPBY__
 ORDER BY SUM(b.anPVForPay) DESC;
 
-SELECT COUNT(DISTINCT b.acKey) AS Dokumenata, CAST(ISNULL(SUM(b.anQty), 0) AS decimal(19, 3)) AS Kolicina,
-       CAST(ISNULL(SUM(b.anPVVATBase), 0) AS decimal(19, 2)) AS BezPDV, CAST(ISNULL(SUM(b.anPVVAT), 0) AS decimal(19, 2)) AS PDV,
-       CAST(ISNULL(SUM(b.anPVForPay), 0) AS decimal(19, 2)) AS SaPDV, COUNT(*) AS Stavki,
+SELECT COUNT(DISTINCT b.acKey) AS Dokumenata, CAST(ISNULL(SUM(b.anQty), 0) AS decimal(28, 3)) AS Kolicina,
+       CAST(ISNULL(SUM(b.anPVVATBase), 0) AS decimal(28, 2)) AS BezPDV, CAST(ISNULL(SUM(b.anPVVAT), 0) AS decimal(28, 2)) AS PDV,
+       CAST(ISNULL(SUM(b.anPVForPay), 0) AS decimal(28, 2)) AS SaPDV, COUNT(*) AS Stavki,
        COUNT(DISTINCT b.acIdent) AS Artikala, COUNT(DISTINCT b.acReceiver) AS Kupaca, COUNT(DISTINCT b.acIssuer) AS Objekata, COUNT(DISTINCT b.Datum) AS Dana,
-       CAST(ISNULL(SUM(b.anNab), 0) AS decimal(19, 2)) AS Nabavna, ISNULL(SUM(CASE WHEN b.NabOk = 0 THEN 1 ELSE 0 END), 0) AS NabLosih
+       CAST(ISNULL(SUM(b.anNab), 0) AS decimal(28, 2)) AS Nabavna, ISNULL(SUM(CASE WHEN b.NabOk = 0 THEN 1 ELSE 0 END), 0) AS NabLosih, ISNULL(SUM(b.ValLos), 0) AS ValLosih
 FROM #b b;
 __EXTRA__
 DROP TABLE #b;
@@ -2690,9 +2704,9 @@ DROP TABLE #b;
 $sqlSales = $sqlSales.Replace('__NABAPPLY__', $sqlNabApply.TrimEnd())
 # Zbir po jednom kriterijumu (sumarna tabela i analitika); __J__ / __G__ / __O__ su fiksni izrazi iz $SalesDimSql (nikad tekst od korisnika)
 $sqlSalesDim = @'
-SELECT x.G AS Grupa, COUNT(DISTINCT b.acIdent) AS Artikala, CAST(SUM(b.anQty) AS decimal(19, 3)) AS Kolicina, COUNT(DISTINCT b.acKey) AS Dokumenata,
-       CAST(SUM(b.anPVVATBase) AS decimal(19, 2)) AS BezPDV, CAST(SUM(b.anPVVAT) AS decimal(19, 2)) AS PDV, CAST(SUM(b.anPVForPay) AS decimal(19, 2)) AS SaPDV,
-       CAST(SUM(b.anNab) AS decimal(19, 2)) AS Nabavna
+SELECT x.G AS Grupa, COUNT(DISTINCT b.acIdent) AS Artikala, CAST(SUM(b.anQty) AS decimal(28, 3)) AS Kolicina, COUNT(DISTINCT b.acKey) AS Dokumenata,
+       CAST(SUM(b.anPVVATBase) AS decimal(28, 2)) AS BezPDV, CAST(SUM(b.anPVVAT) AS decimal(28, 2)) AS PDV, CAST(SUM(b.anPVForPay) AS decimal(28, 2)) AS SaPDV,
+       CAST(SUM(b.anNab) AS decimal(28, 2)) AS Nabavna
 FROM #b b
     __J__
     CROSS APPLY (SELECT __G__ AS G) x
@@ -3426,12 +3440,15 @@ function Get-AnaKpiCard($k, [string]$kind, [int]$idx, $en, [string]$f, [bool]$ro
     $v = $(if ($k.Int) { ([decimal]$k.Value).ToString('N0', $en) } else { ([decimal]$k.Value).ToString('N2', $en) })
     $fs = $(if ($v.Length -le 9) { 24 } elseif ($v.Length -le 12) { 20 } else { 17 })
     $sk = Get-AnaSkin $kind $l ($kind -eq 'profit' -and [decimal]$k.Value -lt 0)
-    $sub = ''
+    $sub = ''; $badge = ''
     if ($null -ne $k.SubPct -and $k.SubText) {
         $pt = ([decimal]$k.SubPct).ToString('0.0', $en) + ' %'
-        $sub = '<div style="margin-top:8px;font-size:10.5px;line-height:16px;color:' + $sk.Sub + ';' + $f + '">' +
-               '<span style="display:inline-block;padding:0 7px;border-radius:999px;background:' + $sk.BadgeBg + ';color:' + $sk.BadgeFg + ';font-weight:700">' + $pt + '</span>&nbsp; ' + (Format-Html ([string]$k.SubText)) + '</div>'
-    } elseif ($rowSub) { $sub = '<div style="margin-top:8px;font-size:10.5px;line-height:16px">&nbsp;</div>' }
+        # 1.36.0: znacka je celija tabele (bgcolor), tekst pored nje posebna celija - ne spajaju se sa brojem iznad (Outlook)
+        $badge = '<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="border-collapse:separate"><tr>' +
+                 '<td bgcolor="' + $sk.BadgeBg + '" style="background:' + $sk.BadgeBg + ';border-radius:999px;padding:1px 7px;font-size:10.5px;line-height:16px;font-weight:700;color:' + $sk.BadgeFg + ';white-space:nowrap;' + $f + '">' + $pt + '</td>' +
+                 '<td style="padding-left:6px;font-size:10.5px;line-height:16px;color:' + $sk.Sub + ';white-space:nowrap;' + $f + '">' + (Format-Html ([string]$k.SubText)) + '</td></tr></table>'
+        $sub = '<div style="margin-top:8px">' + $badge + '</div>'
+    } elseif ($rowSub) { $sub = '<div style="margin-top:8px;font-size:10.5px;line-height:18px">&nbsp;</div>' }
     $corner = ''
     $ms = $(if ($null -ne $l.Sek) { $l.Ikona } else { '' })                  # 1.33.0: obiljezje sektora
     if ($ms -eq 'BEDZ') {
@@ -3473,24 +3490,16 @@ function Get-AnaKpiCard($k, [string]$kind, [int]$idx, $en, [string]$f, [bool]$ro
     }
     $html = '<table role="presentation"' + $cls + ' cellpadding="0" cellspacing="0" border="0" width="100%" style="border-collapse:separate;border-radius:' + $r + 'px;' + $sk.Shadow + '"><tr>' +
             '<td bgcolor="' + $sk.Bg + '"' + $pcls + ' valign="top" style="' + $css + ';border-radius:' + $r + 'px;padding:12px 12px 13px 14px;' + $f + '">' + $inner + '</td></tr></table>'
-    return @{ Html = $html; Inner = $inner; Skin = $sk }
-}
-# Ista kartica kao VML oblik za Outlook za Windows (Word ne crta zaobljene uglove, prelaz ni sjenku iz CSS-a): zaobljen pravougaonik,
-# prelaz u boji teme, sjenka; tekst u v:textbox (visina raste po sadrzaju). Sirina u px (Outlook: 96 tacaka po inchu).
-function Get-AnaVmlCard($card, [int]$w, [int]$h, $l) {
-    $sk = $card.Skin
-    $arc = [int][Math]::Min(50, [Math]::Round([double]$l.Ugao / ([Math]::Min($w, $h) / 2.0) * 100))
-    $fill = $(if ($sk.Filled) { '<v:fill type="gradient" color="' + $sk.Pal.Deep + '" color2="' + $sk.Pal.Base + '" angle="135"/>' } else { '<v:fill type="solid" color="' + $sk.Bg + '"/>' })
-    $sh = ''
-    if ($l.Sjenka -ne 'BEZ') {
-        $sc = $(if ($sk.Filled) { ConvertTo-HexRgb $sk.Pal.Glow } else { '#101828' })
-        $op = $(if ($sk.Filled) { $(if ($l.Sjenka -eq 'IZRAZENA') { '38%' } else { '26%' }) } else { $(if ($l.Sjenka -eq 'IZRAZENA') { '14%' } else { '8%' }) })
-        $oy = $(if ($l.Sjenka -eq 'IZRAZENA') { 5 } else { 3 })
-        $sh = '<v:shadow on="t" color="' + $sc + '" opacity="' + $op + '" offset="0px,' + $oy + 'px"/>'
-    }
-    return '<v:roundrect xmlns:v="urn:schemas-microsoft-com:vml" xmlns:w="urn:schemas-microsoft-com:office:word" arcsize="' + $arc + '%" ' +
-           'style="width:' + $w + 'px;height:' + $h + 'px;v-text-anchor:top" fillcolor="' + $sk.Bg + '" strokecolor="' + $sk.Stroke + '" strokeweight="1px">' +
-           $fill + $sh + '<v:textbox inset="14px,12px,12px,10px" style="mso-fit-shape-to-text:true">' + $card.Inner + '</v:textbox></v:roundrect>'
+    # 1.36.0: Outlook za Windows (Word, i tamni rezim) - sadrzaj kartice kao redovi tabele u celiji sa bgcolor (Get-AnaHtml): naziv,
+    # broj, znacka; boje pozadine i teksta zajedno, pa ih tamni rezim mijenja zajedno (broj se vise ne gubi, brojevi se ne spajaju)
+    $mcorner = $corner -replace 'padding-left:6px', 'padding-left:6px;mso-line-height-rule:exactly'
+    $mso = '<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="border-collapse:collapse"><tr>' +
+           '<td valign="top" height="30" style="height:30px;font-size:' + $lf + ';font-weight:bold;line-height:15px;mso-line-height-rule:exactly;color:' + $sk.Lbl + ';' + $f + '">' + $ico + (Format-Html ([string]$k.Label)) + '</td>' + $mcorner + '</tr>' +
+           '<tr><td colspan="2" style="padding-top:6px;font-size:' + $fs + 'px;font-weight:bold;line-height:30px;mso-line-height-rule:exactly;color:' + $sk.Val + ';white-space:nowrap;' + $f + '">' + $v + '</td></tr>' +
+           $(if ($badge) { '<tr><td colspan="2" style="padding-top:6px">' + $badge + '</td></tr>' } elseif ($rowSub) { '<tr><td colspan="2" height="24" style="height:24px;font-size:1px;line-height:1px">&nbsp;</td></tr>' } else { '' }) +
+           '</table>'
+    $mcss = 'background:' + $sk.Bg + ';border:1px solid ' + $sk.Stroke + $(if ($sk.Bar -and $l.Stil -eq 'MINIMAL') { ';border-left:4px solid ' + $sk.Bar } elseif ($sk.Bar -and $l.Stil -eq 'TONIRANE') { ';border-top:3px solid ' + $sk.Bar } else { '' })
+    return @{ Html = $html; Inner = $inner; Skin = $sk; Mso = $mso; MsoCss = $mcss }
 }
 # Udio u % (za znacku kartice); $null kad nema osnove
 function Get-AnaPct($part, $whole) { if ($null -eq $whole -or [decimal]$whole -eq 0) { return $null }; return [decimal][Math]::Round([double]([decimal]$part / [decimal]$whole) * 100, 1) }
@@ -3536,22 +3545,20 @@ function Get-AnaHtml($ana, [string]$where = '', $look = $null) {
                 [void]$rowSubs.Add($rs)
             }
         }
-        if ($l.Vml) {
-            # Outlook za Windows: fiksna sirina 720 px, 4 kartice po 170 px sa razmakom 10 px
-            [void]$sb.Append('<!--[if mso]><table role="presentation" cellpadding="0" cellspacing="0" border="0" width="720" style="width:720px;border-collapse:collapse">')
-            for ($i = 0; $i -lt $cards.Count; $i += $per) {
-                [void]$sb.Append('<tr>')
-                for ($j = $i; $j -lt $i + $per; $j++) {
-                    $last = ($j -eq $i + $per - 1)
-                    $tw = $(if ($last) { 170 } else { 180 }); $pd = $(if ($last) { 'padding:0 0 10px 0' } else { 'padding:0 10px 10px 0' })
-                    if ($j -ge $cards.Count) { [void]$sb.Append('<td width="' + $tw + '" style="width:' + $tw + 'px">&nbsp;</td>'); continue }
-                    $h = $(if ($rowSubs[$j]) { 116 } else { 92 })
-                    [void]$sb.Append('<td width="' + $tw + '" valign="top" style="width:' + $tw + 'px;' + $pd + '">' + (Get-AnaVmlCard $cards[$j] 170 $h $l) + '</td>')
-                }
-                [void]$sb.Append('</tr>')
+        # Outlook za Windows (1.36.0): mreza celija sa bgcolor - 4 kartice po 170 px, razmak 10 px; celije u redu iste visine.
+        # (do 1.35.0 VML oblici: u tamnom rezimu Outlook nije mijenjao boju oblika, a jeste boju teksta - brojevi su nestajali)
+        [void]$sb.Append('<!--[if mso]><table role="presentation" cellpadding="0" cellspacing="0" border="0" width="710" style="width:710px;border-collapse:collapse">')
+        for ($i = 0; $i -lt $cards.Count; $i += $per) {
+            if ($i -gt 0) { [void]$sb.Append('<tr><td colspan="7" height="10" style="height:10px;font-size:1px;line-height:1px">&nbsp;</td></tr>') }
+            [void]$sb.Append('<tr>')
+            for ($j = $i; $j -lt $i + $per; $j++) {
+                if ($j -gt $i) { [void]$sb.Append('<td width="10" style="width:10px;font-size:1px;line-height:1px">&nbsp;</td>') }
+                if ($j -ge $cards.Count) { [void]$sb.Append('<td width="170" style="width:170px">&nbsp;</td>'); continue }
+                [void]$sb.Append('<td width="170" valign="top" bgcolor="' + $cards[$j].Skin.Bg + '" style="width:170px;' + $cards[$j].MsoCss + ';padding:12px 12px 12px 14px;' + $f + '">' + $cards[$j].Mso + '</td>')
             }
-            [void]$sb.Append('</table><![endif]--><!--[if !mso]><!-->')
+            [void]$sb.Append('</tr>')
         }
+        [void]$sb.Append('</table><![endif]--><!--[if !mso]><!-->')
         [void]$sb.Append('<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="max-width:720px;border-collapse:separate;border-spacing:0">')
         for ($i = 0; $i -lt $cards.Count; $i += $per) {
             [void]$sb.Append('<tr>')
@@ -3562,8 +3569,7 @@ function Get-AnaHtml($ana, [string]$where = '', $look = $null) {
             }
             [void]$sb.Append('</tr>')
         }
-        [void]$sb.Append('</table>')
-        if ($l.Vml) { [void]$sb.Append('<!--<![endif]-->') }
+        [void]$sb.Append('</table><!--<![endif]-->')
     }
     $shown = 0
     foreach ($ch in @($ana.Charts)) {
@@ -3599,18 +3605,29 @@ function Get-AnaHtml($ana, [string]$where = '', $look = $null) {
 # ---------- 1.32.0 (Cer IT 3.66.0): ukupna zarada (RUC) i marza ----------
 # Nabavna vrijednost = kolicina x nabavna (zalihe) cijena sa stavke (tHE_MoveItem.anStockPrice, kao Pantheonovi pregledi RVC);
 # RUC = prodaja bez PDV - nabavna vrijednost; marza % = RUC / prodaja bez PDV; RUC na nabavnu % = RUC / nabavna vrijednost.
+# RUC = prodaja bez PDV - nabavna vrijednost; Marza % = RUC / prodaja bez PDV x 100; RUC na nabavnu = RUC / nabavna x 100.
+# 1.36.0: nabavna suprotnog znaka od prodaje (npr. prodaja +, nabavna -) nije moguca - procenti se tada ne prikazuju (Sumnja),
+# a u mejlu pise da nabavna vrijednost iz Pantheona nije pouzdana (umjesto besmislenih npr. 299.763 % marze).
 function Get-ProfitInfo($bez, $nab) {
     $b = [decimal]$bez; $n = [decimal]$nab; $r = $b - $n
-    return @{ Bez = $b; Nab = $n; Ruc = $r
-              Marza = $(if ($b -ne 0) { [decimal][Math]::Round($r / $b * 100, 2) } else { $null })
-              NaNab = $(if ($n -ne 0) { [decimal][Math]::Round($r / $n * 100, 2) } else { $null }) }
+    $sumnja = (($b -gt 0 -and $n -lt 0) -or ($b -lt 0 -and $n -gt 0))
+    return @{ Bez = $b; Nab = $n; Ruc = $r; Sumnja = $sumnja
+              Marza = $(if ($b -ne 0 -and -not $sumnja) { [decimal][Math]::Round($r / $b * 100, 2) } else { $null })
+              NaNab = $(if ($n -ne 0 -and -not $sumnja) { [decimal][Math]::Round($r / $n * 100, 2) } else { $null }) }
 }
 # 1.35.0: napomena kad stavke imaju neispravnu nabavnu cijenu ($sqlNabApply: za njih je zarada 0) - samo uz prikaz zarade
 function Get-NabNote($tot, [bool]$zarada) {
-    if (-not $zarada -or $null -eq $tot -or -not $tot.Table.Columns.Contains('NabLosih')) { return '' }
+    if ($null -eq $tot) { return '' }
+    $t = ''
+    # 1.36.0: stavke sa ocigledno pokvarenom kolicinom / iznosom (racunaju se kao 0) - vazi i bez zarade
+    if ($tot.Table.Columns.Contains('ValLosih')) {
+        $v = 0; try { $v = [int]$tot['ValLosih'] } catch { }
+        if ($v -gt 0) { $t += " $v $(if ($v % 10 -eq 1 -and $v % 100 -ne 11) { 'stavka ima' } else { 'stavki ima' }) neispravnu količinu ili iznos u Pantheonu (preko 100 milijardi) - računate su kao 0." }
+    }
+    if (-not $zarada -or -not $tot.Table.Columns.Contains('NabLosih')) { return $t }
     $n = 0; try { $n = [int]$tot['NabLosih'] } catch { }
-    if ($n -le 0) { return '' }
-    return " Zarada: $n $(if ($n % 10 -eq 1 -and $n % 100 -ne 11) { 'stavka ima' } else { 'stavki ima' }) neispravnu nabavnu cijenu u Pantheonu (npr. prevelika prosječna cijena zaliha) - za njih zarada nije računata (0)."
+    if ($n -le 0) { return $t }
+    return $t + " Zarada: $n $(if ($n % 10 -eq 1 -and $n % 100 -ne 11) { 'stavka ima' } else { 'stavki ima' }) neispravnu nabavnu cijenu u Pantheonu (npr. prevelika prosječna cijena zaliha) - za njih zarada nije računata (0)."
 }
 # Istaknut iznos zarade u tekstu mejla (ispod osnovnih brojeva): boja zarade iz teme (zelena / zlatna), gubitak crveno.
 # Obicna tabela sa podlogom i lijevom linijom - isto izgleda i u Outlooku za Windows.
@@ -3622,16 +3639,20 @@ function Get-ProfitMailHtml($pi, $l) {
     $f = "font-family:'Segoe UI',Arial,sans-serif"
     $pill = ''
     if ($null -ne $pi.Marza) {
-        $pill = '&nbsp;&nbsp;<span style="display:inline-block;padding:1px 9px;border-radius:999px;background:#FFFFFF;border:1px solid ' + $z.Line + ';color:' + $z.Dark + ';font-size:12px;font-weight:700;line-height:18px;vertical-align:middle">' +
-                ([decimal]$pi.Marza).ToString('0.0', $en) + ' % marža</span>'
+        # 1.36.0: znacka marze u svojoj celiji pored iznosa (ne span sa pozadinom - Outlook / tamni rezim)
+        $pill = '<td valign="middle" style="padding-left:10px"><table role="presentation" cellpadding="0" cellspacing="0" border="0" style="border-collapse:separate"><tr>' +
+                '<td bgcolor="#FFFFFF" style="background:#FFFFFF;border:1px solid ' + $z.Line + ';border-radius:999px;padding:1px 9px;color:' + $z.Dark + ';font-size:12px;font-weight:bold;line-height:18px;white-space:nowrap;' + $f + '">' +
+                ([decimal]$pi.Marza).ToString('0.0', $en) + ' % marža</td></tr></table></td>'
     }
     $det = 'Prodaja bez PDV ' + $pi.Bez.ToString('N2', $en) + '&nbsp; − &nbsp;nabavna vrijednost ' + $pi.Nab.ToString('N2', $en)
     if ($null -ne $pi.NaNab) { $det += '&nbsp; · &nbsp;RUC na nabavnu ' + ([decimal]$pi.NaNab).ToString('0.0', $en) + ' %' }
+    if ($pi.Sumnja) { $det += '<br/><b>Nabavna vrijednost iz Pantheona nije pouzdana</b> (suprotnog znaka od prodaje) - zarada i marža nisu tačne; provjeri nabavne cijene (READ_-_Neispravne_nabavne_cijene.sql).' }
     return '<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:14px 0 4px 0;border-collapse:separate"><tr>' +
            '<td width="4" bgcolor="' + $z.Mid + '" style="width:4px;background:' + $z.Mid + ';border-radius:4px 0 0 4px;font-size:1px;line-height:1px">&nbsp;</td>' +
            '<td bgcolor="' + $z.Light + '" style="background:' + $z.Light + ';border:1px solid ' + $z.Line + ';border-left:0;border-radius:0 10px 10px 0;padding:10px 18px 11px 14px;' + $f + '">' +
            '<div style="font-size:11px;font-weight:700;letter-spacing:.6px;line-height:15px;color:' + $z.Dark + '">' + $(if ($loss) { 'UKUPAN GUBITAK (RUC)' } else { 'UKUPNA ZARADA (RUC)' }) + '</div>' +
-           '<div style="margin-top:2px;font-size:22px;font-weight:700;line-height:30px;color:' + $z.Text + ';white-space:nowrap">' + $pi.Ruc.ToString('N2', $en) + $pill + '</div>' +
+           '<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin-top:2px;border-collapse:collapse"><tr>' +
+           '<td style="font-size:22px;font-weight:bold;line-height:30px;mso-line-height-rule:exactly;color:' + $z.Text + ';white-space:nowrap;' + $f + '">' + $pi.Ruc.ToString('N2', $en) + '</td>' + $pill + '</tr></table>' +
            '<div style="font-size:11.5px;line-height:16px;color:#5B6B63">' + $det + '</div>' +
            '</td></tr></table>'
 }
@@ -4322,12 +4343,14 @@ DECLARE @nil int = (SELECT COUNT(*) FROM @il);
 IF OBJECT_ID('tempdb..#b') IS NOT NULL DROP TABLE #b;
 SELECT
     m.acKey, m.acDocType, CAST(m.adDate AS date) AS Datum, m.adDate, m.acKeyView, mi.anNo, m.acIssuer, m.acReceiver, mi.acIdent,
-    mi.anQty, ISNULL(mi.anPVVATBase, 0) AS anPVVATBase, ISNULL(mi.anPVVAT, 0) AS anPVVAT, ISNULL(mi.anPVForPay, 0) AS anPVForPay,
-    nv.Nab AS anNab, nk.Ok AS NabOk,                                                 -- 1.32.0: nabavna vrijednost stavke; 1.35.0: samo ispravna
+    cv.Qty AS anQty, cv.Base AS anPVVATBase, cv.Vat AS anPVVAT, cv.Pay AS anPVForPay,
+    nv.Nab AS anNab, nk.Ok AS NabOk, cv.Los AS ValLos,                               -- 1.32.0: nabavna vrijednost stavke; 1.35.0: samo ispravna; 1.36.0: float
     ISNULL(NULLIF(LTRIM(RTRIM(mi.acCostDrv)), ''), '') AS acCostDrv,
     CAST(ISNULL(NULLIF(LTRIM(RTRIM(si.acClassif)), ''), N'(bez klasifikacije)') AS nvarchar(60)) AS Klas,
     ISNULL(dt.acName, '') AS VrstaNaziv, ISNULL(s.acName2, m.acReceiver) AS Kupac, ISNULL(mi.acName, '') AS Naziv, ISNULL(mi.acUM, '') AS JM,
-    mi.anPrice, mi.anRebate, mi.anVAT, ISNULL(mi.anPVDiscount, 0) AS anPVDiscount
+    CASE WHEN ABS(ISNULL(mi.anPrice, 0)) < 1e11 THEN mi.anPrice ELSE 0 END AS anPrice,
+    CASE WHEN ABS(ISNULL(mi.anRebate, 0)) < 1e6 THEN mi.anRebate ELSE 0 END AS anRebate, mi.anVAT,
+    CASE WHEN ABS(ISNULL(mi.anPVDiscount, 0)) < 1e11 THEN ISNULL(mi.anPVDiscount, 0) ELSE 0 END AS anPVDiscount
 INTO #b
 FROM dbo.tHE_Move m
     JOIN @dt d ON d.v = m.acDocType
@@ -4381,11 +4404,11 @@ SELECT
 FROM #b b__OBRJOINS__
 ORDER BY b.acDocType, b.acKeyView, b.anNo;
 
-SELECT COUNT(DISTINCT b.acKey) AS Dokumenata, CAST(ISNULL(SUM(b.anQty), 0) AS decimal(19, 3)) AS Kolicina,
-       CAST(ISNULL(SUM(b.anPVVATBase), 0) AS decimal(19, 2)) AS BezPDV, CAST(ISNULL(SUM(b.anPVVAT), 0) AS decimal(19, 2)) AS PDV,
-       CAST(ISNULL(SUM(b.anPVForPay), 0) AS decimal(19, 2)) AS SaPDV, COUNT(*) AS Stavki,
+SELECT COUNT(DISTINCT b.acKey) AS Dokumenata, CAST(ISNULL(SUM(b.anQty), 0) AS decimal(28, 3)) AS Kolicina,
+       CAST(ISNULL(SUM(b.anPVVATBase), 0) AS decimal(28, 2)) AS BezPDV, CAST(ISNULL(SUM(b.anPVVAT), 0) AS decimal(28, 2)) AS PDV,
+       CAST(ISNULL(SUM(b.anPVForPay), 0) AS decimal(28, 2)) AS SaPDV, COUNT(*) AS Stavki,
        COUNT(DISTINCT b.acIdent) AS Artikala, COUNT(DISTINCT b.acReceiver) AS Kupaca, COUNT(DISTINCT b.acIssuer) AS Objekata, COUNT(DISTINCT b.Datum) AS Dana,
-       CAST(ISNULL(SUM(b.anNab), 0) AS decimal(19, 2)) AS Nabavna, ISNULL(SUM(CASE WHEN b.NabOk = 0 THEN 1 ELSE 0 END), 0) AS NabLosih
+       CAST(ISNULL(SUM(b.anNab), 0) AS decimal(28, 2)) AS Nabavna, ISNULL(SUM(CASE WHEN b.NabOk = 0 THEN 1 ELSE 0 END), 0) AS NabLosih, ISNULL(SUM(b.ValLos), 0) AS ValLosih
 FROM #b b;
 __EXTRA__
 DROP TABLE #b;

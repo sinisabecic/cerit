@@ -9,7 +9,7 @@ function Show-ODocument([string]$kind, [string]$key, $conn = $null, $owner = $nu
     if ($null -eq $conn -or -not $key.Trim()) { return }
     $w = New-WpfWindow $docXaml
     Add-Chrome $w
-    $w.Owner = $(if ($null -ne $owner) { $owner } else { $oWin })
+    $w.Owner = (Get-CerOwner $(if ($null -ne $owner) { $owner } else { $oWin }))
     $d = @{ Win = $w; Kind = $kind; Key = $key.Trim(); Conn = $conn; Changed = $false; Hdr = $null; CdName = ''
             Title = $w.FindName('DocTitle'); Sub = $w.FindName('DocSub')
             Datum = $w.FindName('HdrDatum'); Clerk = $w.FindName('HdrClerk'); Lbl2 = $w.FindName('Lbl2'); V2 = $w.FindName('Hdr2')

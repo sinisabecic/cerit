@@ -234,7 +234,7 @@ function Show-CerIdentDialog($tb) {
     $owner = [System.Windows.Window]::GetWindow($tb)
     $w = New-WpfWindow $idsXaml
     Add-Chrome $w
-    $w.Owner = $owner
+    $w.Owner = (Get-CerOwner $owner)
     $d = @{ Win = $w; Tb = $tb; Text = $w.FindName('IdText'); Info = $w.FindName('IdInfo'); Bad = $w.FindName('IdBad'); RemoveMiss = $w.FindName('IdRemoveMiss')
             Miss = (New-Object System.Collections.ArrayList); Known = @{}; Note = ''; Timer = $null; Ok = $false; Result = ''; Count = 0 }
     $state.IdDlg = $d

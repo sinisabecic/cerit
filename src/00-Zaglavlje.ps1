@@ -1,6 +1,6 @@
 ﻿<#
     Cer IT - alati za Pantheon ERP (CEROVO): Pokreni SSMS, Sesije i odjava, Negativne zalihe, Operacije, Sifarnici,
-    Podesavanja   -   WPF / macOS izgled   -   3.70.1
+    Podesavanja   -   WPF / macOS izgled   -   3.71.0
 
     - Sva podesavanja su u config.ini pored skripte (ili pored .exe-a): licenca, nalog, lozinka,
       server/baza, putanja SSMS-a, kolone i boje tabele Sesije, putanja audit loga.
@@ -42,6 +42,11 @@
     powershell.exe -NoProfile -ExecutionPolicy Bypass -STA -WindowStyle Hidden -File .\CerIT.ps1
 
     Istorija:
+    3.71.0 - Pravi jedan prozor: stranica modula je dio prozora Pocetne (child prozor desno od bocnog menija), bez
+             prelaska sa prozora na prozor; [Izgled] JedanProzor = 0 vraca nacin iz 3.70. Vremenska prognoza na Pocetnoj
+             (Open-Meteo, mjesto u Podesavanja - Pocetna). Server 1.36.0: Obracun bez prekoracenja (float u #b, zbirovi
+             decimal(28)), zarada i marza se ne prikazu kad je nabavna suprotnog znaka, kartice u mejlu za Outlook kao
+             celije tabele (tamni rezim). Upozorenje u Izvjestajima kad je skripta na serveru starija.
     3.70.1 - Izvjestaji: popravljena greska "Cannot index into a null array" (od 3.68.0, kad u bazi ima vise sektora):
              tabela sektora je isla kroz $( ) koji je razmota u niz redova. Test-CerIT 7e trazi takva mjesta. Stavke
              bocnog menija ne uzimaju fokus (bez prstena oko stavke).

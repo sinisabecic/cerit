@@ -30,12 +30,30 @@ function Get-CerModOfWin($win) { foreach ($m in $CerMods) { if ($null -ne $m.Win
 # drugu stranicu zatvara trenutni modul kao ranije dugme Pocetna (oslobadja podatke; Kompanija pita za nesacuvane
 # izmjene), a Pocetna se samo sakrije. X (ili Alt+F4) na bilo kojoj stranici zatvara aplikaciju - kao X na Launcheru.
 # Pokreni SSMS ostaje posebna aplikacija.
+# 3.71.0 - PRAVI jedan prozor ([Izgled] JedanProzor = 1, podrazumijevano): prozor modula postaje dio prozora Pocetne
+# (Win32 child, [WinChrome]::MakeChild) i prikazuje se desno od bocnog menija, preko sadrzaja Pocetne - nema vise prelaska
+# sa prozora na prozor (traka zadataka, Alt+Tab, treptanje). Kod modula ostaje isti: IsVisible, zatvaranje (ciscenje),
+# precice, dijalozi (vlasnik dijaloga je prozor Pocetne - Get-CerOwner) i pretraga u traci stranice rade kao do sada.
+# JedanProzor = 0: kao 3.70 (svaki modul svoj prozor na istom mjestu). Ako prozor modula ne moze postati dio Pocetne,
+# aplikacija se za tu sesiju vrati na nacin iz 3.70 (zapis u audit.log).
 $CerMainWins = @(@($lnWin) + @($CerMods | Where-Object { $null -ne $_.Win } | ForEach-Object { $_.Win }))
 $state.CerNavClosing = $false
 $state.CerLeaveOk = $false
+$state.OneWin = [bool]$OneWinStart
+$state.CerPageWin = $null                                                    # trenutna stranica modula (jedan prozor)
+$state.CerChild = @{}                                                        # id prozora modula -> HWND (child Pocetne)
+$state.CerHostEl = $null                                                     # dio prozora Pocetne gdje je stranica
+$state.CerShellTitle = [string]$lnWin.Title
 function Test-CerMainWin($w) { foreach ($x in $CerMainWins) { if ([object]::ReferenceEquals($x, $w)) { return $true } }; return $false }
 # trenutna stranica: vidljiv glavni prozor (aktivni ima prednost), osim $except (ciljne stranice)
 function Get-CerCurMain($except) {
+    if ($state.OneWin) {
+        $pg = $state.CerPageWin
+        if ($null -ne $pg -and $pg.IsVisible -and -not [object]::ReferenceEquals($pg, $except)) { return $pg }
+        if ($null -ne $pg -and $pg.IsVisible) { return $null }                 # ciljna je vec prikazana
+        if ($lnWin.IsVisible -and -not [object]::ReferenceEquals($lnWin, $except)) { return $lnWin }
+        return $null
+    }
     $vis = @($CerMainWins | Where-Object { $_.IsVisible -and -not [object]::ReferenceEquals($_, $except) })
     foreach ($w in $vis) { if ($w.IsActive) { return $w } }
     if ($vis.Count -gt 0) { return $vis[0] }
@@ -63,8 +81,111 @@ function Confirm-CerLeave($cur) {
     $state.CerLeaveOk = $true
     return $true
 }
+# ---------- 3.71.0: stranica modula kao dio prozora Pocetne ----------
+# prozor modula -> child prozora Pocetne (jednom, prije prvog prikaza): bez okvira, trake zadataka i najmanje velicine
+function Initialize-CerChild($w) {
+    $id = Get-CerId $w
+    if ($state.CerChild.ContainsKey($id)) { return $true }
+    try {
+        $lh = (New-Object System.Windows.Interop.WindowInteropHelper($lnWin)).Handle
+        if ($lh -eq [IntPtr]::Zero) { return $false }
+        $w.ShowInTaskbar = $false; $w.ShowActivated = $false
+        $w.WindowStyle = [System.Windows.WindowStyle]::None
+        $w.ResizeMode = [System.Windows.ResizeMode]::NoResize
+        $w.WindowState = [System.Windows.WindowState]::Normal
+        $w.SizeToContent = [System.Windows.SizeToContent]::Manual
+        $w.WindowStartupLocation = [System.Windows.WindowStartupLocation]::Manual
+        $w.MinWidth = 0; $w.MinHeight = 0
+        try { [System.Windows.Shell.WindowChrome]::SetWindowChrome($w, $null) } catch { }
+        if ($w.Content -is [System.Windows.Controls.Border] -and [string]$w.Content.Tag -eq 'MacRoot') {
+            $w.Content.BorderThickness = [System.Windows.Thickness]::new(0); $w.Content.Padding = [System.Windows.Thickness]::new(0)
+        }
+        $lb = Get-CerInnerNavOf $w
+        if ($null -ne $lb) { [void](Hide-CerInnerNav $lb) }
+        Hide-CerTitleHome $w
+        $h = (New-Object System.Windows.Interop.WindowInteropHelper($w)).EnsureHandle()
+        if (-not [WinChrome]::MakeChild($h, $lh)) { Write-AuditLog "JEDAN PROZOR: $($w.Title) ne moze postati dio Pocetne (SetParent)"; return $false }
+        $state.CerChild[$id] = $h
+        Set-WindowCaption $w                                                  # bez stakla, puna pozadina
+        return $true
+    } catch { Write-AuditLog "JEDAN PROZOR ($($w.Title)): $($_.Exception.Message) | $(Get-CerErrWhere $_)"; return $false }
+}
+# polozaj stranice: tacno preko dijela Pocetne desno od bocnog menija (pikseli; uz uvecanje prikaza i DPI)
+function Update-CerChildPos($w) {
+    if ($null -eq $w) { return }
+    $h = $state.CerChild[(Get-CerId $w)]
+    $el = $state.CerHostEl
+    if ($null -eq $h -or $null -eq $el) { return }
+    try {
+        $src = [System.Windows.PresentationSource]::FromVisual($lnWin)
+        if ($null -eq $src) { return }
+        $m = $src.CompositionTarget.TransformToDevice
+        $p0 = $el.TranslatePoint((New-Object System.Windows.Point(0, 0)), $lnWin)
+        $p1 = $el.TranslatePoint((New-Object System.Windows.Point($el.ActualWidth, $el.ActualHeight)), $lnWin)
+        [WinChrome]::PlaceChild($h, [int][Math]::Round($p0.X * $m.M11), [int][Math]::Round($p0.Y * $m.M22),
+                                [int][Math]::Round(($p1.X - $p0.X) * $m.M11), [int][Math]::Round(($p1.Y - $p0.Y) * $m.M22))
+    } catch { }
+}
+# zatvaranje stranice modula pri prelasku (ciscenje kao ranije dugme Pocetna; Show-Home tada ne radi nista)
+function Close-CerPage($w) {
+    $state.CerNavClosing = $true
+    try { $w.Close() } catch { Write-AuditLog "NAVIGACIJA zatvaranje ($($w.Title)): $($_.Exception.Message)" } finally { $state.CerNavClosing = $false }
+    if ($w.IsVisible) { $w.Hide() }
+}
+# tastatura na stranicu (precice modula, F5...) - fokus u prozor stranice; WPF vrati fokus na zadnji element u njemu
+function Set-CerPageFocus($w) {
+    $h = $state.CerChild[(Get-CerId $w)]
+    if ($null -ne $h) { [WinChrome]::FocusHwnd($h) }
+}
+# naslov prozora (traka zadataka, Alt+Tab): Cer IT - naziv stranice
+function Set-CerShellTitle($w) {
+    $lnWin.Title = $(if ($null -ne $w -and $w.Title) { [string]$w.Title } else { $state.CerShellTitle })
+}
+# prikaz stranice u jednom prozoru (Show-CerMain); $false = ostaje se na trenutnoj (Kompanija: odbijen prelazak)
+function Show-CerPage($target) {
+    $pg = $state.CerPageWin
+    if ($null -ne $pg -and -not $pg.IsVisible) { $pg = $null; $state.CerPageWin = $null }
+    if ($lnWin.WindowState -eq [System.Windows.WindowState]::Minimized) { $lnWin.WindowState = [System.Windows.WindowState]::Normal }
+    if ([object]::ReferenceEquals($target, $lnWin)) {
+        if ($null -ne $pg) {
+            if (-not (Confirm-CerLeave $pg)) { return $false }
+            try { $state.CerPageWin = $null; Close-CerPage $pg } finally { $state.CerLeaveOk = $false }
+        }
+        if (-not $lnWin.IsVisible) { $lnWin.Show() }
+        [void]$lnWin.Activate()
+        Set-CerShellTitle $null
+        Update-CerSideSel $lnWin
+        return $true
+    }
+    if ([object]::ReferenceEquals($target, $pg)) { [void]$lnWin.Activate(); Set-CerPageFocus $target; Update-CerSideSel $lnWin; return $true }
+    if ($null -ne $pg -and -not (Confirm-CerLeave $pg)) { return $false }
+    try {
+        if (-not (Initialize-CerChild $target)) {
+            $state.OneWin = $false                                            # rezerva: kao 3.70 do kraja sesije
+            Show-Toast 'Stranica se ne može prikazati u istom prozoru - otvara se kao poseban prozor (detalji u audit.log).' 'err'
+            return $null
+        }
+        Update-CerChildPos $target
+        if (-not $target.IsVisible) { $target.Show() }
+        Update-CerChildPos $target                                            # na vrh, ispred prethodne stranice
+        $state.CerPageWin = $target
+        if ($null -ne $pg) { Close-CerPage $pg }
+        [void]$lnWin.Activate()
+        Set-CerPageFocus $target
+        Set-CerShellTitle $target
+        Update-CerSideSel $lnWin
+    }
+    finally { $state.CerLeaveOk = $false }
+    return $true
+}
 # prikaz stranice: ista mjesto i velicina kao trenutna, pa se trenutna zatvori (modul) ili sakrije (Pocetna)
 function Show-CerMain($target) {
+    if ($state.OneWin) {
+        $r = Show-CerPage $target
+        if ($null -ne $r) { return $r }                                       # $null: jedan prozor nije uspio - dalje kao 3.70
+        if ($null -ne $state.CerPageWin -and $state.CerPageWin.IsVisible) { $state.CerLeaveOk = $true; Close-CerPage $state.CerPageWin; $state.CerLeaveOk = $false }
+        $state.CerPageWin = $null
+    }
     $cur = Get-CerCurMain $target
     if ($null -ne $cur -and -not (Confirm-CerLeave $cur)) { return $false }
     try {
@@ -266,6 +387,7 @@ function Get-CerGsStatic {
         @{ Mod = 'Kompanija'; T = 'Osnovni podaci kompanije'; G = 0xE70F; K = 'kompanija firma pib adresa'; Go = { $fNav.SelectedIndex = 1 } },
         @{ Mod = 'Kompanija'; T = 'Zaglavlje ispisa'; G = 0xE749; K = 'zaglavlje ispisa memorandum logo'; Go = { $fNav.SelectedIndex = 2 } },
         @{ Mod = 'Kompanija'; T = 'Oblici ispisa'; G = 0xE8A5; K = 'oblici ispisa stampa'; Go = { $fNav.SelectedIndex = 3 } },
+        @{ Mod = 'Podesavanja'; T = 'Vremenska prognoza'; G = 0xE80F; K = 'vrijeme vremenska prognoza pocetna grad mjesto widget'; Go = { Invoke-Later $pWin { try { $pWin.FindName('CardHomeP').BringIntoView() } catch { } } } },
         @{ Mod = 'Podesavanja'; T = 'Privremeni fajlovi'; G = 0xE74D; K = 'privremeni fajlovi pregledi temp brisanje'; Go = { Invoke-Later $pWin { try { $pWin.FindName('CardTempP').BringIntoView() } catch { } } } },
         @{ Mod = 'Podesavanja'; T = 'Izgled (tema, boja, font)'; G = 0xE790; K = 'izgled tema boja font velicina prikaza tamna svijetla'; Go = { } }
     )
@@ -371,7 +493,7 @@ function Get-CerGsConn {
 function Get-CerGsOwner {
     $c = $state.GsCur
     if ($null -ne $c -and $null -ne $c.Win -and $c.Win.IsVisible) { return $c.Win }
-    foreach ($m in $CerMods) { if ($null -ne $m.Win -and $m.Win.IsVisible -and $m.Win.IsActive) { return $m.Win } }
+    foreach ($m in $CerMods) { if ($null -ne $m.Win -and $m.Win.IsVisible -and (Test-CerWinActive $m.Win)) { return $m.Win } }
     if ($lnWin.IsVisible) { return $lnWin }
     foreach ($m in $CerMods) { if ($null -ne $m.Win -and $m.Win.IsVisible) { return $m.Win } }
     return $lnWin
@@ -1861,7 +1983,7 @@ function Register-CerSearchWindow($win, $ctx) {
         $state.GsDeact = $c
         Invoke-Later $s {
             $x = $state.GsDeact; $state.GsDeact = $null
-            if ($null -eq $x -or $x.Win.IsActive) { return }
+            if ($null -eq $x -or (Test-CerWinActive $x.Win)) { return }
             try { if ([object]::ReferenceEquals([System.Windows.Input.FocusManager]::GetFocusedElement($x.Win), $x.Tb)) { [System.Windows.Input.FocusManager]::SetFocusedElement($x.Win, $null) } } catch { }
         }
     })
@@ -1880,7 +2002,7 @@ function Register-CerSearchWindow($win, $ctx) {
     $win.Add_Activated({
         param($s, $e)
         $state.GsFocusWin = $s
-        Invoke-Later $s { $w = $state.GsFocusWin; $state.GsFocusWin = $null; if ($null -ne $w -and $w.IsActive -and $null -eq [System.Windows.Input.Keyboard]::FocusedElement) { try { [void][System.Windows.Input.Keyboard]::Focus($w) } catch { } } }
+        Invoke-Later $s { $w = $state.GsFocusWin; $state.GsFocusWin = $null; if ($null -ne $w -and $w.IsActive -and $null -eq [System.Windows.Input.Keyboard]::FocusedElement -and -not ([object]::ReferenceEquals($w, $lnWin) -and $null -ne $state.CerPageWin -and $state.CerPageWin.IsVisible)) { try { [void][System.Windows.Input.Keyboard]::Focus($w) } catch { } } }
     })
     # rezerva za Ctrl+K (glavni put je CerKeys, prije WPF-a): i kad je taster vec obradjen, i kao System / IME taster
     $h = [System.Windows.Input.KeyEventHandler]{
@@ -1904,7 +2026,7 @@ function Test-CerGsReady($c) {
 }
 # polje u aktivnom prozoru (Launcher ili modul)
 function Get-CerActiveGsCtx {
-    foreach ($c in $state.GsCtxs) { if ($null -ne $c.Win -and $c.Win.IsActive -and (Test-CerGsReady $c)) { return $c } }
+    foreach ($c in $state.GsCtxs) { if ($null -ne $c.Win -and (Test-CerWinActive $c.Win) -and (Test-CerGsReady $c)) { return $c } }
     return $null
 }
 # Ctrl+K: kursor u polje, postojeci tekst oznacen (kucanjem se zamijeni)
@@ -2064,6 +2186,27 @@ function Add-CerSideToWin($win, $side) {
     [System.Windows.Controls.Grid]::SetColumn($old, 1)
     [void]$g.Children.Add($side); [void]$g.Children.Add($old)
     if ($macRoot) { $win.Content.Child = $g } else { $win.Content = $g }
+    if ([object]::ReferenceEquals($win, $lnWin)) { $state.CerHostEl = $old }   # 3.71.0: ovdje se prikazuje stranica modula
+}
+# 3.71.0 (jedan prozor): prozor Pocetne prati stranicu modula - polozaj pri promjeni velicine, gasenje pretrage stranice kad
+# prozor izgubi fokus / pomjeri se / klikne se u bocni meni, i fokus nazad na stranicu kad se prozor ponovo aktivira
+function Register-CerShellEvents {
+    $state.CerHostEl.Add_SizeChanged({ if ($null -ne $state.CerPageWin -and $state.CerPageWin.IsVisible) { Update-CerChildPos $state.CerPageWin } })
+    $lnWin.Add_Deactivated({ foreach ($c in @($state.GsCtxs)) { if (-not [object]::ReferenceEquals($c.Win, $lnWin)) { try { Close-CerSearch $c } catch { } } } })
+    $lnWin.Add_LocationChanged({ foreach ($c in @($state.GsCtxs)) { if (-not [object]::ReferenceEquals($c.Win, $lnWin)) { try { Close-CerSearch $c } catch { } } } })
+    $lnWin.AddHandler([System.Windows.UIElement]::PreviewMouseDownEvent, [System.Windows.Input.MouseButtonEventHandler]{
+        param($s, $e)
+        foreach ($c in @($state.GsCtxs)) { if (-not [object]::ReferenceEquals($c.Win, $lnWin) -and $c.Pop.IsOpen) { try { Close-CerSearch $c } catch { } } }
+    }, $true)
+    $lnWin.Add_Activated({
+        Invoke-Later $lnWin {
+            $pg = $state.CerPageWin
+            if ($null -eq $pg -or -not $pg.IsVisible -or -not $lnWin.IsActive) { return }
+            $sb = $state.Side[(Get-CerId $lnWin)]
+            if ($null -ne $sb -and $sb.Root.IsKeyboardFocusWithin) { return }      # kucanje u Pretrazi meni
+            Set-CerPageFocus $pg
+        }
+    })
 }
 # unutrasnji meni stranica (Operacije, Sifarnici, Kompanija) se sklanja - stavke su u bocnom meniju; vraca njegovu sirinu
 function Hide-CerInnerNav($lb) {
@@ -2135,6 +2278,7 @@ function Initialize-CerSide($win) {
     $win.MinWidth = $CerMinW; $win.MinHeight = $CerMinH
     $win.WindowStartupLocation = [System.Windows.WindowStartupLocation]::Manual
     $state.Side[$id] = $sb
+    if ([object]::ReferenceEquals($win, $lnWin) -and $state.OneWin -and $null -ne $state.CerHostEl) { Register-CerShellEvents }
     Update-CerSide $sb
     Update-CerSideSel $win
     return $sb
@@ -2143,7 +2287,7 @@ function Initialize-CerSide($win) {
 # kljucne rijeci / naziv modula) sadrzi tekst, roditelj ako ima pogodjenu podstavku; grupa ako ima vidljivu stavku
 function Update-CerSide($sb) {
     $f = (ConvertTo-CerFoldRaw ([string]$sb.Find.Text)).Trim()
-    $m = Get-CerModOfWin $sb.Win
+    $m = Get-CerModOfWin (Get-CerSidePageWin $sb.Win)
     $cur = $(if ($null -ne $m) { $m.Key } else { '' })
     $vis = @{}
     foreach ($it in $CerSideItems) {
@@ -2179,12 +2323,20 @@ function Update-CerSide($sb) {
     $sb.Empty.Text = "Nema stavke menija za ""$($txt.Trim())"". Za podatke (artikli, dokumenti, kontakti...) koristi pretragu na vrhu (Ctrl+K)."
     Show-Visible $sb.Empty ($f -and $n -eq 0)
 }
+# prozor ciji je meni prikazan -> stranica koju meni oznacava (jedan prozor: meni je samo u Pocetni, stranica je modul)
+function Get-CerSidePageWin($win) {
+    if ($state.OneWin -and [object]::ReferenceEquals($win, $lnWin) -and $null -ne $state.CerPageWin -and $state.CerPageWin.IsVisible) { return $state.CerPageWin }
+    return $win
+}
 # oznaka trenutne stranice (Operacije: stranica; Sifarnici / Kompanija: sekcija, modul podebljan)
 function Update-CerSideSel($win) {
+    if ($state.OneWin) { $win = $lnWin }                                       # 3.71.0: meni je samo u prozoru Pocetne
     $sb = $state.Side[(Get-CerId $win)]
     if ($null -eq $sb) { return }
-    $m = Get-CerModOfWin $win
-    $cur = $(if ([object]::ReferenceEquals($win, $lnWin)) { 'home' } elseif ($null -ne $m) { $m.Key } else { '' })
+    $pw = Get-CerSidePageWin $win
+    if ($state.OneWin) { Update-CerSide $sb }                                  # podstavke modula stranice
+    $m = Get-CerModOfWin $pw
+    $cur = $(if ([object]::ReferenceEquals($pw, $lnWin)) { 'home' } elseif ($null -ne $m) { $m.Key } else { '' })
     $page = $(if ($cur -eq 'Operacije') { [string](Get-OPageKey) } else { '' })
     $subIdx = $(if ($cur -eq 'Sifarnici') { $kNav.SelectedIndex } elseif ($cur -eq 'Kompanija') { $fNav.SelectedIndex } else { -1 })
     foreach ($it in $CerSideItems) {

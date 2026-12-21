@@ -703,7 +703,7 @@ $KorDocCols = @(
 function Show-KorDocs($conn, $owner, $key, [int]$year) {
     $w = New-WpfWindow $korDokXaml
     Add-Chrome $w
-    $w.Owner = $owner
+    $w.Owner = (Get-CerOwner $owner)
     $kd = @{ Win = $w; Conn = $conn; Key = $key; Grid = $w.FindName('KdGrid'); Search = $w.FindName('KdSearch'); Info = $w.FindName('KdInfo')
              Year = $w.FindName('KdYear'); Title = $w.FindName('KdTitle'); Hint = $w.FindName('KdHint'); Table = $null; Changed = $false; More = $false }
     $state.KorDocs = $kd
@@ -880,7 +880,7 @@ function Show-KRecord($rowView) {
     if ($null -eq $conn) { return }
     $w = New-WpfWindow $recXaml
     Add-Chrome $w
-    $w.Owner = $kWin
+    $w.Owner = (Get-CerOwner $kWin)
     $r = @{ Win = $w; Sec = $sec; Def = $rd; Conn = $conn; Key = [string]$rowView[$rd.GridKey]; Fields = (New-Object System.Collections.ArrayList)
             Cards = @{}; StatLoaded = $false; Dirty = 0; Loading = $false; StatGrid = $null; StatBtn = $null; EvidText = $null }
     foreach ($n in @('RecIconBg', 'RecIcon', 'RecTitle', 'RecBadge', 'RecBadgeText', 'RecSub', 'RecPrev', 'RecNext', 'RecNav', 'RecScroll', 'RecBody',
@@ -1127,7 +1127,7 @@ function Show-KUsrNew([string]$preSubj = '', [string]$preIme = '', [string]$preP
     if ($null -eq $conn) { return }
     $w = New-WpfWindow $korNoviXaml
     Add-Chrome $w
-    $w.Owner = $kWin
+    $w.Owner = (Get-CerOwner $kWin)
     $d = @{ Win = $w; Conn = $conn; NazivAuto = $true; Loading = $false; NewId = 0; SubjSeen = $null; C1Login = '' }
     foreach ($n in @('KnSub', 'KnLogin', 'KnLoginHint', 'KnRole', 'KnIme', 'KnPrezime', 'KnSubj', 'KnSubjPick', 'KnSubjNew', 'KnSubjHint', 'KnContactInfo', 'KnNaziv', 'KnNazivBox', 'KnDept',
                      'KnDeptPick', 'KnDeptHint', 'KnFunkcija', 'KnJezik', 'KnPwd', 'KnPwdHint', 'KnInfo', 'KnMsg', 'KnSave', 'KnCancel')) { $d[$n] = $w.FindName($n) }
@@ -1478,7 +1478,7 @@ function Show-KCntNew([string]$preSubj = '') {
     if ($null -eq $conn) { return }
     $w = New-WpfWindow $kontaktNoviXaml
     Add-Chrome $w
-    $w.Owner = $kWin
+    $w.Owner = (Get-CerOwner $kWin)
     $d = @{ Win = $w; Conn = $conn; NewId = 0; SubjSeen = $null; NazivAuto = $true; Loading = $false }
     foreach ($n in @('KcSub', 'KcSubj', 'KcSubjPick', 'KcSubjNew', 'KcSubjHint', 'KcNo', 'KcNoHint', 'KcIme', 'KcPrezime', 'KcFunkcija', 'KcDept', 'KcDeptPick',
                      'KcNaziv', 'KcNazivBox', 'KcActive', 'KcInfo', 'KcMsg', 'KcSave', 'KcCancel')) { $d[$n] = $w.FindName($n) }
@@ -1667,7 +1667,7 @@ function Show-KSqlLogin([string]$login = '', [switch]$OrNew, [switch]$Rename, $O
     }
     $w = New-WpfWindow $sqlPrijavaXaml
     Add-Chrome $w
-    $w.Owner = $(if ($null -ne $Owner) { $Owner } else { $kWin })
+    $w.Owner = (Get-CerOwner $(if ($null -ne $Owner) { $Owner } else { $kWin }))
     $d = @{ Win = $w; Conn = $conn; New = $isNew; Login = $login; Row = $row; Saved = $false; Tip = $(if ($row) { [string]$row['Tip'] } else { 'SQL' })
             OrigLogin = $login; Renamed = $false }
     # 3.48.2: korisnik Pantheona (iz Korisnici, ili postojeca prijava sa korisnikom) - lozinku mu postavlja samo Pantheon
@@ -2068,7 +2068,7 @@ function Show-KSubjNew($owner = $null, $conn = $null, [string]$preName = '', [sw
     if ($null -eq $owner) { $owner = $kWin }
     $w = New-WpfWindow $subjNoviXaml
     Add-Chrome $w
-    $w.Owner = $owner
+    $w.Owner = (Get-CerOwner $owner)
     $d = @{ Win = $w; Conn = $conn; New = $null; SubjAuto = $true; Loading = $false }
     foreach ($n in @('SnTitle', 'SnSub', 'SnNaziv', 'SnSubj', 'SnSubjHint', 'SnNaziv2', 'SnAdresa', 'SnPost', 'SnPostHint', 'SnCountry', 'SnCountryHint', 'SnPib', 'SnMb',
                      'SnPhone', 'SnBuyer', 'SnSupplier', 'SnNatural', 'SnActive', 'SnTpl', 'SnTplPick', 'SnTplHint', 'SnInfo', 'SnMsg', 'SnSave', 'SnCancel')) { $d[$n] = $w.FindName($n) }
@@ -2274,7 +2274,7 @@ function Show-KSubjRename([string]$code, $owner = $null, $conn = $null) {
     if ($null -eq $owner) { $owner = $kWin }
     $w = New-WpfWindow $subjSifraXaml
     Add-Chrome $w
-    $w.Owner = $owner
+    $w.Owner = (Get-CerOwner $owner)
     $d = @{ Win = $w; Conn = $conn; Old = $code.Trim(); Checked = ''; CanRun = $false; Done = $false; Busy = $false; Last = $null; Result = $null }
     foreach ($n in @('SsSub', 'SsOld', 'SsNew', 'SsLen', 'SsCheck', 'SsSummary', 'SsGrid', 'SsEmpty', 'SsEmptyText', 'SsNotes', 'SsMsg', 'SsWhere', 'SsRun', 'SsCancel')) { $d[$n] = $w.FindName($n) }
     foreach ($c in $KSubjRefCols) { [void]$d.SsGrid.Columns.Add((New-TextColumn $c $w)) }
@@ -2588,7 +2588,7 @@ function Show-KSqlBulkRoles([string]$mode) {
     if ($srv -and -not [bool]$me['PravoServer']) { Show-CerInfo $kWin 'Uloge na serveru' 'Serverske uloge mijenja samo administrator servera (sysadmin).' $true; return }
     $w = New-WpfWindow $sqlUlogeXaml
     Add-Chrome $w
-    $w.Owner = $kWin
+    $w.Owner = (Get-CerOwner $kWin)
     $d = @{ Win = $w; Conn = $sec.Conn; Srv = $srv; Logins = $logins; Boxes = New-Object System.Collections.ArrayList; Saved = $false; MeAdmin = [bool]$me['JaSysadmin'] }
     foreach ($n in @('SuTitle', 'SuSub', 'SuLegend', 'SuHint', 'SuRoles', 'SuInfo', 'SuMsg', 'SuSave', 'SuCancel')) { $d[$n] = $w.FindName($n) }
     $prev = $state.KSqlBulkDlg

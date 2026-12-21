@@ -224,7 +224,7 @@ function Show-KntDialog($row, [switch]$View) {
     if (-not (Test-KntReady)) { return }
     $w = New-WpfWindow $kontaktXaml
     Add-Chrome $w
-    $w.Owner = $ktWin
+    $w.Owner = (Get-CerOwner $ktWin)
     $d = @{ Win = $w; Ok = $false; View = $false }
     foreach ($n in @('DlgTitle', 'DlgName', 'DlgMobile', 'DlgMail', 'DlgSector', 'DlgDept', 'DlgRole', 'DlgPlan', 'DlgStatus', 'DlgNote', 'DlgInfo', 'DlgMsg', 'DlgSave', 'DlgCancel')) { $d[$n] = $w.FindName($n) }
     $state.KntDlg = $d

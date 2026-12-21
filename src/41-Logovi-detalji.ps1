@@ -351,7 +351,7 @@ function Show-OLogDetail($item) {
     if ($null -eq $state.OLConn -or $null -eq $state.OLog.Meta) { return }
     $w = New-WpfWindow $logDetailXaml
     Add-Chrome $w
-    $w.Owner = $oWin
+    $w.Owner = (Get-CerOwner $oWin)
     $wa = Get-WindowWorkArea $oWin
     $w.Width = [Math]::Min($w.Width, $wa.Width - 40); $w.Height = [Math]::Min($w.Height, $wa.Height - 40)
     $g = @{ Win = $w; Grp = 0; Row = $null; Obj = $null; Kind = ''; Loading = $false; Data = $null; Hist = @{}; Chg = $null; Quick = $null; SelHist = 0; StartGrp = [int]$item['Grp'] }

@@ -3,7 +3,7 @@ $CerStartWatch = [Diagnostics.Stopwatch]::StartNew()      # trajanje pokretanja 
 
 # ---------- Podrazumijevane vrijednosti (koriste se ako ih nema u config.ini) ----------
 $DefaultLogin = ''                       # nalog se upisuje samo u config.ini ([Prijava] Nalog = DOMEN\korisnik)
-$AppVersion   = '3.70.1'
+$AppVersion   = '3.71.0'
 $DefaultPath  = 'C:\Program Files\Microsoft SQL Server Management Studio 22\Release\Common7\IDE\SSMS.exe'
 # 3.49.0: korisnik Pantheona za evidenciju izmjena (anUserIns / anUserChg) u upitima Cer IT-a: povezani korisnik prijave
 # (Sifarnici - SQL prijave, dbo._CerIT_Prijave; Cer IT ga postavlja u SESSION_CONTEXT svake konekcije) ili prijava
@@ -284,6 +284,46 @@ public static class WinChrome
             SetWindowLong(hwnd, -20, ex | 0x80 | 0x08000000);           // WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE
         }
         catch { }
+    }
+
+    // 3.71.0 (jedan prozor): prozor modula postaje dio (child) prozora Pocetne - stranica u istom prozoru, bez trake zadataka
+    [DllImport("user32.dll")]
+    static extern IntPtr SetParent(IntPtr child, IntPtr parent);
+
+    [DllImport("user32.dll")]
+    static extern bool SetWindowPos(IntPtr hwnd, IntPtr after, int x, int y, int cx, int cy, uint flags);
+
+    [DllImport("user32.dll")]
+    static extern IntPtr SetFocus(IntPtr hwnd);
+
+    public static bool MakeChild(IntPtr child, IntPtr parent)
+    {
+        try
+        {
+            int st = GetWindowLong(child, -16);                                       // GWL_STYLE
+            st &= ~(unchecked((int)0x80000000) | 0x00C00000 | 0x00040000 | 0x00080000 | 0x00020000 | 0x00010000);  // POPUP CAPTION THICKFRAME SYSMENU MIN MAX
+            st |= 0x40000000 | 0x04000000;                                           // WS_CHILD | WS_CLIPSIBLINGS
+            SetWindowLong(child, -16, st);
+            int ex = GetWindowLong(child, -20);
+            ex &= ~(0x00040000 | 0x00000100 | 0x00000001 | 0x80);                    // APPWINDOW WINDOWEDGE DLGMODALFRAME TOOLWINDOW
+            ex |= 0x00010000;                                                        // WS_EX_CONTROLPARENT
+            SetWindowLong(child, -20, ex);
+            if (SetParent(child, parent) == IntPtr.Zero) return false;
+            SetWindowPos(child, IntPtr.Zero, 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0004 | 0x0010 | 0x0020);   // NOSIZE NOMOVE NOZORDER NOACTIVATE FRAMECHANGED
+            return true;
+        }
+        catch { return false; }
+    }
+
+    // polozaj u pikselima unutar prozora Pocetne; i na vrh (ispred prethodne stranice)
+    public static void PlaceChild(IntPtr child, int x, int y, int w, int h)
+    {
+        try { SetWindowPos(child, IntPtr.Zero, x, y, Math.Max(1, w), Math.Max(1, h), 0x0010); } catch { }      // NOACTIVATE, HWND_TOP
+    }
+
+    public static void FocusHwnd(IntPtr hwnd)
+    {
+        try { SetFocus(hwnd); } catch { }
     }
 }
 "@

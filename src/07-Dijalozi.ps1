@@ -7,7 +7,7 @@ $dialogXaml = Get-CerText 'xaml\dialog.xaml'
 function Show-Confirm($owner, [string]$title, [string]$body, [string]$yesText, [bool]$danger) {
     $dlg = New-WpfWindow $dialogXaml
     Add-Chrome $dlg
-    if ($owner) { $dlg.Owner = $owner }
+    if ($owner) { $dlg.Owner = (Get-CerOwner $owner) }
     $dlg.FindName('DlgTitle').Text = $title
     $dlg.FindName('DlgBody').Text  = $body
     $yes = $dlg.FindName('DlgYes')
@@ -26,7 +26,7 @@ function Show-Confirm($owner, [string]$title, [string]$body, [string]$yesText, [
 function Show-ConfirmCheck($owner, [string]$title, [string]$body, [string]$yesText, [bool]$danger, [string]$checkText, [bool]$checked) {
     $dlg = New-WpfWindow $dialogXaml
     Add-Chrome $dlg
-    if ($owner) { $dlg.Owner = $owner }
+    if ($owner) { $dlg.Owner = (Get-CerOwner $owner) }
     $dlg.FindName('DlgTitle').Text = $title
     $dlg.FindName('DlgBody').Text  = $body
     $cb = New-Object System.Windows.Controls.CheckBox
@@ -50,7 +50,7 @@ function Show-ConfirmCheck($owner, [string]$title, [string]$body, [string]$yesTe
 function Show-CerInfo($owner, [string]$title, [string]$body, [bool]$err = $false) {
     $dlg = New-WpfWindow $dialogXaml
     Add-Chrome $dlg
-    if ($owner) { $dlg.Owner = $owner }
+    if ($owner) { $dlg.Owner = (Get-CerOwner $owner) }
     $t = $dlg.FindName('DlgTitle'); $t.Text = $title
     if ($err) { $t.SetResourceReference([System.Windows.Controls.TextBlock]::ForegroundProperty, 'ErrBrush') }
     $dlg.FindName('DlgBody').Text = $body

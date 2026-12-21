@@ -170,8 +170,9 @@ function Invoke-Logout {
     $state.LoggedIn = $false
     $UpdTimer.Stop()            # prozori modula se zatvaraju bez povratka na Launcher
     try { Reset-CerSearchData } catch { }                                    # pretraga: podaci se citaju ponovo (3.36.0)
-    try { $cur = Get-CerCurMain $lnWin; if ($null -ne $cur) { Copy-CerBounds $cur $lnWin } } catch { }     # 3.70.0: Pocetna na mjestu stranice
+    try { if (-not $state.OneWin) { $cur = Get-CerCurMain $lnWin; if ($null -ne $cur) { Copy-CerBounds $cur $lnWin } } } catch { }     # 3.70.0: Pocetna na mjestu stranice
     foreach ($w in @($sWin, $wWin, $oWin, $kWin, $pWin, $fWin, $prWin, $ktWin)) { try { if ($w.IsVisible) { $w.Close() } } catch { } }
+    $state.CerPageWin = $null; try { Set-CerShellTitle $null } catch { }       # 3.71.0: jedan prozor
     if ($mChkRem.IsChecked -ne $true) { $mPwdBox.Clear(); $mPwdText.Clear() }
     Write-AuditLog 'ODJAVA   iz Launchera'
     $lnWin.Hide()

@@ -170,6 +170,14 @@ function Save-Settings {
 $pWin.FindName('BtnOpenFirmaP').Add_Click({ [void](Open-CerModule 'Kompanija') })        # 3.70.0: jedan prozor - prelazak na stranicu Kompanija
 $pWin.FindName('BtnStockDefP').Add_Click({ $pWin.FindName('TxtStockP').Text = ($DefaultStockWh -join ', ') })
 # ---------- Izgled: tema, boja, font, velicina prikaza ----------
+# 3.71.0: mjesto za vremensku prognozu (Podesavanja - Pocetna)
+function Invoke-PWxApply {
+    $t = $pWin.FindName('TxtWxCityP').Text.Trim()
+    if (-not $t) { $t = 'Podgorica'; $pWin.FindName('TxtWxCityP').Text = $t }
+    if ($t.Length -gt 80) { Show-Toast 'Naziv mjesta je predug.' 'err'; return }
+    Set-CerWxConfig ([bool]$pWin.FindName('ChkWxP').IsChecked) $t
+    Show-Toast "Mjesto za prognozu: $t" 'ok'
+}
 function Initialize-PLook {
     $pb = $pWin.FindName('PnlBaseP'); $pa = $pWin.FindName('PnlAccentP'); $pp = $pWin.FindName('PnlPresetP')
     $pb.Children.Clear(); $pa.Children.Clear(); $pp.Children.Clear()
@@ -272,11 +280,26 @@ function Initialize-PLook {
         })
     }
     # velicina prozora modula
+    $pWin.FindName('ChkWxP').Add_Click({
+        if ($state.PLookLoading) { return }
+        Set-CerWxConfig ([bool]$this.IsChecked) $pWin.FindName('TxtWxCityP').Text
+        Show-Toast $(if ($this.IsChecked) { 'Vremenska prognoza je uključena na Početnoj.' } else { 'Vremenska prognoza je isključena.' }) 'ok'
+    })
+    $pWin.FindName('BtnWxCityP').Add_Click({ Invoke-PWxApply })
+    $pWin.FindName('TxtWxCityP').Add_KeyDown({ param($s, $e) if ($e.Key -eq [System.Windows.Input.Key]::Return) { Invoke-PWxApply; $e.Handled = $true } })
+    $pWin.FindName('ChkOneWinP').Add_Click({
+        if ($state.PLookLoading) { return }
+        $v = $(if ($this.IsChecked) { '1' } else { '0' })
+        if (Update-IniFile $IniFile ([ordered]@{ 'Izgled/JedanProzor' = $v })) {
+            $state.IniSaved['Izgled/JedanProzor'] = $v
+            Show-Toast $(if ($v -eq '1') { 'Jedan prozor se uključuje poslije ponovnog pokretanja Cer IT-a.' } else { 'Poslije ponovnog pokretanja svaki modul ima svoj prozor.' }) 'ok'
+        }
+    })
     foreach ($rn in @('RdWinCompactP', 'RdWinStdP', 'RdWinLargeP', 'RdWinMaxP')) {
         $pWin.FindName($rn).Add_Checked({
             if ($state.LookSync) { return }
             Set-WinSizeMode (@{ RdWinCompactP = 'Kompaktno'; RdWinStdP = 'Standardno'; RdWinLargeP = 'Veliko'; RdWinMaxP = 'Maksimalno' }[[string]$this.Name])
-            if ($pWin.IsVisible) { Set-ToolWindowSize $pWin }                 # 3.70.0: jedan prozor - vazi odmah (ostale stranice preuzimaju)
+            if ($pWin.IsVisible) { Set-ToolWindowSize (Get-CerTopWin $pWin) }  # 3.70.0: jedan prozor - vazi odmah (ostale stranice preuzimaju)
             Update-PLook
         })
     }
@@ -343,6 +366,13 @@ function Update-PLook {
         $cf.SelectedItem = @($cf.Items | Where-Object { [string]$_.Tag -eq $state.FontName }) | Select-Object -First 1
         $cz = $pWin.FindName('CmbZoomP')
         $cz.SelectedItem = @($cz.Items | Where-Object { [int]$_.Tag -eq [int]$state.Zoom }) | Select-Object -First 1
+        # 3.71.0: Pocetna - vremenska prognoza
+        $state.PLookLoading = $true
+        try { $pWin.FindName('ChkWxP').IsChecked = [bool]$state.Wx.On; $tc = $pWin.FindName('TxtWxCityP'); if (-not $tc.IsKeyboardFocusWithin) { $tc.Text = [string]$state.Wx.City } } finally { $state.PLookLoading = $false }
+        # 3.71.0: jedan prozor (vazi poslije ponovnog pokretanja)
+        $ov = [string]$state.IniSaved['Izgled/JedanProzor']
+        $state.PLookLoading = $true
+        try { $pWin.FindName('ChkOneWinP').IsChecked = ($ov -ne '0') } finally { $state.PLookLoading = $false }
         # velicina prozora modula
         $wm = Get-WinSizeMode
         $pWin.FindName('RdWinCompactP').IsChecked = ($wm -eq 'Kompaktno'); $pWin.FindName('RdWinStdP').IsChecked = ($wm -eq 'Standardno')

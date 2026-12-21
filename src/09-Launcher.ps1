@@ -237,6 +237,259 @@ $mBtnGo.Add_Click({
     }
 })
 
+# ---------- 3.71.0: vremenska prognoza na Pocetnoj (Open-Meteo, bez naloga i kljuca; internet sa ovog racunara) ----------
+# config.ini -> [Pocetna] Vrijeme = 1 / 0 (prazno = 1), Grad = naziv mjesta (prazno = Podgorica). Mijenja se u Podesavanja - Pocetna.
+# Preuzimanje ide u pozadini (ne koci prozor), osvjezava se svakih 30 minuta; bez interneta kartica kaze da prognoza nije dostupna.
+$lnWx = @{ Card = $lnWin.FindName('WxCardL'); Tint = $lnWin.FindName('WxTintL'); Icon = $lnWin.FindName('WxIconL'); Temp = $lnWin.FindName('WxTempL')
+           Range = $lnWin.FindName('WxRangeL'); Desc = $lnWin.FindName('WxDescL'); City = $lnWin.FindName('WxCityL'); Days = $lnWin.FindName('WxDaysL')
+           More = $lnWin.FindName('WxMoreL'); Ref = $lnWin.FindName('WxRefL') }
+$state.Wx = @{ On = [bool]$WxStartOn; City = [string]$WxStartCity; Lat = $null; Lon = $null; Name = ''; Data = $null; At = [datetime]::MinValue; Err = ''; Run = $null; Pool = $null }
+# WMO sifra vremena -> vrsta ikonice i opis
+function Get-CerWxKind([int]$c) {
+    $k = switch ($c) {
+        0 { 'clear', 'Vedro' } 1 { 'clear', 'Pretežno vedro' } 2 { 'partly', 'Djelimično oblačno' } 3 { 'cloudy', 'Oblačno' }
+        45 { 'fog', 'Magla' } 48 { 'fog', 'Magla sa injem' }
+        51 { 'drizzle', 'Slaba rosulja' } 53 { 'drizzle', 'Rosulja' } 55 { 'drizzle', 'Jaka rosulja' } 56 { 'drizzle', 'Ledena rosulja' } 57 { 'drizzle', 'Ledena rosulja' }
+        61 { 'rain', 'Slaba kiša' } 63 { 'rain', 'Kiša' } 65 { 'rain', 'Jaka kiša' } 66 { 'rain', 'Ledena kiša' } 67 { 'rain', 'Jaka ledena kiša' }
+        71 { 'snow', 'Slab snijeg' } 73 { 'snow', 'Snijeg' } 75 { 'snow', 'Jak snijeg' } 77 { 'snow', 'Snježna zrna' }
+        80 { 'rain', 'Slabi pljuskovi' } 81 { 'rain', 'Pljuskovi' } 82 { 'rain', 'Jaki pljuskovi' } 85 { 'snow', 'Snježni pljuskovi' } 86 { 'snow', 'Jaki snježni pljuskovi' }
+        95 { 'thunder', 'Grmljavina' } 96 { 'thunder', 'Grmljavina sa gradom' } 99 { 'thunder', 'Grmljavina sa gradom' }
+        default { 'cloudy', 'Promjenljivo' }
+    }
+    return @{ Kind = $k[0]; Text = $k[1] }
+}
+# zraci sunca: putanja linija od poluprecnika r1 do r2 oko (cx, cy)
+function Get-CerWxRays([double]$cx, [double]$cy, [double]$r1, [double]$r2) {
+    $ic = [System.Globalization.CultureInfo]::InvariantCulture
+    $p = foreach ($i in 0..7) {
+        $a = $i * [Math]::PI / 4
+        'M{0},{1} L{2},{3}' -f ($cx + $r1 * [Math]::Cos($a)).ToString('0.##', $ic), ($cy + $r1 * [Math]::Sin($a)).ToString('0.##', $ic), ($cx + $r2 * [Math]::Cos($a)).ToString('0.##', $ic), ($cy + $r2 * [Math]::Sin($a)).ToString('0.##', $ic)
+    }
+    return ($p -join ' ')
+}
+# ikonica vremena (vektorska, 48 x 48): sunce / mjesec, oblak, kisa, snijeg, munja, magla - iste boje u svijetloj i tamnoj temi
+function Get-CerWxIconXaml([string]$kind, [bool]$day) {
+    $cloud = 'M15,38 H35 A7.5,7.5 0 0 0 36.2,23.1 A10.5,10.5 0 0 0 16.4,25.3 A6.5,6.5 0 0 0 15,38 Z'
+    $cl = { param($dx, $dy) "<Path Data=""$cloud"" Fill=""#E2E8F0"" Stroke=""#94A3B8"" StrokeThickness=""1.4"" StrokeLineJoin=""Round""><Path.RenderTransform><TranslateTransform X=""$dx"" Y=""$dy""/></Path.RenderTransform></Path>" }
+    $sun = { param($cx, $cy, $r, $r1, $r2) "<Path Data=""$(Get-CerWxRays $cx $cy $r1 $r2)"" Stroke=""#F59E0B"" StrokeThickness=""2.6"" StrokeStartLineCap=""Round"" StrokeEndLineCap=""Round""/>" +
+             "<Ellipse Canvas.Left=""$($cx - $r)"" Canvas.Top=""$($cy - $r)"" Width=""$(2 * $r)"" Height=""$(2 * $r)"" Fill=""#FBBF24"" Stroke=""#F59E0B"" StrokeThickness=""1.2""/>" }
+    $moon = { param($s, $dx, $dy) "<Path Data=""M29,8.5 A15.5,15.5 0 1 0 39.5,31 A12,12 0 0 1 29,8.5 Z"" Fill=""#FDE68A"" Stroke=""#EAB308"" StrokeThickness=""1.2"" StrokeLineJoin=""Round""><Path.RenderTransform><TransformGroup><ScaleTransform ScaleX=""$s"" ScaleY=""$s""/><TranslateTransform X=""$dx"" Y=""$dy""/></TransformGroup></Path.RenderTransform></Path>" }
+    $x = switch ($kind) {
+        'clear'   { if ($day) { & $sun 24 24 9 13 18.5 } else { & $moon 1 0 0 } }
+        'partly'  { $(if ($day) { & $sun 17 16 6.5 9.5 13 } else { & $moon 0.62 2 1 }) + (& $cl 4 3) }
+        'cloudy'  { "<Path Data=""$cloud"" Fill=""#CBD5E1"" Opacity=""0.9""><Path.RenderTransform><TranslateTransform X=""4"" Y=""-7""/></Path.RenderTransform></Path>" + (& $cl 0 2) }
+        'fog'     { (& $cl 0 -6) + '<Path Data="M11,38 H37 M15,43.5 H33" Stroke="#94A3B8" StrokeThickness="2.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>' }
+        'drizzle' { (& $cl 0 -6) + '<Path Data="M18,37 L17,40 M25,37 L24,40 M32,37 L31,40 M21.5,42.5 L20.5,45.5 M28.5,42.5 L27.5,45.5" Stroke="#3B82F6" StrokeThickness="2.2" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>' }
+        'rain'    { (& $cl 0 -6) + '<Path Data="M18,37 L15.5,44 M25,37 L22.5,44 M32,37 L29.5,44" Stroke="#3B82F6" StrokeThickness="2.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>' }
+        'snow'    { (& $cl 0 -6) + (@(@(16, 38.5), @(24, 38.5), @(32, 38.5), @(20, 44.5), @(28, 44.5)) | ForEach-Object { "<Ellipse Canvas.Left=""$($_[0] - 2.1)"" Canvas.Top=""$($_[1] - 2.1)"" Width=""4.2"" Height=""4.2"" Fill=""#60A5FA""/>" }) -join '' }
+        'thunder' { (& $cl 0 -6) + '<Path Data="M25,30 L19,40 H24 L21,47.5 L30.5,36 H25.5 L28.5,30 Z" Fill="#FBBF24" Stroke="#D97706" StrokeThickness="1" StrokeLineJoin="Round"/>' }
+        default   { & $cl 0 0 }
+    }
+    return '<Viewbox xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" Stretch="Uniform"><Canvas Width="48" Height="48">' + ($x -join '') + '</Canvas></Viewbox>'
+}
+function New-CerWxIcon([string]$kind, [bool]$day) {
+    try { return [System.Windows.Markup.XamlReader]::Parse((Get-CerWxIconXaml $kind $day)) } catch { return $null }
+}
+# podloga kartice u boji vremena (providno preko kartice - ista u obje teme)
+function Get-CerWxTint([string]$kind, [bool]$day) {
+    $c = switch ($kind) {
+        'clear'   { if ($day) { '#FDB813', '#F97316' } else { '#6366F1', '#1E3A8A' } }
+        'partly'  { if ($day) { '#FBBF24', '#60A5FA' } else { '#6366F1', '#334155' } }
+        'cloudy'  { '#94A3B8', '#64748B' }
+        'fog'     { '#CBD5E1', '#94A3B8' }
+        'snow'    { '#BAE6FD', '#93C5FD' }
+        'thunder' { '#8B5CF6', '#F59E0B' }
+        default   { '#60A5FA', '#2563EB' }
+    }
+    $b = New-Object System.Windows.Media.LinearGradientBrush
+    $b.StartPoint = [System.Windows.Point]::new(0, 0); $b.EndPoint = [System.Windows.Point]::new(1, 1)
+    [void]$b.GradientStops.Add((New-Object System.Windows.Media.GradientStop ([System.Windows.Media.ColorConverter]::ConvertFromString($c[0])), 0))
+    [void]$b.GradientStops.Add((New-Object System.Windows.Media.GradientStop ([System.Windows.Media.ColorConverter]::ConvertFromString($c[1])), 1))
+    $b.Freeze()
+    return $b
+}
+# preuzimanje (pozadina): grad -> koordinate (jednom), pa trenutno vrijeme i 4 dana
+$CerWxWorker = {
+    param([string]$city, $lat, $lon)
+    $get = {
+        param([string]$url)
+        $rq = [System.Net.HttpWebRequest]::Create($url)
+        $rq.Timeout = 12000; $rq.ReadWriteTimeout = 12000; $rq.UserAgent = 'CerIT'
+        $rq.AutomaticDecompression = [System.Net.DecompressionMethods]::GZip -bor [System.Net.DecompressionMethods]::Deflate
+        try { if ($null -ne $rq.Proxy) { $rq.Proxy.Credentials = [System.Net.CredentialCache]::DefaultNetworkCredentials } } catch { }
+        $rs = $rq.GetResponse()
+        try { $sr = New-Object System.IO.StreamReader($rs.GetResponseStream(), [System.Text.Encoding]::UTF8); return $sr.ReadToEnd() } finally { $rs.Close() }
+    }
+    try {
+        try { [System.Net.ServicePointManager]::SecurityProtocol = [System.Net.ServicePointManager]::SecurityProtocol -bor [System.Net.SecurityProtocolType]::Tls12 } catch { }
+        $ic = [System.Globalization.CultureInfo]::InvariantCulture
+        $name = ''
+        if ($null -eq $lat -or $null -eq $lon) {
+            $g = (& $get ('https://geocoding-api.open-meteo.com/v1/search?count=1&language=hr&format=json&name=' + [Uri]::EscapeDataString($city))) | ConvertFrom-Json
+            if ($null -eq $g.results -or @($g.results).Count -eq 0) { return @{ Ok = $false; NotFound = $true; Error = "Mjesto ""$city"" nije pronađeno." } }
+            $r0 = @($g.results)[0]
+            $lat = [double]$r0.latitude; $lon = [double]$r0.longitude
+            $name = [string]$r0.name; if ($r0.country) { $name += ', ' + [string]$r0.country }
+        }
+        $u = 'https://api.open-meteo.com/v1/forecast?latitude={0}&longitude={1}&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m,is_day' +
+             '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=4'
+        $j = (& $get ($u -f ([double]$lat).ToString('0.####', $ic), ([double]$lon).ToString('0.####', $ic))) | ConvertFrom-Json
+        $c = $j.current; $d = $j.daily
+        $num = { param($v) if ($null -eq $v) { $null } else { [double]$v } }
+        $days = New-Object System.Collections.ArrayList
+        $n = @($d.time).Count
+        for ($i = 0; $i -lt $n; $i++) {
+            [void]$days.Add(@{ Date = [string]@($d.time)[$i]; Code = [int](& $num @($d.weather_code)[$i]); Max = (& $num @($d.temperature_2m_max)[$i]); Min = (& $num @($d.temperature_2m_min)[$i])
+                               Pop = $(if ($null -ne $d.precipitation_probability_max) { & $num @($d.precipitation_probability_max)[$i] } else { $null }) })
+        }
+        return @{ Ok = $true; Lat = [double]$lat; Lon = [double]$lon; Name = $name
+                  Cur = @{ T = (& $num $c.temperature_2m); Feels = (& $num $c.apparent_temperature); Hum = (& $num $c.relative_humidity_2m); Code = [int](& $num $c.weather_code)
+                           Wind = (& $num $c.wind_speed_10m); Day = ([int](& $num $c.is_day) -eq 1) }
+                  Days = @($days) }
+    } catch {
+        $ex = $_.Exception
+        while ($null -ne $ex.InnerException -and $ex -is [System.Management.Automation.MethodInvocationException]) { $ex = $ex.InnerException }
+        return @{ Ok = $false; Error = [string]$ex.Message }
+    }
+}
+function Start-CerWx([switch]$Force) {
+    $w = $state.Wx
+    if (-not $w.On -or -not $state.LoggedIn -or $null -ne $w.Run) { return }
+    if (-not $Force -and $null -ne $w.Data -and ((Get-Date) - $w.At).TotalMinutes -lt 30) { return }
+    if (-not $Force -and $w.Err -and ((Get-Date) - $w.At).TotalMinutes -lt 10) { return }          # bez interneta: ponovo za 10 minuta
+    try {
+        if ($null -eq $w.Pool) { $w.Pool = [System.Management.Automation.Runspaces.RunspaceFactory]::CreateRunspacePool(1, 1); $w.Pool.Open() }
+        $ps = [PowerShell]::Create(); $ps.RunspacePool = $w.Pool
+        [void]$ps.AddScript($CerWxWorker.ToString()).AddArgument($w.City).AddArgument($w.Lat).AddArgument($w.Lon)
+        $w.Run = @{ Ps = $ps; H = $ps.BeginInvoke(); City = $w.City }
+        $lnWx.Ref.IsEnabled = $false
+        if ($null -eq $w.Data) { Update-CerWxView }
+        $state.WxPoll.Start()
+    } catch { $w.Run = $null; $w.Err = $_.Exception.Message; $w.At = Get-Date; Update-CerWxView }
+}
+$state.WxPoll = New-Object System.Windows.Threading.DispatcherTimer
+$state.WxPoll.Interval = [TimeSpan]::FromMilliseconds(250)
+$state.WxPoll.Add_Tick({
+    $w = $state.Wx; $r = $w.Run
+    if ($null -eq $r) { $state.WxPoll.Stop(); return }
+    if (-not $r.H.IsCompleted) { return }
+    $state.WxPoll.Stop(); $w.Run = $null
+    $x = $null; $err = ''
+    try { $o = $r.Ps.EndInvoke($r.H); if ($null -ne $o -and $o.Count -gt 0) { $x = $o[0] } } catch { $err = $_.Exception.Message }
+    try { $r.Ps.Dispose() } catch { }
+    $lnWx.Ref.IsEnabled = $true
+    if ($r.City -ne $w.City) { Start-CerWx -Force; return }                                     # grad promijenjen u medjuvremenu
+    $w.At = Get-Date
+    if ($null -ne $x -and $x.Ok) {
+        $w.Data = $x; $w.Err = ''; $w.Lat = $x.Lat; $w.Lon = $x.Lon
+        if ($x.Name) { $w.Name = [string]$x.Name }
+    } else {
+        $w.Err = $(if ($null -ne $x -and $x.Error) { [string]$x.Error } elseif ($err) { $err } else { 'nema odgovora' })
+        if ($null -ne $x -and $x.NotFound) { $w.Data = $null }
+    }
+    Update-CerWxView -Fade
+})
+$state.WxTimer = New-Object System.Windows.Threading.DispatcherTimer
+$state.WxTimer.Interval = [TimeSpan]::FromMinutes(5)
+$state.WxTimer.Add_Tick({ if ($lnWin.IsVisible) { Start-CerWx } })
+function Format-CerWxT($v) { if ($null -eq $v) { return '-' }; return ('{0}°' -f [int][Math]::Round([double]$v)) }
+function Get-CerWxDayName([string]$iso, [int]$i) {
+    if ($i -eq 0) { return 'Danas' }; if ($i -eq 1) { return 'Sutra' }
+    try { return @('Ned', 'Pon', 'Uto', 'Sri', 'Čet', 'Pet', 'Sub')[[int]([datetime]::ParseExact($iso, 'yyyy-MM-dd', [System.Globalization.CultureInfo]::InvariantCulture)).DayOfWeek] } catch { return $iso }
+}
+# prikaz kartice iz $state.Wx (podaci, greska ili "ucitavam")
+function Update-CerWxView([switch]$Fade) {
+    $w = $state.Wx; $v = $lnWx
+    if ($null -eq $v.Card) { return }
+    if (-not $w.On) { $v.Card.Visibility = 'Collapsed'; return }
+    $v.Card.Visibility = 'Visible'
+    $v.Days.Children.Clear(); $v.More.Children.Clear()
+    $muted = { param($t) $tb = New-Object System.Windows.Controls.TextBlock; $tb.Text = $t; $tb.FontSize = 12; $tb.Margin = [System.Windows.Thickness]::new(0, 1, 0, 1); $tb.SetResourceReference([System.Windows.Controls.TextBlock]::ForegroundProperty, 'MutedBrush'); $tb }
+    $d = $w.Data
+    if ($null -eq $d) {
+        $v.Icon.Content = New-CerWxIcon 'cloudy' $true
+        $v.Tint.Background = Get-CerWxTint 'cloudy' $true
+        $v.Temp.Text = '-'; $v.Range.Text = ''
+        $v.City.Text = $(if ($w.Name) { $w.Name } else { $w.City })
+        if ($w.Err) {
+            $v.Desc.Text = 'Prognoza trenutno nije dostupna'
+            [void]$v.More.Children.Add((& $muted ($(if ($w.Err -match 'nije pronađeno') { $w.Err + ' Upiši drugo mjesto u Podešavanja - Početna.' } else { 'Nema veze sa servisom prognoze (internet). Pokušaću ponovo za 10 minuta.' }))))
+            $v.More.Children[0].TextWrapping = 'Wrap'; $v.More.Children[0].MaxWidth = 320
+        } else { $v.Desc.Text = 'Preuzimam prognozu...' }
+        $v.Ref.ToolTip = 'Osvježi prognozu'
+        return
+    }
+    $k = Get-CerWxKind $d.Cur.Code
+    $v.Icon.Content = New-CerWxIcon $k.Kind $d.Cur.Day
+    $v.Tint.Background = Get-CerWxTint $k.Kind $d.Cur.Day
+    $v.Temp.Text = Format-CerWxT $d.Cur.T
+    $t0 = @($d.Days | Select-Object -First 1)
+    $v.Range.Text = $(if ($t0.Count -gt 0) { 'najviša ' + (Format-CerWxT $t0[0].Max) + '  ·  najniža ' + (Format-CerWxT $t0[0].Min) } else { '' })
+    $v.Desc.Text = $k.Text
+    $v.City.Text = $(if ($w.Name) { $w.Name } else { $w.City })
+    # sljedeca 3 dana
+    $i = 0
+    foreach ($day in @($d.Days)) {
+        if ($i -ge 1 -and $i -le 3) {
+            $dk = Get-CerWxKind $day.Code
+            $sp = New-Object System.Windows.Controls.StackPanel; $sp.HorizontalAlignment = 'Center'; $sp.Margin = [System.Windows.Thickness]::new(6, 0, 6, 0)
+            $sp.ToolTip = "$(Get-CerWxDayName $day.Date $i): $($dk.Text)" + $(if ($null -ne $day.Pop) { ", vjerovatnoća padavina $([int]$day.Pop) %" } else { '' })
+            $n = New-Object System.Windows.Controls.TextBlock; $n.Text = Get-CerWxDayName $day.Date $i; $n.FontSize = 12; $n.FontWeight = 'SemiBold'; $n.HorizontalAlignment = 'Center'
+            $ico = New-Object System.Windows.Controls.ContentControl; $ico.Width = 30; $ico.Height = 30; $ico.Margin = [System.Windows.Thickness]::new(0, 3, 0, 3); $ico.Focusable = $false; $ico.Content = New-CerWxIcon $dk.Kind $true
+            $tt = New-Object System.Windows.Controls.TextBlock; $tt.HorizontalAlignment = 'Center'; $tt.FontSize = 12
+            $r1 = New-Object System.Windows.Documents.Run (Format-CerWxT $day.Max); $r1.FontWeight = 'SemiBold'
+            $r2 = New-Object System.Windows.Documents.Run ('  ' + (Format-CerWxT $day.Min)); $r2.SetResourceReference([System.Windows.Documents.TextElement]::ForegroundProperty, 'MutedBrush')
+            [void]$tt.Inlines.Add($r1); [void]$tt.Inlines.Add($r2)
+            [void]$sp.Children.Add($n); [void]$sp.Children.Add($ico); [void]$sp.Children.Add($tt)
+            if ($null -ne $day.Pop -and $day.Pop -ge 20) {
+                $pp = New-Object System.Windows.Controls.TextBlock; $pp.Text = "$([int]$day.Pop) %"; $pp.FontSize = 11; $pp.HorizontalAlignment = 'Center'; $pp.Margin = [System.Windows.Thickness]::new(0, 2, 0, 0)
+                $pp.Foreground = [System.Windows.Media.BrushConverter]::new().ConvertFromString('#3B82F6')
+                [void]$sp.Children.Add($pp)
+            }
+            [void]$v.Days.Children.Add($sp)
+        }
+        $i++
+    }
+    # detalji desno
+    if ($null -ne $d.Cur.Feels) { [void]$v.More.Children.Add((& $muted ('Osjećaj  ' + (Format-CerWxT $d.Cur.Feels)))) }
+    if ($null -ne $d.Cur.Hum) { [void]$v.More.Children.Add((& $muted ('Vlažnost  ' + [int][Math]::Round($d.Cur.Hum) + ' %'))) }
+    if ($null -ne $d.Cur.Wind) { [void]$v.More.Children.Add((& $muted ('Vjetar  ' + [int][Math]::Round($d.Cur.Wind) + ' km/h'))) }
+    $src = & $muted 'Izvor: Open-Meteo.com'; $src.FontSize = 10; $src.Margin = [System.Windows.Thickness]::new(0, 4, 0, 0); $src.Opacity = 0.8
+    [void]$v.More.Children.Add($src)
+    $v.Ref.ToolTip = "Osvježi prognozu (ažurirano u $($w.At.ToString('HH:mm'))$(if ($w.Err) { ', zadnje osvježavanje nije uspjelo' } else { '' })). Podaci: Open-Meteo.com"
+    Update-CerWxWidth
+    if ($Fade -and (Test-CerAnimOn)) {
+        $a = New-Object System.Windows.Media.Animation.DoubleAnimation(0.0, 1.0, [TimeSpan]::FromMilliseconds(320))
+        $v.Card.BeginAnimation([System.Windows.UIElement]::OpacityProperty, $a)
+    }
+}
+# uzak prozor: bez detalja desno, pa bez dana
+function Update-CerWxWidth {
+    $wd = $lnWx.Card.ActualWidth
+    if ($wd -le 0) { return }
+    $lnWx.More.Visibility = $(if ($wd -ge 760) { 'Visible' } else { 'Collapsed' })
+    $lnWx.Days.Visibility = $(if ($wd -ge 520) { 'Visible' } else { 'Collapsed' })
+}
+if ($null -ne $lnWx.Card) {
+    $lnWx.Card.Add_SizeChanged({ Update-CerWxWidth })
+    $lnWx.Ref.Add_Click({ Start-CerWx -Force })
+    $lnWin.Add_IsVisibleChanged({ param($s, $e) if ($e.NewValue -eq $true) { Start-CerWx } })
+}
+# promjena u Podesavanjima: ukljuceno / iskljuceno i mjesto
+function Set-CerWxConfig([bool]$on, [string]$city) {
+    $w = $state.Wx
+    $city = $city.Trim(); if (-not $city) { $city = 'Podgorica' }
+    $changed = ($city -ne $w.City)
+    $w.On = $on
+    if ($changed) { $w.City = $city; $w.Lat = $null; $w.Lon = $null; $w.Name = ''; $w.Data = $null; $w.Err = '' }
+    $u = [ordered]@{ 'Pocetna/Vrijeme' = $(if ($on) { '1' } else { '0' }); 'Pocetna/Grad' = $(if ($city -eq 'Podgorica') { '' } else { $city }) }
+    if (Update-IniFile $IniFile $u) { foreach ($k in $u.Keys) { $state.IniSaved[$k] = $u[$k] } }
+    if ($on) { $state.WxTimer.Start() } else { $state.WxTimer.Stop() }
+    Update-CerWxView
+    if ($on -and ($changed -or $null -eq $w.Data)) { Start-CerWx -Force }
+}
+if ($state.Wx.On) { $state.WxTimer.Start() }
+
 # ---------- 3.34.3: prozor Prijava se prikaze odmah; ostali moduli se ucitavaju dok se upisuje lozinka ----------
 # (klik i tipkanje dok traje ucitavanje cekaju u redu i obrade se kad se petlja poruka pokrene - dugmad su tada povezana)
 try {

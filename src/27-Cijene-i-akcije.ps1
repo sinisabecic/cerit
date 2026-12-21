@@ -658,7 +658,7 @@ function Show-AkcRemove([string]$preMode) {
     $nDocs = $docN.Count + $docC.Count
     $w = New-WpfWindow $akcRmXaml
     Add-Chrome $w
-    $w.Owner = $oWin
+    $w.Owner = (Get-CerOwner $oWin)
     $a = @{ Win = $w; Conn = $conn; DocN = $docN; DocC = $docC; Pairs = $pairs; Sig = ''; Count = 0; Applied = $false; Result = ''; Ok = $true }
     foreach ($n in @('RmModeDocs', 'RmModeItems', 'RmModeIdents', 'RmModeKlas', 'RmModeExp', 'RmIdents', 'RmKlas', 'RmOnlyExp', 'RmWh', 'RmWhAll', 'RmWhNone', 'RmWhHint',
                      'RmCrit', 'RmPreview', 'RmSum', 'RmGrid', 'RmMsg', 'RmApply')) { $a[$n] = $w.FindName($n) }
@@ -910,7 +910,7 @@ function Show-AkcImport {
     if ($null -eq $state.Prc.Wh -or $state.Prc.Wh.Count -eq 0) { Set-Msg $ocStatus 'Nema objekata sa cijenama u ovoj bazi.' 'err'; return }
     $w = New-WpfWindow $akcXaml
     Add-Chrome $w
-    $w.Owner = $oWin
+    $w.Owner = (Get-CerOwner $oWin)
     $a = @{ Win = $w; Conn = $conn; Items = $null; File = ''; Prev = $null; Applied = $false; Result = ''; Ok = $true }
     foreach ($n in @('AkFile', 'AkBrowse', 'AkTpl', 'AkParse', 'AkErrors', 'AkWh', 'AkWhAll', 'AkWhNone', 'AkRecalc', 'AkPreview', 'AkGrid', 'AkSum', 'AkMsg', 'AkUndo', 'AkApply')) { $a[$n] = $w.FindName($n) }
     $state.AkcDlg = $a

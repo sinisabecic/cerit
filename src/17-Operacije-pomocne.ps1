@@ -84,9 +84,9 @@ function Get-OActiveWindow {
     foreach ($w in @($state.SqlRun.Win, $state.KSubjSifDlg.Win, $state.KSubjDlg.Win, $state.KUsrDlg.Win, $state.KCntDlg.Win, $state.KSqlDlg.Win, $state.IdDlg.Win, $state.PicImp.Win, $state.UpdDlg.Win, $state.PubDlg.Win, $state.MailDlg.Win, $state.Pick.Win, $state.Sig.Win, $state.OLogDlg.Win, $state.RepLog.Win, $state.RepDlg.Win, $state.Art.Win, $state.Doc.Win, $state.KorDocs.Win, $state.KRec.Win)) {
         if ($null -ne $w -and $w.IsVisible) { return $w }
     }
-    if ($null -ne $fWin -and $fWin.IsVisible -and $fWin.IsActive) { return $fWin }            # Kompanija
-    if ($null -ne $prWin -and $prWin.IsVisible -and $prWin.IsActive) { return $prWin }        # Problemi i rjesenja
-    if ($null -ne $ktWin -and $ktWin.IsVisible -and $ktWin.IsActive) { return $ktWin }        # Kontakti
+    if ($null -ne $fWin -and $fWin.IsVisible -and (Test-CerWinActive $fWin)) { return $fWin }            # Kompanija
+    if ($null -ne $prWin -and $prWin.IsVisible -and (Test-CerWinActive $prWin)) { return $prWin }        # Problemi i rjesenja
+    if ($null -ne $ktWin -and $ktWin.IsVisible -and (Test-CerWinActive $ktWin)) { return $ktWin }        # Kontakti
     if ($null -ne $kWin -and $kWin.IsVisible -and -not $oWin.IsVisible) { return $kWin }      # Sifarnici
     return $oWin
 }
@@ -481,7 +481,7 @@ function Get-OWhere($conn) { return "u bazi '$($conn.Database)' na serveru '$($c
 function Show-OPicker($conn, [string]$title, [string]$hint, [string]$sql, $cols, $owner = $null) {
     $w = New-WpfWindow $pickerXaml
     Add-Chrome $w
-    $w.Owner = $(if ($null -ne $owner) { $owner } else { $oWin })
+    $w.Owner = (Get-CerOwner $(if ($null -ne $owner) { $owner } else { $oWin }))
     $w.Title = "Cer IT - $title"
     $state.Pick = @{ Win = $w; Grid = $w.FindName('PickGrid'); Search = $w.FindName('PickSearch'); Info = $w.FindName('PickInfo')
                      Sql = $sql; Conn = $conn; Result = $null }

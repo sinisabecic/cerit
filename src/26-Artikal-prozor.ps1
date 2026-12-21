@@ -8,7 +8,7 @@ function Show-OArticle([string]$ident, [string]$source, $conn = $null, $owner = 
     if ($null -eq $conn -or -not $ident.Trim()) { return }
     $w = New-WpfWindow $artXaml
     Add-Chrome $w
-    $w.Owner = $(if ($null -ne $owner) { $owner } else { $oWin })
+    $w.Owner = (Get-CerOwner $(if ($null -ne $owner) { $owner } else { $oWin }))
     $a = @{ Win = $w; Ident = $ident.Trim(); Conn = $conn; Source = $source; Changed = $false; Loading = $false
             Row = $null; OrigName = ''; DescrDirty = $false; TechDirty = $false; FieldBoxes = @{}; FieldOrig = @{}
             AttrRows = (New-Object System.Collections.ArrayList); PicBytes = $null; PicChanged = $false; ValsTarget = $null; ValsCache = @{}

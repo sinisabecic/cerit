@@ -10,7 +10,7 @@ DECLARE @nobj int = (SELECT COUNT(*) FROM @obj);
 DECLARE @il TABLE (i varchar(16) COLLATE DATABASE_DEFAULT PRIMARY KEY);                   -- 3.61.0: izabrani artikli
 INSERT INTO @il (i) SELECT DISTINCT LTRIM(RTRIM(x.i.value('.', 'varchar(16)'))) FROM @idl.nodes('/r/i') x(i) WHERE LTRIM(RTRIM(x.i.value('.', 'varchar(16)'))) <> '';
 DECLARE @nil int = (SELECT COUNT(*) FROM @il);
-SELECT COUNT(DISTINCT m.acKey) AS Dokumenata, COUNT(*) AS Stavki, CAST(ISNULL(SUM(mi.anPVVATBase), 0) AS decimal(19, 2)) AS Vrijednost
+SELECT COUNT(DISTINCT m.acKey) AS Dokumenata, COUNT(*) AS Stavki, CAST(ISNULL(SUM(CASE WHEN ABS(mi.anPVVATBase) < 1e11 THEN mi.anPVVATBase ELSE 0 END), 0) AS decimal(28, 2)) AS Vrijednost
 FROM dbo.tHE_Move m
     JOIN @dt d ON d.v = m.acDocType
     JOIN dbo.tHE_MoveItem mi ON mi.acKey = m.acKey

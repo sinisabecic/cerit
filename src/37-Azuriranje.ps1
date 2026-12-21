@@ -85,7 +85,7 @@ function Show-UpdDialog($s, [switch]$StartNow) {
     $w = New-WpfWindow $azurXaml
     Add-Chrome $w
     $own = @($pWin, $lnWin, $mainWin | Where-Object { $null -ne $_ -and $_.IsVisible }) | Select-Object -First 1
-    if ($own -and $own.IsActive) { $w.Owner = $own } elseif ($null -ne $lnWin -and $lnWin.IsVisible) { $w.Owner = $lnWin } else { $w.WindowStartupLocation = 'CenterScreen'; $w.Topmost = $true }
+    if ($own -and (Test-CerWinActive $own)) { $w.Owner = (Get-CerOwner $own) } elseif ($null -ne $lnWin -and $lnWin.IsVisible) { $w.Owner = (Get-CerOwner $lnWin) } else { $w.WindowStartupLocation = 'CenterScreen'; $w.Topmost = $true }
     $d = @{ Win = $w; S = $s; Done = $false; Busy = $false; Prog = $null; StartNow = [bool]$StartNow }
     foreach ($n in @('UpdTitle', 'UpdVer', 'UpdMeta', 'UpdMandatory', 'UpdMandatoryText', 'UpdNotes', 'UpdMsg', 'UpdNow', 'UpdLater',
                      'UpdNotesPanel', 'UpdProg', 'UpdProgPct', 'UpdProgTitle', 'UpdProgBar', 'UpdProgInfo',
@@ -394,7 +394,7 @@ function Show-PubDialog {
     if (-not $UpdPublish) { return }
     $w = New-WpfWindow $objavaXaml
     Add-Chrome $w
-    $w.Owner = $pWin
+    $w.Owner = (Get-CerOwner $pWin)
     $d = @{ Win = $w; Info = $null }
     foreach ($n in @('PubFolder', 'PubBrowse', 'PubFiles', 'PubDb', 'PubNotes', 'PubMandatory', 'PubSetup', 'PubMsg', 'PubOk', 'PubCancel')) { $d[$n] = $w.FindName($n) }
     $state.PubDlg = $d

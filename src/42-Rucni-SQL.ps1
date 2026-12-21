@@ -217,7 +217,7 @@ function Show-CerSqlRun([string]$sql = '', [switch]$Run, $owner = $null) {
     $w = New-WpfWindow $sqlRunXaml
     Add-Chrome $w
     if ($null -ne $owner -and $owner.IsVisible) {
-        $w.Owner = $owner
+        $w.Owner = (Get-CerOwner $owner)
         $wa = Get-WindowWorkArea $owner
         if ($null -ne $wa -and $wa.Width -gt 0) { $w.Width = [Math]::Min($w.Width, $wa.Width - 40); $w.Height = [Math]::Min($w.Height, $wa.Height - 40) }
     } else { $w.WindowStartupLocation = [System.Windows.WindowStartupLocation]::CenterScreen }
