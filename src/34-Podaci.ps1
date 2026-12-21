@@ -572,6 +572,7 @@ function Export-CerPdf($owner, [string]$fileName, [string]$title, [string]$subti
     # redovi: string[] ili (3.32.0) @{ Band = naslov grupe; NewPage } i @{ Cells; Bold } (zbir grupe / UKUPNO)
     # slike artikala (3.37.0): oznaka u celiji -> slika iz kesa, $o.Pics.Px px (1/100 inca = px * 100 / 96), kolona Slika te sirine
     $state.TblPrn = @{ Title = $title; Sub = $subtitle; Headers = $headers; Rows = @($rows); W = $weights; Idx = 0; Page = 0; O = $o; Logo = $logo; Firm = $firmName; Z = 0
+                       Look = $(if ($opt -and $opt.ContainsKey('Look')) { $opt.Look } else { $TblLook })       # 3.72.0: izgled tabele
                        PicImg = @{}; PicMark = [string][char]1 + 'IMG:'; PicU = $(if ($null -ne $o.Pics) { [single]([int]$o.Pics.Px * 100.0 / 96.0) } else { [single]0 })
                        AkcMark = [string][char]2 + 'AKC:'                    # cijena sa akcijom (3.42.0): oznaka + stara + [char]2 + nova
                        FO = [System.Drawing.Font]::new('Segoe UI', [single]($fs * 0.88), [System.Drawing.FontStyle]::Strikeout)
@@ -647,14 +648,22 @@ function Export-CerPdf($owner, [string]$fileName, [string]$title, [string]$subti
         $hh = [single]0
         for ($i = 0; $i -lt $t.Headers.Count; $i++) { $hh = [Math]::Max($hh, $g.MeasureString($t.Headers[$i], $t.FH, [int][Math]::Max(1, $cw[$i] - 2 * $pad), $sfL).Height) }
         $hh += 2 * $pad
-        if ($o.Fill) { $g.FillRectangle([System.Drawing.SolidBrush]::new([System.Drawing.Color]::FromArgb(238, 238, 238)), [single]$b.Left, $y, [single]$b.Width, $hh) }
+        $lk = $t.Look
+        $dc = { param([string]$hex) [System.Drawing.ColorTranslator]::FromHtml($hex) }
+        $hFg = $black
+        if ($null -ne $lk -and $o.Fill) {
+            if ($lk.HeadBg) { $g.FillRectangle([System.Drawing.SolidBrush]::new((& $dc $lk.HeadBg)), [single]$b.Left, $y, [single]$b.Width, $hh) }
+            $hFg = [System.Drawing.SolidBrush]::new((& $dc $lk.HeadFg))
+        }
+        elseif ($o.Fill) { $g.FillRectangle([System.Drawing.SolidBrush]::new([System.Drawing.Color]::FromArgb(238, 238, 238)), [single]$b.Left, $y, [single]$b.Width, $hh) }
         $x = [single]$b.Left
         for ($i = 0; $i -lt $t.Headers.Count; $i++) {
-            $g.DrawString($t.Headers[$i], $t.FH, $black, [System.Drawing.RectangleF]::new($x + $pad, $y + $pad, [Math]::Max(1, $cw[$i] - 2 * $pad), $hh), (& $sfOf $i))
+            $g.DrawString($t.Headers[$i], $t.FH, $hFg, [System.Drawing.RectangleF]::new($x + $pad, $y + $pad, [Math]::Max(1, $cw[$i] - 2 * $pad), $hh), (& $sfOf $i))
             if ($o.Lines) { $g.DrawRectangle($linePen, $x, $y, $cw[$i], $hh) }
             $x += $cw[$i]
         }
         if (-not $o.Fill -and -not $o.Lines) { $g.DrawLine([System.Drawing.Pen]::new([System.Drawing.Color]::Black, 1), [single]$b.Left, $y + $hh, [single]$b.Right, $y + $hh) }
+        elseif ($null -ne $lk -and $o.Fill) { $g.DrawLine([System.Drawing.Pen]::new((& $dc $lk.HeadLine), [single][Math]::Max(1, $lk.HeadLineW * 1.4)), [single]$b.Left, $y + $hh, [single]$b.Right, $y + $hh) }
         $y += $hh
         $bottom = [single]($b.Bottom - 18)
         $onPage = 0
@@ -665,7 +674,8 @@ function Export-CerPdf($owner, [string]$fileName, [string]$title, [string]$subti
                 $bh = [single]($g.MeasureString([string]$r.Band, $t.FH).Height + 2 * $pad + 2)
                 if ($onPage -gt 0 -and ($r.NewPage -or $y + 3 * $bh -gt $bottom)) { break }
                 $rect = [System.Drawing.RectangleF]::new([single]$b.Left, $y, [single]$b.Width, $bh)
-                if ($o.Fill) { $g.FillRectangle([System.Drawing.SolidBrush]::new([System.Drawing.Color]::FromArgb(253, 235, 211)), $rect) }
+                if ($o.Fill -and $null -ne $lk) { $g.FillRectangle([System.Drawing.SolidBrush]::new((& $dc $lk.Light)), $rect); $g.FillRectangle([System.Drawing.SolidBrush]::new((& $dc $lk.Base)), [single]$b.Left, $y, [single]3, $bh) }
+                elseif ($o.Fill) { $g.FillRectangle([System.Drawing.SolidBrush]::new([System.Drawing.Color]::FromArgb(253, 235, 211)), $rect) }
                 else { $g.DrawRectangle($linePen, [single]$b.Left, $y, [single]$b.Width, $bh) }
                 $g.DrawString([string]$r.Band, $t.FH, $black, [System.Drawing.RectangleF]::new([single]$b.Left + $pad, $y + $pad + 1, [single]$b.Width - 2 * $pad, $bh), $sfL)
                 $y += $bh; $t.Idx++; $onPage++
@@ -684,7 +694,7 @@ function Export-CerPdf($owner, [string]$fileName, [string]$title, [string]$subti
             $rh += 2 * $pad
             if ($y + $rh -gt $bottom -and $y -gt $b.Top + $hh + 40) { break }     # novi red ne staje: sljedeca strana
             if ($bold) { if ($o.Fill) { $g.FillRectangle([System.Drawing.SolidBrush]::new([System.Drawing.Color]::FromArgb(236, 236, 236)), [single]$b.Left, $y, [single]$b.Width, $rh) } }
-            elseif ($o.Zebra -and $t.Z % 2 -eq 1) { $g.FillRectangle([System.Drawing.SolidBrush]::new([System.Drawing.Color]::FromArgb(246, 246, 246)), [single]$b.Left, $y, [single]$b.Width, $rh) }
+            elseif ($o.Zebra -and $t.Z % 2 -eq 1) { $g.FillRectangle([System.Drawing.SolidBrush]::new($(if ($null -ne $lk -and $o.Fill) { & $dc $lk.ZebraBg } else { [System.Drawing.Color]::FromArgb(246, 246, 246) })), [single]$b.Left, $y, [single]$b.Width, $rh) }
             $x = [single]$b.Left
             for ($i = 0; $i -lt $t.Headers.Count; $i++) {
                 $cv = [string]$cells[$i]

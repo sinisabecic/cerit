@@ -316,6 +316,9 @@
                 <TextBlock Text="Strana PDF-a" Style="{StaticResource Label}"/>
                 <ComboBox x:Name="RuFmtOrient" Height="34"/>
               </StackPanel>
+              <!-- 3.72.0: izgled tabele u prilogu (Posalji-Izvjestaje.ps1 1.37.0) -->
+              <TextBlock Text="Izgled tabele (Excel i PDF)" Style="{StaticResource Label}" Margin="0,12,0,6"/>
+              <StackPanel x:Name="RuTblHost"/>
               <TextBlock x:Name="RuFmtHint" Margin="2,10,0,0" FontSize="11" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"/>
               <Grid x:Name="RuPrevHead" Margin="0,12,0,4">
                 <Grid.ColumnDefinitions>

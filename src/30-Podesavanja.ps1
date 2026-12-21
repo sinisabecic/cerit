@@ -170,6 +170,32 @@ function Save-Settings {
 $pWin.FindName('BtnOpenFirmaP').Add_Click({ [void](Open-CerModule 'Kompanija') })        # 3.70.0: jedan prozor - prelazak na stranicu Kompanija
 $pWin.FindName('BtnStockDefP').Add_Click({ $pWin.FindName('TxtStockP').Text = ($DefaultStockWh -join ', ') })
 # ---------- Izgled: tema, boja, font, velicina prikaza ----------
+# 3.72.0: animacije i efekti - upis u config.ini [Izgled] i primjena odmah (oznake: ponovo boje svih prozora)
+function Save-PFx {
+    $u = [ordered]@{ 'Izgled/Animacije' = $(if ($state.AnimOn) { '' } else { '0' })
+                     'Izgled/BrzinaAnimacija' = $(if ($state.AnimSpeed -lt 0.9) { 'BRZE' } elseif ($state.AnimSpeed -gt 1.1) { 'SPORIJE' } else { '' })
+                     'Izgled/SjajPolja' = $(if ($state.InputGlow) { '' } else { '0' }); 'Izgled/PodizanjeKartica' = $(if ($state.CardLift) { '' } else { '0' })
+                     'Izgled/Oznake' = $(if ($state.BadgeMode -eq 'TACKA') { 'TACKA' } else { '' }) }
+    $ch = [ordered]@{}
+    foreach ($k in $u.Keys) { if ([string]$state.IniSaved[$k] -cne [string]$u[$k]) { $ch[$k] = $u[$k] } }
+    if ($ch.Count -gt 0 -and (Update-IniFile $IniFile $ch)) { foreach ($k in $ch.Keys) { $state.IniSaved[$k] = $ch[$k] } }
+}
+# oznake za probu (iste boje kao u tabelama Logova)
+function Update-PFxDemo {
+    $pn = $pWin.FindName('PnlFxBadgesP')
+    if ($null -eq $pn) { return }
+    $pn.Children.Clear()
+    foreach ($b in @(@('Novo', '#30D158'), @('Izmjena', '#FF9F0A'), @('Brisanje', '#FF453A'))) {
+        $g = New-Object System.Windows.Controls.Grid; $g.Margin = [System.Windows.Thickness]::new(0, 0, 8, 0); $g.VerticalAlignment = 'Center'
+        $bg = New-Object System.Windows.Controls.Border; $bg.CornerRadius = [System.Windows.CornerRadius]::new(9); $bg.Background = New-CerBrush $b[1]
+        $bg.SetResourceReference([System.Windows.UIElement]::OpacityProperty, 'BadgeFillOpacity')
+        $sp = New-Object System.Windows.Controls.StackPanel; $sp.Orientation = 'Horizontal'; $sp.SetResourceReference([System.Windows.FrameworkElement]::MarginProperty, 'BadgePad')
+        $el = New-Object System.Windows.Shapes.Ellipse; $el.Width = 8; $el.Height = 8; $el.Fill = New-CerBrush $b[1]; $el.Margin = [System.Windows.Thickness]::new(0, 1, 6, 0); $el.VerticalAlignment = 'Center'
+        $tb = New-Object System.Windows.Controls.TextBlock; $tb.Text = $b[0]; $tb.VerticalAlignment = 'Center'
+        [void]$sp.Children.Add($el); [void]$sp.Children.Add($tb); [void]$g.Children.Add($bg); [void]$g.Children.Add($sp)
+        [void]$pn.Children.Add($g)
+    }
+}
 # 3.71.0: mjesto za vremensku prognozu (Podesavanja - Pocetna)
 function Invoke-PWxApply {
     $t = $pWin.FindName('TxtWxCityP').Text.Trim()
@@ -280,6 +306,28 @@ function Initialize-PLook {
         })
     }
     # velicina prozora modula
+    # 3.72.0: animacije i efekti
+    $cs = $pWin.FindName('CmbAnimSpeedP')
+    foreach ($x in @(@('Brze', 0.6), @('Normalne', 1.0), @('Sporije', 1.6))) { $it = New-Object System.Windows.Controls.ComboBoxItem; $it.Content = $x[0]; $it.Tag = [double]$x[1]; [void]$cs.Items.Add($it) }
+    $cs.Add_SelectionChanged({ if ($state.PLookLoading -or $null -eq $this.SelectedItem) { return }; $state.AnimSpeed = [double]$this.SelectedItem.Tag; Save-PFx })
+    $pWin.FindName('ChkAnimP').Add_Click({ if ($state.PLookLoading) { return }; $state.AnimOn = ($this.IsChecked -eq $true); Save-PFx; Update-PLook })
+    $pWin.FindName('ChkGlowP').Add_Click({ if ($state.PLookLoading) { return }; $state.InputGlow = ($this.IsChecked -eq $true); Save-PFx })
+    $pWin.FindName('ChkLiftP').Add_Click({ if ($state.PLookLoading) { return }; $state.CardLift = ($this.IsChecked -eq $true); Save-PFx })
+    foreach ($rn in @('RdBadgePillP', 'RdBadgeDotP')) {
+        $pWin.FindName($rn).Add_Checked({
+            if ($state.PLookLoading) { return }
+            $state.BadgeMode = $(if ($this.Name -eq 'RdBadgeDotP') { 'TACKA' } else { 'BEDZ' })
+            Save-PFx
+            foreach ($w in @($mainWin, $lnWin, $sWin, $wWin, $oWin, $kWin, $pWin, $fWin, $prWin, $ktWin)) { if ($null -ne $w) { try { Set-WindowTheme $w } catch { } } }
+        })
+    }
+    Update-PFxDemo
+    # 3.72.0: izgled tabela (Excel i PDF)
+    $th = $pWin.FindName('TblHostP')
+    if ($null -ne $th -and $null -eq $state.PTblPick) {
+        $state.PTblPick = New-CerTblPicker $th { Save-CerTblPref $state.PTblPick } -Preview
+        Set-CerTblPick $state.PTblPick $TblLook
+    }
     $pWin.FindName('ChkWxP').Add_Click({
         if ($state.PLookLoading) { return }
         Set-CerWxConfig ([bool]$this.IsChecked) $pWin.FindName('TxtWxCityP').Text
@@ -366,6 +414,20 @@ function Update-PLook {
         $cf.SelectedItem = @($cf.Items | Where-Object { [string]$_.Tag -eq $state.FontName }) | Select-Object -First 1
         $cz = $pWin.FindName('CmbZoomP')
         $cz.SelectedItem = @($cz.Items | Where-Object { [int]$_.Tag -eq [int]$state.Zoom }) | Select-Object -First 1
+        # 3.72.0: animacije i efekti
+        $state.PLookLoading = $true
+        try {
+            $pWin.FindName('ChkAnimP').IsChecked = [bool]$state.AnimOn
+            $cs = $pWin.FindName('CmbAnimSpeedP'); $cs.SelectedItem = @($cs.Items | Where-Object { [Math]::Abs([double]$_.Tag - [double]$state.AnimSpeed) -lt 0.01 }) | Select-Object -First 1
+            $cs.IsEnabled = [bool]$state.AnimOn
+            $pWin.FindName('ChkGlowP').IsChecked = [bool]$state.InputGlow
+            $pWin.FindName('ChkLiftP').IsChecked = [bool]$state.CardLift
+            $pWin.FindName('RdBadgePillP').IsChecked = ($state.BadgeMode -ne 'TACKA'); $pWin.FindName('RdBadgeDotP').IsChecked = ($state.BadgeMode -eq 'TACKA')
+            $sysAnim = $true; try { $sysAnim = [bool][System.Windows.SystemParameters]::ClientAreaAnimation } catch { }
+            $pWin.FindName('TxtAnimP').Text = $(if (-not $sysAnim) { 'Windows ima isključene animacije (Postavke - Pristupačnost - Vizuelni efekti), pa ih ni Cer IT ne prikazuje.' } else { 'Važi odmah. Oznake (bedževi) su u tabelama Operacija (vrsta dokumenta, akcije) i Logova.' })
+        } finally { $state.PLookLoading = $false }
+        # 3.72.0: izgled tabela - izbor iz prozora za mejl / izvoz
+        if ($null -ne $state.PTblPick -and -not $state.PTblPick.Busy) { Set-CerTblPick $state.PTblPick $TblLook }
         # 3.71.0: Pocetna - vremenska prognoza
         $state.PLookLoading = $true
         try { $pWin.FindName('ChkWxP').IsChecked = [bool]$state.Wx.On; $tc = $pWin.FindName('TxtWxCityP'); if (-not $tc.IsKeyboardFocusWithin) { $tc.Text = [string]$state.Wx.City } } finally { $state.PLookLoading = $false }

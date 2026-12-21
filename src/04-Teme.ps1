@@ -145,6 +145,13 @@ $ThemeAccents = [ordered]@{
     Indigo     = @{ Label = 'Indigo';             A = '#4F46E5'; H = '#6366F1'; Pr = '#4338CA'; On = '#FFFFFF'; TD = '#8B8DFF'; TL = '#3F37C9'; CD = '#1F1D45'; CL = '#E0E0FF'; L2 = '#8B5CF6' }
     Nebo       = @{ Label = 'Nebo';               A = '#0EA5E9'; H = '#38BDF8'; Pr = '#0284C7'; On = '#FFFFFF'; TD = '#5CC8FF'; TL = '#0369A1'; CD = '#0F2A3A'; CL = '#DCF2FD'; L2 = '#22D3EE' }
     Limeta     = @{ Label = 'Limeta';             A = '#65A30D'; H = '#7CB518'; Pr = '#4D7C0F'; On = '#FFFFFF'; TD = '#A3E635'; TL = '#3F6212'; CD = '#22300F'; CL = '#ECFCCB'; L2 = '#22A06B' }
+    # 3.72.0
+    Bordo      = @{ Label = 'Bordo';              A = '#9F1239'; H = '#B4234B'; Pr = '#85102F'; On = '#FFFFFF'; TD = '#F27A96'; TL = '#881337'; CD = '#3A1520'; CL = '#FCE4EA'; L2 = '#E0434F' }
+    Magenta    = @{ Label = 'Magenta';            A = '#C026D3'; H = '#D046E2'; Pr = '#A21CAF'; On = '#FFFFFF'; TD = '#E879F9'; TL = '#A21CAF'; CD = '#36163B'; CL = '#FAE3FC'; L2 = '#8B5CF6' }
+    Ponocna    = @{ Label = 'Ponoćna plava';      A = '#1E40AF'; H = '#2D52C7'; Pr = '#1E3A8A'; On = '#FFFFFF'; TD = '#7EA2FF'; TL = '#1E3A8A'; CD = '#141F3D'; CL = '#DDE5FB'; L2 = '#0EA5E9' }
+    Cokolada   = @{ Label = 'Čokolada';           A = '#8B5A2B'; H = '#9F6B39'; Pr = '#734920'; On = '#FFFFFF'; TD = '#D9A36F'; TL = '#6B4220'; CD = '#2F2218'; CL = '#F3E6D8'; L2 = '#B87333' }
+    Maslinasta = @{ Label = 'Maslinasta';         A = '#6B8E23'; H = '#7DA22E'; Pr = '#577519'; On = '#FFFFFF'; TD = '#B5D46A'; TL = '#4F6B16'; CD = '#262E14'; CL = '#EEF5DC'; L2 = '#22A06B' }
+    Lavanda    = @{ Label = 'Lavanda';            A = '#9B87F5'; H = '#AC9BF7'; Pr = '#8270E8'; On = '#17123A'; TD = '#C3B6FF'; TL = '#6D5BD0'; CD = '#24203F'; CL = '#EFEBFF'; L2 = '#E64980' }
 }
 # Gotove kombinacije (3.33.0): osnova + boja jednim klikom (Podesavanja - Izgled)
 $ThemePresets = [ordered]@{
@@ -352,6 +359,10 @@ function Set-WindowTheme($win) {
     $mac = ($state.WinStyle -eq 'macOS')
     # macOS i novi izgled Cer IT (3.69.0): bez linije u boji ispod trake (traka se od sadrzaja odvaja samo tankom linijom)
     $win.Resources['BrandLineBrush'] = $(if ($mac -or $state.Theme -like 'Moderna*') { [System.Windows.Media.Brushes]::Transparent } else { $lg.psobject.BaseObject })
+    # 3.72.0: oznake u tabelama - bedz (obojena kapsula) ili tacka u boji
+    $pill = ($state.BadgeMode -ne 'TACKA')
+    $win.Resources['BadgeFillOpacity'] = [double]$(if ($pill) { 0.16 } else { 0.0 })
+    $win.Resources['BadgePad'] = $(if ($pill) { [System.Windows.Thickness]::new(7, 2, 9, 2) } else { [System.Windows.Thickness]::new(0) })
     # elementi koji se vide samo uz Windows stil (logotip i razdjelnik u trakama modula)
     $win.Resources['WinOnlyVisibility'] = $(if ($mac) { [System.Windows.Visibility]::Collapsed } else { [System.Windows.Visibility]::Visible })
     # logotip: prilagodjena slika (BrandImage) ili vektorski znak Cer IT (BrandMarkVisibility)

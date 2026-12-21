@@ -79,6 +79,255 @@ $XlsxPalette = @(
     @('FFD8F2F2', 'FF8CCFCF'),      # tirkizna
     @('FFFBE1EA', 'FFEBA1BA'),      # roza
     @('FFEAEAEA', 'FFBDBDBD'))      # siva
+# 3.72.0 / 1.37.0: izgled tabele u Excelu i PDF-u - tema boja, zaglavlje, naizmjenicno osjenceni redovi, linije. Isti kod je u
+# Cer IT-u (06) i u Posalji-Izvjestaje.ps1. $TblLook ($null = kao ranije) citaju Write-Xlsx i Write-CerPdf.
+$TblThemes = [ordered]@{
+    CEROVO     = @{ Name = 'Narandžasta (CEROVO)'; Base = '#E8830C'; Deep = '#8A4B06'; Light = '#FDEBD3'; Zebra = '#FFF4E6' }
+    PLAVA      = @{ Name = 'Plava';                Base = '#2563EB'; Deep = '#1E3A8A'; Light = '#DBEAFE'; Zebra = '#EEF4FF' }
+    ZELENA     = @{ Name = 'Zelena';               Base = '#059669'; Deep = '#065F46'; Light = '#D1FAE5'; Zebra = '#EBF8F2' }
+    TIRKIZNA   = @{ Name = 'Tirkizna';             Base = '#0F7B8A'; Deep = '#0B4F59'; Light = '#CCEFF2'; Zebra = '#E9F6F7' }
+    LJUBICASTA = @{ Name = 'Ljubičasta';           Base = '#7C3AED'; Deep = '#4C1D95'; Light = '#EDE9FE'; Zebra = '#F4F0FF' }
+    ROZA       = @{ Name = 'Roza';                 Base = '#DB2777'; Deep = '#831843'; Light = '#FCE7F3'; Zebra = '#FDF0F6' }
+    CRVENA     = @{ Name = 'Crvena';               Base = '#DC2626'; Deep = '#7F1D1D'; Light = '#FEE2E2'; Zebra = '#FEF1F1' }
+    GRAFIT     = @{ Name = 'Grafit';               Base = '#334155'; Deep = '#0F172A'; Light = '#E2E8F0'; Zebra = '#F1F4F8' }
+    SIVA       = @{ Name = 'Siva (za štampu)';     Base = '#4B5563'; Deep = '#111827'; Light = '#E5E7EB'; Zebra = '#F2F2F3' }
+}
+$TblHeads = [ordered]@{ PUNO = 'Puna boja'; SVIJETLO = 'Svijetla boja'; LINIJA = 'Samo linija'; SIVO = 'Sivo (klasično)' }
+$TblGrids = [ordered]@{ BEZ = 'Bez linija'; REDOVI = 'Linije između redova'; MREZA = 'Mreža (uokvirene ćelije)' }
+$TblLook = $null
+# tema (kljuc iz $TblThemes), zaglavlje, naizmjenicni redovi, linije -> boje; nepoznata tema = $null (izgled kao ranije)
+function Get-TblLook($tema, $zag, $zebra, $lin) {
+    $t = ([string]$tema).Trim().ToUpperInvariant()
+    if (-not $t -or -not $TblThemes.Contains($t)) { return $null }
+    $th = $TblThemes[$t]
+    $z = ([string]$zag).Trim().ToUpperInvariant(); if (-not $TblHeads.Contains($z)) { $z = 'PUNO' }
+    $l = ([string]$lin).Trim().ToUpperInvariant(); if (-not $TblGrids.Contains($l)) { $l = 'BEZ' }
+    $zb = $true
+    if ($null -ne $zebra) { $zb = @('0', 'false', 'ne', 'no', 'off') -notcontains ([string]$zebra).Trim().ToLowerInvariant() }
+    $r = @{ Tema = $t; Zaglavlje = $z; Zebra = $zb; Linije = $l; Base = $th.Base; Deep = $th.Deep; Light = $th.Light; ZebraBg = $th.Zebra; Grid = '#D3D8DE' }
+    switch ($z) {
+        'PUNO'     { $r.HeadBg = $th.Base;  $r.HeadFg = '#FFFFFF'; $r.HeadLine = $th.Deep;  $r.HeadLineW = 0.8 }
+        'SVIJETLO' { $r.HeadBg = $th.Light; $r.HeadFg = $th.Deep;  $r.HeadLine = $th.Base;  $r.HeadLineW = 1.0 }
+        'LINIJA'   { $r.HeadBg = '';        $r.HeadFg = $th.Deep;  $r.HeadLine = $th.Base;  $r.HeadLineW = 1.6 }
+        default    { $r.HeadBg = '#EEF1F4'; $r.HeadFg = '#2B3138'; $r.HeadLine = '#C9D0D6'; $r.HeadLineW = 0.6 }
+    }
+    return $r
+}
+# izgled tabele u gotov Excel (dijelovi paketa prije zapisa): stil zaglavlja kolona (drugi stil u cellXfs) dobija svoj font, podlogu i
+# liniju; listovi sa tabelom (autoFilter) uslovno formatiranje - naizmjenicni redovi (ne u tabeli sa bojama grupa) i linije
+function Set-XlsxTblLook($parts, $look, [int]$nPal) {
+    $hx = { param($c) 'FF' + ([string]$c).TrimStart('#').ToUpperInvariant() }
+    $st = [string]$parts['xl/styles.xml']
+    $cnt = { param($tag) [int]([regex]::Match($st, '<' + $tag + ' count="(\d+)"').Groups[1].Value) }
+    $nFont = & $cnt 'fonts'; $nFill = & $cnt 'fills'; $nBord = & $cnt 'borders'
+    $st = $st.Replace('</fonts>', '<font><b/><sz val="11"/><color rgb="' + (& $hx $look.HeadFg) + '"/><name val="Calibri"/><family val="2"/></font></fonts>')
+    $fill = $(if ($look.HeadBg) { '<fill><patternFill patternType="solid"><fgColor rgb="' + (& $hx $look.HeadBg) + '"/><bgColor indexed="64"/></patternFill></fill>' } else { '<fill><patternFill patternType="none"/></fill>' })
+    $st = $st.Replace('</fills>', $fill + '</fills>')
+    $g = '<color rgb="' + (& $hx $look.Grid) + '"/>'
+    $side = $(if ($look.Linije -eq 'MREZA') { '<left style="thin">' + $g + '</left><right style="thin">' + $g + '</right><top style="thin">' + $g + '</top>' } else { '<left/><right/><top/>' })
+    $st = $st.Replace('</borders>', '<border>' + $side + '<bottom style="' + $(if ($look.HeadLineW -ge 1.5) { 'medium' } else { 'thin' }) + '"><color rgb="' + (& $hx $look.HeadLine) + '"/></bottom><diagonal/></border></borders>')
+    $st = [regex]::Replace($st, '<fonts count="\d+"', '<fonts count="' + ($nFont + 1) + '"')
+    $st = [regex]::Replace($st, '<fills count="\d+"', '<fills count="' + ($nFill + 1) + '"')
+    $st = [regex]::Replace($st, '<borders count="\d+"', '<borders count="' + ($nBord + 1) + '"')
+    $ci = $st.IndexOf('<cellXfs'); $x1 = $st.IndexOf('<xf ', $ci); $x2 = $st.IndexOf('<xf ', $x1 + 4); $x2e = $st.IndexOf('>', $x2)
+    if ($ci -ge 0 -and $x1 -gt $ci -and $x2 -gt $x1 -and $x2e -gt $x2) {
+        $tag = $st.Substring($x2, $x2e - $x2 + 1)
+        $new = $tag -replace 'fontId="\d+"', ('fontId="' + $nFont + '"') -replace 'fillId="\d+"', ('fillId="' + $nFill + '"') -replace 'borderId="\d+"', ('borderId="' + $nBord + '"')
+        if ($new -notmatch 'applyBorder') { $new = $new.Replace(' xfId="0"', ' xfId="0" applyBorder="1"') }
+        $st = $st.Substring(0, $x2) + $new + $st.Substring($x2e + 1)
+    }
+    # 0 = naizmjenicni red (i linije, jer neki programi primijene samo prvo ispunjeno pravilo), 1 = samo linije
+    $bx = $(if ($look.Linije -eq 'MREZA') { '<border><left style="thin">' + $g + '</left><right style="thin">' + $g + '</right><top style="thin">' + $g + '</top><bottom style="thin">' + $g + '</bottom></border>' }
+            elseif ($look.Linije -eq 'REDOVI') { '<border><bottom style="thin">' + $g + '</bottom></border>' } else { '' })
+    $dZebra = '<dxf><fill><patternFill patternType="solid"><bgColor rgb="' + (& $hx $look.ZebraBg) + '"/></patternFill></fill>' + $bx + '</dxf>'
+    $dLine = '<dxf>' + $(if ($bx) { $bx } else { '<border/>' }) + '</dxf>'
+    $st = $st.Replace('</cellStyles>', '</cellStyles><dxfs count="2">' + $dZebra + $dLine + '</dxfs>')
+    $parts['xl/styles.xml'] = $st
+    $grpRx = New-Object System.Text.RegularExpressions.Regex((' s="(' + ((3..(2 + 3 * [Math]::Max(1, $nPal))) -join '|') + ')"'))
+    foreach ($k in @($parts.Keys)) {
+        if ($k -notlike 'xl/worksheets/sheet*.xml') { continue }
+        $x = [string]$parts[$k]
+        $m = [regex]::Match($x, '<autoFilter ref="A1:([A-Z]+)(\d+)"/>')
+        if (-not $m.Success -or [int]$m.Groups[2].Value -lt 2) { continue }
+        $cf = ''; $pri = 1
+        if ($look.Zebra -and -not $grpRx.IsMatch($x)) { $cf += '<cfRule type="expression" dxfId="0" priority="' + $pri + '"><formula>MOD(ROW(),2)=1</formula></cfRule>'; $pri++ }
+        if ($look.Linije -ne 'BEZ') { $cf += '<cfRule type="expression" dxfId="1" priority="' + $pri + '"><formula>TRUE</formula></cfRule>' }
+        if (-not $cf) { continue }
+        $cfx = '<conditionalFormatting sqref="A2:' + $m.Groups[1].Value + $m.Groups[2].Value + '">' + $cf + '</conditionalFormatting>'
+        $i = $x.IndexOf('<drawing '); if ($i -lt 0) { $i = $x.LastIndexOf('</worksheet>') }
+        if ($i -gt 0) { $parts[$k] = $x.Substring(0, $i) + $cfx + $x.Substring($i) }
+    }
+}
+# Cer IT: izgled tabela iz config.ini (Podesavanja - Izgled tabela; prozori za mejl i izvoz)
+$TblLook = Get-TblLook $TblIni.Tema $TblIni.Zag $(if ($TblIni.Zebra) { $TblIni.Zebra } else { $null }) $TblIni.Lin
+# ---------- 3.72.0: izbor izgleda tabele (Excel i PDF) - Podesavanja, izvoz, mejl, pravila izvjestaja ----------
+# Krugovi tema (prvi = Kao ranije), Zaglavlje, Linije i Naizmjenicno osjenceni redovi; -Simple: samo teme i zaglavlje (PDF ispis
+# ima svoje opcije redova i linija); -Preview: mala tabela ispod izbora. $onChange (bez parametara) poslije svake promjene.
+# Kontroler: @{ Root; Tema ('' = kao ranije); Zag; Zebra; Lin; ... } - Get-CerTblPickLook / Set-CerTblPick.
+function Get-CerTblSwatchTemplate([bool]$anim) {
+    $key = $(if ($anim) { 'A' } else { 'N' })
+    if ($null -eq $state.TblSwTpl) { $state.TblSwTpl = @{} }
+    if ($state.TblSwTpl.ContainsKey($key)) { return $state.TblSwTpl[$key] }
+    $sc = { param($to) "<DoubleAnimation Storyboard.TargetName=""Root"" Storyboard.TargetProperty=""(UIElement.RenderTransform).(ScaleTransform.ScaleX)"" To=""$to"" Duration=""0:0:0.12""/>" +
+                       "<DoubleAnimation Storyboard.TargetName=""Root"" Storyboard.TargetProperty=""(UIElement.RenderTransform).(ScaleTransform.ScaleY)"" To=""$to"" Duration=""0:0:0.12""/>" }
+    $trg = $(if ($anim) { "<Trigger Property=""IsMouseOver"" Value=""True""><Trigger.EnterActions><BeginStoryboard><Storyboard>$(& $sc '1.15')</Storyboard></BeginStoryboard></Trigger.EnterActions>" +
+                          "<Trigger.ExitActions><BeginStoryboard><Storyboard>$(& $sc '1')</Storyboard></BeginStoryboard></Trigger.ExitActions></Trigger>" }
+           else { '<Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Fill" Property="Opacity" Value="0.85"/></Trigger>' })
+    $x = '<ControlTemplate xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" TargetType="Button">' +
+         '<Grid x:Name="Root" Background="Transparent" RenderTransformOrigin="0.5,0.5"><Grid.RenderTransform><ScaleTransform ScaleX="1" ScaleY="1"/></Grid.RenderTransform>' +
+         '<Ellipse x:Name="Ring" Margin="1" Stroke="{TemplateBinding BorderBrush}" StrokeThickness="2"/>' +
+         '<Ellipse x:Name="Fill" Margin="5" Fill="{TemplateBinding Background}"/>' +
+         '<ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Grid>' +
+         '<ControlTemplate.Triggers>' + $trg + '<Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Ring" Property="StrokeDashArray" Value="2 1.5"/></Trigger></ControlTemplate.Triggers></ControlTemplate>'
+    $t = [System.Windows.Markup.XamlReader]::Parse($x)
+    $state.TblSwTpl[$key] = $t
+    return $t
+}
+function New-CerBrush([string]$hex) { $b = New-Object System.Windows.Media.SolidColorBrush ([System.Windows.Media.ColorConverter]::ConvertFromString($hex)); $b.Freeze(); return $b }
+function New-CerTblPicker($hostPanel, [scriptblock]$onChange, [switch]$Simple, [switch]$Preview) {
+    $c = @{ Tema = ''; Zag = 'PUNO'; Zebra = $true; Lin = 'BEZ'; OnChange = $onChange; Sw = [ordered]@{}; Busy = $false; Simple = [bool]$Simple; Prev = $null }
+    $root = New-Object System.Windows.Controls.StackPanel
+    $c.Root = $root
+    $wp = New-Object System.Windows.Controls.WrapPanel
+    $tpl = Get-CerTblSwatchTemplate (Test-CerAnimOn)
+    foreach ($k in @(@('') + @($TblThemes.Keys))) {
+        $b = New-Object System.Windows.Controls.Button
+        $b.Template = $tpl; $b.Width = 32; $b.Height = 32; $b.Margin = [System.Windows.Thickness]::new(0, 0, 4, 4)
+        $b.Cursor = [System.Windows.Input.Cursors]::Hand; $b.BorderBrush = [System.Windows.Media.Brushes]::Transparent
+        if ($k) { $b.Background = New-CerBrush $TblThemes[$k].Base; $b.ToolTip = $TblThemes[$k].Name }
+        else {
+            $g = New-Object System.Windows.Media.LinearGradientBrush
+            $g.StartPoint = [System.Windows.Point]::new(0, 0); $g.EndPoint = [System.Windows.Point]::new(1, 1)
+            foreach ($s in @(@('#F7931D', 0.0), @('#F7931D', 0.5), @('#C9D0D6', 0.5), @('#C9D0D6', 1.0))) { [void]$g.GradientStops.Add((New-Object System.Windows.Media.GradientStop ([System.Windows.Media.ColorConverter]::ConvertFromString($s[0])), $s[1])) }
+            $g.Freeze(); $b.Background = $g
+            $b.ToolTip = 'Kao ranije: narandžasto zaglavlje u Excelu, sivo u PDF-u'
+        }
+        $b.Tag = @{ C = $c; K = $k }
+        $b.Add_Click({ param($s, $e) $cc = $s.Tag.C; $cc.Tema = [string]$s.Tag.K; Update-CerTblPick $cc; Invoke-CerTblPickChanged $cc })
+        $c.Sw[$k] = $b
+        [void]$wp.Children.Add($b)
+    }
+    [void]$root.Children.Add($wp)
+    $nm = New-Object System.Windows.Controls.TextBlock
+    $nm.FontSize = 11.5; $nm.Margin = [System.Windows.Thickness]::new(2, 0, 0, 8); $nm.SetResourceReference([System.Windows.Controls.TextBlock]::ForegroundProperty, 'MutedBrush')
+    $c.NameTb = $nm; [void]$root.Children.Add($nm)
+    $grid = New-Object System.Windows.Controls.Grid
+    foreach ($wd in @(1, 0, 1)) { $cd = New-Object System.Windows.Controls.ColumnDefinition; $cd.Width = $(if ($wd -eq 0) { [System.Windows.GridLength]::new(12) } else { [System.Windows.GridLength]::new(1, [System.Windows.GridUnitType]::Star) }); [void]$grid.ColumnDefinitions.Add($cd) }
+    $mk = {
+        param([string]$label, $items, [int]$col)
+        $sp = New-Object System.Windows.Controls.StackPanel
+        $lb = New-Object System.Windows.Controls.TextBlock; $lb.Text = $label; $lb.FontSize = 12; $lb.Margin = [System.Windows.Thickness]::new(0, 0, 0, 4)
+        $lb.SetResourceReference([System.Windows.Controls.TextBlock]::ForegroundProperty, 'MutedBrush')
+        $cb = New-Object System.Windows.Controls.ComboBox; $cb.Height = 32
+        foreach ($k in @($items.Keys)) { $it = New-Object System.Windows.Controls.ComboBoxItem; $it.Content = $items[$k]; $it.Tag = $k; [void]$cb.Items.Add($it) }
+        [void]$sp.Children.Add($lb); [void]$sp.Children.Add($cb)
+        [System.Windows.Controls.Grid]::SetColumn($sp, $col); [void]$grid.Children.Add($sp)
+        return $cb
+    }
+    $c.ZagCb = & $mk 'Zaglavlje kolona' $TblHeads 0
+    $c.LinCb = & $mk 'Linije' $TblGrids 2
+    if ($Simple) { $c.LinCb.Parent.Visibility = 'Collapsed'; [System.Windows.Controls.Grid]::SetColumnSpan($c.ZagCb.Parent, 3) }
+    foreach ($cb in @($c.ZagCb, $c.LinCb)) {
+        $cb.Tag = $c
+        $cb.Add_SelectionChanged({ param($s, $e) $cc = $s.Tag; if ($cc.Busy -or $null -eq $s.SelectedItem) { return }; if ([object]::ReferenceEquals($s, $cc.ZagCb)) { $cc.Zag = [string]$s.SelectedItem.Tag } else { $cc.Lin = [string]$s.SelectedItem.Tag }; Update-CerTblPick $cc; Invoke-CerTblPickChanged $cc })
+    }
+    [void]$root.Children.Add($grid)
+    $zb = New-Object System.Windows.Controls.CheckBox
+    $zb.Content = 'Naizmjenično osjenčeni redovi'; $zb.Margin = [System.Windows.Thickness]::new(0, 10, 0, 0); $zb.Tag = $c
+    try { $zb.Style = $hostPanel.FindResource('SwitchCheck') } catch { }
+    $zb.Add_Click({ param($s, $e) $cc = $s.Tag; $cc.Zebra = ($s.IsChecked -eq $true); Update-CerTblPick $cc; Invoke-CerTblPickChanged $cc })
+    $c.ZebraCb = $zb
+    if (-not $Simple) { [void]$root.Children.Add($zb) }
+    if ($Preview) {
+        $pv = New-Object System.Windows.Controls.Border
+        $pv.Margin = [System.Windows.Thickness]::new(0, 12, 0, 0); $pv.CornerRadius = [System.Windows.CornerRadius]::new(6); $pv.BorderThickness = [System.Windows.Thickness]::new(1)
+        $pv.SetResourceReference([System.Windows.Controls.Border]::BorderBrushProperty, 'CardStrokeBrush'); $pv.Background = New-CerBrush '#FFFFFF'; $pv.ClipToBounds = $true
+        $pv.MaxWidth = 460; $pv.HorizontalAlignment = 'Left'
+        $c.Prev = $pv; [void]$root.Children.Add($pv)
+    }
+    [void]$hostPanel.Children.Add($root)
+    Update-CerTblPick $c
+    return $c
+}
+function Invoke-CerTblPickChanged($c) { if ($c.Busy -or $null -eq $c.OnChange) { return }; try { & $c.OnChange } catch { Write-AuditLog "IZGLED TABELE: $($_.Exception.Message)" } }
+function Set-CerTblPick($c, $look) {
+    if ($null -eq $c) { return }
+    if ($null -eq $look) { $c.Tema = '' } else { $c.Tema = [string]$look.Tema; $c.Zag = [string]$look.Zaglavlje; $c.Zebra = [bool]$look.Zebra; $c.Lin = [string]$look.Linije }
+    Update-CerTblPick $c
+}
+function Get-CerTblPickLook($c) {
+    if ($null -eq $c -or -not $c.Tema) { return $null }
+    $z = $(if ($c.Simple -and $null -ne $TblLook) { $TblLook.Zebra } else { $c.Zebra })
+    $l = $(if ($c.Simple -and $null -ne $TblLook) { $TblLook.Linije } else { $c.Lin })
+    return (Get-TblLook $c.Tema $c.Zag $(if ($z) { '1' } else { '0' }) $l)
+}
+# izgled kontrola prema izboru: oznaka izabrane teme, naziv, polja (bez teme su iskljucena), mali pregled
+function Update-CerTblPick($c) {
+    $c.Busy = $true
+    try {
+        foreach ($k in @($c.Sw.Keys)) {
+            $b = $c.Sw[$k]; $sel = ([string]$k -eq [string]$c.Tema)
+            if ($sel) {
+                $b.SetResourceReference([System.Windows.Controls.Control]::BorderBrushProperty, 'TextBrush')
+                $t = New-Object System.Windows.Controls.TextBlock; $t.Text = [string][char]0xE73E; $t.FontSize = 11; $t.IsHitTestVisible = $false
+                $t.SetResourceReference([System.Windows.Controls.TextBlock]::FontFamilyProperty, 'IconFont'); $t.Foreground = New-CerBrush $(if ($k) { '#FFFFFF' } else { '#1F2328' })
+                $b.Content = $t
+            } else { $b.BorderBrush = [System.Windows.Media.Brushes]::Transparent; $b.Content = $null }
+        }
+        $on = [bool]$c.Tema
+        $c.NameTb.Text = $(if ($on) { $TblThemes[$c.Tema].Name } else { 'Kao ranije (narandžasto zaglavlje u Excelu, sivo u PDF-u)' })
+        foreach ($cb in @($c.ZagCb, $c.LinCb)) {
+            $want = $(if ([object]::ReferenceEquals($cb, $c.ZagCb)) { $c.Zag } else { $c.Lin })
+            $cb.SelectedItem = @($cb.Items | Where-Object { [string]$_.Tag -eq $want }) | Select-Object -First 1
+            $cb.IsEnabled = $on
+        }
+        $c.ZebraCb.IsChecked = [bool]$c.Zebra; $c.ZebraCb.IsEnabled = $on
+        if ($null -ne $c.Prev) { $c.Prev.Child = New-CerTblMiniPreview (Get-CerTblPickLook $c) }
+    } finally { $c.Busy = $false }
+}
+# mala tabela (4 reda) u izabranom izgledu; bez izgleda: zaglavlje kao u Excelu do sada
+function New-CerTblMiniPreview($look) {
+    $sp = New-Object System.Windows.Controls.StackPanel
+    $rows = @(@('Ident', 'Naziv', 'Zaliha'), @('410221', 'Artikal 1', '12'), @('410222', 'Artikal 2', '5'), @('410223', 'Artikal 3', '8'), @('410224', 'Artikal 4', '3'))
+    for ($i = 0; $i -lt $rows.Count; $i++) {
+        $b = New-Object System.Windows.Controls.Border
+        $g = New-Object System.Windows.Controls.Grid
+        foreach ($wd in @(1, 2, 1)) { $cd = New-Object System.Windows.Controls.ColumnDefinition; $cd.Width = [System.Windows.GridLength]::new($wd, [System.Windows.GridUnitType]::Star); [void]$g.ColumnDefinitions.Add($cd) }
+        $head = ($i -eq 0)
+        $bg = '#FFFFFF'; $fg = '#1F2328'; $ln = '#E6E6E6'; $lw = 1.0
+        if ($head) {
+            if ($null -eq $look) { $bg = '#F7931D' } else { $bg = $(if ($look.HeadBg) { $look.HeadBg } else { '#FFFFFF' }); $fg = $look.HeadFg; $ln = $look.HeadLine; $lw = $(if ($look.HeadLineW -ge 1.5) { 2.0 } else { 1.0 }) }
+        } elseif ($null -ne $look) {
+            if ($look.Zebra -and $i % 2 -eq 0) { $bg = $look.ZebraBg }
+            $ln = $(if ($look.Linije -eq 'BEZ') { $bg } else { $look.Grid })
+        }
+        $b.Height = $(if ($head) { 24 } else { 20 }); $b.Background = New-CerBrush $bg; $b.BorderBrush = New-CerBrush $ln; $b.BorderThickness = [System.Windows.Thickness]::new(0, 0, 0, $lw)
+        for ($j = 0; $j -lt 3; $j++) {
+            $cell = New-Object System.Windows.Controls.Border
+            if ($null -ne $look -and $look.Linije -eq 'MREZA' -and $j -lt 2) { $cell.BorderBrush = New-CerBrush $look.Grid; $cell.BorderThickness = [System.Windows.Thickness]::new(0, 0, 1, 0) }
+            $t = New-Object System.Windows.Controls.TextBlock
+            $t.Text = $rows[$i][$j]; $t.FontSize = 11; $t.VerticalAlignment = 'Center'; $t.Margin = [System.Windows.Thickness]::new(8, 0, 8, 0); $t.Foreground = New-CerBrush $fg
+            if ($head) { $t.FontWeight = 'SemiBold' }
+            if ($j -eq 2) { $t.TextAlignment = 'Right' }
+            $cell.Child = $t
+            [System.Windows.Controls.Grid]::SetColumn($cell, $j); [void]$g.Children.Add($cell)
+        }
+        $b.Child = $g
+        [void]$sp.Children.Add($b)
+    }
+    return $sp
+}
+# izbor iz Podesavanja / prozora za mejl i izvoz vazi za sve tabele iz Cer IT-a (config.ini [Izvoz] Tabela*)
+function Save-CerTblPref($c) {
+    $lk = Get-CerTblPickLook $c
+    if ($c.Simple -and $null -ne $lk -and $null -ne $TblLook) { $lk.Zebra = $TblLook.Zebra; $lk.Linije = $TblLook.Linije }
+    $script:TblLook = $lk
+    $u = [ordered]@{ 'Izvoz/TabelaTema' = $(if ($lk) { $lk.Tema } else { '' }); 'Izvoz/TabelaZaglavlje' = $(if ($lk) { $lk.Zaglavlje } else { '' })
+                     'Izvoz/TabelaRedovi' = $(if ($lk -and -not $lk.Zebra) { '0' } else { '' }); 'Izvoz/TabelaLinije' = $(if ($lk -and $lk.Linije -ne 'BEZ') { $lk.Linije } else { '' }) }
+    $ch = [ordered]@{}
+    foreach ($k in $u.Keys) { if ([string]$state.IniSaved[$k] -cne [string]$u[$k]) { $ch[$k] = $u[$k] } }
+    if ($ch.Count -gt 0 -and (Update-IniFile $IniFile $ch)) { foreach ($k in $ch.Keys) { $state.IniSaved[$k] = $ch[$k] } }
+}
 # Naziv lista u Excelu: bez [ ] : * ? / \, najvise 31 znak, jedinstven ($used: vec upotrijebljeni nazivi malim slovima; 3.31.0 / 1.18.0)
 function Get-XlsxSheetName([string]$name, $used) {
     $n = ($name -replace '[\[\]:\*\?/\\]', ' ' -replace '\s+', ' ').Trim().Trim("'").Trim()
@@ -473,6 +722,7 @@ function Write-Xlsx([string]$path, [string]$sheetName, [string[]]$headers, $rows
         '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>' +
         '</styleSheet>'
 
+    if ($null -ne $TblLook) { Set-XlsxTblLook $parts $TblLook $XlsxPalette.Count }          # 3.72.0 / 1.37.0: izgled tabele
     $fs = [System.IO.File]::Open($path, [System.IO.FileMode]::Create, [System.IO.FileAccess]::Write)
     try {
         $zip = New-Object System.IO.Compression.ZipArchive($fs, [System.IO.Compression.ZipArchiveMode]::Create)
@@ -1046,8 +1296,10 @@ function Get-GridColText($t, [int]$ci) {
 # $spec: Heads, W (tezine kolona, opciono), Mode = PLAIN / GRUPE / KARTICE / BANDS (grupe kao Pantheonov ispis: naslov, stavke,
 # zbir, prazan red - bez boja), Rows (PLAIN), Groups = @(@{ Name; Title; Rows; Sub }), Total, Sheet, SumTab (KARTICE: list
 # sa zbirom po grupama), Extra (dodatni listovi: Sumarno, Analitika), TitleRow, Gap, More (grupa ima jos), Note (tekst ispod).
-function Show-OXlsxPreview($panel, $spec) {
+# $Look (3.72.0): izgled tabele; 'AUTO' = izbor iz Podesavanja ($TblLook), $null = kao ranije
+function Show-OXlsxPreview($panel, $spec, $Look = 'AUTO') {
     if ($null -eq $panel) { return }
+    $lk = $(if ($Look -is [string] -and $Look -eq 'AUTO') { $TblLook } else { $Look })
     $panel.Children.Clear()
     $br = { param([string]$hex) $b = New-Object System.Windows.Media.SolidColorBrush ([System.Windows.Media.ColorConverter]::ConvertFromString($hex)); $b.Freeze(); return $b }
     $heads = [string[]]$spec.Heads
@@ -1062,28 +1314,34 @@ function Show-OXlsxPreview($panel, $spec) {
     $sp = New-Object System.Windows.Controls.StackPanel
     $outer.Child = $sp
     $numRx = '^[-+]?[\d\.,]+( ?%)?$'
+    $sepC = $(if ($null -ne $lk -and $lk.Linije -ne 'BEZ') { $lk.Grid } else { '#E6E6E6' })
+    $vert = ($null -ne $lk -and $lk.Linije -eq 'MREZA')
+    $script:xPrevZ = 0
     $line = {
-        param($vals, [string]$bg, [bool]$bold, [double]$h, [string]$span)
+        param($vals, [string]$bg, [bool]$bold, [double]$h, [string]$span, [string]$fg = '#222222', [string]$lc = '', [double]$lw = 1)
         $b = New-Object System.Windows.Controls.Border
+        if ($bg -eq 'Z') { $bg = $(if ($null -ne $lk -and $lk.Zebra -and $script:xPrevZ % 2 -eq 1) { $lk.ZebraBg } else { '#FFFFFF' }); $script:xPrevZ++ }
         $b.Height = $h; $b.Background = (& $br $bg)
-        $b.BorderBrush = (& $br '#E6E6E6'); $b.BorderThickness = New-Object System.Windows.Thickness(0, 0, 0, 1)
+        $b.BorderBrush = (& $br $(if ($lc) { $lc } else { $sepC })); $b.BorderThickness = New-Object System.Windows.Thickness(0, 0, 0, $lw)
         $g = New-Object System.Windows.Controls.Grid
         foreach ($x in $wts) { $cd = New-Object System.Windows.Controls.ColumnDefinition; $cd.Width = New-Object System.Windows.GridLength([double]$x, [System.Windows.GridUnitType]::Star); [void]$g.ColumnDefinitions.Add($cd) }
         if ($span) { $cells = @($span) } elseif ($null -ne $vals) { $cells = @($vals) } else { $cells = @() }      # bez $( ): jedan tekst ostaje niz
         for ($i = 0; $i -lt [Math]::Min($cells.Count, $n); $i++) {
             $t = New-Object System.Windows.Controls.TextBlock
             $t.Text = [string]$cells[$i]; $t.FontSize = 10.5; $t.VerticalAlignment = 'Center'; $t.TextTrimming = 'CharacterEllipsis'
-            $t.Margin = New-Object System.Windows.Thickness(6, 0, 6, 0); $t.Foreground = (& $br '#222222')
+            $t.Margin = New-Object System.Windows.Thickness(6, 0, 6, 0); $t.Foreground = (& $br $fg)
             if ($bold) { $t.FontWeight = 'SemiBold' }
             if (-not $span -and $i -gt 0 -and $t.Text -match $numRx) { $t.TextAlignment = 'Right' }
             if ($span) { [System.Windows.Controls.Grid]::SetColumnSpan($t, $n) } else { [System.Windows.Controls.Grid]::SetColumn($t, $i) }
             [void]$g.Children.Add($t)
         }
+        if ($vert -and -not $span) { for ($i = 1; $i -lt $n; $i++) { $vl = New-Object System.Windows.Shapes.Rectangle; $vl.Width = 1; $vl.HorizontalAlignment = 'Left'; $vl.Fill = (& $br $lk.Grid); [System.Windows.Controls.Grid]::SetColumn($vl, $i); [void]$g.Children.Add($vl) } }
         $b.Child = $g
         [void]$sp.Children.Add($b)
     }
     $pal = { param([int]$k, [int]$j) return '#' + ([string]$XlsxPalette[$k % $XlsxPalette.Count][$j]).Substring(2) }
-    & $line $heads '#F7931D' $true 20 ''
+    if ($null -ne $lk) { & $line $heads $(if ($lk.HeadBg) { $lk.HeadBg } else { '#FFFFFF' }) $true 20 '' $lk.HeadFg $lk.HeadLine $(if ($lk.HeadLineW -ge 1.5) { 2 } else { 1 }) }
+    else { & $line $heads '#F7931D' $true 20 '' }
     $mode = [string]$spec.Mode
     $groups = @($spec.Groups)
     $gap = [Math]::Max(1, [Math]::Min(2, [int]$(if ($spec.Gap) { $spec.Gap } else { 1 })))
@@ -1108,10 +1366,10 @@ function Show-OXlsxPreview($panel, $spec) {
         if ($null -ne $spec.Total) { & $line $spec.Total '#F2F2F2' $true 17 '' }
     } elseif ($mode -eq 'KARTICE' -and $groups.Count -gt 0) {
         $grp = $groups[0]
-        foreach ($rw in @($grp.Rows)) { & $line $rw '#FFFFFF' $false 16 '' }
+        foreach ($rw in @($grp.Rows)) { & $line $rw 'Z' $false 16 '' }
         if ($null -ne $grp.Sub) { & $line $grp.Sub '#F2F2F2' $true 17 '' }
     } else {
-        foreach ($rw in @($spec.Rows)) { & $line $rw '#FFFFFF' $false 16 '' }
+        foreach ($rw in @($spec.Rows)) { & $line $rw 'Z' $false 16 '' }
         if ($spec.More) { & $line $null '#FFFFFF' $false 14 '   …' }
         if ($null -ne $spec.Total) { & $line $spec.Total '#F2F2F2' $true 17 '' }
     }
@@ -1358,7 +1616,7 @@ function Show-MailDialog($o) {
                      'MlOptCard', 'MlLayout', 'MlGroupCol', 'MlValCol', 'MlAna', 'MlSum', 'MlTot', 'MlOptHint', 'MlPicPanel', 'MlPicSize', 'MlPicHint',
                      'MlColGap', 'MlColR', 'MlOptScroll', 'MlObjPanel', 'MlObjHost', 'MlPrevHost', 'ExSplit', 'ExSplitLbl', 'ExSplitHint', 'ExSplitName', 'MlFilesNote',
                      'MlOptTitle', 'MlFmtSeg', 'MlFmtPdf', 'MlFmtXlsx', 'MlFmtBoth', 'MlFmtOrientPanel', 'MlFmtOrient', 'MlFmtHint', 'MlLayPanel',
-                     'MlPrevHead', 'MlPrevLabel', 'MlPrevSwitch', 'MlPrevPdf', 'MlPrevXls')) { $m[$n] = $w.FindName($n) }
+                     'MlPrevHead', 'MlPrevLabel', 'MlPrevSwitch', 'MlPrevPdf', 'MlPrevXls', 'MlTblHost')) { $m[$n] = $w.FindName($n) }
     $state.MailDlg = $m
     $now = Get-Date
     # neuspjelo slanje iste tabele: adrese, naslov i poruka se vrate
@@ -1416,6 +1674,11 @@ function Show-MailDialog($o) {
 # Vrijednost je iskljuciva (broj redova) i vazi samo za analitiku i sumarnu tabelu (3.30.0). Izbor se pamti po tabeli
 # dok je Cer IT otvoren.
 function Initialize-MailOptions($m) {
+    # 3.72.0: izgled tabele - isti izbor kao u Podesavanjima (pamti se za sve tabele iz Cer IT-a)
+    if ($null -ne $m.MlTblHost -and $null -eq $m.TblPick) {
+        $m.TblPick = New-CerTblPicker $m.MlTblHost { Save-CerTblPref $state.MailDlg.TblPick; Update-MailPreview $state.MailDlg }
+        Set-CerTblPick $m.TblPick $TblLook
+    }
     $heads = [string[]]$m.Data.Heads
     $kinds = $m.Data.Kinds
     if ($null -eq $kinds) { $kinds = Get-GenColKinds $heads $m.Data.Rows }
@@ -1808,7 +2071,7 @@ $XlsxBgFns = @('Get-XlsxColName', 'ConvertTo-XmlText', 'Get-XlsxSheetName', 'Wri
                'Get-GenAgg', 'Get-GenGroups', 'Get-GenSummaryBlocks', 'Get-GenTopShare', 'New-GenAnalytics', 'New-GenTotalRow', 'Get-GenXlsxParts',
                'Get-MailInsertPos', 'New-MailGridXlsx', 'Get-XlsxPicBytes',
                'ConvertTo-PdfCellText', 'ConvertTo-PdfData', 'Write-CerPdf', 'ConvertTo-CerJpeg', 'Get-PdfPicMap', 'Write-MailTable', 'ConvertTo-PdfAna',
-               'Add-CerType')                                                    # 3.68.0: CerPdf iz kesa i u pozadini
+               'Add-CerType', 'Set-XlsxTblLook', 'Get-TblLook')                 # 3.68.0: CerPdf iz kesa i u pozadini; 3.72.0 izgled tabele
 function Get-XlsxBgDefs {
     if ($state.XlsxBgDefs) { return $state.XlsxBgDefs }
     $sb = New-Object System.Text.StringBuilder
@@ -1821,7 +2084,8 @@ function Get-XlsxBgDefs {
     $state.XlsxBgDefs = $sb.ToString()
     return $state.XlsxBgDefs
 }
-function Get-XlsxBgVars { return @{ XlsxPalette = $XlsxPalette; XS = $XS; ChartColors = $ChartColors; CerPdfCs = $CerPdfCs; CerTypeDir = $CerTypeDir; CerTypeStats = $CerTypeStats } }
+function Get-XlsxBgVars { return @{ XlsxPalette = $XlsxPalette; XS = $XS; ChartColors = $ChartColors; CerPdfCs = $CerPdfCs; CerTypeDir = $CerTypeDir; CerTypeStats = $CerTypeStats
+                                     TblLook = $TblLook; TblThemes = $TblThemes; TblHeads = $TblHeads; TblGrids = $TblGrids } }
 $MailBgWorker = {
     param([string]$defs, $vars, $a)
     $ErrorActionPreference = 'Stop'
@@ -2119,6 +2383,12 @@ function Write-CerPdf([string]$path, $cols, $rows, $o) {
     $po = New-Object CerPdfOpt
     $po.Title = [string]$o.Title; $po.Sub = [string]$o.Sub; $po.Firm = [string]$o.Firm; $po.Right = [string]$o.Right; $po.Footer = [string]$o.Footer
     $po.Accent = [string]$o.Accent; $po.Created = [string]$o.Created; $po.Landscape = [bool]$o.Landscape
+    $tl = $(if ($null -ne $o.Tbl) { $o.Tbl } else { $TblLook })                       # 3.72.0 / 1.37.0: izgled tabele
+    if ($null -ne $tl) {
+        $po.Accent = [string]$tl.Base; $po.HeadBg = [string]$tl.HeadBg; $po.HeadFg = [string]$tl.HeadFg; $po.HeadLine = [string]$tl.HeadLine; $po.HeadLineW = [double]$tl.HeadLineW
+        $po.ZebraBg = $(if ($tl.Zebra) { [string]$tl.ZebraBg } else { '' }); $po.GridColor = [string]$tl.Grid
+        $po.Grid = $(if ($tl.Linije -eq 'MREZA') { 2 } elseif ($tl.Linije -eq 'REDOVI') { 1 } else { 0 })
+    }
     if ($null -ne $o.Ana) { $po.Ana = ConvertTo-PdfAna $o.Ana }                       # 1.31.0: strana Analitika
     if ($o.Font) { $po.Font = [double]$o.Font }
     if ($o.PicPt) { $po.PicPt = [double]$o.PicPt }
@@ -2183,7 +2453,7 @@ function Write-MailTable([string]$path, [string]$sheet, [string[]]$heads, $rows,
     if ($fmt -eq 'XLSX') { return }
     $pp = $(if ($fmt -eq 'PDF') { $path } else { [IO.Path]::ChangeExtension($path, '.pdf') })
     if (-not ('CerPdf' -as [type])) { Add-CerType 'CerPdf' $CerPdfCs }
-    $accent = $(if ($pdf.Accent) { [string]$pdf.Accent } else { '#E8830C' })
+    $accent = $(if ($null -ne $TblLook) { [string]$TblLook.Base } elseif ($pdf.Accent) { [string]$pdf.Accent } else { '#E8830C' })     # 3.72.0
     $pd = ConvertTo-PdfData $heads $rows $layout $accent
     $px = $(if ($null -ne $pics -and [int]$pics.Px -gt 0) { [int]$pics.Px } else { 40 })
     $po = @{ Title = [string]$pdf.Title; Sub = [string]$pdf.Sub; Firm = [string]$pdf.Firm; Right = [string]$pdf.Right; Footer = [string]$pdf.Footer
@@ -2520,7 +2790,7 @@ function Show-ExportOptions($data, [string]$title, $owner, $conn) {
     Add-Chrome $w
     $w.Owner = (Get-CerOwner $owner)
     $m = @{ Win = $w; Conn = $conn; Title = $title; Data = $data; Sheet = ($title -replace '[\\/:\*\?\[\]]', '_'); Ok = $false }
-    foreach ($n in @('ExHead', 'ExInfo', 'ExOk', 'ExSplit', 'ExSplitLbl', 'ExSplitHint', 'ExSplitName', 'MlOptCard', 'MlLayout', 'MlGroupCol', 'MlObjPanel', 'MlObjHost', 'MlValCol', 'MlAna', 'MlSum', 'MlTot', 'MlOptHint', 'MlPrevHost', 'MlStatus', 'MlPicPanel', 'MlPicSize', 'MlPicHint')) { $m[$n] = $w.FindName($n) }
+    foreach ($n in @('ExHead', 'ExInfo', 'ExOk', 'ExSplit', 'ExSplitLbl', 'ExSplitHint', 'ExSplitName', 'MlOptCard', 'MlLayout', 'MlGroupCol', 'MlObjPanel', 'MlObjHost', 'MlValCol', 'MlAna', 'MlSum', 'MlTot', 'MlOptHint', 'MlPrevHost', 'MlStatus', 'MlPicPanel', 'MlPicSize', 'MlPicHint', 'MlTblHost')) { $m[$n] = $w.FindName($n) }
     $prev = $state.MailDlg
     $state.MailDlg = $m
     try {
@@ -3782,7 +4052,8 @@ function Show-PdfOptions($owner, [string]$title, [int]$nRows, [int]$nCols, [stri
     Add-Chrome $w
     $w.Owner = (Get-CerOwner $owner)
     $o = @{ Win = $w; Ok = $false; Radios = @{}; GroupIdx = (New-Object System.Collections.ArrayList); HasNum = $false }
-    foreach ($n in @('PoInfo', 'PoTitle', 'PoShapes', 'PoFirm', 'PoZebra', 'PoLines', 'PoMsg', 'PoOk', 'PoGroup', 'PoGroupCol', 'PoGroupSum', 'PoGroupHint', 'PoPicPanel', 'PoPicSize', 'PoPicHint', 'PoSplit', 'PoSplitLbl', 'PoSplitHint', 'PoSplitName')) { $o[$n] = $w.FindName($n) }
+    foreach ($n in @('PoInfo', 'PoTitle', 'PoShapes', 'PoFirm', 'PoZebra', 'PoLines', 'PoMsg', 'PoOk', 'PoGroup', 'PoGroupCol', 'PoGroupSum', 'PoGroupHint', 'PoPicPanel', 'PoPicSize', 'PoPicHint', 'PoSplit', 'PoSplitLbl', 'PoSplitHint', 'PoSplitName', 'PoTblHost')) { $o[$n] = $w.FindName($n) }
+    if ($null -ne $o.PoTblHost) { $o.TblPick = New-CerTblPicker $o.PoTblHost $null -Simple; Set-CerTblPick $o.TblPick $TblLook }      # 3.72.0
     $o.Disp = $disp
     $o.Pics = $pics
     $o.TitleDef = $title
@@ -3900,6 +4171,7 @@ function Show-PdfOptions($owner, [string]$title, [int]$nRows, [int]$nCols, [stri
     if ($null -ne $sk -and $null -ne $o.SplitBox) { $rule = $o.SplitBox.Text.Trim(); Save-CerSplitRule $rule }       # 3.46.0
     return @{ Rule = $rule; Title = $(if ($o.PoTitle.Text.Trim()) { $o.PoTitle.Text.Trim() } else { $title }); Shape = $k; Landscape = $s.Landscape; Font = $s.Font; Pad = $s.Pad
               Fill = $s.Fill; Zebra = ($o.PoZebra.IsChecked -eq $true); Lines = ($o.PoLines.IsChecked -eq $true); Firm = $firm; Group = $grp; PicPx = $picPx
+              Look = $(if ($null -ne $o.TblPick) { Save-CerTblPref $o.TblPick; Get-CerTblPickLook $o.TblPick } else { $TblLook })      # 3.72.0: boje tabele
               Split = $sk; SplitText = $(if ($null -ne $sk) { [string]$sk.Text } else { '' }) }
 }
 function Update-PdfSplitHint {

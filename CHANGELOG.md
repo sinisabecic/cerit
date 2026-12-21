@@ -2,6 +2,19 @@
 
 Svaka verzija je opisana i u zaglavlju aplikacije (`src/00-Zaglavlje.ps1`). Najnovija je prva.
 
+## 3.72.0
+
+- **Boje i stil tabela u Excelu i PDF-u.** Bira se tema boja (Narandžasta CEROVO, Plava, Zelena, Tirkizna, Ljubičasta, Roza, Crvena, Grafit, Siva za štampu - ili *Kao ranije*), zaglavlje kolona (puna boja sa bijelim tekstom, svijetla boja, samo linija u boji, sivo), naizmjenično osjenčeni redovi i linije (bez, između redova, mreža). Excel: stil zaglavlja i uslovno formatiranje (osjenčeni redovi ostaju tačni i poslije sortiranja; u tabeli sa bojama grupa se ne osjenčava), PDF: zaglavlje, redovi, trake grupa, naslovna linija i linije u boji teme.
+  - **Podešavanja - Izgled tabela (Excel i PDF)** sa malim pregledom - važi za *Izvoz u Excel / PDF* i *Pošalji na e-mail* (config.ini `[Izvoz] TabelaTema`, `TabelaZaglavlje`, `TabelaRedovi`, `TabelaLinije`).
+  - Isti izbor je i u prozorima **Pošalji na e-mail** i **Izvoz u Excel** (pregled tabele se odmah mijenja) i u **Izvozu u PDF** (*Boje tabele*: tema i zaglavlje; redovi i linije kao do sada).
+  - **Pravila izvještaja** (*Dokument u prilogu*): svoj izgled tabele za svako pravilo (`acParametri.izgledTabele`), pregled PDF-a i Excela u prozoru pravila ga prikazuje. Pravi ga **`Posalji-Izvjestaje.ps1` 1.37.0** - do zamjene skripte prilog stiže u dosadašnjem izgledu (prozor pravila to kaže).
+- **Animacije i efekti** (Podešavanja - Izgled): animacije uključene / isključene i brzina (brze, normalne, sporije), sjaj u boji teme oko polja u kome se piše, kartice na Početnoj se podignu pod mišem, oznake u tabelama kao **bedž** (obojena kapsula) ili tačka u boji, polje *Probaj*. Kad su u Windowsu animacije isključene, ni Cer IT ih ne prikazuje. config.ini `[Izgled] Animacije`, `BrzinaAnimacija`, `SjajPolja`, `PodizanjeKartica`, `Oznake`.
+- **Interaktivnija polja**: polje u kome se piše dobija ivicu u boji teme i blagi animirani sjaj oko sebe (tekst, lozinka, padajući spisak, pretraga); ivica pod mišem.
+- Stranica modula i Početna se pojave animirano (providnost i blago klizanje) pri prelasku; prognoza na Početnoj se pojavi isto.
+- **Bedževi u tabelama**: vrsta dokumenta (Nivelacija, Popis), vrsta akcije (Nivelacija, Uvoz, Uklanjanje) i radnja u Logovima su obojene kapsule sa tačkom (ili samo tačka - Podešavanja).
+- **6 novih boja teme**: Bordo, Magenta, Ponoćna plava, Čokolada, Maslinasta, Lavanda (ukupno 22).
+- Server `Posalji-Izvjestaje.ps1` **1.37.0**: izgled tabele u prilogu iz pravila (bez izbora kao ranije).
+
 ## 3.71.0
 
 - **Pravi jedan prozor.** Stranica modula se više ne otvara kao poseban prozor koji se "smjenjuje" sa prethodnim: prikazuje se **unutar prozora Početne**, desno od bočnog menija (Windows: prozor modula postaje dio - *child* - prozora Početne). Prelazak sa stranice na stranicu je bez treptanja i bez prelaska fokusa između prozora; pomjeranje, uvećanje i X važe za cijeli prozor, dijalozi se otvaraju iznad njega. Naslov prozora (traka zadataka, Alt+Tab) je naziv trenutne stranice. Uključeno po pravilu; **Podešavanja - Izgled - Jedan prozor** ([Izgled] `JedanProzor = 0`) vraća način iz 3.70 (važi poslije ponovnog pokretanja). Ako Windows ne dozvoli ugradnju stranice, Cer IT to upiše u audit.log i do kraja rada koristi način iz 3.70.

@@ -24,6 +24,9 @@
       <CheckBox x:Name="PoFirm" Content="Logo i naziv firme u zaglavlju (Podešavanja - Kompanija)"/>
       <CheckBox x:Name="PoZebra" Content="Naizmjenično osjenčeni redovi" Margin="0,6,0,0"/>
       <CheckBox x:Name="PoLines" Content="Linije između kolona (uokvirene ćelije)" Margin="0,6,0,0"/>
+      <!-- 3.72.0: boje tabele (tema i zaglavlje) -->
+      <TextBlock Text="Boje tabele" Style="{StaticResource Label}" Margin="0,14,0,6"/>
+      <StackPanel x:Name="PoTblHost"/>
       <!-- 3.32.0: izgled tabele u PDF-u - grupe po koloni (traka sa nazivom grupe) ili svaka grupa na novoj strani -->
       <TextBlock Text="Izgled tabele" Style="{StaticResource Label}" Margin="0,14,0,6"/>
       <Grid>

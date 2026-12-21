@@ -488,8 +488,11 @@ function Update-ORepLayCardFormat($r, [string]$f) {
 }
 # Mala strana PDF-a sa primjerom: naslov i linija u boji tipa, zaglavlje kolona, trake grupa, redovi naizmjenicno, zbirovi, Strana 1 / n.
 # $spec kao za Show-OXlsxPreview (Heads, W, Mode PLAIN / GRUPE / BANDS / KARTICE, Groups (Title / Name, Rows, Sub), Rows, Total, More).
-function Show-ORepPdfPreview($panel, $spec, [string]$accent, [bool]$land, [string]$title) {
+# $Look (3.72.0): izgled tabele; 'AUTO' = izbor iz Podesavanja ($TblLook), $null = kao ranije
+function Show-ORepPdfPreview($panel, $spec, [string]$accent, [bool]$land, [string]$title, $Look = 'AUTO') {
     if ($null -eq $panel) { return }
+    $lk = $(if ($Look -is [string] -and $Look -eq 'AUTO') { $TblLook } else { $Look })
+    if ($null -ne $lk) { $accent = [string]$lk.Base }
     $panel.Children.Clear()
     $br = { param([string]$hex) $b = New-Object System.Windows.Media.SolidColorBrush ([System.Windows.Media.ColorConverter]::ConvertFromString($hex)); $b.Freeze(); return $b }
     $tint = { param([string]$hex, [double]$t)
@@ -543,18 +546,25 @@ function Show-ORepPdfPreview($panel, $spec, [string]$accent, [bool]$land, [strin
             $b.Child = $g; [void]$sp.Children.Add($b); $script:pdfPrevZebra = 0
             return
         }
-        if ($kind -eq 'H') { $b.Height = 18; $b.Background = (& $br '#EEF1F4'); $b.BorderBrush = (& $br '#C9D0D6'); $b.BorderThickness = New-Object System.Windows.Thickness(0, 0, 0, 1) }
+        if ($kind -eq 'H') {
+            $b.Height = 18; $b.Background = (& $br $(if ($null -eq $lk) { '#EEF1F4' } elseif ($lk.HeadBg) { $lk.HeadBg } else { '#FFFFFF' }))
+            $b.BorderBrush = (& $br $(if ($null -eq $lk) { '#C9D0D6' } else { $lk.HeadLine })); $b.BorderThickness = New-Object System.Windows.Thickness(0, 0, 0, $(if ($null -ne $lk -and $lk.HeadLineW -ge 1.5) { 2 } else { 1 }))
+        }
         else {
-            $b.Height = 15; $b.BorderBrush = (& $br '#E3E7EB'); $b.BorderThickness = New-Object System.Windows.Thickness(0, 0, 0, 1)
-            $b.Background = (& $br $(if ($script:pdfPrevZebra % 2 -eq 1) { '#F7F9FA' } else { '#FFFFFF' }))
+            $b.Height = 15
+            $sep = $(if ($null -eq $lk) { '#E3E7EB' } elseif ($lk.Linije -eq 'BEZ') { '' } else { $lk.Grid })
+            if ($sep) { $b.BorderBrush = (& $br $sep); $b.BorderThickness = New-Object System.Windows.Thickness(0, 0, 0, 1) }
+            $zc = $(if ($null -eq $lk) { '#F7F9FA' } elseif ($lk.Zebra) { $lk.ZebraBg } else { '#FFFFFF' })
+            $b.Background = (& $br $(if ($script:pdfPrevZebra % 2 -eq 1) { $zc } else { '#FFFFFF' }))
             $script:pdfPrevZebra++
         }
+        if ($null -ne $lk -and $lk.Linije -eq 'MREZA') { for ($i = 1; $i -lt $n; $i++) { $vl = New-Object System.Windows.Shapes.Rectangle; $vl.Width = 1; $vl.HorizontalAlignment = 'Left'; $vl.Fill = (& $br $lk.Grid); [System.Windows.Controls.Grid]::SetColumn($vl, $i); [void]$g.Children.Add($vl) } }
         $cells = @($vals)
         for ($i = 0; $i -lt [Math]::Min($cells.Count, $n); $i++) {
             $t = New-Object System.Windows.Controls.TextBlock
             $t.Text = [string]$cells[$i]; $t.FontSize = 9.5; $t.VerticalAlignment = 'Center'; $t.TextTrimming = 'CharacterEllipsis'
             $t.Margin = New-Object System.Windows.Thickness(4, 0, 4, 0)
-            $t.Foreground = (& $br $(if ($kind -eq 'H') { '#2B3138' } else { '#1F2328' }))
+            $t.Foreground = (& $br $(if ($kind -eq 'H') { $(if ($null -ne $lk) { $lk.HeadFg } else { '#2B3138' }) } else { '#1F2328' }))
             if ($kind -ne 'R') { $t.FontWeight = 'SemiBold' }
             if ($kind -ne 'H' -and $i -gt 0 -and $t.Text -match $numRx) { $t.TextAlignment = 'Right' }
             [System.Windows.Controls.Grid]::SetColumn($t, $i); [void]$g.Children.Add($t)
@@ -634,27 +644,30 @@ function Update-ORepLayoutPreview {
     $p = $r.RuLayoutPreview
     $p.Children.Clear()
     $brush = { param($hex) New-Object System.Windows.Media.SolidColorBrush ([System.Windows.Media.ColorConverter]::ConvertFromString($hex)) }
-    $line = { param([string]$text, [string]$bg, [bool]$bold, [double]$h)
+    $tlk = Get-ORepTblLook $r                                                 # 3.72.0: izgled tabele
+    $line = { param([string]$text, [string]$bg, [bool]$bold, [double]$h, [string]$fg = '#222222', [string]$lc = '#E6E6E6', [double]$lw = 1)
         $b = New-Object System.Windows.Controls.Border
         $b.Height = $h; $b.Background = (& $brush $bg)
-        $b.BorderBrush = (& $brush '#E6E6E6'); $b.BorderThickness = New-Object System.Windows.Thickness(0, 0, 0, 1)
+        $b.BorderBrush = (& $brush $lc); $b.BorderThickness = New-Object System.Windows.Thickness(0, 0, 0, $lw)
         if ($text) {
             $t = New-Object System.Windows.Controls.TextBlock
             $t.Text = $text; $t.FontSize = 10.5; $t.Margin = New-Object System.Windows.Thickness(8, 0, 6, 0); $t.VerticalAlignment = 'Center'
-            $t.Foreground = (& $brush '#222222'); $t.TextTrimming = 'CharacterEllipsis'
+            $t.Foreground = (& $brush $fg); $t.TextTrimming = 'CharacterEllipsis'
             if ($bold) { $t.FontWeight = 'SemiBold' }
             $b.Child = $t
         }
         [void]$p.Children.Add($b)
     }
     $objOn = ($grouped -and $byObj)
-    & $line $(if ($objOn) { 'Ident     Naziv            Objekat         Zaliha u obj.' } else { 'Ident     Naziv                     Zaliha' }) '#F7931D' $true 20
+    $hdrTxt = $(if ($objOn) { 'Ident     Naziv            Objekat         Zaliha u obj.' } else { 'Ident     Naziv                     Zaliha' })
+    if ($null -ne $tlk) { & $line $hdrTxt $(if ($tlk.HeadBg) { $tlk.HeadBg } else { '#FFFFFF' }) $true 20 $tlk.HeadFg $tlk.HeadLine $(if ($tlk.HeadLineW -ge 1.5) { 2 } else { 1 }) }
+    else { & $line $hdrTxt '#F7931D' $true 20 }
     if (-not $grouped) {
         if ($pdfPrev) {
-            Show-ORepPdfPreview $r.RuZPdfPreview @{ Heads = @('Ident', 'Naziv', 'Zaliha'); Mode = 'PLAIN'; Rows = @(foreach ($i in 1..6) { , [string[]]@("41022$i", "Artikal $i", [string](7 - $i)) }) } (Get-ORepAccent $r) (Get-ORepPdfLand $r) $r.RuName.Text
+            Show-ORepPdfPreview $r.RuZPdfPreview @{ Heads = @('Ident', 'Naziv', 'Zaliha'); Mode = 'PLAIN'; Rows = @(foreach ($i in 1..6) { , [string[]]@("41022$i", "Artikal $i", [string](7 - $i)) }) } (Get-ORepAccent $r) (Get-ORepPdfLand $r) $r.RuName.Text (Get-ORepTblLook $r)
             return
         }
-        foreach ($i in 1..6) { & $line ('41022{0}   Artikal {0}' -f $i) '#FFFFFF' $false 16 }
+        foreach ($i in 1..6) { & $line ('41022{0}   Artikal {0}' -f $i) $(if ($null -ne $tlk -and $tlk.Zebra -and $i % 2 -eq 0) { $tlk.ZebraBg } else { '#FFFFFF' }) $false 16 '#222222' $(if ($null -ne $tlk -and $tlk.Linije -ne 'BEZ') { $tlk.Grid } else { '#E6E6E6' }) }
         return
     }
     $names = $(switch ($dim) {
@@ -675,7 +688,7 @@ function Update-ORepLayoutPreview {
             $rows = @(for ($i = 1; $i -le $cnt; $i++) { $id = '{0}{1}' -f (410 + 110 * $g), (220 + $i); , [string[]]$(if ($objOn) { @($id, "Artikal $i", $names[$g], [string](4 - $i)) } else { @($id, "Artikal $i", [string](4 - $i)) }) })
             [void]$gl.Add(@{ Title = $gt; Rows = $rows })
         }
-        Show-ORepPdfPreview $r.RuZPdfPreview @{ Heads = $ph; Mode = 'GRUPE'; Groups = @($gl) } (Get-ORepAccent $r) (Get-ORepPdfLand $r) $r.RuName.Text
+        Show-ORepPdfPreview $r.RuZPdfPreview @{ Heads = $ph; Mode = 'GRUPE'; Groups = @($gl) } (Get-ORepAccent $r) (Get-ORepPdfLand $r) $r.RuName.Text (Get-ORepTblLook $r)
         return
     }
     $rowText = { param([int]$g, [int]$i, [string]$nm)
@@ -1075,7 +1088,7 @@ function Update-ORepInfo {
     }
 }
 # verzija serverske skripte koja ide uz ovu verziju Cer IT-a (server\Posalji-Izvjestaje.ps1)
-$RepSrvBundled = [version]'1.36.0'
+$RepSrvBundled = [version]'1.37.0'
 
 # Pokreni job odmah (da se zahtjev ne ceka do sljedeceg kruga). $false + poruka ako ne moze.
 function Start-ORepJob($conn) {
@@ -1229,7 +1242,7 @@ function Show-ORepRule($row, [string]$newType = 'ZALIHE') {   # $row = DataRowVi
                      'RuFmtCard', 'RuFmtPdf', 'RuFmtXlsx', 'RuFmtBoth', 'RuFmtOrientPanel', 'RuFmtOrient', 'RuFmtHint',
                      'RuSCount', 'RuSSearch', 'RuSFind', 'RuSListInfo', 'RuSRemove', 'RuSClear', 'RuSGrid', 'RuSEmpty',
                      'RuSColsCard', 'RuSColsBase', 'RuSColsAll', 'RuSCols', 'RuSPicPanel', 'RuSPicSize', 'RuSColsHint',
-                     'RuFmtSeg', 'RuPrevHead', 'RuPrevLabel', 'RuPrevSwitch', 'RuPrevPdf', 'RuPrevXls', 'RuZPrevBox', 'RuZPdfPreview', 'RuKpiPanel', 'RuKpi', 'RuKpiHint',
+                     'RuFmtSeg', 'RuTblHost', 'RuPrevHead', 'RuPrevLabel', 'RuPrevSwitch', 'RuPrevPdf', 'RuPrevXls', 'RuZPrevBox', 'RuZPdfPreview', 'RuKpiPanel', 'RuKpi', 'RuKpiHint',
                      'RuZarada', 'RuZaradaRun', 'RuLookBox', 'RuLookPrev', 'RuLookThemes', 'RuLookStyle', 'RuLookAnim', 'RuLookHover', 'RuLookShadow', 'RuLookRadius',
                      'RuLookPuls', 'RuLookLogo', 'RuLookVml', 'RuLookPlay', 'RuLookReset',
                      'RuDateBox', 'RuDateCal', 'RuDateList', 'RuDateEmpty', 'RuDateInfo', 'RuDateClear',
@@ -1655,8 +1668,8 @@ function Update-ORepSLayPreview {
     $spec = Get-ORepSalesPreviewSpec $r.Tip $un $li $gk
     $spec.Extra = @($(if ($r.RuSum.IsChecked -eq $true) { 'Sumarno' }), $(if ($r.RuAna.IsChecked -eq $true) { 'Analitika' }))
     $spec.Note = 'Pregled sa primjerom podataka (skraćene kolone) - prave vrijednosti stižu u Excelu.'
-    if ((Get-ORepPrevMode $r) -eq 'PDF') { Show-ORepPdfPreview $r.RuSLayPreview $spec (Get-ORepAccent $r) (Get-ORepPdfLand $r) $r.RuName.Text }      # 3.61.0
-    else { Show-OXlsxPreview $r.RuSLayPreview $spec }
+    if ((Get-ORepPrevMode $r) -eq 'PDF') { Show-ORepPdfPreview $r.RuSLayPreview $spec (Get-ORepAccent $r) (Get-ORepPdfLand $r) $r.RuName.Text (Get-ORepTblLook $r) }      # 3.61.0
+    else { Show-OXlsxPreview $r.RuSLayPreview $spec (Get-ORepTblLook $r) }
     $top = 0; [void][int]::TryParse($r.RuTop.Text.Trim(), [ref]$top)
     $lbl = $(if ($gk) { $RepSumDims[$gk] } else { 'kolona' })
     $h = $(if ($li -eq 0) { 'Svi redovi u jednoj tabeli (najveći prvi), na kraju red UKUPNO.' }
@@ -1721,8 +1734,8 @@ function Update-ORepOLayPreview {
         }
     }
     $spec.Note = 'Pregled sa primjerom podataka (skraćene kolone) - kolone se biraju u kartici Kolone u dokumentu.'
-    if ((Get-ORepPrevMode $r) -eq 'PDF') { Show-ORepPdfPreview $r.RuOLayPreview $spec (Get-ORepAccent $r) (Get-ORepPdfLand $r) $r.RuName.Text }      # 3.61.0
-    else { Show-OXlsxPreview $r.RuOLayPreview $spec }
+    if ((Get-ORepPrevMode $r) -eq 'PDF') { Show-ORepPdfPreview $r.RuOLayPreview $spec (Get-ORepAccent $r) (Get-ORepPdfLand $r) $r.RuName.Text (Get-ORepTblLook $r) }      # 3.61.0
+    else { Show-OXlsxPreview $r.RuOLayPreview $spec (Get-ORepTblLook $r) }
     if ($li -gt 0 -and $null -ne $state.RepSrvVer -and $state.RepSrvVer -lt [version]'1.19.0') { $h += " Na serveru je Posalji-Izvjestaje.ps1 $($state.RepSrvVer) - ovaj izgled pravi 1.19.0 (do zamjene stiže izgled kao ispis 164)." }
     $r.RuOLayHint.Text = $h
 }
@@ -2951,9 +2964,23 @@ function Initialize-ORepFormat($r, [string]$json) {
     $r.RuFmtOrient.SelectedIndex = $(if ($land) { 0 } else { 1 })
     $r.RuFmtOrient.Add_SelectionChanged({ Update-ORepLayPreviewAny })
     $r.FmtOn = $true
+    # 3.72.0: izgled tabele (acParametri.izgledTabele; server 1.37.0)
+    if ($null -ne $r.RuTblHost) {
+        $r.TblPick = New-CerTblPicker $r.RuTblHost { $rr = $state.RepDlg; Update-ORepLayPreviewAny; Update-ORepTblHint $rr }
+        $k = $(if ($null -ne $p) { $p.izgledTabele } else { $null })
+        Set-CerTblPick $r.TblPick $(if ($null -ne $k) { Get-TblLook $k.tema $k.zaglavlje $k.zebra $k.linije } else { $null })
+    }
     foreach ($c in @($r.RuFmtPdf, $r.RuFmtXlsx, $r.RuFmtBoth)) { $c.Add_Checked({ Update-ORepFormatState; Update-ORepFileName }) }
     Initialize-ORepKpi $r $p
     Update-ORepFormatState
+}
+$RepTblNeed = [version]'1.37.0'
+function Get-ORepTblLook($r) { if ($null -eq $r -or $null -eq $r.TblPick) { return $null }; return (Get-CerTblPickLook $r.TblPick) }
+function Update-ORepTblHint($r) {
+    if ($null -eq $r -or $null -eq $r.TblPick -or $null -eq $r.RuStatus) { return }
+    if ($null -ne (Get-ORepTblLook $r) -and $null -ne $state.RepSrvVer -and $state.RepSrvVer -lt $RepTblNeed) {
+        Set-Msg $r.RuStatus "Izgled tabele pravi Posalji-Izvjestaje.ps1 $RepTblNeed - na serveru je $($state.RepSrvVer). Do zamjene skripte prilog stiže u dosadašnjem izgledu." 'muted' -NoToast
+    }
 }
 # ---------- 3.67.0: tacni datumi u rasporedu slanja (Posalji-Izvjestaje.ps1 1.33.0) ----------
 # acParametri.datumi = @('yyyy-MM-dd HH:mm', ...): izvjestaj ide tog dana u to vrijeme, i kad taj dan u sedmici nije izabran.
@@ -4030,6 +4057,8 @@ function Save-ORepRule([switch]$KeepOpen) {      # -KeepOpen: prozor ostaje otvo
     if ($r.Tip -ne 'PRATI' -and $null -ne $r.FmtOn) {                         # 3.60.0: prilog PDF / Excel / oba (Excel se ne cuva)
         $ff = Get-ORepFormat $r
         if ($ff -ne 'XLSX') { $pj['format'] = $ff; if ($r.RuFmtOrient.SelectedIndex -eq 1) { $pj['orijentacija'] = 'USPRAVNO' } }
+        $tl = Get-ORepTblLook $r                                               # 3.72.0: izgled tabele (server 1.37.0)
+        if ($null -ne $tl) { $pj['izgledTabele'] = [ordered]@{ tema = $tl.Tema; zaglavlje = $tl.Zaglavlje; zebra = [bool]$tl.Zebra; linije = $tl.Linije } }
         if (($ff -ne 'XLSX' -or $pj.Contains('kolone')) -and $null -ne $state.RepSrvVer -and $state.RepSrvVer -lt $RepFmtNeed) {
             Set-Msg $r.RuStatus "PDF i izbor kolona pravi Posalji-Izvjestaje.ps1 $RepFmtNeed - na serveru je $($state.RepSrvVer). Do zamjene skripte stiže Excel sa osnovnim kolonama." 'muted' -NoToast
         }

@@ -155,6 +155,7 @@ function Show-CerPage($target) {
         [void]$lnWin.Activate()
         Set-CerShellTitle $null
         Update-CerSideSel $lnWin
+        if ($null -ne $pg -and $null -ne $lnHome) { Invoke-CerAppear $lnHome.Parent 8 220 }        # 3.72.0
         return $true
     }
     if ([object]::ReferenceEquals($target, $pg)) { [void]$lnWin.Activate(); Set-CerPageFocus $target; Update-CerSideSel $lnWin; return $true }
@@ -168,6 +169,7 @@ function Show-CerPage($target) {
         Update-CerChildPos $target
         if (-not $target.IsVisible) { $target.Show() }
         Update-CerChildPos $target                                            # na vrh, ispred prethodne stranice
+        Invoke-CerAppear $target.Content 10 230                               # 3.72.0: stranica se pojavi (Podesavanja - Animacije)
         $state.CerPageWin = $target
         if ($null -ne $pg) { Close-CerPage $pg }
         [void]$lnWin.Activate()
@@ -387,6 +389,7 @@ function Get-CerGsStatic {
         @{ Mod = 'Kompanija'; T = 'Osnovni podaci kompanije'; G = 0xE70F; K = 'kompanija firma pib adresa'; Go = { $fNav.SelectedIndex = 1 } },
         @{ Mod = 'Kompanija'; T = 'Zaglavlje ispisa'; G = 0xE749; K = 'zaglavlje ispisa memorandum logo'; Go = { $fNav.SelectedIndex = 2 } },
         @{ Mod = 'Kompanija'; T = 'Oblici ispisa'; G = 0xE8A5; K = 'oblici ispisa stampa'; Go = { $fNav.SelectedIndex = 3 } },
+        @{ Mod = 'Podesavanja'; T = 'Izgled tabela (Excel i PDF)'; G = 0xE80A; K = 'izgled tabela boje excel pdf zaglavlje tema redovi linije'; Go = { Invoke-Later $pWin { try { $pWin.FindName('CardTblP').BringIntoView() } catch { } } } },
         @{ Mod = 'Podesavanja'; T = 'Vremenska prognoza'; G = 0xE80F; K = 'vrijeme vremenska prognoza pocetna grad mjesto widget'; Go = { Invoke-Later $pWin { try { $pWin.FindName('CardHomeP').BringIntoView() } catch { } } } },
         @{ Mod = 'Podesavanja'; T = 'Privremeni fajlovi'; G = 0xE74D; K = 'privremeni fajlovi pregledi temp brisanje'; Go = { Invoke-Later $pWin { try { $pWin.FindName('CardTempP').BringIntoView() } catch { } } } },
         @{ Mod = 'Podesavanja'; T = 'Izgled (tema, boja, font)'; G = 0xE790; K = 'izgled tema boja font velicina prikaza tamna svijetla'; Go = { } }
@@ -2423,7 +2426,7 @@ function Update-CerHome {
     $p = [System.Windows.Markup.XamlReader]::Parse((Get-CerHomeXaml))
     foreach ($it in $CerSideItems) {
         $b = $p.FindName("Hc$($it.N)")
-        if ($null -ne $b) { $b.Add_Click([scriptblock]::Create("param(`$s, `$e) Invoke-CerSideItem $($it.N) `$null")) }
+        if ($null -ne $b) { $b.Add_Click([scriptblock]::Create("param(`$s, `$e) Invoke-CerSideItem $($it.N) `$null")); Add-CerLift $b }      # 3.72.0: podizanje pod misem
     }
     [void]$lnHome.Children.Add($p)
     # 4 kartice u redu; u uskom prozoru 3 ili 2

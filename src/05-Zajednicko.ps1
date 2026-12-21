@@ -85,9 +85,80 @@ function Get-CerTopWin($w) {
 }
 function Get-CerOwner($w) { return (Get-CerTopWin $w) }
 # 3.71.0: animacije ukljucene (Podesavanja - Izgled - Animacije i Windows: Prikazi animacije)
+$state.AnimOn = [bool]$FxIni.Anim
+$state.AnimSpeed = $(switch ($FxIni.Speed) { 'BRZE' { 0.6 } 'SPORIJE' { 1.6 } default { 1.0 } })
+$state.InputGlow = [bool]$FxIni.Glow
+$state.CardLift = [bool]$FxIni.Lift
+$state.BadgeMode = [string]$FxIni.Badge
 function Test-CerAnimOn {
     if ($state.ContainsKey('AnimOn') -and -not $state.AnimOn) { return $false }
     try { return [bool][System.Windows.SystemParameters]::ClientAreaAnimation } catch { return $true }
+}
+# 3.72.0: trajanje animacije prema brzini iz Podesavanja; animacija broja (od, do, ms) sa blagim usporenjem na kraju
+function Get-CerAnimDur([int]$ms) { return [System.Windows.Duration]::new([TimeSpan]::FromMilliseconds([Math]::Max(40, $ms * [double]$state.AnimSpeed))) }
+function New-CerAnim($from, [double]$to, [int]$ms) {
+    $a = New-Object System.Windows.Media.Animation.DoubleAnimation
+    if ($null -ne $from) { $a.From = [double]$from }
+    $a.To = $to; $a.Duration = Get-CerAnimDur $ms
+    $e = New-Object System.Windows.Media.Animation.CubicEase; $e.EasingMode = [System.Windows.Media.Animation.EasingMode]::EaseOut; $a.EasingFunction = $e
+    return $a
+}
+# 3.72.0: sjaj oko polja u kome se pise (dio sablona Glow u TextBox, PasswordBox, ComboBox) - za sva polja u aplikaciji
+function Set-CerGlow($ctl, [bool]$on) {
+    try {
+        if ($null -eq $ctl -or $null -eq $ctl.Template) { return }
+        $g = $ctl.Template.FindName('Glow', $ctl)
+        if ($null -eq $g) { return }
+        $to = $(if ($on -and $state.InputGlow -and $ctl.IsEnabled) { 1.0 } else { 0.0 })
+        if (Test-CerAnimOn) { $g.BeginAnimation([System.Windows.UIElement]::OpacityProperty, (New-CerAnim $null $to 170)) }
+        else { $g.BeginAnimation([System.Windows.UIElement]::OpacityProperty, $null); $g.Opacity = $to }
+    } catch { }
+}
+$CerGlowOn = [System.Windows.Input.KeyboardFocusChangedEventHandler]{ param($s, $e) try { Set-CerGlow $s $true } catch { } }
+$CerGlowOff = [System.Windows.Input.KeyboardFocusChangedEventHandler]{
+    param($s, $e)
+    try {
+        $nf = $e.NewFocus
+        $in = ($nf -is [System.Windows.Media.Visual] -and $s.IsAncestorOf($nf))
+        Set-CerGlow $s $in
+    } catch { }
+}
+if (-not $state.GlowReg) {
+    try {
+        foreach ($t in @([System.Windows.Controls.TextBox], [System.Windows.Controls.PasswordBox], [System.Windows.Controls.ComboBox])) {
+            [System.Windows.EventManager]::RegisterClassHandler($t, [System.Windows.UIElement]::GotKeyboardFocusEvent, $CerGlowOn)
+            [System.Windows.EventManager]::RegisterClassHandler($t, [System.Windows.UIElement]::LostKeyboardFocusEvent, $CerGlowOff)
+        }
+        $state.GlowReg = $true
+    } catch { }
+}
+# 3.72.0: kartica se podigne pod misem (Pocetna; Podesavanja - Izgled - Animacije i efekti)
+function Add-CerLift($el) {
+    if ($null -eq $el) { return }
+    $el.RenderTransform = [System.Windows.Media.TranslateTransform]::new(0, 0)
+    $el.Add_MouseEnter({ param($s, $e) Set-CerLift $s $true })
+    $el.Add_MouseLeave({ param($s, $e) Set-CerLift $s $false })
+}
+function Set-CerLift($el, [bool]$up) {
+    try {
+        $t = $el.RenderTransform
+        if ($t -isnot [System.Windows.Media.TranslateTransform] -or $t.IsFrozen) { $t = [System.Windows.Media.TranslateTransform]::new(0, 0); $el.RenderTransform = $t }
+        $to = $(if ($up -and $state.CardLift) { -3.0 } else { 0.0 })
+        if (Test-CerAnimOn) { $t.BeginAnimation([System.Windows.Media.TranslateTransform]::YProperty, (New-CerAnim $null $to 160)) }
+        else { $t.BeginAnimation([System.Windows.Media.TranslateTransform]::YProperty, $null); $t.Y = $to }
+    } catch { }
+}
+# 3.72.0: novi sadrzaj (stranica, kartica) se pojavi - providnost i blago klizanje odozdo
+function Invoke-CerAppear($el, [int]$dy = 10, [int]$ms = 240) {
+    if ($null -eq $el -or -not (Test-CerAnimOn)) { return }
+    try {
+        $el.BeginAnimation([System.Windows.UIElement]::OpacityProperty, (New-CerAnim 0.0 1.0 $ms))
+        if ($dy -ne 0) {
+            $t = [System.Windows.Media.TranslateTransform]::new(0, $dy)
+            $el.RenderTransform = $t
+            $t.BeginAnimation([System.Windows.Media.TranslateTransform]::YProperty, (New-CerAnim ([double]$dy) 0.0 ($ms + 60)))
+        }
+    } catch { }
 }
 # aktivan prozor; u jednom prozoru je aktivna trenutna stranica modula (kad je prozor Pocetne aktivan), a ne sama Pocetna
 function Test-CerWinActive($w) {

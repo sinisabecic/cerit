@@ -1,5 +1,8 @@
 ﻿<!-- ===== Boje (Cer IT, tamna tema; svijetla se postavlja iz $Themes) ===== -->
 <SolidColorBrush x:Key="BgBrush" Color="#141417"/>
+<!-- 3.72.0: oznake u tabelama (bedž = obojena kapsula; tačka = Opacity 0, bez razmaka) - mijenja ih Set-WindowTheme prema Podešavanjima -->
+<sys:Double xmlns:sys="clr-namespace:System;assembly=mscorlib" x:Key="BadgeFillOpacity">0.16</sys:Double>
+<Thickness x:Key="BadgePad">7,2,9,2</Thickness>
 <SolidColorBrush x:Key="CardBrush" Color="#1C1C20"/>
 <SolidColorBrush x:Key="CardStrokeBrush" Color="#2C2C32"/>
 <SolidColorBrush x:Key="ControlBrush" Color="#24242A"/>
@@ -510,6 +513,7 @@
     <Setter.Value>
       <ControlTemplate TargetType="TextBox">
         <Grid>
+          <Border x:Name="Glow" CornerRadius="11" Margin="-3" BorderThickness="3" BorderBrush="{DynamicResource FocusRingBrush}" Opacity="0" IsHitTestVisible="False"/>
           <Border x:Name="Bd" CornerRadius="8" Background="{DynamicResource ControlBrush}"
                   BorderBrush="{DynamicResource ControlStrokeBrush}" BorderThickness="1"/>
           <Grid Margin="1">
@@ -521,9 +525,10 @@
           <Trigger Property="IsMouseOver" Value="True">
             <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource InputHoverStrokeBrush}"/>
           </Trigger>
+          <!-- 3.72.0: polje u kome se piše - ivica u boji teme i sjaj oko polja (Glow; animira ga Set-CerGlow prema Podešavanjima) -->
           <Trigger Property="IsKeyboardFocused" Value="True">
-            <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource FocusRingBrush}"/>
-            <Setter TargetName="Bd" Property="BorderThickness" Value="3"/>
+            <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
+            <Setter TargetName="Bd" Property="BorderThickness" Value="1.5"/>
           </Trigger>
           <Trigger Property="IsEnabled" Value="False">
             <Setter Property="Opacity" Value="0.5"/>
@@ -546,6 +551,7 @@
     <Setter.Value>
       <ControlTemplate TargetType="PasswordBox">
         <Grid>
+          <Border x:Name="Glow" CornerRadius="11" Margin="-3" BorderThickness="3" BorderBrush="{DynamicResource FocusRingBrush}" Opacity="0" IsHitTestVisible="False"/>
           <Border x:Name="Bd" CornerRadius="8" Background="{DynamicResource ControlBrush}"
                   BorderBrush="{DynamicResource ControlStrokeBrush}" BorderThickness="1"/>
           <Grid Margin="1">
@@ -557,9 +563,10 @@
           <Trigger Property="IsMouseOver" Value="True">
             <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource InputHoverStrokeBrush}"/>
           </Trigger>
+          <!-- 3.72.0: polje u kome se piše - ivica u boji teme i sjaj oko polja (Glow; animira ga Set-CerGlow prema Podešavanjima) -->
           <Trigger Property="IsKeyboardFocused" Value="True">
-            <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource FocusRingBrush}"/>
-            <Setter TargetName="Bd" Property="BorderThickness" Value="3"/>
+            <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
+            <Setter TargetName="Bd" Property="BorderThickness" Value="1.5"/>
           </Trigger>
           <Trigger Property="IsEnabled" Value="False">
             <Setter Property="Opacity" Value="0.5"/>
@@ -577,6 +584,7 @@
     <Setter.Value>
       <ControlTemplate TargetType="TextBox">
         <Grid>
+          <Border x:Name="Glow" CornerRadius="12" Margin="-3" BorderThickness="3" BorderBrush="{DynamicResource FocusRingBrush}" Opacity="0" IsHitTestVisible="False"/>
           <Border x:Name="Bd" CornerRadius="9" Background="{DynamicResource ControlBrush}"
                   BorderBrush="{DynamicResource ControlStrokeBrush}" BorderThickness="1"/>
           <Grid Margin="1">
@@ -591,8 +599,8 @@
             <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource InputHoverStrokeBrush}"/>
           </Trigger>
           <Trigger Property="IsKeyboardFocused" Value="True">
-            <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource FocusRingBrush}"/>
-            <Setter TargetName="Bd" Property="BorderThickness" Value="3"/>
+            <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
+            <Setter TargetName="Bd" Property="BorderThickness" Value="1.5"/>
           </Trigger>
           <Trigger Property="IsEnabled" Value="False">
             <Setter Property="Opacity" Value="0.5"/>
@@ -739,6 +747,7 @@
     <Setter.Value>
       <ControlTemplate TargetType="ComboBox">
         <Grid>
+          <Border x:Name="Glow" CornerRadius="11" Margin="-3" BorderThickness="3" BorderBrush="{DynamicResource FocusRingBrush}" Opacity="0" IsHitTestVisible="False"/>
           <ToggleButton x:Name="Toggle" Focusable="False" ClickMode="Press"
                         IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}">
             <ToggleButton.Template>
@@ -802,6 +811,7 @@
     <Setter.Value>
       <ControlTemplate TargetType="ComboBox">
         <Grid>
+          <Border x:Name="Glow" CornerRadius="11" Margin="-3" BorderThickness="3" BorderBrush="{DynamicResource FocusRingBrush}" Opacity="0" IsHitTestVisible="False"/>
           <ToggleButton x:Name="Toggle" Focusable="False" ClickMode="Press" Cursor="Hand"
                         IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}">
             <ToggleButton.Template>
@@ -1844,10 +1854,13 @@
 <!-- oznaka (badge) u tabeli: vidi se kad kolona Tip ima vrijednost Nivelacija; kao oznake u Finderu (3.34.4):
      tacka u boji + tekst, bez obojene kapsule -->
 <DataTemplate x:Key="BadgeCell">
-  <StackPanel x:Name="B" Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="2,0,0,0" Visibility="Collapsed">
-    <Ellipse x:Name="Dot" Width="9" Height="9" Fill="#AF52DE" VerticalAlignment="Center" Margin="0,1,7,0"/>
-    <TextBlock Text="{Binding Tip}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
-  </StackPanel>
+  <Grid x:Name="B" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="2,0,0,0" Visibility="Collapsed">
+    <Border x:Name="PillBg" CornerRadius="9" Background="#AF52DE" Opacity="{DynamicResource BadgeFillOpacity}"/>
+    <StackPanel Orientation="Horizontal" Margin="{DynamicResource BadgePad}">
+      <Ellipse x:Name="Dot" Width="8" Height="8" Fill="#AF52DE" VerticalAlignment="Center" Margin="0,1,6,0"/>
+      <TextBlock Text="{Binding Tip}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+    </StackPanel>
+  </Grid>
   <DataTemplate.Triggers>
     <DataTrigger Binding="{Binding Tip}" Value="Nivelacija">
       <Setter TargetName="B" Property="Visibility" Value="Visible"/>
@@ -1855,25 +1868,32 @@
     <DataTrigger Binding="{Binding Tip}" Value="Popis">
       <Setter TargetName="B" Property="Visibility" Value="Visible"/>
       <Setter TargetName="Dot" Property="Fill" Value="#30B0C7"/>
+      <Setter TargetName="PillBg" Property="Background" Value="#30B0C7"/>
     </DataTrigger>
   </DataTemplate.Triggers>
 </DataTemplate>
 
 <!-- oznaka vrste dokumenta akcija (Cijene i akcije): nivelacija iz Pantheona, uvoz / uklanjanje / vracanje iz Cer IT-a -->
 <DataTemplate x:Key="AkcBadgeCell">
-  <StackPanel x:Name="B" Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="2,0,0,0">
-    <Ellipse x:Name="Dot" Width="9" Height="9" Fill="#8E8E93" VerticalAlignment="Center" Margin="0,1,7,0"/>
-    <TextBlock Text="{Binding Vrsta}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
-  </StackPanel>
+  <Grid x:Name="B" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="2,0,0,0">
+    <Border x:Name="PillBg" CornerRadius="9" Background="#8E8E93" Opacity="{DynamicResource BadgeFillOpacity}"/>
+    <StackPanel Orientation="Horizontal" Margin="{DynamicResource BadgePad}">
+      <Ellipse x:Name="Dot" Width="8" Height="8" Fill="#8E8E93" VerticalAlignment="Center" Margin="0,1,6,0"/>
+      <TextBlock Text="{Binding Vrsta}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+    </StackPanel>
+  </Grid>
   <DataTemplate.Triggers>
     <DataTrigger Binding="{Binding Vrsta}" Value="Nivelacija">
       <Setter TargetName="Dot" Property="Fill" Value="#AF52DE"/>
+      <Setter TargetName="PillBg" Property="Background" Value="#AF52DE"/>
     </DataTrigger>
     <DataTrigger Binding="{Binding Vrsta}" Value="Uvoz">
       <Setter TargetName="Dot" Property="Fill" Value="#0A84FF"/>
+      <Setter TargetName="PillBg" Property="Background" Value="#0A84FF"/>
     </DataTrigger>
     <DataTrigger Binding="{Binding Vrsta}" Value="Uklanjanje">
       <Setter TargetName="Dot" Property="Fill" Value="#FF453A"/>
+      <Setter TargetName="PillBg" Property="Background" Value="#FF453A"/>
     </DataTrigger>
     <DataTrigger Binding="{Binding Vracen}" Value="True">
       <Setter TargetName="B" Property="Opacity" Value="0.5"/>
@@ -1883,31 +1903,41 @@
 
 <!-- 3.55.0 Logovi: oznaka radnje u tabeli (tacka u boji + tekst), boje iste kao dugmad vrsta radnji (40-Logovi.ps1) -->
 <DataTemplate x:Key="LogBadgeCell">
-  <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="2,0,0,0">
-    <Ellipse x:Name="Dot" Width="9" Height="9" Fill="#8E8E93" VerticalAlignment="Center" Margin="0,1,7,0"/>
-    <TextBlock Text="{Binding Radnja}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
-  </StackPanel>
+  <Grid x:Name="B" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="2,0,0,0">
+    <Border x:Name="PillBg" CornerRadius="9" Background="#8E8E93" Opacity="{DynamicResource BadgeFillOpacity}"/>
+    <StackPanel Orientation="Horizontal" Margin="{DynamicResource BadgePad}">
+      <Ellipse x:Name="Dot" Width="8" Height="8" Fill="#8E8E93" VerticalAlignment="Center" Margin="0,1,6,0"/>
+      <TextBlock Text="{Binding Radnja}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+    </StackPanel>
+  </Grid>
   <DataTemplate.Triggers>
     <DataTrigger Binding="{Binding Radnja}" Value="Izmjena">
       <Setter TargetName="Dot" Property="Fill" Value="#FF9F0A"/>
+      <Setter TargetName="PillBg" Property="Background" Value="#FF9F0A"/>
     </DataTrigger>
     <DataTrigger Binding="{Binding Radnja}" Value="Novo">
       <Setter TargetName="Dot" Property="Fill" Value="#30D158"/>
+      <Setter TargetName="PillBg" Property="Background" Value="#30D158"/>
     </DataTrigger>
     <DataTrigger Binding="{Binding Radnja}" Value="Brisanje">
       <Setter TargetName="Dot" Property="Fill" Value="#FF453A"/>
+      <Setter TargetName="PillBg" Property="Background" Value="#FF453A"/>
     </DataTrigger>
     <DataTrigger Binding="{Binding Radnja}" Value="Ispis">
       <Setter TargetName="Dot" Property="Fill" Value="#0A84FF"/>
+      <Setter TargetName="PillBg" Property="Background" Value="#0A84FF"/>
     </DataTrigger>
     <DataTrigger Binding="{Binding Radnja}" Value="Prijava">
       <Setter TargetName="Dot" Property="Fill" Value="#64D2FF"/>
+      <Setter TargetName="PillBg" Property="Background" Value="#64D2FF"/>
     </DataTrigger>
     <DataTrigger Binding="{Binding Radnja}" Value="Odjava">
       <Setter TargetName="Dot" Property="Fill" Value="#5E5CE6"/>
+      <Setter TargetName="PillBg" Property="Background" Value="#5E5CE6"/>
     </DataTrigger>
     <DataTrigger Binding="{Binding Radnja}" Value="Sistem">
       <Setter TargetName="Dot" Property="Fill" Value="#AF52DE"/>
+      <Setter TargetName="PillBg" Property="Background" Value="#AF52DE"/>
     </DataTrigger>
   </DataTemplate.Triggers>
 </DataTemplate>

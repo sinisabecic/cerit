@@ -20,6 +20,9 @@ public sealed class CerPdfOpt {
     // 1.33.0: obiljezje sektora - ikonica (SVG putanja 24 x 24, CerIcon) u krugu boje sektora pored naslova svake strane;
     // MarkWater = i veliki providni znak (vodeni zig) na svakoj strani
     public string MarkPath; public string MarkColor; public string MarkName; public bool MarkWater;
+    // 1.37.0 / Cer IT 3.72.0: izgled tabele - zaglavlje (podloga, tekst, linija ispod; "" = bez podloge), naizmjenicni redovi
+    // (ZebraBg; "" = bez), linije (Grid: -1 kao ranije, 0 bez, 1 izmedju redova, 2 mreza). Bez ovih polja izgled je kao ranije.
+    public string HeadBg; public string HeadFg; public string HeadLine; public double HeadLineW; public string ZebraBg; public string GridColor; public int Grid = -1;
 }
 // 1.31.0 / Cer IT 3.64.0: Analitika na prvoj strani PDF-a (prije tabele) - kartice pokazatelja (prva istaknuta narandzastim prelazom)
 // i grafikoni (bar, col, line, pie, doughnut). Vrijednosti i oznake su vec formatirane (PowerShell, isti format kao tabela).
@@ -339,8 +342,14 @@ public static class CerPdf {
             StringBuilder sbp = st.Page;
             // zaglavlje kolona
             double yy = st.Y;
-            sbp.Append(Rgb("#EEF1F4")).Append(" rg ").Append(F(mg)).Append(' ').Append(F(ph - yy - hdrH)).Append(' ').Append(F(avail)).Append(' ').Append(F(hdrH)).Append(" re f\n");
-            sbp.Append(Rgb("#C9D0D6")).Append(" RG 0.6 w ").Append(F(mg)).Append(' ').Append(F(ph - yy - hdrH)).Append(" m ").Append(F(mg + avail)).Append(' ').Append(F(ph - yy - hdrH)).Append(" l S\n");
+            string hbg = o.HeadBg == null ? "#EEF1F4" : o.HeadBg;
+            if (hbg.Length > 0) { sbp.Append(Rgb(hbg)).Append(" rg ").Append(F(mg)).Append(' ').Append(F(ph - yy - hdrH)).Append(' ').Append(F(avail)).Append(' ').Append(F(hdrH)).Append(" re f\n"); }
+            if (o.Grid == 2) {
+                sbp.Append(Rgb(Has(o.GridColor) ? o.GridColor : "#D3D8DE")).Append(" RG 0.5 w ");
+                for (int c = 0; c <= n; c++) { sbp.Append(F(xs[c])).Append(' ').Append(F(ph - yy)).Append(" m ").Append(F(xs[c])).Append(' ').Append(F(ph - yy - hdrH)).Append(" l "); }
+                sbp.Append(F(mg)).Append(' ').Append(F(ph - yy)).Append(" m ").Append(F(mg + avail)).Append(' ').Append(F(ph - yy)).Append(" l S\n");
+            }
+            sbp.Append(Rgb(Has(o.HeadLine) ? o.HeadLine : "#C9D0D6")).Append(" RG ").Append(F(o.HeadLineW > 0 ? o.HeadLineW : 0.6)).Append(" w ").Append(F(mg)).Append(' ').Append(F(ph - yy - hdrH)).Append(" m ").Append(F(mg + avail)).Append(' ').Append(F(ph - yy - hdrH)).Append(" l S\n");
             for (int c = 0; c < n; c++) {
                 string[] ln = hLines[c]; int li = 0;
                 foreach (string t in ln) {
@@ -349,7 +358,7 @@ public static class CerPdf {
                     double tx = string.Equals(al, "R", StringComparison.OrdinalIgnoreCase) ? xs[c + 1] - pad - tw
                               : (string.Equals(al, "C", StringComparison.OrdinalIgnoreCase) || cols[c].Pic) ? xs[c] + (wid[c] - tw) / 2 : xs[c] + pad;
                     double bs = yy + pad + (hRows - ln.Length) * lh + li * lh + fs * 0.9;
-                    sbp.Append("BT /F2 ").Append(F(fs)).Append(" Tf ").Append(Rgb("#2B3138")).Append(" rg 1 0 0 1 ").Append(F(tx)).Append(' ').Append(F(ph - bs)).Append(" Tm (").Append(PdfStr(t)).Append(") Tj ET\n");
+                    sbp.Append("BT /F2 ").Append(F(fs)).Append(" Tf ").Append(Rgb(Has(o.HeadFg) ? o.HeadFg : "#2B3138")).Append(" rg 1 0 0 1 ").Append(F(tx)).Append(' ').Append(F(ph - bs)).Append(" Tm (").Append(PdfStr(t)).Append(") Tj ET\n");
                     li++;
                 }
             }
@@ -408,7 +417,8 @@ public static class CerPdf {
             string[][] cls = mm.Lines; double rh = mm.H;
             if (st.Y + rh > bottom) { startPage(); }
             StringBuilder sb = st.Page; double yy = st.Y;
-            if (st.Zebra % 2 == 1) { sb.Append(Rgb("#F7F9FA")).Append(" rg ").Append(F(mg)).Append(' ').Append(F(ph - yy - rh)).Append(' ').Append(F(avail)).Append(' ').Append(F(rh)).Append(" re f\n"); }
+            string zbg = o.ZebraBg == null ? "#F7F9FA" : o.ZebraBg;
+            if (st.Zebra % 2 == 1 && zbg.Length > 0) { sb.Append(Rgb(zbg)).Append(" rg ").Append(F(mg)).Append(' ').Append(F(ph - yy - rh)).Append(' ').Append(F(avail)).Append(' ').Append(F(rh)).Append(" re f\n"); }
             st.Zebra++;
             for (int c = 0; c < n; c++) {
                 if (cols[c].Pic) {
@@ -438,7 +448,12 @@ public static class CerPdf {
                     li++;
                 }
             }
-            sb.Append(Rgb("#E3E7EB")).Append(" RG 0.4 w ").Append(F(mg)).Append(' ').Append(F(ph - yy - rh)).Append(" m ").Append(F(mg + avail)).Append(' ').Append(F(ph - yy - rh)).Append(" l S\n");
+            if (o.Grid < 0) { sb.Append(Rgb("#E3E7EB")).Append(" RG 0.4 w ").Append(F(mg)).Append(' ').Append(F(ph - yy - rh)).Append(" m ").Append(F(mg + avail)).Append(' ').Append(F(ph - yy - rh)).Append(" l S\n"); }
+            else if (o.Grid > 0) {
+                sb.Append(Rgb(Has(o.GridColor) ? o.GridColor : "#D3D8DE")).Append(" RG 0.5 w ").Append(F(mg)).Append(' ').Append(F(ph - yy - rh)).Append(" m ").Append(F(mg + avail)).Append(' ').Append(F(ph - yy - rh)).Append(" l ");
+                if (o.Grid == 2) { for (int c = 0; c <= n; c++) { sb.Append(F(xs[c])).Append(' ').Append(F(ph - yy)).Append(" m ").Append(F(xs[c])).Append(' ').Append(F(ph - yy - rh)).Append(" l "); } }
+                sb.Append("S\n");
+            }
             st.Y = yy + rh;
         }
         if (nRows == 0) {

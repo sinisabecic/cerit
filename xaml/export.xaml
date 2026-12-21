@@ -61,6 +61,9 @@
                           ToolTip="Izaberi ili upiši veličinu u pikselima (24 - 400), npr. 150"/>
                 <TextBlock x:Name="MlPicHint" Margin="0,6,0,0" FontSize="11" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"/>
               </StackPanel>
+              <!-- 3.72.0: izgled tabele (boje zaglavlja, redovi, linije) -->
+              <TextBlock Text="Izgled tabele" Style="{StaticResource Label}" Margin="0,14,0,6"/>
+              <StackPanel x:Name="MlTblHost"/>
             </StackPanel>
           </Border>
         </ScrollViewer>

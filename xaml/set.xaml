@@ -99,6 +99,42 @@
                         Content="Jedan prozor: stranice modula se otvaraju unutar prozora Početne"/>
               <TextBlock x:Name="TxtOneWinP" Style="{StaticResource Hint}" Margin="0,4,0,0" TextWrapping="Wrap"
                          Text="Važi poslije ponovnog pokretanja. Isključeno: svaki modul ima svoj prozor na istom mjestu (kao 3.70)."/>
+              <!-- 3.72.0: animacije i efekti -->
+              <TextBlock Text="Animacije i efekti" Style="{StaticResource Label}" Margin="0,16,0,0"/>
+              <Grid Margin="0,2,0,0">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="*"/>
+                  <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <CheckBox x:Name="ChkAnimP" Style="{StaticResource SwitchCheck}" VerticalAlignment="Center"
+                          Content="Animacije (prelaz stranica, kartice, polja, prognoza)"/>
+                <ComboBox x:Name="CmbAnimSpeedP" Grid.Column="1" Width="170" Height="32" ToolTip="Brzina animacija"/>
+              </Grid>
+              <CheckBox x:Name="ChkGlowP" Style="{StaticResource SwitchCheck}" Margin="0,8,0,0" Content="Sjaj u boji teme oko polja u kome se piše"/>
+              <CheckBox x:Name="ChkLiftP" Style="{StaticResource SwitchCheck}" Margin="0,8,0,0" Content="Kartice na Početnoj se podignu pod mišem"/>
+              <TextBlock Text="Oznake u tabelama" Style="{StaticResource Label}" Margin="0,12,0,0"/>
+              <Border Style="{StaticResource SegTrack}" Margin="0,2,0,0" HorizontalAlignment="Left">
+                <WrapPanel>
+                  <RadioButton x:Name="RdBadgePillP" Style="{StaticResource SegRadio}" GroupName="BadgeP" Content="Bedž (obojena kapsula)"/>
+                  <RadioButton x:Name="RdBadgeDotP" Style="{StaticResource SegRadio}" GroupName="BadgeP" Content="Tačka u boji"/>
+                </WrapPanel>
+              </Border>
+              <!-- probaj: polje i oznake u izabranom izgledu -->
+              <Border Margin="0,10,0,0" Padding="14,12" CornerRadius="10" Background="{DynamicResource ControlBrush}"
+                      BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1">
+                <StackPanel>
+                  <TextBlock Text="Probaj" FontSize="12" Foreground="{DynamicResource MutedBrush}" Margin="0,0,0,6"/>
+                  <Grid>
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="*"/>
+                      <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBox x:Name="TxtFxDemoP" Height="34" VerticalContentAlignment="Center" Text="Klikni u polje"/>
+                    <StackPanel x:Name="PnlFxBadgesP" Grid.Column="1" Orientation="Horizontal" Margin="12,0,0,0" VerticalAlignment="Center"/>
+                  </Grid>
+                </StackPanel>
+              </Border>
+              <TextBlock x:Name="TxtAnimP" Style="{StaticResource Hint}" Margin="0,6,0,0" TextWrapping="Wrap"/>
               <TextBlock Text="Logotip aplikacije" Style="{StaticResource Label}" Margin="0,14,0,0"/>
               <Grid Margin="0,2,0,0">
                 <Grid.ColumnDefinitions>
@@ -264,6 +300,24 @@
                   <ComboBox x:Name="CmbGsListAnimP" Height="34"/>
                 </StackPanel>
               </Grid>
+            </StackPanel>
+          </StackPanel>
+        </Border>
+        <!-- 3.72.0: izgled tabela u Excelu i PDF-u (izvoz, Posalji na e-mail) -->
+        <Border x:Name="CardTblP" Margin="0,0,0,16" Padding="20,16,20,18" CornerRadius="12" Background="{DynamicResource CardBrush}"
+                BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1">
+          <StackPanel>
+            <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+              <Border Width="30" Height="30" CornerRadius="8" Background="{DynamicResource AccentSoftBrush}" Margin="0,0,12,0">
+                <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE80A;" FontSize="14" Foreground="{DynamicResource AccentTextBrush}"
+                           HorizontalAlignment="Center" VerticalAlignment="Center"/>
+              </Border>
+              <TextBlock Text="Izgled tabela (Excel i PDF)" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center"/>
+            </StackPanel>
+            <StackPanel Margin="42,10,0,0">
+              <TextBlock Style="{StaticResource Hint}" TextWrapping="Wrap" Margin="0,0,0,10"
+                         Text="Boje i stil tabela za Izvoz u Excel / PDF i Pošalji na e-mail. Isto se bira i u tim prozorima, a izvještaji sa servera imaju svoj izbor u pravilu (Dokument u prilogu)."/>
+              <StackPanel x:Name="TblHostP"/>
             </StackPanel>
           </StackPanel>
         </Border>
