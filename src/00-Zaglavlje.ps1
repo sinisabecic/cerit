@@ -1,6 +1,6 @@
 ﻿<#
     Cer IT - alati za Pantheon ERP (CEROVO): Pokreni SSMS, Sesije i odjava, Negativne zalihe, Operacije, Sifarnici,
-    Podesavanja   -   WPF / macOS izgled   -   3.72.0
+    Podesavanja   -   WPF / macOS izgled   -   3.73.0
 
     - Sva podesavanja su u config.ini pored skripte (ili pored .exe-a): licenca, nalog, lozinka,
       server/baza, putanja SSMS-a, kolone i boje tabele Sesije, putanja audit loga.
@@ -42,6 +42,9 @@
     powershell.exe -NoProfile -ExecutionPolicy Bypass -STA -WindowStyle Hidden -File .\CerIT.ps1
 
     Istorija:
+    3.73.0 - Vremenska prognoza: poznata mjesta u Crnoj Gori bez upita za koordinate, tri nacina veze (sistemski proxy, proxy iz
+             config.ini [Pocetna] Proxy, bez proxyja - koji proradi se pamti), rezervni servis MET Norway (api.met.no) kad
+             Open-Meteo nije dostupan, JSON i bez ConvertFrom-Json; kartica pokaze razlog greske (i u audit.log).
     3.72.0 - Izgled tabela u Excelu i PDF-u: tema boja (9), zaglavlje (puna / svijetla boja, linija, sivo), naizmjenicno osjenceni
              redovi, linije (izmedju redova / mreza) - Podesavanja, Izvoz u Excel / PDF, Posalji na e-mail i pravila izvjestaja
              (server 1.37.0, acParametri.izgledTabele). Animacije i efekti u Podesavanjima (ukljuceno, brzina, sjaj oko polja,

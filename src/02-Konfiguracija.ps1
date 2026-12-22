@@ -326,6 +326,7 @@ $TblIni = @{ Tema = (Get-IniValue $ini 'Izvoz' 'TabelaTema' '').Trim(); Zag = (G
 $WxStartOn = ConvertTo-Bool (Get-IniValue $ini 'Pocetna' 'Vrijeme' '1') $true
 $WxStartCity = (Get-IniValue $ini 'Pocetna' 'Grad' '').Trim()
 if (-not $WxStartCity) { $WxStartCity = 'Podgorica' }
+$WxProxy = (Get-IniValue $ini 'Pocetna' 'Proxy' '').Trim()                         # 3.73.0: npr. http://proxy:8080 (prazno = sistemski / bez)
 $StartZoom = 100
 $zr = (Get-IniValue $ini 'Izgled' 'Velicina' '').Trim().TrimEnd('%').Trim()
 if ($zr -match '^\d{2,3}$' -and [int]$zr -ge 80 -and [int]$zr -le 150) { $StartZoom = [int]$zr }

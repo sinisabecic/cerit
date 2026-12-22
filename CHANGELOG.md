@@ -2,6 +2,16 @@
 
 Svaka verzija je opisana i u zaglavlju aplikacije (`src/00-Zaglavlje.ps1`). Najnovija je prva.
 
+## 3.73.0
+
+- **Vremenska prognoza nije radila** ("Prognoza trenutno nije dostupna" i za Podgoricu). Kartica nije govorila zašto, pa je preuzimanje sada otpornije i pokazuje razlog:
+  - poznata mjesta u Crnoj Gori (Podgorica, Nikšić, Budva, Bar, Herceg Novi, Kotor, Tivat, Ulcinj, Cetinje, Bijelo Polje, Pljevlja, Berane, Danilovgrad, Rožaje, Kolašin, Žabljak, Mojkovac, Plav, Sutomore, Tuzi) imaju ugrađene koordinate - jedan upit manje;
+  - tri načina veze: sistemski proxy (sa prijavom korisnika Windowsa), proxy iz config.ini `[Pocetna] Proxy` (npr. `http://proxy:8080`), bez proxyja; način koji proradi se pamti;
+  - kad Open-Meteo nije dostupan, prognoza se uzima od **MET Norway** (api.met.no, yr.no) - izvor piše na kartici;
+  - JSON se čita i kad u okruženju nema `ConvertFrom-Json`;
+  - bez veze kartica pokaže **razlog** (npr. `ConnectFailure`, `NameResolutionFailure`, HTTP 407 od proxyja), sve pokušaje u opisu dugmeta za osvježavanje i jednom u audit.log (`PROGNOZA nije dostupna`).
+- Ikonica mjesta na kartici prognoze je oznaka lokacije.
+
 ## 3.72.0
 
 - **Boje i stil tabela u Excelu i PDF-u.** Bira se tema boja (Narandžasta CEROVO, Plava, Zelena, Tirkizna, Ljubičasta, Roza, Crvena, Grafit, Siva za štampu - ili *Kao ranije*), zaglavlje kolona (puna boja sa bijelim tekstom, svijetla boja, samo linija u boji, sivo), naizmjenično osjenčeni redovi i linije (bez, između redova, mreža). Excel: stil zaglavlja i uslovno formatiranje (osjenčeni redovi ostaju tačni i poslije sortiranja; u tabeli sa bojama grupa se ne osjenčava), PDF: zaglavlje, redovi, trake grupa, naslovna linija i linije u boji teme.

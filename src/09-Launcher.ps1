@@ -243,7 +243,7 @@ $mBtnGo.Add_Click({
 $lnWx = @{ Card = $lnWin.FindName('WxCardL'); Tint = $lnWin.FindName('WxTintL'); Icon = $lnWin.FindName('WxIconL'); Temp = $lnWin.FindName('WxTempL')
            Range = $lnWin.FindName('WxRangeL'); Desc = $lnWin.FindName('WxDescL'); City = $lnWin.FindName('WxCityL'); Days = $lnWin.FindName('WxDaysL')
            More = $lnWin.FindName('WxMoreL'); Ref = $lnWin.FindName('WxRefL') }
-$state.Wx = @{ On = [bool]$WxStartOn; City = [string]$WxStartCity; Lat = $null; Lon = $null; Name = ''; Data = $null; At = [datetime]::MinValue; Err = ''; Run = $null; Pool = $null }
+$state.Wx = @{ On = [bool]$WxStartOn; City = [string]$WxStartCity; Lat = $null; Lon = $null; Name = ''; Data = $null; At = [datetime]::MinValue; Err = ''; Run = $null; Pool = $null; Detail = ''; LoggedErr = '' }
 # WMO sifra vremena -> vrsta ikonice i opis
 function Get-CerWxKind([int]$c) {
     $k = switch ($c) {
@@ -253,6 +253,7 @@ function Get-CerWxKind([int]$c) {
         61 { 'rain', 'Slaba kiša' } 63 { 'rain', 'Kiša' } 65 { 'rain', 'Jaka kiša' } 66 { 'rain', 'Ledena kiša' } 67 { 'rain', 'Jaka ledena kiša' }
         71 { 'snow', 'Slab snijeg' } 73 { 'snow', 'Snijeg' } 75 { 'snow', 'Jak snijeg' } 77 { 'snow', 'Snježna zrna' }
         80 { 'rain', 'Slabi pljuskovi' } 81 { 'rain', 'Pljuskovi' } 82 { 'rain', 'Jaki pljuskovi' } 85 { 'snow', 'Snježni pljuskovi' } 86 { 'snow', 'Jaki snježni pljuskovi' }
+        68 { 'snow', 'Susnježica' }
         95 { 'thunder', 'Grmljavina' } 96 { 'thunder', 'Grmljavina sa gradom' } 99 { 'thunder', 'Grmljavina sa gradom' }
         default { 'cloudy', 'Promjenljivo' }
     }
@@ -308,48 +309,133 @@ function Get-CerWxTint([string]$kind, [bool]$day) {
     $b.Freeze()
     return $b
 }
-# preuzimanje (pozadina): grad -> koordinate (jednom), pa trenutno vrijeme i 4 dana
+# preuzimanje (pozadina): mjesto -> koordinate (poznata mjesta bez upita), pa trenutno vrijeme i 4 dana. 3.73.0: tri nacina veze
+# (sistemski proxy, proxy iz config.ini [Pocetna] Proxy, bez proxyja - nacin koji je proradio se pamti) i rezervni servis MET Norway
+# (api.met.no) kad Open-Meteo nije dostupan; greska svakog pokusaja ide u Detail.
 $CerWxWorker = {
-    param([string]$city, $lat, $lon)
-    $get = {
-        param([string]$url)
+    param([string]$city, $lat, $lon, [string]$proxy)
+    $errs = New-Object System.Collections.ArrayList
+    $ua = 'CerIT/3.73 (interni alat za Pantheon ERP)'
+    $req = {
+        param([string]$url, [int]$mode)
         $rq = [System.Net.HttpWebRequest]::Create($url)
-        $rq.Timeout = 12000; $rq.ReadWriteTimeout = 12000; $rq.UserAgent = 'CerIT'
+        $rq.Timeout = 10000; $rq.ReadWriteTimeout = 10000; $rq.UserAgent = $ua; $rq.Accept = 'application/json'
         $rq.AutomaticDecompression = [System.Net.DecompressionMethods]::GZip -bor [System.Net.DecompressionMethods]::Deflate
-        try { if ($null -ne $rq.Proxy) { $rq.Proxy.Credentials = [System.Net.CredentialCache]::DefaultNetworkCredentials } } catch { }
+        if ($mode -eq 1) { $px = New-Object System.Net.WebProxy($proxy, $true); $px.UseDefaultCredentials = $true; $rq.Proxy = $px }
+        elseif ($mode -eq 2) { $rq.Proxy = $null }
+        else { try { if ($null -ne $rq.Proxy) { $rq.Proxy.Credentials = [System.Net.CredentialCache]::DefaultNetworkCredentials } } catch { } }
         $rs = $rq.GetResponse()
         try { $sr = New-Object System.IO.StreamReader($rs.GetResponseStream(), [System.Text.Encoding]::UTF8); return $sr.ReadToEnd() } finally { $rs.Close() }
+    }
+    $msgOf = {
+        param($ex)
+        while ($null -ne $ex.InnerException -and ($ex -is [System.Management.Automation.MethodInvocationException] -or $ex -is [System.Management.Automation.RuntimeException])) { $ex = $ex.InnerException }
+        $m = [string]$ex.Message
+        if ($ex -is [System.Net.WebException]) {
+            $m = "$($ex.Status): $m"
+            if ($null -ne $ex.Response) { try { $m += " (HTTP $([int]$ex.Response.StatusCode))" } catch { } }
+            if ($null -ne $ex.InnerException) { $m += ' - ' + [string]$ex.InnerException.Message }
+        }
+        return $m
+    }
+    $get = {
+        param([string]$url)
+        $modes = @(0); if ($proxy) { $modes += 1 }; $modes += 2
+        if ($null -ne $global:CerWxMode -and $modes -contains $global:CerWxMode) { $modes = @($global:CerWxMode) + @($modes | Where-Object { $_ -ne $global:CerWxMode }) }
+        $host0 = ([Uri]$url).Host
+        foreach ($m in $modes) {
+            try { $t = & $req $url $m; $global:CerWxMode = $m; return $t }
+            catch { [void]$errs.Add(('{0} ({1}): {2}' -f $host0, @('sistemski proxy', 'proxy iz config.ini', 'bez proxyja')[$m], (& $msgOf $_.Exception))) }
+        }
+        throw "Nema veze sa $host0"
+    }
+    $num = { param($v) if ($null -eq $v) { $null } else { [double]$v } }
+    # JSON: ConvertFrom-Json, a ako ga nema u ovom okruzenju - JavaScriptSerializer (isti rezultat za citanje polja)
+    $fromJson = {
+        param([string]$txt)
+        if ($null -ne (Get-Command ConvertFrom-Json -ErrorAction SilentlyContinue)) { return ($txt | ConvertFrom-Json) }
+        Add-Type -AssemblyName System.Web.Extensions
+        $js = New-Object System.Web.Script.Serialization.JavaScriptSerializer; $js.MaxJsonLength = 16777216
+        return $js.DeserializeObject($txt)
     }
     try {
         try { [System.Net.ServicePointManager]::SecurityProtocol = [System.Net.ServicePointManager]::SecurityProtocol -bor [System.Net.SecurityProtocolType]::Tls12 } catch { }
         $ic = [System.Globalization.CultureInfo]::InvariantCulture
         $name = ''
         if ($null -eq $lat -or $null -eq $lon) {
-            $g = (& $get ('https://geocoding-api.open-meteo.com/v1/search?count=1&language=hr&format=json&name=' + [Uri]::EscapeDataString($city))) | ConvertFrom-Json
-            if ($null -eq $g.results -or @($g.results).Count -eq 0) { return @{ Ok = $false; NotFound = $true; Error = "Mjesto ""$city"" nije pronađeno." } }
-            $r0 = @($g.results)[0]
-            $lat = [double]$r0.latitude; $lon = [double]$r0.longitude
-            $name = [string]$r0.name; if ($r0.country) { $name += ', ' + [string]$r0.country }
+            # poznata mjesta (Crna Gora) - bez upita za koordinate
+            $key = $city.Trim().ToLowerInvariant() -replace ',\s*(crna gora|montenegro|mne)$', ''
+            $key = $key.Replace('č', 'c').Replace('ć', 'c').Replace('š', 's').Replace('ž', 'z').Replace('đ', 'dj').Trim()
+            $known = @{ 'podgorica' = @(42.4411, 19.2636, 'Podgorica'); 'niksic' = @(42.7731, 18.9445, 'Nikšić'); 'budva' = @(42.2864, 18.8400, 'Budva'); 'bar' = @(42.0931, 19.1003, 'Bar')
+                        'herceg novi' = @(42.4531, 18.5375, 'Herceg Novi'); 'kotor' = @(42.4247, 18.7712, 'Kotor'); 'tivat' = @(42.4364, 18.6961, 'Tivat'); 'ulcinj' = @(41.9294, 19.2244, 'Ulcinj')
+                        'cetinje' = @(42.3931, 18.9116, 'Cetinje'); 'bijelo polje' = @(43.0383, 19.7476, 'Bijelo Polje'); 'pljevlja' = @(43.3567, 19.3584, 'Pljevlja'); 'berane' = @(42.8425, 19.8733, 'Berane')
+                        'danilovgrad' = @(42.5538, 19.1077, 'Danilovgrad'); 'rozaje' = @(42.8333, 20.1667, 'Rožaje'); 'kolasin' = @(42.8222, 19.5172, 'Kolašin'); 'zabljak' = @(43.1542, 19.1231, 'Žabljak')
+                        'mojkovac' = @(42.9600, 19.5833, 'Mojkovac'); 'plav' = @(42.5969, 19.9456, 'Plav'); 'sutomore' = @(42.1428, 19.0467, 'Sutomore'); 'tuzi' = @(42.3656, 19.3314, 'Tuzi') }
+            if ($known.ContainsKey($key)) { $k = $known[$key]; $lat = $k[0]; $lon = $k[1]; $name = $k[2] + ', Crna Gora' }
+            else {
+                $g = & $fromJson (& $get ('https://geocoding-api.open-meteo.com/v1/search?count=1&language=hr&format=json&name=' + [Uri]::EscapeDataString($city)))
+                if ($null -eq $g.results -or @($g.results).Count -eq 0) { return @{ Ok = $false; NotFound = $true; Error = "Mjesto ""$city"" nije pronađeno." } }
+                $r0 = @($g.results)[0]
+                $lat = [double]$r0.latitude; $lon = [double]$r0.longitude
+                $name = [string]$r0.name; if ($r0.country) { $name += ', ' + [string]$r0.country }
+            }
         }
-        $u = 'https://api.open-meteo.com/v1/forecast?latitude={0}&longitude={1}&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m,is_day' +
-             '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=4'
-        $j = (& $get ($u -f ([double]$lat).ToString('0.####', $ic), ([double]$lon).ToString('0.####', $ic))) | ConvertFrom-Json
-        $c = $j.current; $d = $j.daily
-        $num = { param($v) if ($null -eq $v) { $null } else { [double]$v } }
-        $days = New-Object System.Collections.ArrayList
-        $n = @($d.time).Count
-        for ($i = 0; $i -lt $n; $i++) {
-            [void]$days.Add(@{ Date = [string]@($d.time)[$i]; Code = [int](& $num @($d.weather_code)[$i]); Max = (& $num @($d.temperature_2m_max)[$i]); Min = (& $num @($d.temperature_2m_min)[$i])
-                               Pop = $(if ($null -ne $d.precipitation_probability_max) { & $num @($d.precipitation_probability_max)[$i] } else { $null }) })
+        $la = ([double]$lat).ToString('0.####', $ic); $lo = ([double]$lon).ToString('0.####', $ic)
+        # 1) Open-Meteo
+        try {
+            $u = 'https://api.open-meteo.com/v1/forecast?latitude={0}&longitude={1}&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m,is_day' +
+                 '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=4'
+            $j = & $fromJson (& $get ($u -f $la, $lo))
+            $c = $j.current; $d = $j.daily
+            if ($null -eq $c -or $null -eq $d) { throw 'Open-Meteo: odgovor bez podataka o vremenu' }
+            $days = New-Object System.Collections.ArrayList
+            $n = @($d.time).Count
+            for ($i = 0; $i -lt $n; $i++) {
+                [void]$days.Add(@{ Date = [string]@($d.time)[$i]; Code = [int](& $num @($d.weather_code)[$i]); Max = (& $num @($d.temperature_2m_max)[$i]); Min = (& $num @($d.temperature_2m_min)[$i])
+                                   Pop = $(if ($null -ne $d.precipitation_probability_max) { & $num @($d.precipitation_probability_max)[$i] } else { $null }) })
+            }
+            return @{ Ok = $true; Lat = [double]$lat; Lon = [double]$lon; Name = $name; Src = 'Open-Meteo.com'; Detail = ($errs -join "`n")
+                      Cur = @{ T = (& $num $c.temperature_2m); Feels = (& $num $c.apparent_temperature); Hum = (& $num $c.relative_humidity_2m); Code = [int](& $num $c.weather_code)
+                               Wind = (& $num $c.wind_speed_10m); Day = ([int](& $num $c.is_day) -eq 1) }
+                      Days = @($days) }
+        } catch { if ($_.Exception.Message -notlike 'Nema veze sa*') { [void]$errs.Add('api.open-meteo.com: ' + (& $msgOf $_.Exception)) } }
+        # 2) rezerva: MET Norway (yr.no) - simbol vremena -> WMO sifra, dani po lokalnom datumu
+        $toWmo = {
+            param([string]$sym)
+            $b = $sym -replace '_(day|night|polartwilight)$', ''
+            switch -regex ($b) {
+                'thunder' { return 95 } '^clearsky$' { return 0 } '^fair$' { return 1 } '^partlycloudy$' { return 2 } '^cloudy$' { return 3 } '^fog$' { return 45 }
+                '^lightrainshowers$' { return 80 } '^rainshowers$' { return 81 } '^heavyrainshowers$' { return 82 }
+                '^lightrain$' { return 61 } '^rain$' { return 63 } '^heavyrain$' { return 65 } 'sleet' { return 68 }
+                '^lightsnowshowers$' { return 85 } 'snowshowers$' { return 86 } '^lightsnow$' { return 71 } '^snow$' { return 73 } '^heavysnow$' { return 75 }
+            }
+            return 3
         }
-        return @{ Ok = $true; Lat = [double]$lat; Lon = [double]$lon; Name = $name
-                  Cur = @{ T = (& $num $c.temperature_2m); Feels = (& $num $c.apparent_temperature); Hum = (& $num $c.relative_humidity_2m); Code = [int](& $num $c.weather_code)
-                           Wind = (& $num $c.wind_speed_10m); Day = ([int](& $num $c.is_day) -eq 1) }
-                  Days = @($days) }
+        $j = & $fromJson (& $get ('https://api.met.no/weatherapi/locationforecast/2.0/compact?lat={0}&lon={1}' -f $la, $lo))
+        $ts = @($j.properties.timeseries)
+        if ($ts.Count -eq 0) { throw 'MET Norway: odgovor bez podataka o vremenu' }
+        $symOf = { param($e) $s = $null; foreach ($p in 'next_1_hours', 'next_6_hours', 'next_12_hours') { try { $s = [string]$e.data.$p.summary.symbol_code } catch { $s = $null }; if ($s) { return $s } }; return '' }
+        $tOf = { param($e) ([datetime]::Parse([string]$e.time, $ic, [System.Globalization.DateTimeStyles]::AdjustToUniversal -bor [System.Globalization.DateTimeStyles]::AssumeUniversal)).ToLocalTime() }
+        $e0 = $ts[0]; $d0 = $e0.data.instant.details; $s0 = & $symOf $e0; $t0 = & $tOf $e0
+        $isDay = $(if ($s0 -match '_night$') { $false } elseif ($s0 -match '_day$') { $true } else { $t0.Hour -ge 7 -and $t0.Hour -lt 17 })
+        $by = [ordered]@{}
+        foreach ($e in $ts) {
+            $t = & $tOf $e; $k = $t.ToString('yyyy-MM-dd', $ic)
+            if (-not $by.Contains($k)) { if ($by.Count -ge 4) { break }; $by[$k] = @{ Max = $null; Min = $null; Sym = ''; Dist = 99 } }
+            $x = $by[$k]; $v = & $num $e.data.instant.details.air_temperature
+            if ($null -ne $v) { if ($null -eq $x.Max -or $v -gt $x.Max) { $x.Max = $v }; if ($null -eq $x.Min -or $v -lt $x.Min) { $x.Min = $v } }
+            $sy = & $symOf $e; $dist = [Math]::Abs($t.Hour - 12)
+            if ($sy -and $dist -lt $x.Dist) { $x.Sym = $sy; $x.Dist = $dist }
+        }
+        $days = @(foreach ($k in $by.Keys) { @{ Date = $k; Code = (& $toWmo $by[$k].Sym); Max = $by[$k].Max; Min = $by[$k].Min; Pop = $null } })
+        $wind = & $num $d0.wind_speed
+        return @{ Ok = $true; Lat = [double]$lat; Lon = [double]$lon; Name = $name; Src = 'MET Norway (yr.no)'; Detail = ($errs -join "`n")
+                  Cur = @{ T = (& $num $d0.air_temperature); Feels = $null; Hum = (& $num $d0.relative_humidity); Code = (& $toWmo $s0); Wind = $(if ($null -ne $wind) { $wind * 3.6 } else { $null }); Day = $isDay }
+                  Days = $days }
     } catch {
-        $ex = $_.Exception
-        while ($null -ne $ex.InnerException -and $ex -is [System.Management.Automation.MethodInvocationException]) { $ex = $ex.InnerException }
-        return @{ Ok = $false; Error = [string]$ex.Message }
+        $m = & $msgOf $_.Exception
+        if ($m -notlike 'Nema veze sa*' -or $errs.Count -eq 0) { [void]$errs.Add($m) }
+        return @{ Ok = $false; Error = $(if ($errs.Count -gt 0) { [string]$errs[0] } else { $m }); Detail = ($errs -join "`n") }
     }
 }
 function Start-CerWx([switch]$Force) {
@@ -360,7 +446,7 @@ function Start-CerWx([switch]$Force) {
     try {
         if ($null -eq $w.Pool) { $w.Pool = [System.Management.Automation.Runspaces.RunspaceFactory]::CreateRunspacePool(1, 1); $w.Pool.Open() }
         $ps = [PowerShell]::Create(); $ps.RunspacePool = $w.Pool
-        [void]$ps.AddScript($CerWxWorker.ToString()).AddArgument($w.City).AddArgument($w.Lat).AddArgument($w.Lon)
+        [void]$ps.AddScript($CerWxWorker.ToString()).AddArgument($w.City).AddArgument($w.Lat).AddArgument($w.Lon).AddArgument([string]$WxProxy)
         $w.Run = @{ Ps = $ps; H = $ps.BeginInvoke(); City = $w.City }
         $lnWx.Ref.IsEnabled = $false
         if ($null -eq $w.Data) { Update-CerWxView }
@@ -381,11 +467,14 @@ $state.WxPoll.Add_Tick({
     if ($r.City -ne $w.City) { Start-CerWx -Force; return }                                     # grad promijenjen u medjuvremenu
     $w.At = Get-Date
     if ($null -ne $x -and $x.Ok) {
-        $w.Data = $x; $w.Err = ''; $w.Lat = $x.Lat; $w.Lon = $x.Lon
+        $w.Data = $x; $w.Err = ''; $w.Lat = $x.Lat; $w.Lon = $x.Lon; $w.Detail = [string]$x.Detail
         if ($x.Name) { $w.Name = [string]$x.Name }
+        if ($w.LoggedErr) { Write-AuditLog "PROGNOZA: ponovo radi ($($x.Src))"; $w.LoggedErr = '' }
     } else {
         $w.Err = $(if ($null -ne $x -and $x.Error) { [string]$x.Error } elseif ($err) { $err } else { 'nema odgovora' })
+        $w.Detail = $(if ($null -ne $x -and $x.Detail) { [string]$x.Detail } else { $w.Err })
         if ($null -ne $x -and $x.NotFound) { $w.Data = $null }
+        if ($w.LoggedErr -ne $w.Detail) { Write-AuditLog ("PROGNOZA nije dostupna (" + $w.City + "): " + ($w.Detail -replace "`r?`n", ' | ')); $w.LoggedErr = $w.Detail }
     }
     Update-CerWxView -Fade
 })
@@ -413,10 +502,20 @@ function Update-CerWxView([switch]$Fade) {
         $v.City.Text = $(if ($w.Name) { $w.Name } else { $w.City })
         if ($w.Err) {
             $v.Desc.Text = 'Prognoza trenutno nije dostupna'
-            [void]$v.More.Children.Add((& $muted ($(if ($w.Err -match 'nije pronađeno') { $w.Err + ' Upiši drugo mjesto u Podešavanja - Početna.' } else { 'Nema veze sa servisom prognoze (internet). Pokušaću ponovo za 10 minuta.' }))))
-            $v.More.Children[0].TextWrapping = 'Wrap'; $v.More.Children[0].MaxWidth = 320
+            $nf = ($w.Err -match 'nije pronađeno')
+            $t1 = $(if ($nf) { $w.Err + ' Upiši drugo mjesto u Podešavanja - Početna.' } else { 'Nema veze sa servisom prognoze (Open-Meteo, rezerva MET Norway). Pokušaću ponovo za 10 minuta; dugme gore desno pokuša odmah.' })
+            [void]$v.More.Children.Add((& $muted $t1))
+            if (-not $nf) {
+                $short = [string]$w.Err; if ($short.Length -gt 140) { $short = $short.Substring(0, 137) + '...' }
+                $t2 = & $muted ('Razlog: ' + $short); $t2.FontSize = 11; $t2.Opacity = 0.85
+                [void]$v.More.Children.Add($t2)
+                $t3 = & $muted 'Ako firma koristi proxy za internet, upiši ga u config.ini: [Pocetna] Proxy = http://adresa:port'; $t3.FontSize = 11; $t3.Opacity = 0.85
+                [void]$v.More.Children.Add($t3)
+            }
+            foreach ($ch in @($v.More.Children)) { $ch.TextWrapping = 'Wrap'; $ch.MaxWidth = 380 }
+            $v.More.Visibility = 'Visible'
         } else { $v.Desc.Text = 'Preuzimam prognozu...' }
-        $v.Ref.ToolTip = 'Osvježi prognozu'
+        $v.Ref.ToolTip = $(if ($w.Detail) { "Osvježi prognozu`n`nZadnji pokušaj:`n" + $w.Detail } else { 'Osvježi prognozu' })
         return
     }
     $k = Get-CerWxKind $d.Cur.Code
@@ -454,9 +553,9 @@ function Update-CerWxView([switch]$Fade) {
     if ($null -ne $d.Cur.Feels) { [void]$v.More.Children.Add((& $muted ('Osjećaj  ' + (Format-CerWxT $d.Cur.Feels)))) }
     if ($null -ne $d.Cur.Hum) { [void]$v.More.Children.Add((& $muted ('Vlažnost  ' + [int][Math]::Round($d.Cur.Hum) + ' %'))) }
     if ($null -ne $d.Cur.Wind) { [void]$v.More.Children.Add((& $muted ('Vjetar  ' + [int][Math]::Round($d.Cur.Wind) + ' km/h'))) }
-    $src = & $muted 'Izvor: Open-Meteo.com'; $src.FontSize = 10; $src.Margin = [System.Windows.Thickness]::new(0, 4, 0, 0); $src.Opacity = 0.8
+    $src = & $muted ('Izvor: ' + $(if ($d.Src) { [string]$d.Src } else { 'Open-Meteo.com' })); $src.FontSize = 10; $src.Margin = [System.Windows.Thickness]::new(0, 4, 0, 0); $src.Opacity = 0.8
     [void]$v.More.Children.Add($src)
-    $v.Ref.ToolTip = "Osvježi prognozu (ažurirano u $($w.At.ToString('HH:mm'))$(if ($w.Err) { ', zadnje osvježavanje nije uspjelo' } else { '' })). Podaci: Open-Meteo.com"
+    $v.Ref.ToolTip = "Osvježi prognozu (ažurirano u $($w.At.ToString('HH:mm'))$(if ($w.Err) { ', zadnje osvježavanje nije uspjelo' } else { '' })). Podaci: $(if ($d.Src) { $d.Src } else { 'Open-Meteo.com' })"
     Update-CerWxWidth
     if ($Fade -and (Test-CerAnimOn)) {
         $a = New-Object System.Windows.Media.Animation.DoubleAnimation(0.0, 1.0, [TimeSpan]::FromMilliseconds(320))

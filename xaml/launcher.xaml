@@ -93,7 +93,7 @@
                 </StackPanel>
                 <TextBlock x:Name="WxDescL" FontSize="13" FontWeight="SemiBold" Margin="0,1,0,0" TextTrimming="CharacterEllipsis"/>
                 <StackPanel Orientation="Horizontal" Margin="0,3,0,0">
-                  <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE707;" FontSize="11" Margin="0,2,5,0" Foreground="{DynamicResource MutedBrush}"/>
+                  <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE81D;" FontSize="11" Margin="0,2,5,0" Foreground="{DynamicResource MutedBrush}"/>
                   <TextBlock x:Name="WxCityL" FontSize="12" Foreground="{DynamicResource MutedBrush}" TextTrimming="CharacterEllipsis"/>
                 </StackPanel>
               </StackPanel>

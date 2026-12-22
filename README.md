@@ -26,16 +26,16 @@ CerIT\
 
 | Modul | Redova | Sadržaj |
 |---|---:|---|
-| `00-Zaglavlje.ps1` | 517 | Opis aplikacije i istorija verzija (samo komentar). |
+| `00-Zaglavlje.ps1` | 520 | Opis aplikacije i istorija verzija (samo komentar). |
 | `01-Osnova.ps1` | 366 | Podrazumijevane vrijednosti, Win32 (runas /netonly, naslovna traka), jedna instanca. |
-| `02-Konfiguracija.ps1` | 761 | config.ini (čitanje, šablon, upis), licenca i dozvole, nalog, lozinka (DPAPI), način prijave Windows / SQL (3.47.0), logotipi; Set-IniSection - zamjena cijele sekcije (3.53.0). |
+| `02-Konfiguracija.ps1` | 762 | config.ini (čitanje, šablon, upis), licenca i dozvole, nalog, lozinka (DPAPI), način prijave Windows / SQL (3.47.0), logotipi; Set-IniSection - zamjena cijele sekcije (3.53.0). |
 | `03-Stilovi.ps1` | 21 | Fluent stilovi svih prozora (xaml/styles.xaml). |
 | `04-Teme.ps1` | 521 | Teme: osnova × boja (Cer IT svijetla / tamna - novi izgled 3.69.0, macOS teme), font (SF Pro / ugrađeni Inter), veličina prikaza, stil prozora; primjena na prozore. |
 | `05-Zajednicko.ps1` | 598 | Zajedničke funkcije: prozori (moderna traka, dugmad prozora uz ivicu kao u Windowsu), poruke i obavještenja, audit log. |
 | `06-Excel-i-email.ps1` | 4863 | Izvoz u Excel (.xlsx bez Excela, izbor izgleda i pregled tabele, slike artikala u ćelijama), standardni prozor Pošalji na e-mail (primaoci, CC, BCC iz Kontakata, izgled priloga sa pregledom), meniji (Popup), dugme Izvoz (Excel / PDF), oblik ispisa PDF-a, izbor kolona, SQL (netonly); desni klik kroz cijelu aplikaciju (tabele i polja za tekst); filter u zaglavlju kolone u svim tabelama (3.44.0); izvoz u više fajlova po koloni (3.45.0), pravilo za nazive fajlova, Slika artikla i više priloga u mejlu (3.46.0); Pošalji na e-mail - prilog PDF / Excel / oba, PDF istim C# motorom kao server (3.63.0). |
 | `07-Dijalozi.ps1` | 62 | Dijalog za potvrdu; obavještenje sa rezultatom (3.48.0). |
 | `08-Prijava.ps1` | 5 | Prozor za prijavu. |
-| `09-Launcher.ps1` | 501 | Početna stranica: glavne radnje, kartice u grupama bočnog menija i Stanje prema licenci (3.70.0); vremenska prognoza (Open-Meteo, 3.71.0); prijava Windows / SQL Server autentifikacija (3.47.0). |
+| `09-Launcher.ps1` | 600 | Početna stranica: glavne radnje, kartice u grupama bočnog menija i Stanje prema licenci (3.70.0); vremenska prognoza (Open-Meteo, 3.71.0); prijava Windows / SQL Server autentifikacija (3.47.0). |
 | `10-Sesije.ps1` | 651 | Sesije i odjava (KILL). |
 | `11-Automatska-odjava.ps1` | 509 | Serverska automatska odjava (panel i kolona). |
 | `12-Negativne-zalihe.ps1` | 452 | Negativne zalihe po skladištima. |
@@ -299,8 +299,9 @@ preračunat u piksele (`TransformToDevice`), `[WinChrome]::PlaceChild`; prati `S
 (`Get-CerSidePageWin`, `Update-CerSideSel`). Child stranica nema staklo (`Set-WindowCaption`: puna pozadina). Ako ugradnja ne
 uspije, `$state.OneWin = $false` do kraja rada (način iz 3.70) i zapis u audit.log.
 
-Vremenska prognoza (09): kartica `WxCardL` u `launcher.xaml`, `$CerWxWorker` u posebnom runspace-u (Open-Meteo geocoding +
-forecast, `HttpWebRequest` sa sistemskim proxyjem, timeout 12 s, brojevi u URL-u `InvariantCulture`), `$state.WxPoll` (250 ms)
+Vremenska prognoza (09): kartica `WxCardL` u `launcher.xaml`, `$CerWxWorker` u posebnom runspace-u (poznata mjesta u Crnoj Gori
+bez upita, inače Open-Meteo geocoding; Open-Meteo forecast, rezerva MET Norway; `HttpWebRequest` - sistemski proxy, `[Pocetna] Proxy`,
+bez proxyja, način koji proradi u `$global:CerWxMode`; razlog greške u `$state.Wx.Detail` i audit.log; timeout 10 s, brojevi u URL-u `InvariantCulture`), `$state.WxPoll` (250 ms)
 preuzme rezultat, `Update-CerWxView` iscrta (ikonice su vektorske, `Get-CerWxIconXaml`, WMO šifre u `Get-CerWxKind`).
 Keš 30 minuta, poslije greške 10 minuta; `Set-CerWxConfig` (Podešavanja - Početna) upisuje `[Pocetna] Vrijeme` / `Grad`.
 
