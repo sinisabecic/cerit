@@ -1,6 +1,6 @@
 ﻿<#
     Cer IT - alati za Pantheon ERP (CEROVO): Pokreni SSMS, Sesije i odjava, Negativne zalihe, Operacije, Sifarnici,
-    Podesavanja   -   WPF / macOS izgled   -   4.1.0
+    Podesavanja   -   WPF / macOS izgled   -   4.2.0
 
     - Sva podesavanja su u config.ini pored skripte (ili pored .exe-a): licenca, nalog, lozinka,
       server/baza, putanja SSMS-a, kolone i boje tabele Sesije, putanja audit loga.
@@ -43,6 +43,14 @@
     Pokrenut u Windows PowerShellu 5.1 sam se ponovo pokrene u pwsh.exe 7.6 (ako je instaliran), inace poruka sa uputstvom.
 
     Istorija:
+    4.2.0  - Da li ste znali?: kartica u redu sa prognozom (ili ispod / iznad nje, ili na dnu Pocetne), bez brojaca i trake,
+             288 ugradjenih zanimljivosti, nasumicno i bez ponavljanja vidjenih (zanimljivosti-vidjene.txt), dopuna sa interneta
+             u pozadini (Wikipedia bs - Na danasnji dan, Wikipedia sr - Da li ste znali latinicom, dodatna zbirka sa https adrese)
+             na izabrani razmak (zanimljivosti-online.txt), sva podesavanja u novom odjeljku Podesavanja - Da li ste znali?
+             ([Pocetna] Zanimljivosti<kljuc>). 12 novih osnova teme i 12 gotovih kombinacija, boje Smaragd i Okean. Zasebna boja
+             vrha prozora (Podesavanja - Izgled - Vrh prozora: boja, nijansa, prelaz; tekst u traci citljiv; [Izgled] VrhBoja /
+             VrhNijansa / VrhPrelaz). Novi prozor za potvrdu i obavjestenje: zatamnjen prozor ispod, kartica sa ikonicom vrste
+             radnje, dugmad desno, animacija ulaska. Grupa Operacije iznad grupe Pantheon (bocni meni i kartice Pocetne).
     4.1.0  - Da li ste znali? na Pocetnoj: 134 zanimljivosti iz 15 tema (nauka, astronomija, priroda, tijelo, istorija, jezik,
              film, muzika, umjetnost, knjizevnost, strip, sport, automobilizam, tehnologija, Crna Gora i region), boja i ikonica
              teme, pitanja sa Otkrij odgovor, strelice, pauza (i pod misem), izbor tema, izvor i Procitaj vise; tekstovi u

@@ -74,120 +74,129 @@
           </StackPanel>
         </Grid>
 
-        <!-- 3.71.0: vremenska prognoza (Open-Meteo) - puni je Launcher (Update-CerWxView); iskljucuje se u Podesavanja - Pocetna -->
-        <Border x:Name="WxCardL" Style="{StaticResource Card}" Margin="0,20,0,0" Padding="0" Visibility="Collapsed">
-          <Grid>
-            <Border x:Name="WxTintL" CornerRadius="13" Opacity="0.16" IsHitTestVisible="False"/>
-            <Grid Margin="18,14,14,14">
-              <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="Auto"/>
-                <ColumnDefinition Width="Auto"/>
-                <ColumnDefinition Width="*"/>
-                <ColumnDefinition Width="Auto"/>
-              </Grid.ColumnDefinitions>
-              <ContentControl x:Name="WxIconL" Width="60" Height="60" VerticalAlignment="Center" Focusable="False"/>
-              <StackPanel Grid.Column="1" Margin="14,0,22,0" VerticalAlignment="Center" MinWidth="150">
-                <StackPanel Orientation="Horizontal">
-                  <TextBlock x:Name="WxTempL" FontSize="34" FontWeight="Bold" Text="-" VerticalAlignment="Bottom"/>
-                  <TextBlock x:Name="WxRangeL" FontSize="12" Margin="10,0,0,8" VerticalAlignment="Bottom" Foreground="{DynamicResource MutedBrush}"/>
-                </StackPanel>
-                <TextBlock x:Name="WxDescL" FontSize="13" FontWeight="SemiBold" Margin="0,1,0,0" TextTrimming="CharacterEllipsis"/>
-                <StackPanel Orientation="Horizontal" Margin="0,3,0,0">
-                  <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE81D;" FontSize="11" Margin="0,2,5,0" Foreground="{DynamicResource MutedBrush}"/>
-                  <TextBlock x:Name="WxCityL" FontSize="12" Foreground="{DynamicResource MutedBrush}" TextTrimming="CharacterEllipsis"/>
-                </StackPanel>
-              </StackPanel>
-              <UniformGrid x:Name="WxDaysL" Grid.Column="2" Rows="1" VerticalAlignment="Center"/>
-              <Grid Grid.Column="3" Margin="14,0,0,0">
-                <StackPanel x:Name="WxMoreL" VerticalAlignment="Center" Margin="0,0,30,0"/>
-                <Button x:Name="WxRefL" Style="{StaticResource AppBarButton}" Content="&#xE72C;" HorizontalAlignment="Right" VerticalAlignment="Top"
-                        Width="28" Height="28" FontSize="11" ToolTip="Osvježi prognozu"/>
-              </Grid>
-            </Grid>
-          </Grid>
-        </Border>
-
-        <!-- 4.1.0: Da li ste znali? - zanimljivosti (resursi\zanimljivosti.txt); puni ih Launcher (Update-CerFactView); iskljucuje se u Podesavanja - Pocetna -->
-        <Border x:Name="FactCardL" Style="{StaticResource Card}" Margin="0,16,0,0" Padding="0" Visibility="Collapsed">
-          <Grid>
-            <Border x:Name="FactTintL" CornerRadius="13" Opacity="0.12" IsHitTestVisible="False"/>
-            <Grid Margin="18,12,12,12">
-              <Grid.RowDefinitions>
-                <RowDefinition Height="Auto"/>
-                <RowDefinition Height="Auto"/>
-                <RowDefinition Height="Auto"/>
-              </Grid.RowDefinitions>
-              <Grid>
+        <!-- 4.2.0: prognoza i Da li ste znali? u istom redu (ili jedna ispod druge - Podesavanja); raspored pravi Update-CerHomeTop -->
+        <Grid x:Name="HomeTopL" Margin="0,20,0,0">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="*"/>
+          </Grid.ColumnDefinitions>
+          <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+          </Grid.RowDefinitions>
+          <!-- 3.71.0: vremenska prognoza (Open-Meteo) - puni je Launcher (Update-CerWxView); iskljucuje se u Podesavanja - Pocetna -->
+          <Border x:Name="WxCardL" Style="{StaticResource Card}" Margin="0" Padding="0" Visibility="Collapsed">
+            <Grid>
+              <Border x:Name="WxTintL" CornerRadius="13" Opacity="0.16" IsHitTestVisible="False"/>
+              <Grid Margin="18,14,14,14">
                 <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="Auto"/>
+                  <ColumnDefinition Width="Auto"/>
                   <ColumnDefinition Width="*"/>
                   <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
-                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                  <Viewbox Width="15" Height="15" Margin="0,0,8,0" VerticalAlignment="Center">
-                    <Path Width="24" Height="24" Stroke="{DynamicResource AccentTextBrush}" StrokeThickness="2" StrokeLineJoin="Round"
-                          StrokeStartLineCap="Round" StrokeEndLineCap="Round" Data="M11.017 2.814 a1 1 0 0 1 1.966 0 l1.051 5.558 a2 2 0 0 0 1.594 1.594 l5.558 1.051 a1 1 0 0 1 0 1.966 l-5.558 1.051 a2 2 0 0 0 -1.594 1.594 l-1.051 5.558 a1 1 0 0 1 -1.966 0 l-1.051 -5.558 a2 2 0 0 0 -1.594 -1.594 l-5.558 -1.051 a1 1 0 0 1 0 -1.966 l5.558 -1.051 a2 2 0 0 0 1.594 -1.594 z M20 2 v4 M22 4 h-4 M2 20 A2 2 0 1 0 6 20 A2 2 0 1 0 2 20 Z"/>
-                  </Viewbox>
-                  <TextBlock Text="Da li ste znali?" FontSize="13.5" FontWeight="SemiBold" VerticalAlignment="Center"/>
-                  <Border x:Name="FactChipL" CornerRadius="10" Padding="9,2,10,3" Margin="12,0,0,0" VerticalAlignment="Center" Visibility="Collapsed">
-                    <TextBlock x:Name="FactCatL" FontSize="11.5" FontWeight="SemiBold"/>
+                <ContentControl x:Name="WxIconL" Width="60" Height="60" VerticalAlignment="Center" Focusable="False"/>
+                <StackPanel Grid.Column="1" Margin="14,0,22,0" VerticalAlignment="Center" MinWidth="150">
+                  <StackPanel Orientation="Horizontal">
+                    <TextBlock x:Name="WxTempL" FontSize="34" FontWeight="Bold" Text="-" VerticalAlignment="Bottom"/>
+                    <TextBlock x:Name="WxRangeL" FontSize="12" Margin="10,0,0,8" VerticalAlignment="Bottom" Foreground="{DynamicResource MutedBrush}"/>
+                  </StackPanel>
+                  <TextBlock x:Name="WxDescL" FontSize="13" FontWeight="SemiBold" Margin="0,1,0,0" TextTrimming="CharacterEllipsis"/>
+                  <StackPanel Orientation="Horizontal" Margin="0,3,0,0">
+                    <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE81D;" FontSize="11" Margin="0,2,5,0" Foreground="{DynamicResource MutedBrush}"/>
+                    <TextBlock x:Name="WxCityL" FontSize="12" Foreground="{DynamicResource MutedBrush}" TextTrimming="CharacterEllipsis"/>
+                  </StackPanel>
+                </StackPanel>
+                <UniformGrid x:Name="WxDaysL" Grid.Column="2" Rows="1" VerticalAlignment="Center"/>
+                <Grid Grid.Column="3" Margin="14,0,0,0">
+                  <StackPanel x:Name="WxMoreL" VerticalAlignment="Center" Margin="0,0,30,0"/>
+                  <Button x:Name="WxRefL" Style="{StaticResource AppBarButton}" Content="&#xE72C;" HorizontalAlignment="Right" VerticalAlignment="Top"
+                          Width="28" Height="28" FontSize="11" ToolTip="Osvježi prognozu"/>
+                </Grid>
+              </Grid>
+            </Grid>
+          </Border>
+
+          <!-- 4.1.0: Da li ste znali? - zanimljivosti (resursi\zanimljivosti.txt + preuzete); puni ih Launcher (Update-CerFactView); podesavanja: Podesavanja - Da li ste znali? -->
+          <Border x:Name="FactCardL" Style="{StaticResource Card}" Margin="0" Padding="0" Visibility="Collapsed" Grid.Column="1">
+            <Grid>
+              <Border x:Name="FactTintL" CornerRadius="13" Opacity="0.12" IsHitTestVisible="False"/>
+              <Grid Margin="18,12,12,12">
+                <Grid.RowDefinitions>
+                  <RowDefinition Height="Auto"/>
+                  <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+                <Grid>
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                  </Grid.ColumnDefinitions>
+                  <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <Viewbox Width="15" Height="15" Margin="0,0,8,0" VerticalAlignment="Center">
+                      <Path Width="24" Height="24" Stroke="{DynamicResource AccentTextBrush}" StrokeThickness="2" StrokeLineJoin="Round"
+                            StrokeStartLineCap="Round" StrokeEndLineCap="Round" Data="M11.017 2.814 a1 1 0 0 1 1.966 0 l1.051 5.558 a2 2 0 0 0 1.594 1.594 l5.558 1.051 a1 1 0 0 1 0 1.966 l-5.558 1.051 a2 2 0 0 0 -1.594 1.594 l-1.051 5.558 a1 1 0 0 1 -1.966 0 l-1.051 -5.558 a2 2 0 0 0 -1.594 -1.594 l-5.558 -1.051 a1 1 0 0 1 0 -1.966 l5.558 -1.051 a2 2 0 0 0 1.594 -1.594 z M20 2 v4 M22 4 h-4 M2 20 A2 2 0 1 0 6 20 A2 2 0 1 0 2 20 Z"/>
+                    </Viewbox>
+                    <TextBlock Text="Da li ste znali?" FontSize="13.5" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                    <Border x:Name="FactChipL" CornerRadius="10" Padding="9,2,10,3" Margin="12,0,0,0" VerticalAlignment="Center" Visibility="Collapsed">
+                      <TextBlock x:Name="FactCatL" FontSize="11.5" FontWeight="SemiBold"/>
+                    </Border>
+                  </StackPanel>
+                  <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button x:Name="FactPrevL" Style="{StaticResource AppBarButton}" Content="&#xE76B;" Width="28" Height="28" FontSize="11" ToolTip="Prethodna zanimljivost"/>
+                    <Button x:Name="FactPauseL" Style="{StaticResource AppBarButton}" Content="&#xE769;" Width="28" Height="28" FontSize="11" ToolTip="Zaustavi smjenu"/>
+                    <Button x:Name="FactNextL" Style="{StaticResource AppBarButton}" Content="&#xE76C;" Width="28" Height="28" FontSize="11" ToolTip="Sljedeća zanimljivost"/>
+                    <Button x:Name="FactTopicsL" Style="{StaticResource AppBarButton}" Content="&#xE71C;" Width="28" Height="28" FontSize="11" ToolTip="Teme: o čemu želiš da čitaš"/>
+                    <Button x:Name="FactSetL" Style="{StaticResource AppBarButton}" Content="&#xE713;" Width="28" Height="28" FontSize="11" ToolTip="Podešavanja kartice (mjesto, smjena, teme, dopuna sa interneta)"/>
+                    <Popup x:Name="FactPopL" Placement="Bottom" StaysOpen="False" AllowsTransparency="True" HorizontalOffset="-246" VerticalOffset="4">
+                      <Border Width="270" Margin="0,0,10,10" Padding="14,12,14,12" CornerRadius="10" Background="{DynamicResource CardBrush}"
+                              BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1">
+                        <Border.Effect>
+                          <DropShadowEffect BlurRadius="16" ShadowDepth="3" Opacity="0.25"/>
+                        </Border.Effect>
+                        <StackPanel>
+                          <TextBlock Text="Teme" FontSize="13" FontWeight="SemiBold"/>
+                          <TextBlock Style="{StaticResource Hint}" Margin="0,2,0,8" TextWrapping="Wrap" Text="Izaberi o čemu želiš da čitaš na Početnoj."/>
+                          <StackPanel x:Name="FactTopicsPnlL"/>
+                          <Button x:Name="FactAllL" Content="Sve teme" Height="28" Padding="12,0" Margin="0,10,0,0" HorizontalAlignment="Left"/>
+                        </StackPanel>
+                      </Border>
+                    </Popup>
+                  </StackPanel>
+                </Grid>
+                <Grid x:Name="FactBodyL" Grid.Row="1" Margin="0,12,6,4" MinHeight="92">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                  </Grid.ColumnDefinitions>
+                  <Border x:Name="FactBadgeL" Width="52" Height="52" CornerRadius="15" VerticalAlignment="Top" Margin="0,2,16,0">
+                    <ContentControl x:Name="FactIconL" Focusable="False" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                   </Border>
-                </StackPanel>
-                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                  <TextBlock x:Name="FactNumL" FontSize="11.5" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                  <Button x:Name="FactPrevL" Style="{StaticResource AppBarButton}" Content="&#xE76B;" Width="28" Height="28" FontSize="11" ToolTip="Prethodna zanimljivost"/>
-                  <Button x:Name="FactPauseL" Style="{StaticResource AppBarButton}" Content="&#xE769;" Width="28" Height="28" FontSize="11" ToolTip="Zaustavi smjenu"/>
-                  <Button x:Name="FactNextL" Style="{StaticResource AppBarButton}" Content="&#xE76C;" Width="28" Height="28" FontSize="11" ToolTip="Sljedeća zanimljivost"/>
-                  <Button x:Name="FactTopicsL" Style="{StaticResource AppBarButton}" Content="&#xE71C;" Width="28" Height="28" FontSize="11" ToolTip="Teme: o čemu želiš da čitaš"/>
-                  <Popup x:Name="FactPopL" Placement="Bottom" StaysOpen="False" AllowsTransparency="True" HorizontalOffset="-246" VerticalOffset="4">
-                    <Border Width="270" Margin="0,0,10,10" Padding="14,12,14,12" CornerRadius="10" Background="{DynamicResource CardBrush}"
-                            BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1">
-                      <Border.Effect>
-                        <DropShadowEffect BlurRadius="16" ShadowDepth="3" Opacity="0.25"/>
-                      </Border.Effect>
-                      <StackPanel>
-                        <TextBlock Text="Teme" FontSize="13" FontWeight="SemiBold"/>
-                        <TextBlock Style="{StaticResource Hint}" Margin="0,2,0,8" TextWrapping="Wrap" Text="Izaberi o čemu želiš da čitaš na Početnoj. Broj pored teme je broj zanimljivosti."/>
-                        <StackPanel x:Name="FactTopicsPnlL"/>
-                        <Button x:Name="FactAllL" Content="Sve teme" Height="28" Padding="12,0" Margin="0,10,0,0" HorizontalAlignment="Left"/>
-                      </StackPanel>
-                    </Border>
-                  </Popup>
-                </StackPanel>
-              </Grid>
-              <Grid x:Name="FactBodyL" Grid.Row="1" Margin="0,12,6,12" MinHeight="92">
-                <Grid.ColumnDefinitions>
-                  <ColumnDefinition Width="Auto"/>
-                  <ColumnDefinition Width="*"/>
-                </Grid.ColumnDefinitions>
-                <Border x:Name="FactBadgeL" Width="52" Height="52" CornerRadius="15" VerticalAlignment="Top" Margin="0,2,16,0">
-                  <ContentControl x:Name="FactIconL" Focusable="False" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                </Border>
-                <StackPanel Grid.Column="1" VerticalAlignment="Top">
-                  <TextBlock x:Name="FactQL" FontSize="12" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" Margin="0,0,0,2" Visibility="Collapsed"/>
-                  <TextBlock x:Name="FactHeadL" FontSize="17" FontWeight="SemiBold" TextWrapping="Wrap"/>
-                  <TextBlock x:Name="FactTextL" FontSize="13.5" Margin="0,5,0,0" TextWrapping="Wrap" LineHeight="20" MaxWidth="980" HorizontalAlignment="Left"/>
-                  <WrapPanel Margin="0,9,0,0">
-                    <Button x:Name="FactRevealL" Style="{StaticResource AccentButton}" Height="30" Padding="14,0" Margin="0,0,12,0" Content="Otkrij odgovor" Visibility="Collapsed"/>
-                    <TextBlock x:Name="FactSrcL" FontSize="11.5" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center" Margin="0,0,14,0"/>
-                    <Border x:Name="FactMoreL" Background="Transparent" Cursor="Hand" VerticalAlignment="Center" Visibility="Collapsed">
-                      <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="Pročitaj više" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource AccentTextBrush}" VerticalAlignment="Center"/>
-                        <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE8A7;" FontSize="10" Margin="5,1,0,0" Foreground="{DynamicResource AccentTextBrush}" VerticalAlignment="Center"/>
-                      </StackPanel>
-                    </Border>
-                  </WrapPanel>
-                </StackPanel>
-              </Grid>
-              <Grid Grid.Row="2" Height="3" Margin="0,0,6,0">
-                <Border CornerRadius="1.5" Background="{DynamicResource CardStrokeBrush}"/>
-                <Border x:Name="FactBarL" CornerRadius="1.5" RenderTransformOrigin="0,0.5"/>
+                  <StackPanel Grid.Column="1" VerticalAlignment="Top">
+                    <TextBlock x:Name="FactQL" FontSize="12" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" Margin="0,0,0,2" Visibility="Collapsed"/>
+                    <TextBlock x:Name="FactHeadL" FontSize="17" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                    <TextBlock x:Name="FactTextL" FontSize="13.5" Margin="0,5,0,0" TextWrapping="Wrap" LineHeight="20" MaxWidth="980" HorizontalAlignment="Left"/>
+                    <WrapPanel Margin="0,9,0,0">
+                      <Button x:Name="FactRevealL" Style="{StaticResource AccentButton}" Height="30" Padding="14,0" Margin="0,0,12,0" Content="Otkrij odgovor" Visibility="Collapsed"/>
+                      <TextBlock x:Name="FactSrcL" FontSize="11.5" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center" Margin="0,0,14,0"/>
+                      <Border x:Name="FactMoreL" Background="Transparent" Cursor="Hand" VerticalAlignment="Center" Visibility="Collapsed">
+                        <StackPanel Orientation="Horizontal">
+                          <TextBlock Text="Pročitaj više" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource AccentTextBrush}" VerticalAlignment="Center"/>
+                          <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE8A7;" FontSize="10" Margin="5,1,0,0" Foreground="{DynamicResource AccentTextBrush}" VerticalAlignment="Center"/>
+                        </StackPanel>
+                      </Border>
+                    </WrapPanel>
+                  </StackPanel>
+                </Grid>
               </Grid>
             </Grid>
-          </Grid>
-        </Border>
+          </Border>
 
-        <!-- kartice: iste grupe i stavke kao bocni meni (Pantheon, Operacije, Tim i alati) - pravi ih Navigacija -->
+        </Grid>
+
+        <!-- kartice: iste grupe i stavke kao bocni meni (Operacije, Pantheon, Tim i alati) - pravi ih Navigacija -->
         <StackPanel x:Name="HomeGroupsL" Margin="0,6,0,0"/>
+        <!-- 4.2.0: mjesto za karticu Da li ste znali? kad je izabrano "Na dnu Početne" -->
+        <Border x:Name="FactBottomL" Margin="0,24,0,0" Visibility="Collapsed"/>
 
         <!-- stanje: baza, server, nacin prijave, verzija i poruka zadnje radnje -->
         <Border x:Name="StateCardL" Style="{StaticResource Card}" Margin="0,24,0,0">

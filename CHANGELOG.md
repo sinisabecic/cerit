@@ -2,6 +2,22 @@
 
 Svaka verzija je opisana i u zaglavlju aplikacije (`src/00-Zaglavlje.ps1`). Najnovija je prva.
 
+## 4.2.0
+
+- **Da li ste znali?**
+  - Kartica je sada **u istom redu sa vremenskom prognozom** (pola reda, ili 40 / 60 %), pa prečice na Početnoj ostaju vidljive. Na uskom prozoru kartice idu jedna ispod druge. U podešavanjima se može staviti i ispod ili iznad prognoze, ili na dno Početne.
+  - Uklonjeni su traka do sljedeće zanimljivosti i ukupan broj zanimljivosti (i brojevi pored tema).
+  - **288 ugrađenih zanimljivosti** (bilo je 134) - u svakoj temi po desetak novih, napisanih za Cer IT po izvorima u koloni Izvor.
+  - **Nasumičan redoslijed** u kome se ne ponavljaju već viđene, dok se ne prikažu sve (pamti se i poslije zatvaranja aplikacije).
+  - **Dopuna sa interneta** u pozadini, na izabrani razmak (pri svakom pokretanju, svakih 6 / 12 sati, jednom dnevno, jednom sedmično ili samo ručno): Wikipedia na bosanskom - *Na današnji dan* (događaji iz istorije za datum), Wikipedia na srpskom - *Da li ste znali* (prikazuje se latinicom) i, po želji, **dodatna zbirka** sa https adrese u istom obliku kao `resursi\zanimljivosti.txt` (npr. sirovi fajl iz repozitorijuma - tako nove zanimljivosti stižu bez nove verzije). Preuzete se čuvaju u `%LOCALAPPDATA%\CerIT\zanimljivosti-online.txt`; uz svaku je izvor (CC BY-SA 4.0) i veza na članak. Nove teme *Dogodilo se* i *Wikipedia*.
+  - Novi odjeljak **Podešavanja → Da li ste znali?** (i dugme sa zupčanikom na kartici): mjesto i širina, veličina teksta, automatska smjena i vrijeme, redoslijed (nasumično / redom), prelaz (klizanje / pretapanje / bez), pitanja (prvo pitanje ili odmah odgovor), pamćenje viđenih, zastajanje pod mišem, izvor, *Pročitaj više*, teme, izvori i razmak dopune, *Dopuni sada*, *Obriši preuzete*, stanje posljednje dopune. config.ini `[Pocetna] Zanimljivosti<ključ>` (vidi `resursi\config_sablon.ini`).
+  - *Pročitaj više* otvara samo https adrese (ostalo ide na pretragu Wikipedije).
+- **Još tema**: 12 novih osnova - tamne *Ametist, Grafit noć, Jantar, Moka, Neon noć, Solarna tamna, Vino* i svijetle *Solarna svijetla, Latte, Menta, Breskva, Nebo* - 12 novih gotovih kombinacija i boje *Smaragd* i *Okean*. Sunce / mjesec prebacuje Solarnu i Moka / Latte u par.
+- **Zasebna boja vrha prozora** (*Podešavanja → Izgled → Vrh prozora*): kao tema, boja akcenta, 16 boja ili svoja (#RRGGBB), **nijansa** (10 - 100 %) i **prelaz** u drugu nijansu. Tekst, ikonice, dugmad i polje pretrage u traci sami dobijaju čitljivu boju (svijetlu na tamnoj, tamnu na svijetloj traci); klasična naslovna traka Windowsa dobija istu boju. config.ini `[Izgled] VrhBoja`, `VrhNijansa`, `VrhPrelaz`.
+- **Novi prozor za potvrdu i obavještenje** (po uzoru na savremene nacrte modalnih prozora): prozor ispod se zatamni, kartica ulazi uz blagu animaciju, ikonica u krugu pokazuje vrstu radnje (odjava, brisanje, isključivanje, slanje, čuvanje, upozorenje, pitanje, informacija, greška), naslov i opis, dugmad desno (*Otkaži* tiho, radnja u boji - crveno za opasne). Enter i Esc i dalje znače *Otkaži*; klik van kartice je samo protrese.
+- **Grupa Operacije je iznad grupe Pantheon** u bočnom meniju i u karticama Početne.
+- Server `Posalji-Izvjestaje.ps1` je i dalje 1.39.0 (bez promjene).
+
 ## 4.1.0
 
 - **Da li ste znali?** - nova kartica na Početnoj, ispod vremenske prognoze. Smjenjuje **134 zanimljivosti iz 15 tema**: nauka, astronomija, priroda, ljudsko tijelo, istorija, jezik i riječi, film, muzika, umjetnost, književnost, strip, sport, automobilizam, tehnologija i Crna Gora i region.

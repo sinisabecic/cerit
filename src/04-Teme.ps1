@@ -1,6 +1,6 @@
 ﻿
 # =====================================================================
-#  TEME: osnova (15: Cer IT svijetla / tamna (3.69.0), tamne i svijetle, macOS) x boja (akcent, 15) + gotove kombinacije, font i velicina prikaza
+#  TEME: osnova (27: Cer IT svijetla / tamna (3.69.0), tamne i svijetle, macOS; 4.2.0 +12) x boja (akcent, 23) + gotove kombinacije, font i velicina prikaza
 # =====================================================================
 # Sve boje u XAML-u su DynamicResource, pa promjena teme samo zamijeni cetke u resursima prozora.
 # Izbor se pamti u config.ini -> [Izgled] Tema, Akcent, Font, Velicina.
@@ -125,6 +125,91 @@ $ThemeBases = [ordered]@{
         OkBrush = '#15803D'; ErrBrush = '#DC2626'; GrayBrush = '#3F3852'; BannerBrush = '#FFFFFF'; RowHoverBrush = '#F7F5FC'
         RowSelectedBrush = '#EDE9F7'; RowAltBrush = '#FAF9FD'; HeaderHoverBrush = '#F6F4FB'; ThumbBrush = '#D2CBE6'
         ThumbHoverBrush = '#A69DC2'; AppBarBrush = '#FFFFFF'; SidebarBrush = '#FFFFFF' } }
+    # 4.2.0: dvanaest novih osnova (7 tamnih, 5 svijetlih) - boje inspirisane poznatim paletama za uredjivace koda, nazivi Cer IT-a
+    Ametist = @{ Label = 'Ametist'; Dark = $true; Caption = 0x29171A; Text = 0xF7EAED; P = [ordered]@{
+        BgBrush = '#1E1B2E'; CardBrush = '#26223A'; CardStrokeBrush = '#383152'; ControlBrush = '#2C2742'
+        ControlHoverBrush = '#353050'; ControlPressedBrush = '#241F37'; ControlStrokeBrush = '#463E66'; TextBrush = '#EDEAF7'
+        MutedBrush = '#ABA5C6'; DisabledBrush = '#6E6790'; DangerBrush = '#C8333E'; DangerHoverBrush = '#DE4A55'; DangerPressedBrush = '#A82A34'
+        OkBrush = '#6EE7A8'; ErrBrush = '#FF8FA3'; GrayBrush = '#3A3452'; BannerBrush = '#26223A'; RowHoverBrush = '#2B2641'
+        RowSelectedBrush = '#342E4C'; RowAltBrush = '#221E34'; HeaderHoverBrush = '#2B2641'; ThumbBrush = '#463E66'
+        ThumbHoverBrush = '#62588A'; AppBarBrush = '#1A1729'; SidebarBrush = '#1A1729' } }
+    NocGrafit = @{ Label = 'Grafit noć'; Dark = $true; Caption = 0x090401; Text = 0xF3EDE6; P = [ordered]@{
+        BgBrush = '#0D1117'; CardBrush = '#161B22'; CardStrokeBrush = '#30363D'; ControlBrush = '#1C2128'
+        ControlHoverBrush = '#262C36'; ControlPressedBrush = '#171B21'; ControlStrokeBrush = '#3D444D'; TextBrush = '#E6EDF3'
+        MutedBrush = '#9DA5AE'; DisabledBrush = '#5C636B'; DangerBrush = '#C8333E'; DangerHoverBrush = '#DE4A55'; DangerPressedBrush = '#A82A34'
+        OkBrush = '#56D364'; ErrBrush = '#FF7B72'; GrayBrush = '#30363D'; BannerBrush = '#161B22'; RowHoverBrush = '#1C2128'
+        RowSelectedBrush = '#232A33'; RowAltBrush = '#12171E'; HeaderHoverBrush = '#1C2128'; ThumbBrush = '#30363D'
+        ThumbHoverBrush = '#4A525C'; AppBarBrush = '#010409'; SidebarBrush = '#010409' } }
+    Jantar = @{ Label = 'Jantar'; Dark = $true; Caption = 0x1C1B19; Text = 0xB2DBEB; P = [ordered]@{
+        BgBrush = '#1D2021'; CardBrush = '#282828'; CardStrokeBrush = '#3C3836'; ControlBrush = '#32302F'
+        ControlHoverBrush = '#3C3836'; ControlPressedBrush = '#2A2827'; ControlStrokeBrush = '#504945'; TextBrush = '#EBDBB2'
+        MutedBrush = '#C2B49A'; DisabledBrush = '#7C6F64'; DangerBrush = '#C8333E'; DangerHoverBrush = '#DE4A55'; DangerPressedBrush = '#A82A34'
+        OkBrush = '#B8BB26'; ErrBrush = '#FB6A5A'; GrayBrush = '#3C3836'; BannerBrush = '#282828'; RowHoverBrush = '#2E2C2B'
+        RowSelectedBrush = '#3A3735'; RowAltBrush = '#242222'; HeaderHoverBrush = '#2E2C2B'; ThumbBrush = '#504945'
+        ThumbHoverBrush = '#665C54'; AppBarBrush = '#191B1C'; SidebarBrush = '#191B1C' } }
+    Moka = @{ Label = 'Moka'; Dark = $true; Caption = 0x251818; Text = 0xF4D6CD; P = [ordered]@{
+        BgBrush = '#1E1E2E'; CardBrush = '#252537'; CardStrokeBrush = '#363749'; ControlBrush = '#2A2B3D'
+        ControlHoverBrush = '#313244'; ControlPressedBrush = '#26273A'; ControlStrokeBrush = '#45475A'; TextBrush = '#CDD6F4'
+        MutedBrush = '#A6ADC8'; DisabledBrush = '#6C7086'; DangerBrush = '#C8333E'; DangerHoverBrush = '#DE4A55'; DangerPressedBrush = '#A82A34'
+        OkBrush = '#A6E3A1'; ErrBrush = '#F38BA8'; GrayBrush = '#313244'; BannerBrush = '#252537'; RowHoverBrush = '#2A2B3D'
+        RowSelectedBrush = '#313244'; RowAltBrush = '#222232'; HeaderHoverBrush = '#2A2B3D'; ThumbBrush = '#45475A'
+        ThumbHoverBrush = '#585B70'; AppBarBrush = '#181825'; SidebarBrush = '#181825' } }
+    Neon = @{ Label = 'Neon noć'; Dark = $true; Caption = 0x1E1616; Text = 0xF5CAC0; P = [ordered]@{
+        BgBrush = '#1A1B26'; CardBrush = '#1F2335'; CardStrokeBrush = '#2F3549'; ControlBrush = '#24283B'
+        ControlHoverBrush = '#2C3150'; ControlPressedBrush = '#20243A'; ControlStrokeBrush = '#3B4261'; TextBrush = '#C0CAF5'
+        MutedBrush = '#9AA5CE'; DisabledBrush = '#565F89'; DangerBrush = '#C8333E'; DangerHoverBrush = '#DE4A55'; DangerPressedBrush = '#A82A34'
+        OkBrush = '#9ECE6A'; ErrBrush = '#F7768E'; GrayBrush = '#2F3549'; BannerBrush = '#1F2335'; RowHoverBrush = '#232738'
+        RowSelectedBrush = '#2B3048'; RowAltBrush = '#1C1E2B'; HeaderHoverBrush = '#232738'; ThumbBrush = '#3B4261'
+        ThumbHoverBrush = '#545C7E'; AppBarBrush = '#16161E'; SidebarBrush = '#16161E' } }
+    SolarTamna = @{ Label = 'Solarna tamna'; Dark = $true; Caption = 0x2F2500; Text = 0xD5E8EE; P = [ordered]@{
+        BgBrush = '#002B36'; CardBrush = '#073642'; CardStrokeBrush = '#124D5B'; ControlBrush = '#0A3D4A'
+        ControlHoverBrush = '#11495A'; ControlPressedBrush = '#08323D'; ControlStrokeBrush = '#1C5969'; TextBrush = '#EEE8D5'
+        MutedBrush = '#A3B0B0'; DisabledBrush = '#5F777E'; DangerBrush = '#C8333E'; DangerHoverBrush = '#DE4A55'; DangerPressedBrush = '#A82A34'
+        OkBrush = '#A3B83A'; ErrBrush = '#F0716B'; GrayBrush = '#0E4A57'; BannerBrush = '#073642'; RowHoverBrush = '#0A3A47'
+        RowSelectedBrush = '#0F4553'; RowAltBrush = '#022F3B'; HeaderHoverBrush = '#0A3A47'; ThumbBrush = '#1C5969'
+        ThumbHoverBrush = '#2C6F80'; AppBarBrush = '#00252F'; SidebarBrush = '#00252F' } }
+    Vino = @{ Label = 'Vino'; Dark = $true; Caption = 0x120F16; Text = 0xECE9F3; P = [ordered]@{
+        BgBrush = '#1A1215'; CardBrush = '#23181C'; CardStrokeBrush = '#3A252C'; ControlBrush = '#2B1D22'
+        ControlHoverBrush = '#36252B'; ControlPressedBrush = '#24191D'; ControlStrokeBrush = '#4A2F37'; TextBrush = '#F3E9EC'
+        MutedBrush = '#BFA8AF'; DisabledBrush = '#7A626A'; DangerBrush = '#C8333E'; DangerHoverBrush = '#DE4A55'; DangerPressedBrush = '#A82A34'
+        OkBrush = '#7FD99B'; ErrBrush = '#FF8A8A'; GrayBrush = '#3A2A2F'; BannerBrush = '#23181C'; RowHoverBrush = '#2A1D21'
+        RowSelectedBrush = '#34242A'; RowAltBrush = '#1E1518'; HeaderHoverBrush = '#2A1D21'; ThumbBrush = '#4A2F37'
+        ThumbHoverBrush = '#6A4650'; AppBarBrush = '#160F12'; SidebarBrush = '#160F12' } }
+    SolarSvijetla = @{ Label = 'Solarna svijetla'; Dark = $false; Caption = 0xEFFBFF; Text = 0x423607; P = [ordered]@{
+        BgBrush = '#FDF6E3'; CardBrush = '#FFFBEF'; CardStrokeBrush = '#E9E1C8'; ControlBrush = '#FFFBEF'
+        ControlHoverBrush = '#F5EDD6'; ControlPressedBrush = '#EEE5CA'; ControlStrokeBrush = '#DDD3B6'; TextBrush = '#073642'
+        MutedBrush = '#4F5F64'; DisabledBrush = '#9AA39A'; DangerBrush = '#C8333E'; DangerHoverBrush = '#DE4A55'; DangerPressedBrush = '#A82A34'
+        OkBrush = '#5F7A00'; ErrBrush = '#C2311F'; GrayBrush = '#4C5A5E'; BannerBrush = '#FFFBEF'; RowHoverBrush = '#F8F1DC'
+        RowSelectedBrush = '#F0E7CE'; RowAltBrush = '#FCF8EC'; HeaderHoverBrush = '#F5EDD6'; ThumbBrush = '#DDD3B6'
+        ThumbHoverBrush = '#B8AE90'; AppBarBrush = '#FFFBEF'; SidebarBrush = '#FFFBEF' } }
+    Latte = @{ Label = 'Latte'; Dark = $false; Caption = 0xEFE9E6; Text = 0x694F4C; P = [ordered]@{
+        BgBrush = '#EFF1F5'; CardBrush = '#FFFFFF'; CardStrokeBrush = '#DCE0E8'; ControlBrush = '#FFFFFF'
+        ControlHoverBrush = '#F2F4F8'; ControlPressedBrush = '#E6E9EF'; ControlStrokeBrush = '#CCD0DA'; TextBrush = '#4C4F69'
+        MutedBrush = '#5C5F77'; DisabledBrush = '#9CA0B0'; DangerBrush = '#C8333E'; DangerHoverBrush = '#DE4A55'; DangerPressedBrush = '#A82A34'
+        OkBrush = '#40A02B'; ErrBrush = '#D20F39'; GrayBrush = '#5C5F77'; BannerBrush = '#FFFFFF'; RowHoverBrush = '#F4F5F9'
+        RowSelectedBrush = '#E9ECF2'; RowAltBrush = '#F8F9FB'; HeaderHoverBrush = '#F2F4F8'; ThumbBrush = '#CCD0DA'
+        ThumbHoverBrush = '#9CA0B0'; AppBarBrush = '#E6E9EF'; SidebarBrush = '#E6E9EF' } }
+    Menta = @{ Label = 'Menta'; Dark = $false; Caption = 0xFFFFFF; Text = 0x1D2415; P = [ordered]@{
+        BgBrush = '#F1F7F4'; CardBrush = '#FFFFFF'; CardStrokeBrush = '#D8E8E0'; ControlBrush = '#FFFFFF'
+        ControlHoverBrush = '#F2F8F5'; ControlPressedBrush = '#E4F0EA'; ControlStrokeBrush = '#C5DDD1'; TextBrush = '#15241D'
+        MutedBrush = '#4B6157'; DisabledBrush = '#98ADA3'; DangerBrush = '#C8333E'; DangerHoverBrush = '#DE4A55'; DangerPressedBrush = '#A82A34'
+        OkBrush = '#15803D'; ErrBrush = '#DC2626'; GrayBrush = '#34483F'; BannerBrush = '#FFFFFF'; RowHoverBrush = '#F3F9F6'
+        RowSelectedBrush = '#E6F2EC'; RowAltBrush = '#F9FCFA'; HeaderHoverBrush = '#F2F8F5'; ThumbBrush = '#C5DDD1'
+        ThumbHoverBrush = '#8FB3A1'; AppBarBrush = '#FFFFFF'; SidebarBrush = '#FFFFFF' } }
+    Breskva = @{ Label = 'Breskva'; Dark = $false; Caption = 0xFFFFFF; Text = 0x171D2B; P = [ordered]@{
+        BgBrush = '#FBF3EE'; CardBrush = '#FFFFFF'; CardStrokeBrush = '#F0DED3'; ControlBrush = '#FFFFFF'
+        ControlHoverBrush = '#FCF5F0'; ControlPressedBrush = '#F6E8DF'; ControlStrokeBrush = '#E8CFC0'; TextBrush = '#2B1D17'
+        MutedBrush = '#6E564B'; DisabledBrush = '#B39C90'; DangerBrush = '#C8333E'; DangerHoverBrush = '#DE4A55'; DangerPressedBrush = '#A82A34'
+        OkBrush = '#2F7D32'; ErrBrush = '#C62828'; GrayBrush = '#4F3D35'; BannerBrush = '#FFFFFF'; RowHoverBrush = '#FDF7F3'
+        RowSelectedBrush = '#F7EAE2'; RowAltBrush = '#FEFAF8'; HeaderHoverBrush = '#FCF5F0'; ThumbBrush = '#E8CFC0'
+        ThumbHoverBrush = '#C9A592'; AppBarBrush = '#FFFFFF'; SidebarBrush = '#FFFFFF' } }
+    Nebo = @{ Label = 'Nebo'; Dark = $false; Caption = 0xFFFFFF; Text = 0x2E1E0F; P = [ordered]@{
+        BgBrush = '#EEF5FC'; CardBrush = '#FFFFFF'; CardStrokeBrush = '#D6E4F2'; ControlBrush = '#FFFFFF'
+        ControlHoverBrush = '#F1F7FD'; ControlPressedBrush = '#E2EDF8'; ControlStrokeBrush = '#C3D6EA'; TextBrush = '#0F1E2E'
+        MutedBrush = '#47596D'; DisabledBrush = '#93A5B8'; DangerBrush = '#C8333E'; DangerHoverBrush = '#DE4A55'; DangerPressedBrush = '#A82A34'
+        OkBrush = '#15803D'; ErrBrush = '#DC2626'; GrayBrush = '#33465A'; BannerBrush = '#FFFFFF'; RowHoverBrush = '#F2F8FD'
+        RowSelectedBrush = '#E3EEF9'; RowAltBrush = '#F8FBFE'; HeaderHoverBrush = '#F1F7FD'; ThumbBrush = '#C3D6EA'
+        ThumbHoverBrush = '#8FAACA'; AppBarBrush = '#FFFFFF'; SidebarBrush = '#FFFFFF' } }
 }
 # Boje (akcent): A = osnovna, H = hover, Pr = pritisnuto, On = tekst na akcentu, TD / TL = tekst u akcentu (tamna / svijetla
 # osnova), CD / CL = oznaceni red u tabeli (tamna / svijetla)
@@ -152,6 +237,10 @@ $ThemeAccents = [ordered]@{
     Cokolada   = @{ Label = 'Čokolada';           A = '#8B5A2B'; H = '#9F6B39'; Pr = '#734920'; On = '#FFFFFF'; TD = '#D9A36F'; TL = '#6B4220'; CD = '#2F2218'; CL = '#F3E6D8'; L2 = '#B87333' }
     Maslinasta = @{ Label = 'Maslinasta';         A = '#6B8E23'; H = '#7DA22E'; Pr = '#577519'; On = '#FFFFFF'; TD = '#B5D46A'; TL = '#4F6B16'; CD = '#262E14'; CL = '#EEF5DC'; L2 = '#22A06B' }
     Lavanda    = @{ Label = 'Lavanda';            A = '#9B87F5'; H = '#AC9BF7'; Pr = '#8270E8'; On = '#17123A'; TD = '#C3B6FF'; TL = '#6D5BD0'; CD = '#24203F'; CL = '#EFEBFF'; L2 = '#E64980' }
+
+    # 4.2.0
+    Smaragd    = @{ Label = 'Smaragd';            A = '#059669'; H = '#10A877'; Pr = '#047857'; On = '#FFFFFF'; TD = '#34D399'; TL = '#047857'; CD = '#0F2E25'; CL = '#D1FAE5'; L2 = '#0EA5A4' }
+    Okean      = @{ Label = 'Okean';              A = '#0E7490'; H = '#1888A6'; Pr = '#0B5F77'; On = '#FFFFFF'; TD = '#4FC3E0'; TL = '#0E6178'; CD = '#0E2A33'; CL = '#D5F1F8'; L2 = '#2F80ED' }
 }
 # Gotove kombinacije (3.33.0): osnova + boja jednim klikom (Podesavanja - Izgled)
 $ThemePresets = [ordered]@{
@@ -171,6 +260,20 @@ $ThemePresets = [ordered]@{
     Oled      = @{ Label = 'Noć (OLED)';     Base = 'Ugalj';    Accent = 'Cerovo' }
     Ruza      = @{ Label = 'Ruža';           Base = 'Svijetla'; Accent = 'Roze' }
     Kontrast  = @{ Label = 'Visok kontrast'; Base = 'Kontrast'; Accent = 'Zlatna' }
+
+    # 4.2.0: nove osnove
+    Ametist   = @{ Label = 'Ametist';        Base = 'Ametist';       Accent = 'Magenta' }
+    GrafitNoc = @{ Label = 'Grafit noć';     Base = 'NocGrafit';     Accent = 'Plava' }
+    Jantar    = @{ Label = 'Jantar';         Base = 'Jantar';        Accent = 'Zlatna' }
+    Moka      = @{ Label = 'Moka';           Base = 'Moka';          Accent = 'Lavanda' }
+    Neon      = @{ Label = 'Neon noć';       Base = 'Neon';          Accent = 'Indigo' }
+    SolarNoc  = @{ Label = 'Solarna noć';    Base = 'SolarTamna';    Accent = 'Nebo' }
+    Vino      = @{ Label = 'Vino';           Base = 'Vino';          Accent = 'Koralna' }
+    SolarDan  = @{ Label = 'Solarni dan';    Base = 'SolarSvijetla'; Accent = 'Bakar' }
+    Latte     = @{ Label = 'Latte';          Base = 'Latte';         Accent = 'Ljubicasta' }
+    Menta     = @{ Label = 'Menta';          Base = 'Menta';         Accent = 'Smaragd' }
+    Breskva   = @{ Label = 'Breskva';        Base = 'Breskva';       Accent = 'Koralna' }
+    Nebo      = @{ Label = 'Vedro nebo';     Base = 'Nebo';          Accent = 'Okean' }
 }
 $ThemeFonts = [ordered]@{
     'macOS' = 'SF Pro / Inter (macOS, podrazumijevano)'
@@ -399,6 +502,86 @@ function Get-ThemePalette {
     return $p
 }
 
+# ---------- 4.2.0: zasebna boja vrha prozora (Podesavanja - Izgled - Vrh prozora) ----------
+# config.ini [Izgled] VrhBoja = prazno (kao tema) / AKCENT / #RRGGBB, VrhNijansa = 10 - 100 (udio izabrane boje, ostatak je boja trake
+# teme), VrhPrelaz = 1 (traka prelazi u drugu nijansu). Tekst, ikonice, dugmad i polje pretrage u traci dobijaju citljive boje (svijetle
+# na tamnoj, tamne na svijetloj traci): cetke idu u resurse same trake (TitleBar), pa ostatak prozora ostaje u boji teme. Klasicna
+# naslovna traka Windowsa (stil Windows) dobija istu boju.
+$CerBarColors = [ordered]@{
+    '#1F2328' = 'Tamna'; '#0F2747' = 'Ponoćna'; '#374151' = 'Grafit'; '#F7931D' = 'Narandžasta'; '#E0434F' = 'Crvena'; '#9F1239' = 'Bordo'
+    '#DB2777' = 'Roze'; '#7C3AED' = 'Ljubičasta'; '#4F46E5' = 'Indigo'; '#2F80ED' = 'Plava'; '#0E7490' = 'Okean'; '#0F766E' = 'Tirkizna'
+    '#15803D' = 'Zelena'; '#A16207' = 'Oker'; '#E9DCC4' = 'Pijesak'; '#FFFFFF' = 'Bijela'
+}
+$CerBarKeys = @('AppBarBrush', 'TextBrush', 'MutedBrush', 'DisabledBrush', 'ControlBrush', 'ControlHoverBrush', 'ControlPressedBrush', 'ControlStrokeBrush',
+                'InputHoverStrokeBrush', 'CardStrokeBrush', 'SearchFieldBrush', 'SearchFieldStrokeBrush', 'AccentTextBrush')
+# relativna osvijetljenost boje '#RRGGBB' (WCAG)
+function Get-CerLum([string]$hex) {
+    $c = @(1, 3, 5 | ForEach-Object { [Convert]::ToInt32($hex.Substring($_, 2), 16) / 255.0 })
+    $c = @($c | ForEach-Object { if ($_ -le 0.03928) { $_ / 12.92 } else { [Math]::Pow(($_ + 0.055) / 1.055, 2.4) } })
+    return (0.2126 * $c[0] + 0.7152 * $c[1] + 0.0722 * $c[2])
+}
+function ConvertTo-CerBgr([string]$hex) { return [Convert]::ToInt32($hex.Substring(5, 2) + $hex.Substring(3, 2) + $hex.Substring(1, 2), 16) }
+# boje vrha prozora ($null = kao tema): Bg / Bg2 (prelaz), Dark (svijetli tekst), cetke za sadrzaj trake
+function Get-CerBarLook {
+    $v = [string]$state.BarColor
+    if (-not $v) { return $null }
+    $b = $ThemeBases[$state.Theme]; if ($null -eq $b) { $b = $ThemeBases['Tamna'] }
+    $a = $ThemeAccents[$state.Accent]; if ($null -eq $a) { $a = $ThemeAccents['Cerovo'] }
+    $t = $(if ($v -eq 'AKCENT') { $a.A } elseif ($v -match '^#[0-9A-Fa-f]{6}$') { $v.ToUpperInvariant() } else { '' })
+    if (-not $t) { return $null }
+    $sh = 100; try { $sh = [int]$state.BarShade } catch { $sh = 100 }
+    $sh = [Math]::Max(10, [Math]::Min(100, $sh))
+    $bg = Get-MixColor $b.P.AppBarBrush $t ($sh / 100.0)
+    $bg2 = $bg
+    if ($state.BarGrad) { $bg2 = $(if ($v -eq 'AKCENT') { Get-MixColor $bg $a.L2 0.6 } else { Get-MixColor $bg $a.A 0.4 }) }
+    $l1 = Get-CerLum $bg; $l2 = Get-CerLum $bg2
+    $cw = [Math]::Min(1.05 / ($l1 + 0.05), 1.05 / ($l2 + 0.05)); $cb = [Math]::Min(($l1 + 0.05) / 0.05, ($l2 + 0.05) / 0.05)
+    $dark = ($cw -ge $cb)                                                # bijeli tekst je citljiviji od crnog (na oba kraja prelaza)
+    $txt = $(if ($dark) { '#F7F8FA' } else { '#15171A' })
+    $br = [ordered]@{
+        TextBrush = $txt
+        MutedBrush = $(if ($dark) { '#CCFFFFFF' } else { '#A6000000' })
+        DisabledBrush = $(if ($dark) { '#80FFFFFF' } else { '#66000000' })
+        ControlBrush = $(if ($dark) { '#1FFFFFFF' } else { '#B3FFFFFF' })
+        ControlHoverBrush = $(if ($dark) { '#2EFFFFFF' } else { '#14000000' })
+        ControlPressedBrush = $(if ($dark) { '#40FFFFFF' } else { '#24000000' })
+        ControlStrokeBrush = $(if ($dark) { '#40FFFFFF' } else { '#2E000000' })
+        InputHoverStrokeBrush = $(if ($dark) { '#73FFFFFF' } else { '#4D000000' })
+        CardStrokeBrush = (Get-MixColor $bg '#000000' $(if ($dark) { 0.35 } else { 0.12 }))
+        SearchFieldBrush = $(if ($dark) { '#29FFFFFF' } else { '#F2FFFFFF' })
+        SearchFieldStrokeBrush = $(if ($dark) { '#3DFFFFFF' } else { '#29000000' })
+        AccentTextBrush = $txt
+    }
+    return @{ Bg = $bg; Bg2 = $bg2; Dark = $dark; Text = $txt; Brushes = $br }
+}
+# cetke vrha prozora u resurse trake (TitleBar) prozora; bez posebne boje - kljucevi se uklone (traka u boji teme)
+function Set-CerBarRes($win) {
+    $bar = $null; try { $bar = $win.FindName('TitleBar') } catch { $bar = $null }
+    if ($bar -isnot [System.Windows.FrameworkElement]) { return }
+    $lk = Get-CerBarLook
+    if ($null -eq $lk) { foreach ($k in $CerBarKeys) { if ($bar.Resources.Contains($k)) { $bar.Resources.Remove($k) } }; return }
+    $al = ''; $g = Get-GlassType; if ($g -gt 0) { $al = $(if ($g -eq 3) { 'C4' } else { 'B8' }) }      # staklo: traka poluprovidna kao u temi
+    $c1 = [System.Windows.Media.ColorConverter]::ConvertFromString('#' + $al + $lk.Bg.Substring(1))
+    if ($lk.Bg2 -ne $lk.Bg) {
+        $c2 = [System.Windows.Media.ColorConverter]::ConvertFromString('#' + $al + $lk.Bg2.Substring(1))
+        $bb = [System.Windows.Media.LinearGradientBrush]::new($c1, $c2, 0.0)
+    } else { $bb = [System.Windows.Media.SolidColorBrush]::new($c1) }
+    $bb.Freeze(); $bar.Resources['AppBarBrush'] = $bb.psobject.BaseObject
+    foreach ($k in $lk.Brushes.Keys) {
+        $x = [System.Windows.Media.SolidColorBrush]::new([System.Windows.Media.ColorConverter]::ConvertFromString($lk.Brushes[$k])); $x.Freeze()
+        $bar.Resources[$k] = $x.psobject.BaseObject
+    }
+}
+# Popup u traci (rezultati pretrage) ima boje prozora, a ne trake: pri otvaranju dobije cetke prozora
+function Sync-CerPopupRes($pop) {
+    if ($null -eq $pop -or $pop.Child -isnot [System.Windows.FrameworkElement]) { return }
+    $w = $null; try { $w = [System.Windows.Window]::GetWindow($pop.PlacementTarget) } catch { $w = $null }
+    $res = $pop.Child.Resources
+    foreach ($k in $CerBarKeys) {
+        if ($null -ne $w -and $w.Resources.Contains($k)) { $res[$k] = $w.Resources[$k] } elseif ($res.Contains($k)) { $res.Remove($k) }
+    }
+}
+
 # Pravi broj builda Windowsa. [Environment]::OSVersion moze "lagati": programu bez Windows 10/11 oznake u manifestu
 # (npr. skripta kompajlirana u .exe) Windows javlja 6.2.9200 (Windows 8). Registar daje pravu vrijednost.
 function Get-WinBuild {
@@ -440,6 +623,8 @@ function Set-WindowCaption($win) {
         }
         if ($state.GlassOn.ContainsKey([int64]$h)) { [void][WinChrome]::Backdrop($h, $dark, 0); $state.GlassOn.Remove([int64]$h) }
         if ($src) { $src.CompositionTarget.BackgroundColor = [System.Windows.Media.ColorConverter]::ConvertFromString($c.P.BgBrush) }
+        $lk = $null; try { $lk = Get-CerBarLook } catch { $lk = $null }
+        if ($null -ne $lk) { [WinChrome]::Apply($h, $(if ($lk.Dark) { 1 } else { 0 }), (ConvertTo-CerBgr $lk.Bg), (ConvertTo-CerBgr $lk.Text)); return }      # 4.2.0
         [WinChrome]::Apply($h, $dark, $c.Caption, $c.Text)
     } catch { }
 }
@@ -455,6 +640,7 @@ function Set-WindowTheme($win) {
         $b.Freeze()
         $win.Resources[$k] = $b.psobject.BaseObject
     }
+    try { Set-CerBarRes $win } catch { }                                    # 4.2.0: zasebna boja vrha prozora
     # linija ispod trake aplikacije prati boju teme
     $a = $ThemeAccents[$state.Accent]; if ($null -eq $a) { $a = $ThemeAccents['Cerovo'] }
     $lg = [System.Windows.Media.LinearGradientBrush]::new()
@@ -514,6 +700,18 @@ function Set-AppLook([string]$base, [string]$accent, [string]$font, [int]$zoom) 
     if ($chg.Count -gt 0 -and (Update-IniFile $IniFile $chg)) { foreach ($k in $chg.Keys) { $state.IniSaved[$k] = [string]$chg[$k] } }
 }
 function Set-AppTheme([string]$name) { Set-AppLook $name '' '' 0 }
+# 4.2.0: vrh prozora - boja ('' = kao tema, AKCENT, #RRGGBB), nijansa (10 - 100) i prelaz; $null = bez promjene. Svi prozori + config.ini
+function Set-AppBar($color = $null, $shade = $null, $grad = $null) {
+    if ($null -ne $color) { $c = ([string]$color).Trim().ToUpperInvariant(); if ($c -ne 'AKCENT' -and $c -notmatch '^#[0-9A-F]{6}$') { $c = '' }; $state.BarColor = $c }
+    if ($null -ne $shade) { $state.BarShade = [Math]::Max(10, [Math]::Min(100, [int]$shade)) }
+    if ($null -ne $grad) { $state.BarGrad = [bool]$grad }
+    foreach ($w in @($mainWin, $lnWin, $sWin, $wWin, $oWin, $kWin, $pWin, $fWin, $prWin, $ktWin)) { if ($null -ne $w) { Set-WindowTheme $w } }
+    $kv = [ordered]@{ 'Izgled/VrhBoja' = [string]$state.BarColor; 'Izgled/VrhNijansa' = $(if ([int]$state.BarShade -eq 100) { '' } else { [string]$state.BarShade })
+                      'Izgled/VrhPrelaz' = $(if ($state.BarGrad) { '1' } else { '' }) }
+    $chg = [ordered]@{}
+    foreach ($k in $kv.Keys) { if ([string]$state.IniSaved[$k] -cne [string]$kv[$k]) { $chg[$k] = $kv[$k] } }
+    if ($chg.Count -gt 0 -and (Update-IniFile $IniFile $chg)) { foreach ($k in $chg.Keys) { $state.IniSaved[$k] = [string]$chg[$k] } }
+}
 
 # Stil prozora (3.34.0): macOS (semafor dugmad, bez naslovne trake Windowsa) ili Windows. Upisuje se u config.ini
 # [Izgled] Stil i primjenjuje pri sljedecem pokretanju (okvir postojecih prozora se ne mijenja u hodu).
@@ -561,6 +759,8 @@ function Set-AppLogo([string]$path) {
 function Switch-AppTheme {
     $mac = ($state.Theme -like 'Mac*')
     if ($state.Theme -like 'Moderna*') { Set-AppTheme $(if (Test-ThemeDark) { 'Moderna' } else { 'ModernaTamna' }); return }     # 3.69.0
+    $pair = @{ SolarTamna = 'SolarSvijetla'; SolarSvijetla = 'SolarTamna'; Moka = 'Latte'; Latte = 'Moka' }                        # 4.2.0: parovi
+    if ($pair.ContainsKey([string]$state.Theme)) { Set-AppTheme $pair[[string]$state.Theme]; return }
     if (Test-ThemeDark) { Set-AppTheme $(if ($mac) { 'MacSvijetla' } else { 'Svijetla' }) }
     else { Set-AppTheme $(if ($mac) { 'MacTamna' } else { 'Tamna' }) }
 }

@@ -215,6 +215,151 @@ function Invoke-PWxApply {
     Set-CerWxConfig ([bool]$pWin.FindName('ChkWxP').IsChecked) $t
     Show-Toast "Mjesto za prognozu: $t" 'ok'
 }
+# ---------- 4.2.0: Da li ste znali? - podesavanja kartice ----------
+function Add-PCmbItems($cmb, $pairs) { foreach ($x in $pairs) { $it = New-Object System.Windows.Controls.ComboBoxItem; $it.Tag = [string]$x[0]; $it.Content = [string]$x[1]; [void]$cmb.Items.Add($it) } }
+function Select-PCmb($cmb, [string]$tag) {
+    $sel = @($cmb.Items | Where-Object { [string]$_.Tag -eq $tag }) | Select-Object -First 1
+    if ($null -ne $sel) { $cmb.SelectedItem = $sel }
+}
+function Initialize-PFact {
+    Add-PCmbItems $pWin.FindName('CmbFactWidthP') @(@('40', 'Uža (40 % reda)'), @('50', 'Pola reda'), @('60', 'Šira (60 % reda)'))
+    Add-PCmbItems $pWin.FindName('CmbFactSizeP') @(@('90', 'Manji'), @('100', 'Normalan'), @('115', 'Veći'), @('130', 'Najveći'))
+    Add-PCmbItems $pWin.FindName('CmbFactSecP') @(foreach ($x in @(10, 15, 20, 30, 45, 60, 90, 120)) { , @([string]$x, "$x sekundi") })
+    Add-PCmbItems $pWin.FindName('CmbFactOrderP') @(@('NASUMICNO', 'Nasumično'), @('REDOM', 'Redom (kako su upisane)'))
+    Add-PCmbItems $pWin.FindName('CmbFactAnimP') @(@('KLIZANJE', 'Klizanje'), @('PRETAPANJE', 'Pretapanje'), @('BEZ', 'Bez animacije'))
+    Add-PCmbItems $pWin.FindName('CmbFactQuizP') @(@('1', 'Prvo pitanje, pa odgovor'), @('0', 'Odmah prikaži odgovor'))
+    Add-PCmbItems $pWin.FindName('CmbFactRefreshP') @(@('0', 'Pri svakom pokretanju'), @('6', 'Svakih 6 sati'), @('12', 'Svakih 12 sati'), @('24', 'Jednom dnevno'), @('168', 'Jednom sedmično'), @('-1', 'Samo ručno (dugme)'))
+    $pWin.FindName('ChkFactP').Add_Click({
+        if ($state.PLookLoading) { return }
+        Set-CerFactConfig ([bool]$this.IsChecked) ([int]$state.Fact.Sec)
+        Update-PFact
+        Show-Toast $(if ($this.IsChecked) { 'Kartica Da li ste znali? je uključena na Početnoj.' } else { 'Kartica Da li ste znali? je isključena.' }) 'ok'
+    })
+    foreach ($x in @(@('RdFactPosRedP', 'RED'), @('RdFactPosIspodP', 'ISPOD'), @('RdFactPosIznadP', 'IZNAD'), @('RdFactPosDnoP', 'DNO'))) {
+        $r = $pWin.FindName($x[0]); $r.Tag = $x[1]
+        $r.Add_Checked({ if ($state.PLookLoading) { return }; Set-CerFactOpt 'Mjesto' ([string]$this.Tag) })
+    }
+    foreach ($x in @(@('CmbFactWidthP', 'Sirina'), @('CmbFactSizeP', 'Tekst'), @('CmbFactOrderP', 'Red'), @('CmbFactAnimP', 'Prelaz'), @('CmbFactQuizP', 'Kviz'), @('CmbFactRefreshP', 'Dopuna'))) {
+        $c = $pWin.FindName($x[0]); $c.Uid = $x[1]
+        $c.Add_SelectionChanged({ if ($state.PLookLoading -or $null -eq $this.SelectedItem) { return }; Set-CerFactOpt ([string]$this.Uid) ([string]$this.SelectedItem.Tag); Update-PFact })
+    }
+    $pWin.FindName('CmbFactSecP').Add_SelectionChanged({
+        if ($state.PLookLoading -or $null -eq $this.SelectedItem) { return }
+        Set-CerFactConfig ([bool]$state.Fact.On) ([int]$this.SelectedItem.Tag)
+    })
+    foreach ($x in @(@('ChkFactAutoP', 'Auto'), @('ChkFactSeenP', 'Pamti'), @('ChkFactHoverP', 'Zastani'), @('ChkFactSrcP', 'Izvor'), @('ChkFactMoreP', 'Vise'), @('ChkFactOnlineP', 'Online'))) {
+        $c = $pWin.FindName($x[0]); $c.Uid = $x[1]
+        $c.Add_Click({ if ($state.PLookLoading) { return }; Set-CerFactOpt ([string]$this.Uid) $(if ($this.IsChecked) { '1' } else { '0' }); Update-PFact })
+    }
+    foreach ($n in @('ChkFactSrcDanP', 'ChkFactSrcZnaliP', 'ChkFactSrcZbirkaP')) {
+        $pWin.FindName($n).Add_Click({
+            if ($state.PLookLoading) { return }
+            $l = @(); if ($pWin.FindName('ChkFactSrcDanP').IsChecked) { $l += 'WIKIDAN' }; if ($pWin.FindName('ChkFactSrcZnaliP').IsChecked) { $l += 'WIKIZNALI' }
+            if ($pWin.FindName('ChkFactSrcZbirkaP').IsChecked) { $l += 'ZBIRKA' }
+            Set-CerFactOpt 'Izvori' $(if ($l.Count -gt 0) { $l -join ',' } else { '-' })
+            Update-PFact
+        })
+    }
+    $pWin.FindName('BtnFactUrlP').Add_Click({ Invoke-PFactUrl })
+    $pWin.FindName('TxtFactUrlP').Add_KeyDown({ param($s, $e) if ($e.Key -eq [System.Windows.Input.Key]::Enter) { $e.Handled = $true; Invoke-PFactUrl } })
+    $pWin.FindName('BtnFactSeenP').Add_Click({ Clear-CerFactSeen; Reset-CerFactOrder -KeepCurrent; Show-Toast 'Viđene zanimljivosti su zaboravljene - kreće se ispočetka.' 'ok' })
+    $pWin.FindName('BtnFactAllP').Add_Click({ Set-CerFactOff @(); Update-PFactTopics })
+    $pWin.FindName('BtnFactRefreshP').Add_Click({
+        if (-not $state.LoggedIn) { Show-Toast 'Dopuna radi poslije prijave.' 'err'; return }
+        if (@(Get-CerFactSources).Count -eq 0) { Show-Toast 'Izaberi bar jedan izvor (dodatna zbirka traži https adresu).' 'err'; return }
+        Start-CerFactOnline -Force
+    })
+    $pWin.FindName('BtnFactClearP').Add_Click({
+        $n = (Get-CerFactData).OnlineCount
+        if (-not (Show-Confirm $pWin 'Obrisati preuzete zanimljivosti?' "Briše se $n zanimljivosti preuzetih sa interneta (na ovom računaru). Ugrađene zanimljivosti ostaju, a preuzete se mogu ponovo dopuniti." 'Obriši preuzete' $true)) { return }
+        if (Clear-CerFactOnline) { Show-Toast 'Preuzete zanimljivosti su obrisane.' 'ok' } else { Show-Toast 'Fajl sa preuzetim zanimljivostima se ne može obrisati.' 'err' }
+        Update-PFact
+    })
+}
+function Invoke-PFactUrl {
+    $t = ([string]$pWin.FindName('TxtFactUrlP').Text).Trim()
+    if ($t -and $t -notmatch '^https://[^\s"<>]{4,500}$') { Show-Toast 'Adresa mora počinjati sa https:// (npr. adresa sirovog fajla na GitHubu).' 'err'; return }
+    Set-CerFactOpt 'Url' $t
+    if ($t -and -not $pWin.FindName('ChkFactSrcZbirkaP').IsChecked) {
+        $l = @(((Get-CerFactOpt 'Izvori') -split ',') | Where-Object { $_ }) + @('ZBIRKA')
+        Set-CerFactOpt 'Izvori' (($l | Select-Object -Unique) -join ',')
+    }
+    Update-PFact
+    Show-Toast $(if ($t) { 'Adresa dodatne zbirke je sačuvana.' } else { 'Dodatna zbirka je uklonjena.' }) 'ok'
+}
+# teme u Podesavanjima (iste kao u prozorcicu Teme na kartici)
+function Update-PFactTopics {
+    $pn = $pWin.FindName('PnlFactTopicsP')
+    if ($null -eq $pn) { return }
+    $pn.Children.Clear()
+    foreach ($cb in (New-CerFactTopicBoxes { $off = @(foreach ($x in $pWin.FindName('PnlFactTopicsP').Children) { if ($x.IsChecked -ne $true) { [string]$x.Tag } }); Set-CerFactOff $off })) { [void]$pn.Children.Add($cb) }
+}
+# stanje dopune sa interneta
+function Update-PFactOnline {
+    $t = $pWin.FindName('TxtFactOnlineP')
+    if ($null -eq $t) { return }
+    $o = $state.Fact.Online; $d = Get-CerFactData
+    $pWin.FindName('BtnFactRefreshP').IsEnabled = ($null -eq $o.Run)
+    $pWin.FindName('BtnFactClearP').IsEnabled = ($d.OnlineCount -gt 0 -and $null -eq $o.Run)
+    if ($null -ne $o.Run) { $t.Text = 'Dopunjavam sa interneta...'; return }
+    $ci = [Globalization.CultureInfo]::InvariantCulture
+    $x = "Preuzeto do sada: $($d.OnlineCount)."
+    if ($null -ne $o.At) {
+        $x += ' Posljednja dopuna: ' + $o.At.ToLocalTime().ToString('d.M.yyyy. HH:mm', $ci) + $(if ($o.ThisRun) { ", novih: $($o.Added)" } else { '' }) + '.'
+        $h = [int](Get-CerFactOpt 'Dopuna')
+        if ((Test-CerFactOpt 'Online') -and $h -gt 0) { $x += ' Sljedeća: ' + $o.At.AddHours($h).ToLocalTime().ToString('d.M.yyyy. HH:mm', $ci) + '.' }
+    }
+    if (-not (Test-CerFactOpt 'Online')) { $x += ' Automatska dopuna je isključena (dugme Dopuni sada radi i tada).' }
+    elseif (-not $state.LoggedIn) { $x += ' Dopuna počinje poslije prijave.' }
+    if ($o.Err) { $e = [string]$o.Err; if ($e.Length -gt 400) { $e = $e.Substring(0, 400) + '...' }; $x += "`nNije uspjelo: $e" }
+    $t.Text = $x
+}
+function Update-PFact {
+    $f = $state.Fact
+    $state.PLookLoading = $true
+    try {
+        $pWin.FindName('ChkFactP').IsChecked = [bool]$f.On
+        $pWin.FindName('PnlFactOptsP').IsEnabled = [bool]$f.On
+        $pos = Get-CerFactOpt 'Mjesto'
+        foreach ($x in @(@('RdFactPosRedP', 'RED'), @('RdFactPosIspodP', 'ISPOD'), @('RdFactPosIznadP', 'IZNAD'), @('RdFactPosDnoP', 'DNO'))) { $pWin.FindName($x[0]).IsChecked = ($pos -eq $x[1]) }
+        Select-PCmb $pWin.FindName('CmbFactWidthP') (Get-CerFactOpt 'Sirina')
+        $pWin.FindName('CmbFactWidthP').IsEnabled = ($pos -eq 'RED')
+        Select-PCmb $pWin.FindName('CmbFactSizeP') (Get-CerFactOpt 'Tekst')
+        $cfs = $pWin.FindName('CmbFactSecP')
+        if (-not @($cfs.Items | Where-Object { [int]$_.Tag -eq [int]$f.Sec })) { Add-PCmbItems $cfs @(, @([string]$f.Sec, "$([int]$f.Sec) sekundi")) }
+        Select-PCmb $cfs ([string][int]$f.Sec)
+        $auto = Test-CerFactOpt 'Auto'
+        $pWin.FindName('ChkFactAutoP').IsChecked = $auto; $cfs.IsEnabled = $auto; $pWin.FindName('ChkFactHoverP').IsEnabled = $auto
+        Select-PCmb $pWin.FindName('CmbFactOrderP') (Get-CerFactOpt 'Red')
+        Select-PCmb $pWin.FindName('CmbFactAnimP') (Get-CerFactOpt 'Prelaz')
+        Select-PCmb $pWin.FindName('CmbFactQuizP') (Get-CerFactOpt 'Kviz')
+        Select-PCmb $pWin.FindName('CmbFactRefreshP') (Get-CerFactOpt 'Dopuna')
+        $pWin.FindName('ChkFactSeenP').IsChecked = (Test-CerFactOpt 'Pamti')
+        $pWin.FindName('ChkFactHoverP').IsChecked = (Test-CerFactOpt 'Zastani')
+        $pWin.FindName('ChkFactSrcP').IsChecked = (Test-CerFactOpt 'Izvor')
+        $pWin.FindName('ChkFactMoreP').IsChecked = (Test-CerFactOpt 'Vise')
+        $pWin.FindName('ChkFactOnlineP').IsChecked = (Test-CerFactOpt 'Online')
+        $src = @(((Get-CerFactOpt 'Izvori') -split ',') | Where-Object { $_ })
+        $pWin.FindName('ChkFactSrcDanP').IsChecked = ($src -contains 'WIKIDAN')
+        $pWin.FindName('ChkFactSrcZnaliP').IsChecked = ($src -contains 'WIKIZNALI')
+        $pWin.FindName('ChkFactSrcZbirkaP').IsChecked = ($src -contains 'ZBIRKA')
+        $tu = $pWin.FindName('TxtFactUrlP'); if (-not $tu.IsKeyboardFocusWithin) { $tu.Text = Get-CerFactOpt 'Url' }
+        $d = Get-CerFactData
+        $fOff = @($d.Cats.Keys | Where-Object { $f.Off -contains $_ }).Count
+        $pWin.FindName('TxtFactInfoP').Text = $(if ($d.Items.Count -eq 0) { 'Zanimljivosti se ne mogu učitati' + $(if ($f.Err) { ': ' + $f.Err } else { '.' }) } else {
+            "Ugrađeno: $($d.BuiltIn) zanimljivosti (nauka, astronomija, priroda, istorija, film, muzika, umjetnost, književnost, strip, sport, automobilizam, tehnologija, Crna Gora i region...), preuzeto sa interneta: $($d.OnlineCount)" +
+            $(if ($fOff -gt 0) { ", isključeno tema: $fOff" } else { '' }) + '. Ugrađeni tekstovi su napisani za Cer IT po provjerenim izvorima (NASA, National Geographic, Smithsonian, Guinness, UNESCO...); uz svaku zanimljivost je izvor i veza za više.' })
+    } finally { $state.PLookLoading = $false }
+    Update-PFactTopics
+    Update-PFactOnline
+}
+# 4.2.0: svoja boja vrha prozora (#RRGGBB) iz polja
+function Invoke-PBarHex {
+    $t = ([string]$pWin.FindName('TxtBarHexP').Text).Trim()
+    if ($t -match '^[0-9A-Fa-f]{6}$') { $t = '#' + $t }
+    if ($t -notmatch '^#[0-9A-Fa-f]{6}$') { Show-Toast 'Boja treba da bude u obliku #RRGGBB (npr. #1F6FEB).' 'err'; return }
+    Set-AppBar $t $null $null; Update-PLook
+}
 function Initialize-PLook {
     $pb = $pWin.FindName('PnlBaseP'); $pa = $pWin.FindName('PnlAccentP'); $pp = $pWin.FindName('PnlPresetP')
     $pb.Children.Clear(); $pa.Children.Clear(); $pp.Children.Clear()
@@ -283,6 +428,40 @@ function Initialize-PLook {
         $btn.Content = $sp
         $btn.Add_Click({ param($s, $e) Set-AppLook '' ([string]$s.Tag) '' 0; Update-PLook })
         [void]$pa.Children.Add($btn)
+    }
+    # 4.2.0: vrh prozora - Kao tema, Boja akcenta i boje sa spiska ($CerBarColors); traka-primjer u boji
+    $pbar = $pWin.FindName('PnlBarP')
+    if ($null -ne $pbar) {
+        $pbar.Children.Clear()
+        $bl = [ordered]@{ '' = 'Kao tema'; 'AKCENT' = 'Boja akcenta' }
+        foreach ($k in $CerBarColors.Keys) { $bl[$k] = $CerBarColors[$k] }
+        foreach ($k in $bl.Keys) {
+            $btn = New-Object System.Windows.Controls.Button
+            $btn.Margin = New-Object System.Windows.Thickness(0, 0, 8, 8); $btn.Padding = New-Object System.Windows.Thickness(8, 6, 12, 6); $btn.Tag = [string]$k
+            $btn.ToolTip = $(if ($k -eq '') { 'Traka u boji izabrane teme' } elseif ($k -eq 'AKCENT') { 'Traka u izabranoj boji (akcentu)' } else { "Traka u boji $k" })
+            $sp = New-Object System.Windows.Controls.StackPanel; $sp.Orientation = 'Horizontal'
+            $sw = New-Object System.Windows.Controls.Border
+            $sw.Width = 30; $sw.Height = 18; $sw.CornerRadius = New-Object System.Windows.CornerRadius(4); $sw.Margin = New-Object System.Windows.Thickness(0, 0, 8, 0)
+            $sw.BorderThickness = New-Object System.Windows.Thickness(2)
+            if ($k -ne '' -and $k -ne 'AKCENT') { $sw.Background = (& $mk $k) }
+            $tb = New-Object System.Windows.Controls.TextBlock; $tb.Text = $bl[$k]; $tb.VerticalAlignment = 'Center'
+            [void]$sp.Children.Add($sw); [void]$sp.Children.Add($tb)
+            $btn.Content = $sp
+            $btn.Add_Click({ param($s, $e) Set-AppBar ([string]$s.Tag) $null $null; Update-PLook })
+            [void]$pbar.Children.Add($btn)
+        }
+        # nijansa: primjena kad se klizac zaustavi (svi prozori se ponovo oboje)
+        $state.PBarTimer = New-Object System.Windows.Threading.DispatcherTimer
+        $state.PBarTimer.Interval = [TimeSpan]::FromMilliseconds(260)
+        $state.PBarTimer.Add_Tick({ $state.PBarTimer.Stop(); Set-AppBar $null ([int]$pWin.FindName('SldBarP').Value) $null; Update-PLook })
+        $pWin.FindName('SldBarP').Add_ValueChanged({
+            $pWin.FindName('TxtBarShadeP').Text = ('{0} %' -f [int]$this.Value)
+            if ($state.PLookLoading -or $state.LookSync) { return }
+            $state.PBarTimer.Stop(); $state.PBarTimer.Start()
+        })
+        $pWin.FindName('ChkBarGradP').Add_Click({ if ($state.PLookLoading) { return }; Set-AppBar $null $null ([bool]$this.IsChecked); Update-PLook })
+        $pWin.FindName('BtnBarHexP').Add_Click({ Invoke-PBarHex })
+        $pWin.FindName('TxtBarHexP').Add_KeyDown({ param($s, $e) if ($e.Key -eq [System.Windows.Input.Key]::Enter) { $e.Handled = $true; Invoke-PBarHex } })
     }
     $cf = $pWin.FindName('CmbFontP'); $cz = $pWin.FindName('CmbZoomP')
     $cf.Items.Clear(); $cz.Items.Clear()
@@ -369,19 +548,8 @@ function Initialize-PLook {
     })
     $pWin.FindName('BtnWxCityP').Add_Click({ Invoke-PWxApply })
     $pWin.FindName('TxtWxCityP').Add_KeyDown({ param($s, $e) if ($e.Key -eq [System.Windows.Input.Key]::Return) { Invoke-PWxApply; $e.Handled = $true } })
-    # 4.1.0: Da li ste znali? - ukljuceno i vrijeme smjene
-    $cfs = $pWin.FindName('CmbFactSecP')
-    foreach ($x in @(10, 15, 20, 30, 45, 60)) { $it = New-Object System.Windows.Controls.ComboBoxItem; $it.Content = "$x sekundi"; $it.Tag = $x; [void]$cfs.Items.Add($it) }
-    $cfs.Add_SelectionChanged({
-        if ($state.PLookLoading -or $null -eq $this.SelectedItem) { return }
-        Set-CerFactConfig ([bool]$pWin.FindName('ChkFactP').IsChecked) ([int]$this.SelectedItem.Tag)
-    })
-    $pWin.FindName('ChkFactP').Add_Click({
-        if ($state.PLookLoading) { return }
-        Set-CerFactConfig ([bool]$this.IsChecked) ([int]$state.Fact.Sec)
-        $pWin.FindName('CmbFactSecP').IsEnabled = [bool]$this.IsChecked
-        Show-Toast $(if ($this.IsChecked) { 'Zanimljivosti su uključene na Početnoj.' } else { 'Zanimljivosti su isključene.' }) 'ok'
-    })
+    # 4.1.0 / 4.2.0: Da li ste znali? - sva podesavanja kartice (Initialize-PFact)
+    Initialize-PFact
     $pWin.FindName('ChkOneWinP').Add_Click({
         if ($state.PLookLoading) { return }
         $v = $(if ($this.IsChecked) { '1' } else { '0' })
@@ -457,6 +625,32 @@ function Update-PLook {
             if ($sel) { $el.SetResourceReference([System.Windows.Shapes.Shape]::StrokeProperty, 'TextBrush') } else { $el.Stroke = $null }
             $btn.Content.Children[1].FontWeight = $(if ($sel) { [System.Windows.FontWeights]::SemiBold } else { [System.Windows.FontWeights]::Normal })
         }
+        # 4.2.0: vrh prozora
+        $pbar = $pWin.FindName('PnlBarP')
+        if ($null -ne $pbar) {
+            $bc = [string]$state.BarColor
+            $a0 = $ThemeAccents[$state.Accent]; if ($null -eq $a0) { $a0 = $ThemeAccents['Cerovo'] }
+            $b0 = $ThemeBases[$state.Theme]; if ($null -eq $b0) { $b0 = $ThemeBases['Tamna'] }
+            foreach ($btn in $pbar.Children) {
+                $k = [string]$btn.Tag; $sel = ($k -eq $bc)
+                $sw = $btn.Content.Children[0]
+                if ($k -eq '') { $sw.Background = [System.Windows.Media.SolidColorBrush]::new([System.Windows.Media.ColorConverter]::ConvertFromString($b0.P.AppBarBrush)) }
+                elseif ($k -eq 'AKCENT') { $sw.Background = [System.Windows.Media.SolidColorBrush]::new([System.Windows.Media.ColorConverter]::ConvertFromString($a0.A)) }
+                if ($sel) { $sw.SetResourceReference([System.Windows.Controls.Border]::BorderBrushProperty, 'AccentBrush') }
+                else { $sw.SetResourceReference([System.Windows.Controls.Border]::BorderBrushProperty, 'CardStrokeBrush') }
+                $btn.Content.Children[1].FontWeight = $(if ($sel) { [System.Windows.FontWeights]::SemiBold } else { [System.Windows.FontWeights]::Normal })
+            }
+            $state.PLookLoading = $true
+            try {
+                $sl = $pWin.FindName('SldBarP'); $sl.Value = [double][int]$state.BarShade; $sl.IsEnabled = [bool]$bc
+                $pWin.FindName('TxtBarShadeP').Text = ('{0} %' -f [int]$state.BarShade)
+                $cg = $pWin.FindName('ChkBarGradP'); $cg.IsChecked = [bool]$state.BarGrad; $cg.IsEnabled = [bool]$bc
+                $th = $pWin.FindName('TxtBarHexP'); if (-not $th.IsKeyboardFocusWithin) { $th.Text = $(if ($bc -match '^#') { $bc } else { '' }) }
+                $custom = ($bc -match '^#' -and -not $CerBarColors.Contains($bc))
+                $pWin.FindName('TxtBarP').Text = $(if (-not $bc) { 'Traka je u boji teme. Izaberi boju da vrh prozora (naslov, pretraga, dugmad) ima svoju boju; tekst i ikonice u traci same dobijaju čitljivu boju.' }
+                    else { 'Nijansa određuje koliko izabrane boje (manje = bliže boji teme). Tekst i ikonice u traci su svijetli na tamnoj, a tamni na svijetloj traci.' + $(if ($custom) { " Svoja boja: $bc." } else { '' }) + ' Prozori koji su već otvoreni (artikal, dokument...) dobijaju boju kad se ponovo otvore.' })
+            } finally { $state.PLookLoading = $false }
+        }
         $cf = $pWin.FindName('CmbFontP')
         $cf.SelectedItem = @($cf.Items | Where-Object { [string]$_.Tag -eq $state.FontName }) | Select-Object -First 1
         $cz = $pWin.FindName('CmbZoomP')
@@ -480,20 +674,8 @@ function Update-PLook {
         # 3.71.0: Pocetna - vremenska prognoza
         $state.PLookLoading = $true
         try { $pWin.FindName('ChkWxP').IsChecked = [bool]$state.Wx.On; $tc = $pWin.FindName('TxtWxCityP'); if (-not $tc.IsKeyboardFocusWithin) { $tc.Text = [string]$state.Wx.City } } finally { $state.PLookLoading = $false }
-        # 4.1.0: Pocetna - Da li ste znali?
-        $state.PLookLoading = $true
-        try {
-            $pWin.FindName('ChkFactP').IsChecked = [bool]$state.Fact.On
-            $cfs = $pWin.FindName('CmbFactSecP'); $cfs.IsEnabled = [bool]$state.Fact.On
-            $sel = @($cfs.Items | Where-Object { [int]$_.Tag -eq [int]$state.Fact.Sec }) | Select-Object -First 1
-            if ($null -eq $sel) { $sel = New-Object System.Windows.Controls.ComboBoxItem; $sel.Content = "$([int]$state.Fact.Sec) sekundi"; $sel.Tag = [int]$state.Fact.Sec; [void]$cfs.Items.Add($sel) }
-            $cfs.SelectedItem = $sel
-            $fd = Get-CerFactData
-            $fOff = @($fd.Cats.Keys | Where-Object { $state.Fact.Off -contains $_ }).Count
-            $pWin.FindName('TxtFactInfoP').Text = $(if ($fd.Items.Count -eq 0) { 'Zanimljivosti se ne mogu učitati' + $(if ($state.Fact.Err) { ': ' + $state.Fact.Err } else { '.' }) } else {
-                "$($fd.Items.Count) zanimljivosti iz $($fd.Cats.Count) tema (nauka, astronomija, priroda, istorija, film, muzika, umjetnost, književnost, strip, sport, automobilizam, tehnologija, Crna Gora i region...)" +
-                $(if ($fOff -gt 0) { ", isključeno tema: $fOff" } else { '' }) + '. Teme se biraju dugmetom na kartici. Tekstovi su napisani za Cer IT, po provjerenim izvorima (NASA, National Geographic, Smithsonian, Guinness, UNESCO...), a uz svaku zanimljivost je izvor i veza za više.' })
-        } finally { $state.PLookLoading = $false }
+        # 4.1.0 / 4.2.0: Da li ste znali?
+        Update-PFact
         # 3.71.0: jedan prozor (vazi poslije ponovnog pokretanja)
         $ov = [string]$state.IniSaved['Izgled/JedanProzor']
         $state.PLookLoading = $true

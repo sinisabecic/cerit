@@ -254,7 +254,8 @@ $StyleRaw = (Get-IniValue $ini 'Izgled' 'Stil' '').Trim()
 $StartStyle = $(if ($StyleRaw -match '^(?i)win') { 'Windows' } else { 'macOS' })
 $MacMigrate = (-not $StyleRaw)
 # Tema: config.ini -> [Izgled] Tema (MacSvijetla, MacTamna, Tamna, Svijetla, Ponoc, Pijesak, Ugalj, Arktik, Suma, Kafa,
-# Kontrast, Magla, Lavanda); prazno = kao Windows (rezim aplikacija)
+# Kontrast, Magla, Lavanda; 4.2.0: Ametist, NocGrafit, Jantar, Moka, Neon, SolarTamna, Vino, SolarSvijetla, Latte, Menta,
+# Breskva, Nebo); prazno = kao Windows (rezim aplikacija)
 $ThemeRaw = (Get-IniValue $ini 'Izgled' 'Tema' '').Trim()
 $StartTheme = switch -Regex ($ThemeRaw.ToLower()) {
     '^(moderna|cer it|cer it svijetla|cerit)$' { 'Moderna'; break }          # 3.69.0: novi izgled
@@ -272,6 +273,19 @@ $StartTheme = switch -Regex ($ThemeRaw.ToLower()) {
     '^(kontrast|visok kontrast)$' { 'Kontrast'; break }
     '^(magla|fog)$'             { 'Magla'; break }
     '^(lavanda|lavender)$'      { 'Lavanda'; break }
+    # 4.2.0: nove osnove
+    '^(ametist)$'               { 'Ametist'; break }
+    '^(nocgrafit|grafit noć|grafit noc)$' { 'NocGrafit'; break }
+    '^(jantar)$'                { 'Jantar'; break }
+    '^(moka)$'                  { 'Moka'; break }
+    '^(neon|neon noć|neon noc)$' { 'Neon'; break }
+    '^(solartamna|solarna tamna)$' { 'SolarTamna'; break }
+    '^(vino)$'                  { 'Vino'; break }
+    '^(solarsvijetla|solarna svijetla)$' { 'SolarSvijetla'; break }
+    '^(latte)$'                 { 'Latte'; break }
+    '^(menta)$'                 { 'Menta'; break }
+    '^(breskva)$'               { 'Breskva'; break }
+    '^(nebo)$'                  { 'Nebo'; break }
     default {
         $t = $(if ($StartStyle -eq 'macOS') { 'MacTamna' } else { 'Tamna' })
         try {
@@ -339,12 +353,42 @@ $FactStartSec = 15
 $fsr = (Get-IniValue $ini 'Pocetna' 'ZanimljivostiInterval' '').Trim().TrimEnd('s', 'S').Trim()
 if ($fsr -match '^\d{2,3}$' -and [int]$fsr -ge 10 -and [int]$fsr -le 120) { $FactStartSec = [int]$fsr }
 $FactStartOff = @(((Get-IniValue $ini 'Pocetna' 'ZanimljivostiBez' '') -split '[,;]') | ForEach-Object { $_.Trim().ToUpperInvariant() } | Where-Object { $_ })
+# 4.2.0: ostala podesavanja kartice Da li ste znali? - config.ini [Pocetna] Zanimljivosti<kljuc>; kljuc = @(podrazumijevano,
+# ostale dozvoljene vrijednosti), '*' = slobodan tekst. Mjesto: RED = u redu sa prognozom, ISPOD / IZNAD prognoze, DNO = na dnu
+# Pocetne; Sirina = % reda za karticu pored prognoze; Dopuna = sati izmedju preuzimanja (0 = pri svakom pokretanju, -1 = samo rucno)
+$FactCfgDefs = [ordered]@{
+    'Mjesto'  = @('RED', 'ISPOD', 'IZNAD', 'DNO')
+    'Sirina'  = @('50', '40', '60')
+    'Auto'    = @('1', '0')                                   # automatska smjena
+    'Red'     = @('NASUMICNO', 'REDOM')                       # redoslijed
+    'Pamti'   = @('1', '0')                                   # ne ponavljaj dok se ne prikazu sve (pamti vidjene)
+    'Zastani' = @('1', '0')                                   # smjena stane dok je mis iznad kartice
+    'Kviz'    = @('1', '0')                                   # pitanje, pa odgovor (0 = odmah odgovor)
+    'Izvor'   = @('1', '0')                                   # prikazi izvor
+    'Vise'    = @('1', '0')                                   # prikazi Procitaj vise
+    'Prelaz'  = @('KLIZANJE', 'PRETAPANJE', 'BEZ')
+    'Tekst'   = @('100', '90', '115', '130')                  # velicina teksta u %
+    'Online'  = @('1', '0')                                   # dopuna sa interneta
+    'Izvori'  = @('WIKIDAN,WIKIZNALI,ZBIRKA', '*')             # izvori dopune
+    'Dopuna'  = @('24', '0', '6', '12', '168', '-1')
+    'Url'     = @('', '*')                                    # dodatna zbirka (https adresa fajla u obliku resursi\zanimljivosti.txt)
+}
+$FactCfgIni = @{}
+foreach ($fk in $FactCfgDefs.Keys) { $FactCfgIni[$fk] = (Get-IniValue $ini 'Pocetna' ('Zanimljivosti' + $fk) '').Trim() }
 $StartZoom = 100
 $zr = (Get-IniValue $ini 'Izgled' 'Velicina' '').Trim().TrimEnd('%').Trim()
 if ($zr -match '^\d{2,3}$' -and [int]$zr -ge 80 -and [int]$zr -le 150) { $StartZoom = [int]$zr }
 # Efekat stakla (Windows 11) i prilagodjeni logotip: config.ini -> [Izgled] Staklo (Mica / Akril / prazno), Logo (putanja slike)
 $StartGlass = (Get-IniValue $ini 'Izgled' 'Staklo' '').Trim()
 if (@('Mica', 'Akril') -notcontains $StartGlass) { $StartGlass = '' }
+# 4.2.0: zasebna boja vrha prozora: config.ini -> [Izgled] VrhBoja (prazno = kao tema, AKCENT, #RRGGBB), VrhNijansa (10 - 100 %,
+# prazno = 100), VrhPrelaz (1 = prelaz u drugu nijansu)
+$StartBar = (Get-IniValue $ini 'Izgled' 'VrhBoja' '').Trim().ToUpperInvariant()
+if ($StartBar -ne 'AKCENT' -and $StartBar -notmatch '^#[0-9A-F]{6}$') { $StartBar = '' }
+$StartBarShade = 100
+$bsr = (Get-IniValue $ini 'Izgled' 'VrhNijansa' '').Trim().TrimEnd('%').Trim()
+if ($bsr -match '^\d{2,3}$' -and [int]$bsr -ge 10 -and [int]$bsr -le 100) { $StartBarShade = [int]$bsr }
+$StartBarGrad = ((Get-IniValue $ini 'Izgled' 'VrhPrelaz' '').Trim() -eq '1')
 $StartLogo = [Environment]::ExpandEnvironmentVariables((Get-IniValue $ini 'Izgled' 'Logo' '').Trim())
 $StartIcon = [Environment]::ExpandEnvironmentVariables((Get-IniValue $ini 'Izgled' 'Ikona' '').Trim())   # .ico ('' = logotip / znak)
 # putanja same aplikacije (za precicu): izvorni kod -> CerIT.ps1, izdanje -> .ps1, kompajlirano -> .exe
@@ -509,6 +553,7 @@ $state = @{
     MacFontFamily = $null; FontTried = $false; FontDir = $null      # ugradjeni font (raspakovan u %LOCALAPPDATA%)
     Zoom     = $StartZoom        # velicina prikaza u %
     Glass    = $StartGlass       # efekat stakla: '' / Mica / Akril
+    BarColor = $StartBar; BarShade = $StartBarShade; BarGrad = $StartBarGrad      # 4.2.0: vrh prozora ('' = kao tema / AKCENT / #RRGGBB, %, prelaz)
     LogoPath = $StartLogo        # prilagodjeni logotip ('' = znak Cer IT)
     LogoImage = $null            # ucitana slika prilagodjenog logotipa
     IconPath = $StartIcon        # ikonica aplikacije (.ico; '' = logotip / znak Cer IT)
@@ -558,6 +603,7 @@ $state = @{
         'Izgled/Stil' = $StyleRaw
         'Izgled/Velicina' = (Get-IniValue $ini 'Izgled' 'Velicina' '').Trim()
         'Izgled/Staklo' = (Get-IniValue $ini 'Izgled' 'Staklo' '').Trim()
+        'Izgled/VrhBoja' = (Get-IniValue $ini 'Izgled' 'VrhBoja' '').Trim(); 'Izgled/VrhNijansa' = (Get-IniValue $ini 'Izgled' 'VrhNijansa' '').Trim(); 'Izgled/VrhPrelaz' = (Get-IniValue $ini 'Izgled' 'VrhPrelaz' '').Trim()     # 4.2.0
         'Izgled/Prozori' = (Get-IniValue $ini 'Izgled' 'Prozori' '').Trim()
         'Izgled/JedanProzor' = (Get-IniValue $ini 'Izgled' 'JedanProzor' '').Trim()     # 3.71.0
         'Pocetna/Vrijeme' = (Get-IniValue $ini 'Pocetna' 'Vrijeme' '').Trim()            # 3.71.0
@@ -619,6 +665,7 @@ $GsCfgDefs = [ordered]@{
     'ListaAnimacija'    = @('Bez', 'Postepeno', 'Klizanje')    # pojavljivanje liste rezultata
 }
 foreach ($gk in $GsCfgDefs.Keys) { $state.IniSaved["Pretraga/$gk"] = (Get-IniValue $ini 'Pretraga' $gk).Trim() }
+foreach ($fk in $FactCfgDefs.Keys) { $state.IniSaved["Pocetna/Zanimljivosti$fk"] = $FactCfgIni[$fk] }      # 4.2.0
 # vrijednosti za upotrebu: '1'/'0' -> bool, broj -> int; nepoznata vrijednost -> podrazumijevana
 function Get-CerGsCfg {
     $c = @{}

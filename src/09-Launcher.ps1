@@ -490,8 +490,9 @@ function Get-CerWxDayName([string]$iso, [int]$i) {
 function Update-CerWxView([switch]$Fade) {
     $w = $state.Wx; $v = $lnWx
     if ($null -eq $v.Card) { return }
-    if (-not $w.On) { $v.Card.Visibility = 'Collapsed'; return }
+    if (-not $w.On) { $v.Card.Visibility = 'Collapsed'; try { Update-CerHomeTop } catch { }; return }
     $v.Card.Visibility = 'Visible'
+    try { Update-CerHomeTop } catch { }                                           # 4.2.0: red sa karticom Da li ste znali?
     $v.Days.Children.Clear(); $v.More.Children.Clear()
     $muted = { param($t) $tb = New-Object System.Windows.Controls.TextBlock; $tb.Text = $t; $tb.FontSize = 12; $tb.Margin = [System.Windows.Thickness]::new(0, 1, 0, 1); $tb.SetResourceReference([System.Windows.Controls.TextBlock]::ForegroundProperty, 'MutedBrush'); $tb }
     $d = $w.Data
@@ -589,21 +590,64 @@ function Set-CerWxConfig([bool]$on, [string]$city) {
 }
 if ($state.Wx.On) { $state.WxTimer.Start() }
 
-# ---------- 4.1.0: Da li ste znali? - zanimljivosti na Pocetnoj (nauka, astronomija, film, sport, strip, Crna Gora i region...) ----------
+# ---------- 4.1.0 / 4.2.0: Da li ste znali? - zanimljivosti na Pocetnoj (nauka, astronomija, film, sport, strip, Crna Gora i region...) ----------
 # Tekstovi i teme: resursi\zanimljivosti.txt (UTF-8, kolone odvojene tabom; red '@tema' = kljuc, naziv, boja, ikonica 24 x 24 (Lucide);
 # ostali redovi = tema, pitanje (prazno = obicna zanimljivost), naslov, tekst, izvor, vise (https adresa ili pojam za Wikipediju)).
+# 4.2.0: dopuna sa interneta u pozadini, na izabrani razmak (Wikipedia na bosanskom - Na danasnji dan; Wikipedia na srpskom - Da li ste
+# znali, prevedeno u latinicu; dodatna zbirka sa https adrese u istom obliku kao resursi\zanimljivosti.txt). Preuzete se cuvaju u
+# %LOCALAPPDATA%\CerIT\zanimljivosti-online.txt, vidjene u zanimljivosti-vidjene.txt (ne ponavljaju se dok se ne prikazu sve).
+# Kartica stoji u redu sa prognozom (ili ispod / iznad nje, ili na dnu Pocetne); bez brojaca i trake do sljedece.
 # config.ini -> [Pocetna] Zanimljivosti = 1 / 0 (prazno = 1), ZanimljivostiInterval = sekunde (10 - 120, prazno = 15),
-# ZanimljivostiBez = teme koje se ne prikazuju (kljucevi odvojeni zarezom). Smjena stane dok je mis iznad kartice.
+# ZanimljivostiBez = teme koje se ne prikazuju (kljucevi odvojeni zarezom), Zanimljivosti<kljuc> = ostalo ($FactCfgDefs, 02-Konfiguracija).
 $lnFact = @{ Card = $lnWin.FindName('FactCardL'); Tint = $lnWin.FindName('FactTintL'); Chip = $lnWin.FindName('FactChipL'); Cat = $lnWin.FindName('FactCatL')
-             Num = $lnWin.FindName('FactNumL'); Prev = $lnWin.FindName('FactPrevL'); Pause = $lnWin.FindName('FactPauseL'); Next = $lnWin.FindName('FactNextL')
+             Prev = $lnWin.FindName('FactPrevL'); Pause = $lnWin.FindName('FactPauseL'); Next = $lnWin.FindName('FactNextL'); Set = $lnWin.FindName('FactSetL')
              Topics = $lnWin.FindName('FactTopicsL'); Pop = $lnWin.FindName('FactPopL'); TopicsPnl = $lnWin.FindName('FactTopicsPnlL'); All = $lnWin.FindName('FactAllL')
              Body = $lnWin.FindName('FactBodyL'); Badge = $lnWin.FindName('FactBadgeL'); Icon = $lnWin.FindName('FactIconL'); Q = $lnWin.FindName('FactQL')
              Head = $lnWin.FindName('FactHeadL'); Text = $lnWin.FindName('FactTextL'); Reveal = $lnWin.FindName('FactRevealL'); Src = $lnWin.FindName('FactSrcL')
-             More = $lnWin.FindName('FactMoreL'); Bar = $lnWin.FindName('FactBarL') }
+             More = $lnWin.FindName('FactMoreL'); Top = $lnWin.FindName('HomeTopL'); Bottom = $lnWin.FindName('FactBottomL') }
 $state.Fact = @{ On = [bool]$FactStartOn; Sec = [int]$FactStartSec; Off = @($FactStartOff); Data = $null; Order = @(); Pos = -1; Cur = $null
-                 Revealed = $true; Paused = $false; Hover = $false; Elapsed = 0.0; Last = [datetime]::UtcNow; Err = ''; Scale = $null }
-# citanje fajla: teme (redoslijed iz fajla) i zanimljivosti; neispravni redovi se preskacu
-function Read-CerFacts([string]$raw) {
+                 Revealed = $true; Paused = $false; Hover = $false; Elapsed = 0.0; Last = [datetime]::UtcNow; Err = ''; Cfg = @{}; Side = $false; TopSig = ''
+                 Seen = (New-Object 'System.Collections.Generic.HashSet[string]'); SeenLoaded = $false
+                 Online = @{ Run = $null; Pool = $null; At = $null; Tried = $null; ThisRun = $false; Added = 0; Err = ''; Detail = ''; LoggedErr = ''; Manual = $false } }
+# vrijednost podesavanja iz config.ini -> dozvoljena vrijednost ($FactCfgDefs: prva = podrazumijevana, '*' = slobodan tekst)
+function Resolve-CerFactOpt([string]$k, [string]$v) {
+    $al = @($FactCfgDefs[$k]); if ($al.Count -eq 0) { return '' }
+    $v = ([string]$v).Trim()
+    if ($k -eq 'Url') { if ($v -match '^https://[^\s"<>]{4,500}$') { return $v }; return '' }
+    if ($k -eq 'Izvori') {
+        if (-not $v) { return [string]$al[0] }
+        if ($v -eq '-') { return '' }
+        return ((@($v.ToUpperInvariant() -split '[,; ]+') | Where-Object { @('WIKIDAN', 'WIKIZNALI', 'ZBIRKA') -contains $_ } | Select-Object -Unique) -join ',')
+    }
+    $u = $v.ToUpperInvariant()
+    if ($al -contains $u) { return $u }
+    return [string]$al[0]
+}
+foreach ($fk in $FactCfgDefs.Keys) { $state.Fact.Cfg[$fk] = Resolve-CerFactOpt $fk $FactCfgIni[$fk] }
+function Get-CerFactOpt([string]$k) { return [string]$state.Fact.Cfg[$k] }
+function Test-CerFactOpt([string]$k) { return ([string]$state.Fact.Cfg[$k] -eq '1') }
+# upis u config.ini (podrazumijevano = prazno; bez izabranog izvora = '-')
+function Set-CerFactOpt([string]$k, [string]$v) {
+    $r = Resolve-CerFactOpt $k $v
+    $state.Fact.Cfg[$k] = $r
+    $save = $(if ($k -eq 'Izvori' -and -not $r) { '-' } elseif ($r -eq [string]@($FactCfgDefs[$k])[0]) { '' } else { $r })
+    $ik = "Pocetna/Zanimljivosti$k"
+    if ([string]$state.IniSaved[$ik] -cne $save -and (Update-IniFile $IniFile ([ordered]@{ $ik = $save }))) { $state.IniSaved[$ik] = $save }
+    Invoke-CerFactOptChanged $k
+}
+function Get-CerFactDir { $b = $env:LOCALAPPDATA; if (-not $b) { $b = [IO.Path]::GetTempPath() }; return (Join-Path $b 'CerIT') }
+$CerFactOnlineFile = Join-Path (Get-CerFactDir) 'zanimljivosti-online.txt'
+$CerFactSeenFile = Join-Path (Get-CerFactDir) 'zanimljivosti-vidjene.txt'
+$CerFactSha = [System.Security.Cryptography.SHA1]::Create()
+# kljuc zanimljivosti (ista zanimljivost iz dva izvora = isti kljuc): tema + naslov + tekst bez razmaka i velikih slova
+function Get-CerFactKey([string]$cat, [string]$head, [string]$text) {
+    $n = ($cat + '|' + $head + '|' + $text).ToLowerInvariant() -replace '\s+', ' '
+    $h = $CerFactSha.ComputeHash([System.Text.Encoding]::UTF8.GetBytes($n))
+    return (($h[0..7] | ForEach-Object { $_.ToString('x2') }) -join '')
+}
+# citanje fajla: teme (redoslijed iz fajla) i zanimljivosti; neispravni redovi se preskacu. Sedma kolona = porijeklo (preuzete).
+# $known = teme koje su vec poznate (preuzeti fajl koristi i teme ugradjenog)
+function Read-CerFacts([string]$raw, $known = $null) {
     $cats = [ordered]@{}; $items = New-Object System.Collections.ArrayList
     foreach ($ln in ([string]$raw -split "`r?`n")) {
         if (-not $ln.Trim() -or $ln.StartsWith('#')) { continue }
@@ -617,41 +661,110 @@ function Read-CerFacts([string]$raw) {
         }
         if ($p.Count -lt 5) { continue }
         $k = $p[0].Trim().ToUpperInvariant()
-        if (-not $cats.Contains($k) -or -not $p[2].Trim() -or -not $p[3].Trim()) { continue }
-        [void]$items.Add(@{ Id = $items.Count; Cat = $k; Q = $p[1].Trim(); Head = $p[2].Trim(); Text = $p[3].Trim(); Src = $p[4].Trim()
-                            More = $(if ($p.Count -ge 6) { $p[5].Trim() } else { '' }) })
+        if (-not ($cats.Contains($k) -or ($null -ne $known -and $known.Contains($k))) -or -not $p[2].Trim() -or -not $p[3].Trim()) { continue }
+        $it = @{ Id = $items.Count; Cat = $k; Q = $p[1].Trim(); Head = $p[2].Trim(); Text = $p[3].Trim(); Src = $p[4].Trim()
+                 More = $(if ($p.Count -ge 6) { $p[5].Trim() } else { '' }); Org = $(if ($p.Count -ge 7) { $p[6].Trim() } else { '' }) }
+        $it.Key = Get-CerFactKey $it.Cat $it.Head $it.Text
+        [void]$items.Add($it)
     }
     return @{ Cats = $cats; Items = $items }
 }
+# ugradjene + preuzete (bez duplikata); teme preuzetih koje ne postoje u ugradjenim dolaze iz preuzetog fajla
 function Get-CerFactData {
     $f = $state.Fact
     if ($null -eq $f.Data) {
-        try { $f.Data = Read-CerFacts (Get-CerText 'resursi\zanimljivosti.txt'); $f.Err = '' }
-        catch { $f.Data = @{ Cats = [ordered]@{}; Items = (New-Object System.Collections.ArrayList) }; $f.Err = $_.Exception.Message }
+        try { $d = Read-CerFacts (Get-CerText 'resursi\zanimljivosti.txt'); $f.Err = '' }
+        catch { $d = @{ Cats = [ordered]@{}; Items = (New-Object System.Collections.ArrayList) }; $f.Err = $_.Exception.Message }
+        $d.Keys = New-Object 'System.Collections.Generic.HashSet[string]'
+        foreach ($it in $d.Items) { [void]$d.Keys.Add($it.Key) }
+        $d.BuiltIn = $d.Items.Count; $d.OnlineCount = 0
+        try {
+            if (Test-Path -LiteralPath $CerFactOnlineFile) {
+                $raw = [IO.File]::ReadAllText($CerFactOnlineFile, [System.Text.Encoding]::UTF8)
+                $m = [regex]::Matches($raw, '(?m)^# dopunjeno: (\S+)')
+                if ($m.Count -gt 0) { try { $f.Online.At = [datetime]::Parse($m[$m.Count - 1].Groups[1].Value, [Globalization.CultureInfo]::InvariantCulture, [Globalization.DateTimeStyles]::AdjustToUniversal) } catch { } }
+                $o = Read-CerFacts $raw $d.Cats
+                foreach ($c in $o.Cats.Values) { if (-not $d.Cats.Contains($c.Key)) { $d.Cats[$c.Key] = $c } }
+                foreach ($it in $o.Items) {
+                    if (-not $d.Cats.Contains($it.Cat) -or -not $d.Keys.Add($it.Key)) { continue }
+                    $it.Id = $d.Items.Count; [void]$d.Items.Add($it); $d.OnlineCount++
+                }
+            }
+        } catch { }
+        $f.Data = $d
     }
     return $f.Data
 }
-# adresa za "Procitaj vise": https adresa iz fajla ili pretraga Wikipedije (srpskohrvatska, latinica)
+# adresa za "Procitaj vise": https adresa (provjerena) ili pretraga Wikipedije (srpskohrvatska, latinica)
 function Get-CerFactUrl($it) {
     if ($null -eq $it -or -not $it.More) { return '' }
-    if ($it.More -match '^https://\S+$') { return [string]$it.More }
+    if ($it.More -match '^https://') {
+        $u = $null
+        if ([uri]::TryCreate([string]$it.More, [UriKind]::Absolute, [ref]$u) -and $u.Scheme -eq 'https' -and $u.Host) { return $u.AbsoluteUri }
+        return ''
+    }
+    if ($it.More -match '^[a-z]+:') { return '' }
     return ('https://sh.wikipedia.org/w/index.php?search=' + [uri]::EscapeDataString([string]$it.More))
 }
-# nasumican redoslijed izabranih tema; dvije iste teme se ne nadovezuju kad god to moze
+# vidjene zanimljivosti (kljucevi u fajlu); kad se vide sve - kreće se ispočetka
+function Read-CerFactSeen {
+    $f = $state.Fact
+    if ($f.SeenLoaded) { return }
+    $f.SeenLoaded = $true
+    try {
+        if (Test-Path -LiteralPath $CerFactSeenFile) {
+            $ls = @([IO.File]::ReadAllLines($CerFactSeenFile) | Where-Object { $_ -match '^[0-9a-f]{16}$' })
+            if ($ls.Count -gt 8000) { $ls = @($ls | Select-Object -Last 5000); [IO.File]::WriteAllLines($CerFactSeenFile, [string[]]$ls) }
+            foreach ($k in $ls) { [void]$f.Seen.Add($k) }
+        }
+    } catch { }
+}
+function Add-CerFactSeen($it) {
+    if ($null -eq $it -or -not (Test-CerFactOpt 'Pamti')) { return }
+    Read-CerFactSeen
+    if (-not $state.Fact.Seen.Add([string]$it.Key)) { return }
+    try {
+        $dir = Get-CerFactDir; if (-not (Test-Path -LiteralPath $dir)) { [void](New-Item -ItemType Directory -Path $dir -Force) }
+        [IO.File]::AppendAllText($CerFactSeenFile, [string]$it.Key + "`r`n")
+    } catch { }
+}
+function Clear-CerFactSeen {
+    $state.Fact.Seen.Clear(); $state.Fact.SeenLoaded = $true
+    try { if (Test-Path -LiteralPath $CerFactSeenFile) { Remove-Item -LiteralPath $CerFactSeenFile -Force } } catch { }
+}
+# redoslijed izabranih tema: nasumicno (dvije iste teme se ne nadovezuju kad god to moze) ili redom; prvo nevidjene
 function Reset-CerFactOrder([switch]$KeepCurrent) {
     $f = $state.Fact; $d = Get-CerFactData
-    $ids = New-Object System.Collections.Generic.List[int]
-    foreach ($it in $d.Items) { if ($f.Off -notcontains $it.Cat) { $ids.Add([int]$it.Id) } }
+    $all = New-Object System.Collections.Generic.List[int]
+    foreach ($it in $d.Items) { if ($f.Off -notcontains $it.Cat) { $all.Add([int]$it.Id) } }
+    $groups = @(, $all)
+    if (Test-CerFactOpt 'Pamti') {
+        Read-CerFactSeen
+        $un = New-Object System.Collections.Generic.List[int]; $se = New-Object System.Collections.Generic.List[int]
+        foreach ($i in $all) { if ($f.Seen.Contains([string]$d.Items[$i].Key)) { $se.Add($i) } else { $un.Add($i) } }
+        if ($un.Count -eq 0 -and $se.Count -gt 0) { Clear-CerFactSeen; $groups = @(, $all) } else { $groups = @($un, $se) }
+    }
+    $redom = ((Get-CerFactOpt 'Red') -eq 'REDOM')
     $rnd = New-Object System.Random
-    for ($i = $ids.Count - 1; $i -gt 0; $i--) { $j = $rnd.Next($i + 1); $t = $ids[$i]; $ids[$i] = $ids[$j]; $ids[$j] = $t }
-    for ($i = 1; $i -lt $ids.Count; $i++) {
-        if ($d.Items[$ids[$i]].Cat -ne $d.Items[$ids[$i - 1]].Cat) { continue }
-        for ($j = $i + 1; $j -lt $ids.Count; $j++) {
-            if ($d.Items[$ids[$j]].Cat -ne $d.Items[$ids[$i - 1]].Cat) { $t = $ids[$i]; $ids[$i] = $ids[$j]; $ids[$j] = $t; break }
+    $ids = New-Object System.Collections.Generic.List[int]
+    foreach ($g in $groups) {
+        $l = New-Object System.Collections.Generic.List[int]; foreach ($i in $g) { $l.Add($i) }
+        if (-not $redom) {
+            for ($i = $l.Count - 1; $i -gt 0; $i--) { $j = $rnd.Next($i + 1); $t = $l[$i]; $l[$i] = $l[$j]; $l[$j] = $t }
+            for ($i = 1; $i -lt $l.Count; $i++) {
+                if ($d.Items[$l[$i]].Cat -ne $d.Items[$l[$i - 1]].Cat) { continue }
+                for ($j = $i + 1; $j -lt $l.Count; $j++) {
+                    if ($d.Items[$l[$j]].Cat -ne $d.Items[$l[$i - 1]].Cat) { $t = $l[$i]; $l[$i] = $l[$j]; $l[$j] = $t; break }
+                }
+            }
         }
+        foreach ($i in $l) { $ids.Add($i) }
     }
     $f.Order = @($ids.ToArray()); $f.Pos = -1
-    if ($KeepCurrent -and $null -ne $f.Cur) { $f.Pos = [array]::IndexOf([int[]]$f.Order, [int]$f.Cur.Id) }
+    if ($KeepCurrent -and $null -ne $f.Cur) {
+        $f.Pos = [array]::IndexOf([int[]]$f.Order, [int]$f.Cur.Id)
+        if ($f.Pos -gt 0) { $o = [System.Collections.Generic.List[int]]::new([int[]]$f.Order); $o.RemoveAt($f.Pos); $o.Insert(0, [int]$f.Cur.Id); $f.Order = @($o.ToArray()); $f.Pos = 0 }
+    }
 }
 # trajanje prikaza: zadato vrijeme + malo za duzi tekst; pitanje bez odgovora kraće
 function Get-CerFactLen {
@@ -675,38 +788,94 @@ function Get-CerFactColor([string]$hex, [int]$alpha = 255, [double]$mul = 1.0) {
     $f = { param($v) [byte][Math]::Max(0, [Math]::Min(255, [Math]::Round($v * $mul))) }
     return [System.Windows.Media.Color]::FromArgb([byte]$alpha, (& $f $c.R), (& $f $c.G), (& $f $c.B))
 }
-# traka do sljedece zanimljivosti (dok je mis iznad kartice ili je smjena zaustavljena, traka je bljedja)
-function Update-CerFactBar {
-    $f = $state.Fact; $v = $lnFact
-    if ($null -eq $v.Bar) { return }
-    if ($null -eq $f.Scale) { $f.Scale = New-Object System.Windows.Media.ScaleTransform(0, 1); $v.Bar.RenderTransform = $f.Scale }
-    $len = Get-CerFactLen
-    $f.Scale.ScaleX = $(if ($null -eq $f.Cur -or $len -le 0) { 0.0 } else { [Math]::Min(1.0, [double]$f.Elapsed / $len) })
-    $v.Bar.Opacity = $(if ($f.Paused -or $f.Hover) { 0.45 } else { 1.0 })
-}
 function Update-CerFactTimer {
     $f = $state.Fact
-    $run = ($f.On -and $null -ne $lnFact.Card -and $lnFact.Card.IsVisible -and $null -ne $f.Cur)          # i stranica Pocetna mora biti prikazana
+    $run = ($f.On -and (Test-CerFactOpt 'Auto') -and $null -ne $lnFact.Card -and $lnFact.Card.IsVisible -and $null -ne $f.Cur)          # i stranica Pocetna mora biti prikazana
     if ($run) { $f.Last = [datetime]::UtcNow; if (-not $state.FactTimer.IsEnabled) { $state.FactTimer.Start() } } else { $state.FactTimer.Stop() }
+}
+# velicina teksta (Podesavanja) i uza kartica u redu sa prognozom
+function Update-CerFactSizes {
+    $v = $lnFact; if ($null -eq $v.Head) { return }
+    $k = 1.0; try { $k = [int](Get-CerFactOpt 'Tekst') / 100.0 } catch { $k = 1.0 }
+    if ($k -lt 0.8 -or $k -gt 1.4) { $k = 1.0 }
+    $hs = $(if ($state.Fact.Side) { 16.0 } else { 17.0 })
+    $v.Head.FontSize = $hs * $k; $v.Text.FontSize = 13.5 * $k; $v.Text.LineHeight = 20.0 * $k; $v.Q.FontSize = 12.0 * $k
+}
+# raspored reda sa prognozom: kartica pored prognoze (siroka Pocetna), ispod / iznad nje ili na dnu Pocetne
+function Set-CerGridPos($el, [int]$row, [int]$col, [int]$span) {
+    [System.Windows.Controls.Grid]::SetRow($el, $row); [System.Windows.Controls.Grid]::SetColumn($el, $col); [System.Windows.Controls.Grid]::SetColumnSpan($el, $span)
+}
+function Update-CerHomeTop([switch]$Force) {
+    $top = $lnFact.Top; $card = $lnFact.Card; $wx = $lnWx.Card
+    if ($null -eq $top -or $null -eq $card -or $null -eq $wx) { return }
+    $pos = Get-CerFactOpt 'Mjesto'; $bottom = ($pos -eq 'DNO')
+    $fOn = ($card.Visibility -eq [System.Windows.Visibility]::Visible); $wOn = ($wx.Visibility -eq [System.Windows.Visibility]::Visible)
+    $hostEl = $(if ($bottom -and $null -ne $lnFact.Bottom) { $lnFact.Bottom } else { $top })
+    if (-not [object]::ReferenceEquals($card.Parent, $hostEl)) {
+        $p = $card.Parent
+        if ($p -is [System.Windows.Controls.Panel]) { $p.Children.Remove($card) } elseif ($p -is [System.Windows.Controls.Decorator]) { $p.Child = $null }
+        if ($hostEl -is [System.Windows.Controls.Decorator]) { $hostEl.Child = $card } else { [void]$hostEl.Children.Add($card) }
+        $Force = $true
+    }
+    if ($null -ne $lnFact.Bottom) { $lnFact.Bottom.Visibility = $(if ($bottom -and $fOn) { 'Visible' } else { 'Collapsed' }) }
+    $w = $top.ActualWidth
+    if ($w -le 0) { try { $w = $top.Parent.ActualWidth } catch { $w = 0 } }
+    $pct = 50; try { $pct = [int](Get-CerFactOpt 'Sirina') } catch { $pct = 50 }
+    if ($pct -lt 30 -or $pct -gt 70) { $pct = 50 }
+    $side = (-not $bottom -and $pos -eq 'RED' -and $fOn -and $wOn -and $w -ge 860)
+    $sig = "$pos|$fOn|$wOn|$side|$pct"
+    if (-not $Force -and $sig -eq $state.Fact.TopSig) { return }
+    $state.Fact.TopSig = $sig
+    $c0 = $top.ColumnDefinitions[0]; $c1 = $top.ColumnDefinitions[1]
+    $z = [System.Windows.Thickness]::new(0)
+    if ($side) {
+        $c0.Width = [System.Windows.GridLength]::new(100 - $pct, [System.Windows.GridUnitType]::Star)
+        $c1.Width = [System.Windows.GridLength]::new($pct, [System.Windows.GridUnitType]::Star)
+        Set-CerGridPos $wx 0 0 1; $wx.Margin = [System.Windows.Thickness]::new(0, 0, 8, 0)
+        Set-CerGridPos $card 0 1 1; $card.Margin = [System.Windows.Thickness]::new(8, 0, 0, 0)
+    } else {
+        $c0.Width = [System.Windows.GridLength]::new(1, [System.Windows.GridUnitType]::Star); $c1.Width = [System.Windows.GridLength]::new(0)
+        $wxRow = $(if ($pos -eq 'IZNAD' -and -not $bottom) { 1 } else { 0 })
+        Set-CerGridPos $wx $wxRow 0 2
+        $wx.Margin = $(if ($wxRow -eq 1 -and $fOn) { [System.Windows.Thickness]::new(0, 16, 0, 0) } else { $z })
+        if ($bottom) { Set-CerGridPos $card 0 0 1; $card.Margin = $z }
+        else {
+            Set-CerGridPos $card (1 - $wxRow) 0 2
+            $card.Margin = $(if ($wxRow -eq 0 -and $wOn) { [System.Windows.Thickness]::new(0, 16, 0, 0) } else { $z })
+        }
+    }
+    $top.Visibility = $(if ($wOn -or ($fOn -and -not $bottom)) { 'Visible' } else { 'Collapsed' })
+    $state.Fact.Side = $side
+    if ($null -ne $lnFact.Body) { $lnFact.Body.MinHeight = $(if ($side) { 132 } else { 92 }) }      # stalnija visina reda dok se zanimljivosti smjenjuju
+    Update-CerFactSizes
+}
+# "Na danasnji dan" iznad naslova kad je zanimljivost iz kalendara Wikipedije za danasnji datum
+function Get-CerFactTag($it) {
+    if ($null -eq $it -or [string]$it.Org -notmatch '^WIKIDAN:(\d\d-\d\d)$') { return '' }
+    if ($Matches[1] -eq (Get-Date).ToString('MM-dd', [Globalization.CultureInfo]::InvariantCulture)) { return 'Na današnji dan' }
+    return ''
 }
 # prikaz trenutne zanimljivosti (-Anim: novi sadrzaj ulazi sa strane smjera -Dir)
 function Update-CerFactView([switch]$Anim, [int]$Dir = 1) {
     $v = $lnFact; $f = $state.Fact
     if ($null -eq $v.Card) { return }
-    if (-not $f.On) { $v.Card.Visibility = 'Collapsed'; Update-CerFactTimer; return }
+    if (-not $f.On) { $v.Card.Visibility = 'Collapsed'; Update-CerFactTimer; Update-CerHomeTop; return }
     $v.Card.Visibility = 'Visible'
+    Update-CerHomeTop
     $d = Get-CerFactData; $it = $f.Cur
+    $auto = Test-CerFactOpt 'Auto'
+    $v.Pause.Visibility = $(if ($auto) { 'Visible' } else { 'Collapsed' })
     $v.Pause.Content = $(if ($f.Paused) { [string][char]0xE768 } else { [string][char]0xE769 })
-    $v.Pause.ToolTip = $(if ($f.Paused) { 'Nastavi smjenu' } else { 'Zaustavi smjenu (zastane i dok je miš iznad kartice)' })
+    $v.Pause.ToolTip = $(if ($f.Paused) { 'Nastavi smjenu' } elseif (Test-CerFactOpt 'Zastani') { 'Zaustavi smjenu (zastane i dok je miš iznad kartice)' } else { 'Zaustavi smjenu' })
     foreach ($b in @($v.Prev, $v.Next, $v.Pause)) { $b.IsEnabled = ($f.Order.Count -gt 1) }
     if ($null -eq $it) {
         $v.Chip.Visibility = 'Collapsed'; $v.Icon.Content = $null; $v.Q.Visibility = 'Collapsed'
         $v.Badge.SetResourceReference([System.Windows.Controls.Border]::BackgroundProperty, 'CardStrokeBrush')
-        $v.Tint.Background = $null; $v.Num.Text = ''
+        $v.Tint.Background = $null
         $v.Head.Text = $(if ($f.Err) { 'Zanimljivosti se ne mogu učitati' } elseif ($d.Items.Count -eq 0) { 'Nema zanimljivosti' } else { 'Nijedna tema nije izabrana' })
         $v.Text.Text = $(if ($f.Err) { [string]$f.Err } else { 'Dugmetom Teme (gore desno) izaberi o čemu želiš da čitaš.' })
         $v.Text.Visibility = 'Visible'; $v.Reveal.Visibility = 'Collapsed'; $v.Src.Text = ''; $v.More.Visibility = 'Collapsed'
-        Update-CerFactBar; Update-CerFactTimer
+        Update-CerFactTimer
         return
     }
     $c = $d.Cats[$it.Cat]
@@ -721,36 +890,38 @@ function Update-CerFactView([switch]$Anim, [int]$Dir = 1) {
     [void]$tb.GradientStops.Add((New-Object System.Windows.Media.GradientStop((Get-CerFactColor $c.Color), 0.0)))
     [void]$tb.GradientStops.Add((New-Object System.Windows.Media.GradientStop((Get-CerFactColor $c.Color 0), 0.8)))
     $v.Tint.Background = $tb
-    $v.Bar.Background = New-Object System.Windows.Media.SolidColorBrush (Get-CerFactColor $c.Color)
+    $showSrc = Test-CerFactOpt 'Izvor'; $showMore = Test-CerFactOpt 'Vise'
     if ($it.Q -and -not $f.Revealed) {
         $v.Q.Visibility = 'Collapsed'; $v.Head.Text = $it.Q
         $v.Text.Visibility = 'Collapsed'; $v.Reveal.Visibility = 'Visible'
-        $v.Src.Text = 'Razmisli – odgovor stiže uskoro.'; $v.More.Visibility = 'Collapsed'
+        $v.Src.Text = $(if ($auto) { 'Razmisli – odgovor stiže uskoro.' } else { 'Razmisli, pa otkrij odgovor.' }); $v.More.Visibility = 'Collapsed'
     } else {
-        $v.Q.Text = $it.Q; $v.Q.Visibility = $(if ($it.Q) { 'Visible' } else { 'Collapsed' })
+        $tag = Get-CerFactTag $it
+        $v.Q.Text = $(if ($it.Q) { $it.Q } else { $tag }); $v.Q.Visibility = $(if ($it.Q -or $tag) { 'Visible' } else { 'Collapsed' })
         $v.Head.Text = $it.Head; $v.Text.Text = $it.Text; $v.Text.Visibility = 'Visible'; $v.Reveal.Visibility = 'Collapsed'
-        $v.Src.Text = $(if ($it.Src) { 'Izvor: ' + $it.Src } else { '' })
+        $v.Src.Text = $(if ($showSrc -and $it.Src) { 'Izvor: ' + $it.Src } else { '' })
         $u = Get-CerFactUrl $it
-        $v.More.Visibility = $(if ($u) { 'Visible' } else { 'Collapsed' })
+        $v.More.Visibility = $(if ($showMore -and $u) { 'Visible' } else { 'Collapsed' })
         $v.More.ToolTip = $(if ($it.More -match '^https://') { "Otvori izvor u pregledaču:`n$u" } elseif ($u) { "Potraži na Wikipediji: $($it.More)" } else { $null })
     }
-    $v.Num.Text = "$($f.Pos + 1) / $($f.Order.Count)"
-    $v.Num.ToolTip = "Zanimljivost $($f.Pos + 1) od $($f.Order.Count) iz izabranih tema (ukupno $($d.Items.Count))"
-    if ($Anim -and (Test-CerAnimOn)) {
+    $tr = Get-CerFactOpt 'Prelaz'
+    if ($Anim -and $tr -ne 'BEZ' -and (Test-CerAnimOn)) {
         try {
-            $t = New-Object System.Windows.Media.TranslateTransform((18.0 * [Math]::Sign($Dir)), 0)
-            $v.Body.RenderTransform = $t
-            $t.BeginAnimation([System.Windows.Media.TranslateTransform]::XProperty, (New-CerAnim (18.0 * [Math]::Sign($Dir)) 0.0 320))
-            $v.Body.BeginAnimation([System.Windows.UIElement]::OpacityProperty, (New-CerAnim 0.0 1.0 260))
-            $v.Badge.RenderTransformOrigin = [System.Windows.Point]::new(0.5, 0.5)
-            $sc = New-Object System.Windows.Media.ScaleTransform(0.86, 0.86); $v.Badge.RenderTransform = $sc
-            $ea = New-Object System.Windows.Media.Animation.BackEase; $ea.EasingMode = 'EaseOut'; $ea.Amplitude = 0.5
-            foreach ($pr in @([System.Windows.Media.ScaleTransform]::ScaleXProperty, [System.Windows.Media.ScaleTransform]::ScaleYProperty)) {
-                $a = New-Object System.Windows.Media.Animation.DoubleAnimation(0.86, 1.0, (Get-CerAnimDur 420)); $a.EasingFunction = $ea; $sc.BeginAnimation($pr, $a)
-            }
+            if ($tr -eq 'KLIZANJE') {
+                $t = New-Object System.Windows.Media.TranslateTransform((18.0 * [Math]::Sign($Dir)), 0)
+                $v.Body.RenderTransform = $t
+                $t.BeginAnimation([System.Windows.Media.TranslateTransform]::XProperty, (New-CerAnim (18.0 * [Math]::Sign($Dir)) 0.0 320))
+                $v.Badge.RenderTransformOrigin = [System.Windows.Point]::new(0.5, 0.5)
+                $sc = New-Object System.Windows.Media.ScaleTransform(0.86, 0.86); $v.Badge.RenderTransform = $sc
+                $ea = New-Object System.Windows.Media.Animation.BackEase; $ea.EasingMode = 'EaseOut'; $ea.Amplitude = 0.5
+                foreach ($pr in @([System.Windows.Media.ScaleTransform]::ScaleXProperty, [System.Windows.Media.ScaleTransform]::ScaleYProperty)) {
+                    $a = New-Object System.Windows.Media.Animation.DoubleAnimation(0.86, 1.0, (Get-CerAnimDur 420)); $a.EasingFunction = $ea; $sc.BeginAnimation($pr, $a)
+                }
+            } else { $v.Body.RenderTransform = $null; $v.Badge.RenderTransform = $null }
+            $v.Body.BeginAnimation([System.Windows.UIElement]::OpacityProperty, (New-CerAnim 0.0 1.0 $(if ($tr -eq 'PRETAPANJE') { 380 } else { 260 })))
         } catch { }
     }
-    Update-CerFactBar; Update-CerFactTimer
+    Update-CerFactTimer
 }
 # sljedeca (+1) / prethodna (-1) zanimljivost
 function Show-CerFact([int]$step, [switch]$NoAnim) {
@@ -758,9 +929,11 @@ function Show-CerFact([int]$step, [switch]$NoAnim) {
     if ($f.Order.Count -eq 0) { Reset-CerFactOrder }
     if ($f.Order.Count -eq 0) { $f.Cur = $null; Update-CerFactView; return }
     $n = $f.Order.Count
+    if ($step -gt 0 -and $f.Pos + $step -ge $n -and (Test-CerFactOpt 'Pamti')) { Reset-CerFactOrder; $f.Pos = -1; $n = $f.Order.Count }      # krug zavrsen
     $f.Pos = ((($f.Pos + $step) % $n) + $n) % $n
     $f.Cur = $d.Items[[int]$f.Order[$f.Pos]]
-    $f.Revealed = (-not $f.Cur.Q); $f.Elapsed = 0.0
+    $f.Revealed = (-not $f.Cur.Q -or -not (Test-CerFactOpt 'Kviz')); $f.Elapsed = 0.0
+    Add-CerFactSeen $f.Cur
     Update-CerFactView -Anim:(-not $NoAnim) -Dir $step
 }
 function Set-CerFactReveal {
@@ -770,30 +943,31 @@ function Set-CerFactReveal {
     Update-CerFactView
     Invoke-CerAppear $lnFact.Text 8 260
 }
-# teme na kartici (prozorcic Teme): ukljuci / iskljuci, pamti se u config.ini
-function Update-CerFactTopics {
-    $v = $lnFact; $f = $state.Fact; $d = Get-CerFactData
-    if ($null -eq $v.TopicsPnl) { return }
-    $v.TopicsPnl.Children.Clear()
+# teme: prozorcic Teme na kartici i Podesavanja - ukljuci / iskljuci, pamti se u config.ini
+function New-CerFactTopicBoxes([scriptblock]$onClick) {
+    $d = Get-CerFactData; $f = $state.Fact
+    $r = New-Object System.Collections.ArrayList
     foreach ($c in $d.Cats.Values) {
-        $cnt = @($d.Items | Where-Object { $_.Cat -eq $c.Key }).Count
+        $cnt = 0; foreach ($it in $d.Items) { if ($it.Cat -eq $c.Key) { $cnt++ } }
         if ($cnt -eq 0) { continue }
-        $cb = New-Object System.Windows.Controls.CheckBox; $cb.Tag = $c.Key; $cb.Margin = [System.Windows.Thickness]::new(0, 3, 0, 3)
+        $cb = New-Object System.Windows.Controls.CheckBox; $cb.Tag = $c.Key; $cb.Margin = [System.Windows.Thickness]::new(0, 3, 14, 3)
         $cb.IsChecked = ($f.Off -notcontains $c.Key)
         $sp = New-Object System.Windows.Controls.StackPanel; $sp.Orientation = 'Horizontal'
         $dot = New-Object System.Windows.Shapes.Ellipse; $dot.Width = 9; $dot.Height = 9; $dot.Margin = [System.Windows.Thickness]::new(2, 1, 8, 0); $dot.VerticalAlignment = 'Center'
         $dot.Fill = New-Object System.Windows.Media.SolidColorBrush (Get-CerFactColor $c.Color)
         $nm = New-Object System.Windows.Controls.TextBlock; $nm.Text = $c.Name; $nm.VerticalAlignment = 'Center'
-        $nr = New-Object System.Windows.Controls.TextBlock; $nr.Text = "  $cnt"; $nr.FontSize = 11; $nr.VerticalAlignment = 'Center'
-        $nr.SetResourceReference([System.Windows.Controls.TextBlock]::ForegroundProperty, 'MutedBrush')
-        [void]$sp.Children.Add($dot); [void]$sp.Children.Add($nm); [void]$sp.Children.Add($nr)
+        [void]$sp.Children.Add($dot); [void]$sp.Children.Add($nm)
         $cb.Content = $sp
-        $cb.Add_Click({
-            $off = @(foreach ($x in $lnFact.TopicsPnl.Children) { if ($x.IsChecked -ne $true) { [string]$x.Tag } })
-            Set-CerFactOff $off
-        })
-        [void]$v.TopicsPnl.Children.Add($cb)
+        $cb.Add_Click($onClick)
+        [void]$r.Add($cb)
     }
+    return , $r
+}
+function Update-CerFactTopics {
+    $v = $lnFact
+    if ($null -eq $v.TopicsPnl) { return }
+    $v.TopicsPnl.Children.Clear()
+    foreach ($cb in (New-CerFactTopicBoxes { $off = @(foreach ($x in $lnFact.TopicsPnl.Children) { if ($x.IsChecked -ne $true) { [string]$x.Tag } }); Set-CerFactOff $off })) { [void]$v.TopicsPnl.Children.Add($cb) }
 }
 function Set-CerFactOff($off) {
     $f = $state.Fact; $f.Off = @($off | Where-Object { $_ })
@@ -803,6 +977,7 @@ function Set-CerFactOff($off) {
     $keep = ($null -ne $f.Cur -and $f.Off -notcontains $f.Cur.Cat)
     Reset-CerFactOrder -KeepCurrent:$keep
     if ($keep -and $f.Pos -ge 0) { Update-CerFactView } else { $f.Cur = $null; Show-CerFact 1 }
+    try { Update-PFactTopics } catch { }
 }
 # promjena u Podesavanjima: ukljuceno / iskljuceno i vrijeme smjene
 function Set-CerFactConfig([bool]$on, [int]$sec) {
@@ -812,25 +987,290 @@ function Set-CerFactConfig([bool]$on, [int]$sec) {
     $u = [ordered]@{ 'Pocetna/Zanimljivosti' = $(if ($on) { '1' } else { '0' }); 'Pocetna/ZanimljivostiInterval' = $(if ($sec -eq 15) { '' } else { [string]$sec }) }
     if (Update-IniFile $IniFile $u) { foreach ($k in $u.Keys) { $state.IniSaved[$k] = $u[$k] } }
     if ($on -and $null -eq $f.Cur) { Show-CerFact 1 -NoAnim } else { Update-CerFactView }
+    if ($on) { Start-CerFactOnline }
+}
+# posljedica promjene jednog podesavanja (Set-CerFactOpt)
+function Invoke-CerFactOptChanged([string]$k) {
+    $f = $state.Fact
+    switch ($k) {
+        { $_ -eq 'Mjesto' -or $_ -eq 'Sirina' } { Update-CerHomeTop -Force }
+        'Tekst' { Update-CerFactSizes }
+        { $_ -eq 'Red' -or $_ -eq 'Pamti' } { Reset-CerFactOrder -KeepCurrent; Update-CerFactView }
+        'Kviz' { if ($null -ne $f.Cur -and -not $f.Revealed -and -not (Test-CerFactOpt 'Kviz')) { $f.Revealed = $true }; Update-CerFactView }
+        'Zastani' { if (-not (Test-CerFactOpt 'Zastani')) { $f.Hover = $false }; Update-CerFactView }
+        { 'Auto', 'Izvor', 'Vise', 'Prelaz' -contains $_ } { $f.Elapsed = 0.0; Update-CerFactView }
+        { 'Online', 'Izvori', 'Dopuna', 'Url' -contains $_ } { $f.Online.Err = ''; $f.Online.Tried = $null; Start-CerFactOnline }
+    }
 }
 $state.FactTimer = New-Object System.Windows.Threading.DispatcherTimer
-$state.FactTimer.Interval = [TimeSpan]::FromMilliseconds(100)
+$state.FactTimer.Interval = [TimeSpan]::FromMilliseconds(250)
 $state.FactTimer.Add_Tick({
     $f = $state.Fact
     $now = [datetime]::UtcNow; $dt = ($now - $f.Last).TotalSeconds; $f.Last = $now
-    if ($dt -lt 0 -or $dt -gt 1) { $dt = 0.1 }                                            # poslije sna racunara ili zastoja
-    if (-not $lnFact.Card.IsVisible) { $state.FactTimer.Stop(); return }
-    if ($f.Paused -or $f.Hover -or $null -eq $f.Cur) { return }
+    if ($dt -lt 0 -or $dt -gt 1.5) { $dt = 0.25 }                                          # poslije sna racunara ili zastoja
+    if (-not $lnFact.Card.IsVisible -or -not (Test-CerFactOpt 'Auto')) { $state.FactTimer.Stop(); return }
+    if ($f.Paused -or ($f.Hover -and (Test-CerFactOpt 'Zastani')) -or $null -eq $f.Cur) { return }
     $f.Elapsed += $dt
     if ($f.Elapsed -ge (Get-CerFactLen)) {
         if ($f.Cur.Q -and -not $f.Revealed) { Set-CerFactReveal } else { Show-CerFact 1 }
-        return
     }
-    Update-CerFactBar
 })
+
+# ---------- 4.2.0: dopuna sa interneta (pozadina) ----------
+# Wikipedia na bosanskom: kalendar "Na danasnji dan" (REST: /api/rest_v1/feed/onthisday - izabrani dogadjaji, inace dogadjaji dana);
+# Wikipedia na srpskom: sablon "Da li ste znali" (API: action=parse, latinica); dodatna zbirka: tekst sa https adrese (isti oblik
+# kao resursi\zanimljivosti.txt). Tri nacina veze kao za prognozu (sistemski proxy, proxy iz config.ini, bez proxyja).
+$CerFactWorker = {
+    param([string[]]$srcs, [string]$url, [string]$proxy, [int]$days, [string]$ua)
+    $errs = New-Object System.Collections.ArrayList
+    $items = New-Object System.Collections.ArrayList
+    $per = @{}
+    $req = {
+        param([string]$u, [int]$mode)
+        $rq = [System.Net.HttpWebRequest]::Create($u)
+        $rq.Timeout = 15000; $rq.ReadWriteTimeout = 15000; $rq.UserAgent = $ua; $rq.Accept = 'application/json, text/plain, */*'
+        $rq.AutomaticDecompression = [System.Net.DecompressionMethods]::GZip -bor [System.Net.DecompressionMethods]::Deflate
+        if ($mode -eq 1) { $px = New-Object System.Net.WebProxy($proxy, $true); $px.UseDefaultCredentials = $true; $rq.Proxy = $px }
+        elseif ($mode -eq 2) { $rq.Proxy = $null }
+        else { try { if ($null -ne $rq.Proxy) { $rq.Proxy.Credentials = [System.Net.CredentialCache]::DefaultNetworkCredentials } } catch { } }
+        $rs = $rq.GetResponse()
+        try {
+            if ($rs.ContentLength -gt 4194304) { throw 'odgovor je veći od 4 MB' }
+            $sr = New-Object System.IO.StreamReader($rs.GetResponseStream(), [System.Text.Encoding]::UTF8)
+            $buf = New-Object char[] 4194305; $n = 0
+            while ($n -lt $buf.Length) { $k = $sr.Read($buf, $n, $buf.Length - $n); if ($k -le 0) { break }; $n += $k }
+            if ($n -ge $buf.Length) { throw 'odgovor je veći od 4 MB' }
+            return (New-Object string($buf, 0, $n))
+        } finally { $rs.Close() }
+    }
+    $msgOf = {
+        param($ex)
+        while ($null -ne $ex.InnerException -and ($ex -is [System.Management.Automation.MethodInvocationException] -or $ex -is [System.Management.Automation.RuntimeException])) { $ex = $ex.InnerException }
+        $m = [string]$ex.Message
+        if ($ex -is [System.Net.WebException]) {
+            $m = "$($ex.Status): $m"
+            if ($null -ne $ex.Response) { try { $m += " (HTTP $([int]$ex.Response.StatusCode))" } catch { } }
+        }
+        return $m
+    }
+    $get = {
+        param([string]$u)
+        $modes = @(0); if ($proxy) { $modes += 1 }; $modes += 2
+        if ($null -ne $global:CerFactMode -and $modes -contains $global:CerFactMode) { $modes = @($global:CerFactMode) + @($modes | Where-Object { $_ -ne $global:CerFactMode }) }
+        $last = ''
+        foreach ($m in $modes) {
+            try { $t = & $req $u $m; $global:CerFactMode = $m; return $t }
+            catch { $last = & $msgOf $_.Exception; if ($last -match 'HTTP 4\d\d') { break } }          # 4xx: servis je odgovorio - ostali nacini ne pomazu
+        }
+        throw ('{0}: {1}' -f ([Uri]$u).Host, $last)
+    }
+    $clean = { param([string]$s) ((($s -replace '[\t\r\n]+', ' ') -replace '\s{2,}', ' ') -replace '\s+([,.;:!?)])', '$1').Trim() }
+    $cyr = 'АБВГДЂЕЖЗИЈКЛЉМНЊОПРСТЋУФХЦЧЏШ'
+    $latU = @('A', 'B', 'V', 'G', 'D', 'Đ', 'E', 'Ž', 'Z', 'I', 'J', 'K', 'L', 'Lj', 'M', 'N', 'Nj', 'O', 'P', 'R', 'S', 'T', 'Ć', 'U', 'F', 'H', 'C', 'Č', 'Dž', 'Š')
+    $map = @{}
+    for ($i = 0; $i -lt $cyr.Length; $i++) { $map[[string]$cyr[$i]] = $latU[$i]; $map[([string]$cyr[$i]).ToLowerInvariant()] = $latU[$i].ToLowerInvariant() }
+    $lat = { param([string]$s) $sb = New-Object System.Text.StringBuilder; foreach ($ch in $s.ToCharArray()) { $x = $map[[string]$ch]; if ($null -ne $x) { [void]$sb.Append($x) } else { [void]$sb.Append($ch) } }; $sb.ToString() }
+    $strip = { param([string]$h) [System.Net.WebUtility]::HtmlDecode(([regex]::Replace($h, '<[^>]+>', ''))) }
+    # 1) Wikipedia (bs): Na danasnji dan
+    if ($srcs -contains 'WIKIDAN') {
+        $mn = @('januar', 'februar', 'mart', 'april', 'maj', 'juni', 'juli', 'august', 'septembar', 'oktobar', 'novembar', 'decembar')
+        $n0 = 0
+        for ($di = 0; $di -lt [Math]::Max(1, $days); $di++) {
+            $dt = (Get-Date).Date.AddDays($di)
+            $mm = $dt.Month.ToString('00'); $dd = $dt.Day.ToString('00')
+            $evs = @(); $typ = ''; $fail = $false
+            foreach ($t in @('selected', 'events')) {
+                try { $j = (& $get "https://bs.wikipedia.org/api/rest_v1/feed/onthisday/$t/$mm/$dd") | ConvertFrom-Json; $evs = @($j.$t); $typ = $t }
+                catch {
+                    $em = & $msgOf $_.Exception; $evs = @()
+                    if ($em -match 'HTTP 404' -and $t -eq 'selected') { continue }               # nema izabranih za taj dan - dogadjaji dana
+                    [void]$errs.Add('Wikipedia (Na današnji dan): ' + $em); $fail = $true; break
+                }
+                if ($evs.Count -gt 0) { break }
+            }
+            if ($fail -and $n0 -eq 0) { break }                                                  # bez veze - ne pokusava ostale dane
+            if ($typ -eq 'events' -and $evs.Count -gt 12) { $evs = @($evs | Get-Random -Count 12) }
+            foreach ($e in $evs) {
+                $t = & $clean ([string]$e.text)
+                if ($t.Length -lt 20 -or $t.Length -gt 420) { continue }
+                $y = 0; try { $y = [int]$e.year } catch { continue }
+                if ($y -eq 0) { continue }
+                $head = "$($dt.Day). $($mn[$dt.Month - 1]) " + $(if ($y -lt 0) { "$(-$y). p. n. e." } else { "$y." })
+                if ($t -notmatch '[.!?]$') { $t += '.' }
+                $t = $t.Substring(0, 1).ToUpper() + $t.Substring(1)
+                $more = ''; $ex = ''
+                $pg = @($e.pages) | Select-Object -First 1
+                if ($null -ne $pg) {
+                    try { $more = [string]$pg.content_urls.desktop.page } catch { $more = '' }
+                    try { $ex = & $clean ([string]$pg.extract) } catch { $ex = '' }
+                }
+                if ($more -notmatch '^https://[a-z\-]+(\.m)?\.wikipedia\.org/') { $more = '' }
+                if ($ex) { $m = [regex]::Match($ex, '^(.{40,260}?[.!?])(\s|$)'); if ($m.Success -and $t.Length -lt 300) { $t += ' ' + $m.Groups[1].Value } }
+                [void]$items.Add(@{ Cat = 'DANAS'; Q = ''; Head = $head; Text = $t; Src = 'Wikipedia na bosanskom jeziku, Na današnji dan (CC BY-SA 4.0)'; More = $more; Org = "WIKIDAN:$mm-$dd" })
+                $n0++
+            }
+        }
+        $per['WIKIDAN'] = $n0
+    }
+    # 2) Wikipedia (sr): Da li ste znali (latinica)
+    if ($srcs -contains 'WIKIZNALI') {
+        $n0 = 0
+        try {
+            $api = 'https://sr.wikipedia.org/w/api.php?action=parse&format=json&formatversion=2&prop=text&disablelimitreport=1&disableeditsection=1&variant=sr-el&page=%D0%A8%D0%B0%D0%B1%D0%BB%D0%BE%D0%BD:%D0%94%D0%B0_%D0%BB%D0%B8_%D1%81%D1%82%D0%B5_%D0%B7%D0%BD%D0%B0%D0%BB%D0%B8'
+            $j = (& $get $api) | ConvertFrom-Json
+            $html = [string]$j.parse.text
+            if (-not $html) { throw 'prazan odgovor' }
+            foreach ($m in [regex]::Matches($html, '<li\b[^>]*>(.*?)</li>', 'Singleline, IgnoreCase')) {
+                $inner = $m.Groups[1].Value
+                $txt = & $clean (& $lat (& $strip $inner))
+                $txt = ($txt -replace '\s*\((na slici|na fotografiji|na snimku)\)', '').Trim()
+                if ($txt.Length -lt 30 -or $txt.Length -gt 420) { continue }
+                $txt = $txt -replace '^\.\.\.\s*', '…'
+                $bm = [regex]::Match($inner, '<b>\s*<a\b[^>]*href="([^"]+)"[^>]*>(.*?)</a>\s*</b>', 'Singleline, IgnoreCase')
+                if (-not $bm.Success) { $bm = [regex]::Match($inner, '<a\b[^>]*href="([^"]+)"[^>]*>\s*<b>(.*?)</b>\s*</a>', 'Singleline, IgnoreCase') }
+                if (-not $bm.Success) { $bm = [regex]::Match($inner, '<a\b[^>]*href="(/wiki/[^"]+)"[^>]*>(.*?)</a>', 'Singleline, IgnoreCase') }
+                $more = ''; $lbl = ''
+                if ($bm.Success) {
+                    $h = $bm.Groups[1].Value; $lbl = & $clean (& $lat (& $strip $bm.Groups[2].Value))
+                    if ($h.StartsWith('/wiki/')) { $more = 'https://sr.wikipedia.org/sr-el/' + $h.Substring(6) }
+                    elseif ($h.StartsWith('//')) { $more = 'https:' + $h }
+                    elseif ($h.StartsWith('https://')) { $more = $h }
+                    if ($more -notmatch '^https://[a-z\-]+(\.m)?\.wikipedia\.org/') { $more = '' }
+                }
+                $head = $(if ($lbl.Length -ge 2 -and $lbl.Length -le 120) { $lbl.Substring(0, 1).ToUpper() + $lbl.Substring(1) } else { 'Wikipedia' })
+                [void]$items.Add(@{ Cat = 'WIKI'; Q = ''; Head = $head; Text = $txt; Src = 'Wikipedia na srpskom jeziku, Da li ste znali (CC BY-SA 4.0)'; More = $more; Org = 'WIKIZNALI' })
+                $n0++
+            }
+        } catch { [void]$errs.Add('Wikipedia (Da li ste znali): ' + (& $msgOf $_.Exception)) }
+        $per['WIKIZNALI'] = $n0
+    }
+    # 3) dodatna zbirka (tekst se cita u glavnom dijelu aplikacije, istom funkcijom kao ugradjene)
+    $raw = ''
+    if ($srcs -contains 'ZBIRKA' -and $url) {
+        try { $raw = & $get $url } catch { [void]$errs.Add('Dodatna zbirka: ' + (& $msgOf $_.Exception)) }
+    }
+    return @{ Items = @($items); Raw = $raw; Errors = @($errs); Per = $per }
+}
+# jedan red preuzetog fajla (bez tabova i novih redova, ograničena dužina)
+function ConvertTo-CerFactLine($it) {
+    $c = { param($s, [int]$max) $x = (([string]$s) -replace '[\t\r\n]+', ' ').Trim(); if ($x.Length -gt $max) { $x = $x.Substring(0, $max).TrimEnd() + '…' }; $x }
+    return ((@([string]$it.Cat, (& $c $it.Q 300), (& $c $it.Head 160), (& $c $it.Text 700), (& $c $it.Src 160), (& $c $it.More 600), (& $c $it.Org 40))) -join "`t")
+}
+# preuzete u podatke i fajl; vraca broj novih
+function Add-CerFactOnline($res) {
+    $d = Get-CerFactData; $f = $state.Fact
+    $lines = New-Object System.Collections.ArrayList
+    $cnt = @{ N = 0 }
+    $add = {
+        param($it)
+        if ($d.OnlineCount -ge 6000 -or -not $d.Cats.Contains([string]$it.Cat) -or -not $it.Head -or -not $it.Text) { return }
+        $ln = ConvertTo-CerFactLine $it
+        $p = $ln.Split("`t")
+        $x = @{ Cat = $p[0]; Q = $p[1]; Head = $p[2]; Text = $p[3]; Src = $p[4]; More = $p[5]; Org = $p[6] }
+        $x.Key = Get-CerFactKey $x.Cat $x.Head $x.Text
+        if (-not $d.Keys.Add($x.Key)) { return }
+        $x.Id = $d.Items.Count; [void]$d.Items.Add($x); $d.OnlineCount++
+        [void]$lines.Add($ln); $cnt.N++
+    }
+    if ($res.Raw) {
+        $z = Read-CerFacts ([string]$res.Raw) $d.Cats
+        foreach ($c in $z.Cats.Values) {
+            if ($d.Cats.Contains($c.Key)) { continue }
+            $d.Cats[$c.Key] = $c
+            [void]$lines.Add((@('@tema', $c.Key, $c.Name, $c.Color, $c.Path) -join "`t"))
+        }
+        foreach ($it in $z.Items) { $it.Org = 'ZBIRKA'; & $add $it }
+    }
+    foreach ($it in @($res.Items)) { & $add $it }
+    $new = [int]$cnt.N
+    try {
+        $dir = Get-CerFactDir; if (-not (Test-Path -LiteralPath $dir)) { [void](New-Item -ItemType Directory -Path $dir -Force) }
+        $sb = New-Object System.Text.StringBuilder
+        if (-not (Test-Path -LiteralPath $CerFactOnlineFile)) { [void]$sb.Append("# Cer IT - zanimljivosti preuzete sa interneta (Podesavanja - Da li ste znali?). Fajl se moze obrisati.`r`n") }
+        foreach ($ln in $lines) { [void]$sb.Append($ln + "`r`n") }
+        [void]$sb.Append('# dopunjeno: ' + [datetime]::UtcNow.ToString('yyyy-MM-ddTHH:mm:ssZ', [Globalization.CultureInfo]::InvariantCulture) + " +$new`r`n")
+        [IO.File]::AppendAllText($CerFactOnlineFile, $sb.ToString(), (New-Object System.Text.UTF8Encoding($false)))
+    } catch { $f.Online.Err = 'Preuzete zanimljivosti se ne mogu sačuvati: ' + $_.Exception.Message }
+    if ($new -gt 0) {
+        if ($null -eq $f.Cur) { Reset-CerFactOrder; if ($f.On) { Show-CerFact 1 -NoAnim } } else { Reset-CerFactOrder -KeepCurrent }
+    }
+    return $new
+}
+# da li je vrijeme za dopunu (izabrani razmak; pri svakom pokretanju = jednom po pokretanju)
+function Test-CerFactDue {
+    $o = $state.Fact.Online
+    if (-not $state.Fact.On -or -not (Test-CerFactOpt 'Online')) { return $false }
+    $h = [int](Get-CerFactOpt 'Dopuna')
+    if ($h -lt 0) { return $false }
+    if ($h -eq 0) { return (-not $o.ThisRun) }
+    if ($null -eq $o.At) { return $true }
+    return (([datetime]::UtcNow - $o.At).TotalHours -ge $h)
+}
+function Get-CerFactSources {
+    $s = @(((Get-CerFactOpt 'Izvori') -split ',') | Where-Object { $_ })
+    if (-not (Get-CerFactOpt 'Url')) { $s = @($s | Where-Object { $_ -ne 'ZBIRKA' }) }
+    return $s
+}
+function Start-CerFactOnline([switch]$Force) {
+    $f = $state.Fact; $o = $f.Online
+    if ($null -ne $o.Run -or -not $state.LoggedIn) { return }
+    if (-not $Force -and -not (Test-CerFactDue)) { return }
+    if (-not $Force -and $o.Err -and $null -ne $o.Tried -and ([datetime]::UtcNow - $o.Tried).TotalMinutes -lt 30) { return }     # bez interneta: ponovo za 30 minuta
+    $srcs = @(Get-CerFactSources)
+    if ($srcs.Count -eq 0) { $o.Err = 'Nijedan izvor nije izabran.'; try { Update-PFactOnline } catch { }; return }
+    $h = [int](Get-CerFactOpt 'Dopuna')
+    $days = $(if ($h -ge 168) { 7 } elseif ($null -eq $o.At) { 3 } else { 1 })
+    try {
+        if ($null -eq $o.Pool) { $o.Pool = [System.Management.Automation.Runspaces.RunspaceFactory]::CreateRunspacePool(1, 1); $o.Pool.Open() }
+        $ps = [PowerShell]::Create(); $ps.RunspacePool = $o.Pool
+        [void]$ps.AddScript($CerFactWorker.ToString()).AddArgument([string[]]$srcs).AddArgument([string](Get-CerFactOpt 'Url')).AddArgument([string]$WxProxy).AddArgument([int]$days).AddArgument("CerIT/$AppVersion (interni alat za Pantheon ERP; Windows)")
+        $o.Run = @{ Ps = $ps; H = $ps.BeginInvoke() }; $o.Tried = [datetime]::UtcNow; $o.Manual = [bool]$Force
+        $state.FactPoll.Start()
+    } catch { $o.Run = $null; $o.Err = $_.Exception.Message; $o.Tried = [datetime]::UtcNow }
+    try { Update-PFactOnline } catch { }
+}
+$state.FactPoll = New-Object System.Windows.Threading.DispatcherTimer
+$state.FactPoll.Interval = [TimeSpan]::FromMilliseconds(400)
+$state.FactPoll.Add_Tick({
+    $o = $state.Fact.Online; $r = $o.Run
+    if ($null -eq $r) { $state.FactPoll.Stop(); return }
+    if (-not $r.H.IsCompleted) { return }
+    $state.FactPoll.Stop(); $o.Run = $null
+    $x = $null; $err = ''
+    try { $out = $r.Ps.EndInvoke($r.H); if ($null -ne $out -and $out.Count -gt 0) { $x = $out[0] } } catch { $err = $_.Exception.Message }
+    try { $r.Ps.Dispose() } catch { }
+    $o.ThisRun = $true
+    if ($null -eq $x) { $o.Err = $(if ($err) { $err } else { 'nema odgovora' }); $o.Detail = $o.Err }
+    else {
+        $errs = @($x.Errors); $got = @($x.Items).Count + $(if ($x.Raw) { 1 } else { 0 })
+        $o.Added = [int](@(Add-CerFactOnline $x) | Select-Object -Last 1)
+        if ($got -gt 0 -or $errs.Count -eq 0) { $o.At = [datetime]::UtcNow }
+        $o.Err = $(if ($errs.Count -gt 0) { $errs -join "`n" } else { '' }); $o.Detail = $o.Err
+        $o.Per = $x.Per
+    }
+    if ($o.Err) { if ($o.LoggedErr -ne $o.Err) { Write-AuditLog ('ZANIMLJIVOSTI: dopuna nije potpuna: ' + ($o.Err -replace "`r?`n", ' | ')); $o.LoggedErr = $o.Err } }
+    elseif ($o.LoggedErr) { Write-AuditLog 'ZANIMLJIVOSTI: dopuna ponovo radi'; $o.LoggedErr = '' }
+    if ($o.Manual) {
+        Show-Toast $(if ($o.Added -gt 0) { "Dopunjeno: $($o.Added) novih zanimljivosti." } elseif ($o.Err) { 'Dopuna nije uspjela - pogledaj poruku u Podešavanjima.' } else { 'Nema novih zanimljivosti (sve preuzete su već tu).' }) $(if ($o.Err -and $o.Added -eq 0) { 'err' } else { 'ok' })
+    }
+    try { Update-PFactOnline } catch { }
+})
+$state.FactNetTimer = New-Object System.Windows.Threading.DispatcherTimer
+$state.FactNetTimer.Interval = [TimeSpan]::FromMinutes(30)
+$state.FactNetTimer.Add_Tick({ if ($lnWin.IsVisible) { Start-CerFactOnline } })
+$state.FactNetTimer.Start()
+# brisanje preuzetih (Podesavanja)
+function Clear-CerFactOnline {
+    try { if (Test-Path -LiteralPath $CerFactOnlineFile) { Remove-Item -LiteralPath $CerFactOnlineFile -Force } } catch { return $false }
+    $f = $state.Fact
+    $f.Data = $null; $f.Online.At = $null; $f.Online.Added = 0; $f.Cur = $null
+    Reset-CerFactOrder
+    if ($f.On) { Show-CerFact 1 -NoAnim }
+    return $true
+}
 if ($null -ne $lnFact.Card) {
-    $lnFact.Card.Add_MouseEnter({ $state.Fact.Hover = $true; Update-CerFactBar })
-    $lnFact.Card.Add_MouseLeave({ $state.Fact.Hover = $false; $state.Fact.Last = [datetime]::UtcNow; Update-CerFactBar })
+    $lnFact.Card.Add_MouseEnter({ $state.Fact.Hover = $true })
+    $lnFact.Card.Add_MouseLeave({ $state.Fact.Hover = $false; $state.Fact.Last = [datetime]::UtcNow })
     $lnFact.Prev.Add_Click({ Show-CerFact -1 })
     $lnFact.Next.Add_Click({ Show-CerFact 1 })
     $lnFact.Pause.Add_Click({ $state.Fact.Paused = -not $state.Fact.Paused; $state.Fact.Last = [datetime]::UtcNow; Update-CerFactView })
@@ -842,15 +1282,18 @@ if ($null -ne $lnFact.Card) {
     })
     $lnFact.More.Add_MouseEnter({ $lnFact.More.Opacity = 0.75 })
     $lnFact.More.Add_MouseLeave({ $lnFact.More.Opacity = 1.0 })
+    if ($null -ne $lnFact.Set) { $lnFact.Set.Add_Click({ if (Open-CerModule 'Podesavanja') { Invoke-Later $pWin { try { $pWin.FindName('CardFactP').BringIntoView() } catch { } } } }) }
     if ($null -ne $lnFact.Pop) {
         $lnFact.Pop.PlacementTarget = $lnFact.Topics
         $lnFact.Topics.Add_Click({ Update-CerFactTopics; $lnFact.Pop.IsOpen = $true })
         $lnFact.All.Add_Click({ Set-CerFactOff @(); Update-CerFactTopics })
     }
     $lnFact.Card.Add_IsVisibleChanged({ Update-CerFactTimer })
+    if ($null -ne $lnFact.Top) { $lnFact.Top.Add_SizeChanged({ param($s, $e) if ($e.WidthChanged) { Update-CerHomeTop } }) }
     $lnWin.Add_IsVisibleChanged({
         param($s, $e)
         if ($e.NewValue -eq $true -and $state.Fact.On -and $null -eq $state.Fact.Cur) { Show-CerFact 1 -NoAnim } else { Update-CerFactTimer }
+        if ($e.NewValue -eq $true) { Start-CerFactOnline }
     })
 }
 

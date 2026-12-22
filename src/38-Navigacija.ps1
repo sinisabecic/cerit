@@ -393,8 +393,9 @@ function Get-CerGsStatic {
         @{ Mod = 'Kompanija'; T = 'Oblici ispisa'; G = 0xE8A5; K = 'oblici ispisa stampa'; Go = { $fNav.SelectedIndex = 3 } },
         @{ Mod = 'Podesavanja'; T = 'Izgled tabela (Excel i PDF)'; G = 0xE80A; K = 'izgled tabela boje excel pdf zaglavlje tema redovi linije'; Go = { Invoke-Later $pWin { try { $pWin.FindName('CardTblP').BringIntoView() } catch { } } } },
         @{ Mod = 'Podesavanja'; T = 'Vremenska prognoza'; G = 0xE80F; K = 'vrijeme vremenska prognoza pocetna grad mjesto widget'; Go = { Invoke-Later $pWin { try { $pWin.FindName('CardHomeP').BringIntoView() } catch { } } } },
+        @{ Mod = 'Podesavanja'; T = 'Da li ste znali? (zanimljivosti)'; G = 0xE82F; K = 'zanimljivosti trivija da li ste znali pocetna kartica wikipedia dopuna teme'; Go = { Invoke-Later $pWin { try { $pWin.FindName('CardFactP').BringIntoView() } catch { } } } },
         @{ Mod = 'Podesavanja'; T = 'Privremeni fajlovi'; G = 0xE74D; K = 'privremeni fajlovi pregledi temp brisanje'; Go = { Invoke-Later $pWin { try { $pWin.FindName('CardTempP').BringIntoView() } catch { } } } },
-        @{ Mod = 'Podesavanja'; T = 'Izgled (tema, boja, font)'; G = 0xE790; K = 'izgled tema boja font velicina prikaza tamna svijetla'; Go = { } }
+        @{ Mod = 'Podesavanja'; T = 'Izgled (tema, boja, font)'; G = 0xE790; K = 'izgled tema boja font velicina prikaza tamna svijetla vrh prozora traka naslov maska'; Go = { } }
     )
     foreach ($x in $secs) {
         $m = Get-CerMod $x.Mod
@@ -1841,6 +1842,7 @@ function New-CerSearchField($win, [switch]$Hero) {
     [void]$dock.Children.Add($head); [void]$dock.Children.Add($sep); [void]$dock.Children.Add($foot); [void]$dock.Children.Add($sv)
     $pb.Child = $dock; $pop.Child = $pb
     [void]$box.Children.Add($pop)
+    $pop.Add_Opened({ param($s, $e) Sync-CerPopupRes $s })                     # 4.2.0: lista u bojama prozora i kad vrh prozora ima svoju boju
     $ctx = @{ Win = $win; Host = $null; Box = $box; Tb = $tb; Ph = (Find-CerNamed $box 'GsPh'); Kb = (Find-CerNamed $box 'GsKey'); Clr = (Find-CerNamed $box 'GsClear')
               Ring = (Find-CerNamed $box 'GsRing'); Icon = (Find-CerNamed $box 'GsIcon'); Pop = $pop; Pb = $pb; List = $list; Sv = $sv; Dim = $null
               Rows = (New-Object System.Collections.ArrayList); Sel = -1; Title = $null; Right = $null; Mute = $false; GsBox = $true
@@ -2068,7 +2070,7 @@ function Add-CerSearchBox($win, $themeBtn) {
 }
 
 # ---------- 3.70.0: zajednicki bocni meni (xaml\rail.xaml) i kartice Pocetne ----------
-# Jedan spisak stavki ($CerSideItems) za bocni meni svih stranica i za kartice Pocetne: grupe Pantheon, Operacije (stranice
+# Jedan spisak stavki ($CerSideItems) za bocni meni svih stranica i za kartice Pocetne: grupe Operacije, Pantheon (4.2.0; stranice
 # Operacija su stavke menija - unutrasnji meni Operacija se sklanja), Tim i alati; dolje Podesavanja. Sifarnici i Kompanija
 # imaju podstavke (njihove sekcije) koje se vide na njihovoj stranici; unutrasnji meni i tu se sklanja (Ctrl+1..5 rade i dalje).
 # Bocni meni se pravi kad se stranica prvi put prikaze (Initialize-CerSide) - jedan XamlReader po prozoru, bez sporog
@@ -2111,6 +2113,14 @@ $CerOPageInfo = @{
 function Initialize-CerSideItems {
     $CerSideItems.Clear()
     Add-CerSideItem @{ Act = 'home'; Id = 'home'; T = 'Početna'; G = 0xE80F; K = 'pocetna launcher'; Tip = 'Početna: pregled, kartice i stanje' }
+    # 4.2.0: grupa Operacije prva (iznad grupe Pantheon) - u bocnom meniju i u karticama Pocetne
+    Add-CerSideItem @{ Kind = 'hdr'; T = 'Operacije' }
+    foreach ($s in (Get-CerNavItems $oNav)) {
+        if (-not $s.T -or $s.Idx -ge $OPageKeys.Count) { continue }
+        $k = [string]$OPageKeys[$s.Idx]; $inf = $CerOPageInfo[$k]
+        Add-CerSideItem @{ Act = 'page'; Id = "O:$k"; Mod = 'Operacije'; Page = $k; T = $s.T; G = $s.G; Lbi = $s.Lbi; K = "operacije $(if ($inf) { $inf[2] })"
+                           D = $(if ($inf) { $inf[0] } else { '' }); C = $(if ($inf) { $inf[1] } else { '#E07F0A' }) }
+    }
     Add-CerSideItem @{ Kind = 'hdr'; T = 'Pantheon' }
     Add-CerSideItem @{ Act = 'mod'; Id = 'Sesije'; Mod = 'Sesije'; T = 'Sesije i odjava'; G = 0xE716; K = 'sesije odjava prijavljeni korisnici'; D = 'Ko je prijavljen u Pantheon, odjava i automatska odjava.'; C = '#7F77DD' }
     Add-CerSideItem @{ Act = 'mod'; Id = 'Zalihe'; Mod = 'Zalihe'; T = 'Negativne zalihe'; G = 0xE719; K = 'negativne zalihe minus skladista'; D = 'Dozvola rada u minusu po skladištima.'; C = '#1D9E75' }
@@ -2121,13 +2131,6 @@ function Initialize-CerSideItems {
             if (-not $s.T) { continue }
             Add-CerSideItem @{ Kind = 'sub'; Act = 'sub'; Mod = $x[0]; Parent = $x[0]; PT = $x[1]; T = $s.T; G = $s.G; Lb = $x[6]; Lbi = $s.Lbi; Idx = $s.Idx; K = '' }
         }
-    }
-    Add-CerSideItem @{ Kind = 'hdr'; T = 'Operacije' }
-    foreach ($s in (Get-CerNavItems $oNav)) {
-        if (-not $s.T -or $s.Idx -ge $OPageKeys.Count) { continue }
-        $k = [string]$OPageKeys[$s.Idx]; $inf = $CerOPageInfo[$k]
-        Add-CerSideItem @{ Act = 'page'; Id = "O:$k"; Mod = 'Operacije'; Page = $k; T = $s.T; G = $s.G; Lbi = $s.Lbi; K = "operacije $(if ($inf) { $inf[2] })"
-                           D = $(if ($inf) { $inf[0] } else { '' }); C = $(if ($inf) { $inf[1] } else { '#E07F0A' }) }
     }
     Add-CerSideItem @{ Kind = 'hdr'; T = 'Tim i alati' }
     Add-CerSideItem @{ Act = 'mod'; Id = 'Kontakti'; Mod = 'Kontakti'; T = 'Kontakti'; G = 0xE77B; K = 'kontakti telefoni email kolege'; D = 'Kolege: brojevi, e-mail, odjeljenja i paketi.'; C = '#1E88E5' }

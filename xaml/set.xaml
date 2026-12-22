@@ -53,6 +53,27 @@
               <WrapPanel x:Name="PnlBaseP" Margin="0,2,0,12"/>
               <TextBlock Text="Boja" Style="{StaticResource Label}"/>
               <WrapPanel x:Name="PnlAccentP" Margin="0,2,0,12"/>
+              <!-- 4.2.0: zasebna boja vrha prozora (traka sa naslovom, pretragom i dugmadima) -->
+              <TextBlock Text="Vrh prozora (traka sa naslovom, pretragom i dugmadima)" Style="{StaticResource Label}"/>
+              <WrapPanel x:Name="PnlBarP" Margin="0,2,0,4"/>
+              <Grid Margin="0,4,0,0">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="Auto"/>
+                  <ColumnDefinition Width="*"/>
+                  <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="Nijansa" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                <Slider x:Name="SldBarP" Grid.Column="1" Minimum="10" Maximum="100" TickFrequency="5" IsSnapToTickEnabled="True" VerticalAlignment="Center"
+                        ToolTip="Koliko izabrane boje: manje = bliže boji trake teme"/>
+                <TextBlock x:Name="TxtBarShadeP" Grid.Column="2" Width="48" TextAlignment="Right" VerticalAlignment="Center"/>
+              </Grid>
+              <WrapPanel Margin="0,8,0,0">
+                <CheckBox x:Name="ChkBarGradP" Style="{StaticResource SwitchCheck}" Content="Prelaz u drugu nijansu" VerticalAlignment="Center" Margin="0,0,24,4"/>
+                <TextBlock Text="Svoja boja" VerticalAlignment="Center" Margin="0,0,8,4"/>
+                <TextBox x:Name="TxtBarHexP" Width="100" Height="32" Margin="0,0,0,4" VerticalContentAlignment="Center" ToolTip="Boja u obliku #RRGGBB, npr. #1F6FEB"/>
+                <Button x:Name="BtnBarHexP" Content="Primijeni" Height="32" Padding="12,0" Margin="8,0,0,4"/>
+              </WrapPanel>
+              <TextBlock x:Name="TxtBarP" Style="{StaticResource Hint}" Margin="0,4,0,12" TextWrapping="Wrap"/>
               <Grid>
                 <Grid.ColumnDefinitions>
                   <ColumnDefinition Width="*"/>
@@ -361,11 +382,113 @@
               </Grid>
               <TextBlock Style="{StaticResource Hint}" Margin="0,6,0,0" TextWrapping="Wrap"
                          Text="Npr. Podgorica, Nikšić, Budva. Podaci: Open-Meteo.com (bez naloga), osvježava se svakih 30 minuta. Potreban je internet na ovom računaru."/>
-              <!-- 4.1.0: Da li ste znali? (zanimljivosti na Pocetnoj) -->
-              <CheckBox x:Name="ChkFactP" Style="{StaticResource SwitchCheck}" Content="Zanimljivosti (Da li ste znali?) na Početnoj" Margin="0,18,0,0"/>
-              <TextBlock Text="Smjena na svakih" Style="{StaticResource Label}" Margin="0,12,0,4"/>
-              <ComboBox x:Name="CmbFactSecP" Width="170" Height="32" HorizontalAlignment="Left" ToolTip="Koliko dugo ostaje jedna zanimljivost (duži tekst ostaje malo duže)"/>
+              <TextBlock Style="{StaticResource Hint}" Margin="0,14,0,0" TextWrapping="Wrap"
+                         Text="Kartica Da li ste znali? (zanimljivosti) ima svoja podešavanja u sljedećem odjeljku."/>
+            </StackPanel>
+          </StackPanel>
+        </Border>
+        <!-- 4.2.0: Da li ste znali? - sva podesavanja kartice -->
+        <Border x:Name="CardFactP" Margin="0,0,0,16" Padding="20,16,20,18" CornerRadius="12" Background="{DynamicResource CardBrush}"
+                BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1">
+          <StackPanel>
+            <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+              <Border Width="30" Height="30" CornerRadius="8" Background="{DynamicResource AccentSoftBrush}" Margin="0,0,12,0">
+                <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE82F;" FontSize="14" Foreground="{DynamicResource AccentTextBrush}"
+                           HorizontalAlignment="Center" VerticalAlignment="Center"/>
+              </Border>
+              <TextBlock Text="Da li ste znali?" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center"/>
+            </StackPanel>
+            <StackPanel Margin="42,10,0,0">
+              <CheckBox x:Name="ChkFactP" Style="{StaticResource SwitchCheck}" Content="Kartica sa zanimljivostima na Početnoj"/>
               <TextBlock x:Name="TxtFactInfoP" Style="{StaticResource Hint}" Margin="0,6,0,0" TextWrapping="Wrap"/>
+              <StackPanel x:Name="PnlFactOptsP">
+                <TextBlock Text="Mjesto na Početnoj" Style="{StaticResource Label}" Margin="0,14,0,0"/>
+                <Border Style="{StaticResource SegTrack}" Margin="0,2,0,0" HorizontalAlignment="Left">
+                  <WrapPanel>
+                    <RadioButton x:Name="RdFactPosRedP" Style="{StaticResource SegRadio}" GroupName="FactPosP" Content="U redu sa prognozom"/>
+                    <RadioButton x:Name="RdFactPosIspodP" Style="{StaticResource SegRadio}" GroupName="FactPosP" Content="Ispod prognoze"/>
+                    <RadioButton x:Name="RdFactPosIznadP" Style="{StaticResource SegRadio}" GroupName="FactPosP" Content="Iznad prognoze"/>
+                    <RadioButton x:Name="RdFactPosDnoP" Style="{StaticResource SegRadio}" GroupName="FactPosP" Content="Na dnu Početne"/>
+                  </WrapPanel>
+                </Border>
+                <Grid Margin="0,12,0,0" MaxWidth="560" HorizontalAlignment="Left">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="14"/>
+                    <ColumnDefinition Width="*"/>
+                  </Grid.ColumnDefinitions>
+                  <StackPanel>
+                    <TextBlock Text="Širina pored prognoze" Style="{StaticResource Label}"/>
+                    <ComboBox x:Name="CmbFactWidthP" Height="32" ToolTip="Koliki dio reda zauzima kartica kad je u redu sa prognozom (na uskom prozoru kartice idu jedna ispod druge)"/>
+                  </StackPanel>
+                  <StackPanel Grid.Column="2">
+                    <TextBlock Text="Veličina teksta" Style="{StaticResource Label}"/>
+                    <ComboBox x:Name="CmbFactSizeP" Height="32"/>
+                  </StackPanel>
+                </Grid>
+                <CheckBox x:Name="ChkFactAutoP" Style="{StaticResource SwitchCheck}" Margin="0,16,0,0" Content="Automatska smjena zanimljivosti"/>
+                <Grid Margin="0,10,0,0" MaxWidth="560" HorizontalAlignment="Left">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="14"/>
+                    <ColumnDefinition Width="*"/>
+                  </Grid.ColumnDefinitions>
+                  <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                  </Grid.RowDefinitions>
+                  <StackPanel>
+                    <TextBlock Text="Smjena na svakih" Style="{StaticResource Label}"/>
+                    <ComboBox x:Name="CmbFactSecP" Height="32" ToolTip="Koliko dugo ostaje jedna zanimljivost (duži tekst ostaje malo duže)"/>
+                  </StackPanel>
+                  <StackPanel Grid.Column="2">
+                    <TextBlock Text="Redoslijed" Style="{StaticResource Label}"/>
+                    <ComboBox x:Name="CmbFactOrderP" Height="32"/>
+                  </StackPanel>
+                  <StackPanel Grid.Row="1" Margin="0,10,0,0">
+                    <TextBlock Text="Prelaz" Style="{StaticResource Label}"/>
+                    <ComboBox x:Name="CmbFactAnimP" Height="32"/>
+                  </StackPanel>
+                  <StackPanel Grid.Row="1" Grid.Column="2" Margin="0,10,0,0">
+                    <TextBlock Text="Pitanja (kviz)" Style="{StaticResource Label}"/>
+                    <ComboBox x:Name="CmbFactQuizP" Height="32"/>
+                  </StackPanel>
+                </Grid>
+                <CheckBox x:Name="ChkFactSeenP" Style="{StaticResource SwitchCheck}" Margin="0,14,0,0" Content="Ne ponavljaj dok se ne prikažu sve (pamti viđene)"/>
+                <CheckBox x:Name="ChkFactHoverP" Style="{StaticResource SwitchCheck}" Margin="0,8,0,0" Content="Smjena zastane dok je miš iznad kartice"/>
+                <CheckBox x:Name="ChkFactSrcP" Style="{StaticResource SwitchCheck}" Margin="0,8,0,0" Content="Prikaži izvor"/>
+                <CheckBox x:Name="ChkFactMoreP" Style="{StaticResource SwitchCheck}" Margin="0,8,0,0" Content="Prikaži vezu Pročitaj više"/>
+                <Button x:Name="BtnFactSeenP" Content="Počni ispočetka (zaboravi viđene)" Height="32" Padding="12,0" Margin="0,10,0,0" HorizontalAlignment="Left"/>
+                <TextBlock Text="Teme" Style="{StaticResource Label}" Margin="0,16,0,2"/>
+                <WrapPanel x:Name="PnlFactTopicsP"/>
+                <Button x:Name="BtnFactAllP" Content="Sve teme" Height="30" Padding="12,0" Margin="0,6,0,0" HorizontalAlignment="Left"/>
+                <!-- dopuna sa interneta -->
+                <TextBlock Text="Dopuna sa interneta" Style="{StaticResource Label}" Margin="0,18,0,0"/>
+                <CheckBox x:Name="ChkFactOnlineP" Style="{StaticResource SwitchCheck}" Margin="0,2,0,0" Content="Zanimljivosti se same dopunjavaju sa interneta"/>
+                <StackPanel x:Name="PnlFactNetP" Margin="0,8,0,0">
+                  <CheckBox x:Name="ChkFactSrcDanP" Margin="0,3,0,3" Content="Wikipedia na bosanskom: Na današnji dan (događaji iz istorije za datum)"/>
+                  <CheckBox x:Name="ChkFactSrcZnaliP" Margin="0,3,0,3" Content="Wikipedia na srpskom: Da li ste znali (prikazuje se latinicom)"/>
+                  <CheckBox x:Name="ChkFactSrcZbirkaP" Margin="0,3,0,3" Content="Dodatna zbirka (https adresa fajla u obliku resursi\zanimljivosti.txt)"/>
+                  <Grid Margin="24,4,0,0" MaxWidth="560" HorizontalAlignment="Left">
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="*"/>
+                      <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBox x:Name="TxtFactUrlP" Height="32" VerticalContentAlignment="Center" MinWidth="300"
+                             ToolTip="Npr. adresa sirovog (raw) fajla resursi/zanimljivosti.txt u repozitorijumu na GitHubu"/>
+                    <Button x:Name="BtnFactUrlP" Grid.Column="1" Content="Primijeni" Height="32" Padding="12,0" Margin="8,0,0,0"/>
+                  </Grid>
+                  <TextBlock Text="Dopuna" Style="{StaticResource Label}" Margin="0,12,0,0"/>
+                  <WrapPanel>
+                    <ComboBox x:Name="CmbFactRefreshP" Width="220" Height="32" Margin="0,0,10,6"/>
+                    <Button x:Name="BtnFactRefreshP" Content="Dopuni sada" Height="32" Padding="12,0" Margin="0,0,8,6"/>
+                    <Button x:Name="BtnFactClearP" Content="Obriši preuzete" Height="32" Padding="12,0" Margin="0,0,0,6"/>
+                  </WrapPanel>
+                  <TextBlock x:Name="TxtFactOnlineP" Style="{StaticResource Hint}" Margin="0,4,0,0" TextWrapping="Wrap"/>
+                  <TextBlock Style="{StaticResource Hint}" Margin="0,6,0,0" TextWrapping="Wrap"
+                             Text="Tekstovi sa Wikipedije su pod licencom CC BY-SA 4.0 - uz svaki je izvor i veza na članak. Veza ide preko istog proxyja kao prognoza ([Pocetna] Proxy u config.ini). Preuzete zanimljivosti se čuvaju samo na ovom računaru."/>
+                </StackPanel>
+              </StackPanel>
             </StackPanel>
           </StackPanel>
         </Border>
