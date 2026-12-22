@@ -6,12 +6,15 @@
        Operacija, sekcije Sifarnika i Kompanije) i BOTTOM (Podesavanja). Polje "Pretrazi meni" suzava stavke (Enter otvara prvu, Esc brise).
        Gore znak Cer IT (macOS stil: prozor se pomjera i odavde), dolje prijavljeni korisnik i odjava. -->
   <DockPanel>
-    <Grid x:Name="SbBrand" DockPanel.Dock="Top" Margin="18,16,14,14" Background="Transparent">
-      <StackPanel>
-        <ContentControl Style="{DynamicResource BrandLogo}" HorizontalAlignment="Left" IsHitTestVisible="False"/>
-        <TextBlock Text="CEROVO · Pantheon ERP" FontSize="11.5" Margin="44,0,0,0" Foreground="{DynamicResource MutedBrush}" IsHitTestVisible="False"/>
-      </StackPanel>
-    </Grid>
+    <!-- 4.3.0: SbBrandBd dobija boju vrha prozora kad je to izabrano (Podesavanja - Izgled - Vrh prozora), visine trake prozora -->
+    <Border x:Name="SbBrandBd" DockPanel.Dock="Top" Background="Transparent">
+      <Grid x:Name="SbBrand" Margin="18,16,14,14" Background="Transparent">
+        <StackPanel VerticalAlignment="Center">
+          <ContentControl Style="{DynamicResource BrandLogo}" HorizontalAlignment="Left" IsHitTestVisible="False"/>
+          <TextBlock Text="CEROVO · Pantheon ERP" FontSize="11.5" Margin="44,0,0,0" Foreground="{DynamicResource MutedBrush}" IsHitTestVisible="False"/>
+        </StackPanel>
+      </Grid>
+    </Border>
     <Grid DockPanel.Dock="Top" Margin="12,0,12,10" Height="34">
       <Border x:Name="SbFindBd" CornerRadius="9" BorderThickness="1" BorderBrush="{DynamicResource CardStrokeBrush}" Background="{DynamicResource CardBrush}"/>
       <TextBlock FontFamily="{DynamicResource IconFont}" Text="&#xE71C;" FontSize="12" Margin="12,1,0,0" VerticalAlignment="Center"

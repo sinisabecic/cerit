@@ -2,6 +2,21 @@
 
 Svaka verzija je opisana i u zaglavlju aplikacije (`src/00-Zaglavlje.ps1`). Najnovija je prva.
 
+## 4.3.0
+
+- **Nacrti izgleda dokumenata za 2027.** (PDF i štampa iz prozora dokumenta - narudžbenice, računi, ponude, otpremnice). Podaci su isti, mijenja se samo oblik ispisa; **dosadašnji izgled ostaje kakav je bio** (*Klasičan*) i on je podrazumijevan dok sami ne izaberete drugi.
+  - Pet novih nacrta: **Moderan** (kupac u kartici, traka sa podacima o dokumentu, iznos za plaćanje u boji), **Minimalistički** (puno bijelog prostora, tanke linije, veliki razmaknut naslov), **Elegantan** (centrirano zaglavlje, naslovi u fontu Georgia, dupla linija, druga ukrasna boja), **Snažan** (tamna traka preko vrha, tamno zaglavlje tabele, traka za iznos) i **Svjež 2027** (traka u boji uz ivicu, font Bahnschrift, datumi u zaobljenim oznakama).
+  - U svim novim nacrtima: redni broj stavke, druga i sljedeće strane sa kraćim zaglavljem, *Strana x / n*, PDV po stopama, iznos slovima, napomena i poziv na broj.
+  - Prozor **PDF i štampa** je širi: desno je **pregled prve strane sa stvarnim podacima dokumenta** (klik otvara pregled svih strana), a ispod opcija kartice nacrta sa sličicama, **9 boja** i **"Uvijek ovaj izgled za vrstu ..."** - izbor se pamti po vrsti dokumenta (config.ini `[Ispis] Nacrti`), pa se npr. računi otvaraju u novom izgledu, a ostalo ostaje klasično.
+  - Nacrti su opisani u `resursi\nacrti-ispisa.xml` (font, boja, vrsta zaglavlja, tabele i zbira). Fajl `nacrti-ispisa.xml` pored config.ini (isti oblik) dodaje svoje nacrte ili mijenja ugrađene - bez nove verzije.
+  - Popis (inventar) i Pantheonovi obrasci ispisa (FastReport) nisu dirani.
+- **Pravila izvještaja - "Tema važi i za grupe"**: uz izgled tabele (Excel i PDF) može se uključiti da i grupisani podaci dobiju boje izabrane teme - redovi i naslovi grupa u dvije nijanse teme umjesto narandžaste / plave / zelene..., jezičci listova (kartice) i trake grupa u PDF-u u boji teme. Pregled u pravilu odmah pokazuje izgled. Pravi ga server **`Posalji-Izvjestaje.ps1` 1.40.0** (`izgledTabele.grupe`; starija skripta šalje dosadašnje boje grupa).
+- **Zanimljivosti**: čuva se najviše **1.500 preuzetih** (najstarije se same brišu), pa ni poslije mnogo godina fajl ne raste preko ~0,6 MB; učitavanje i redoslijed su brži. U *Podešavanja → Da li ste znali?* piše **koliko zauzimaju** fajl preuzetih, fajl viđenih i ugrađene zanimljivosti.
+- **Zaglavlje bočnog menija (logo i naziv) u boji vrha prozora** - po izboru (*Podešavanja → Izgled → Vrh prozora → I zaglavlje bočnog menija*), visine kao traka, pa se spaja sa vrhom prozora. config.ini `[Izgled] VrhMeni` (prazno ili 1 = uključeno, 0 = isključeno).
+- **Pretraga**: rezultati su širi i udobniji - ikonica u zaobljenom kvadratu, veći razmaci, naslov i opis jasnije odvojeni, izabrani red blago osjenčen bojom akcenta (umjesto pune zelene). **Mali spinner u polju pretrage** dok se traži u bazi (artikli, dokumenti, narudžbenice) ili se podaci za pretragu još pripremaju.
+- **Krugovi boja** u izboru izgleda tabele su pravi krugovi (bili su izduženi kao jaje).
+- Server `Posalji-Izvjestaje.ps1` **1.40.0** (tema i za grupe); Cer IT upozori kad je na serveru starija.
+
 ## 4.2.0
 
 - **Da li ste znali?**

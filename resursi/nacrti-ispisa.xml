@@ -1,0 +1,37 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Cer IT 4.3.0: nacrti izgleda dokumenata (PDF i stampa iz prozora dokumenta - narudzbenice, racuni, ponude, otpremnice).
+  Podaci su isti, mijenja se samo oblik ispisa. Klasican (dosadasnji) izgled nije ovdje i ostaje kakav je bio.
+
+  Svoje nacrte: fajl nacrti-ispisa.xml pored config.ini, u istom obliku. Nacrt sa istim id-om zamijeni ugradjeni, novi id se doda.
+  Atributi (nepoznata vrijednost = podrazumijevana):
+    id          kljuc nacrta (slova A-Z, cifre, _; 2-20 znakova) - pamti se u config.ini [Ispis] Nacrti
+    naziv, opis tekst u prozoru za stampu
+    font        font teksta (instaliran na racunaru; ako ga nema - Segoe UI)
+    fontNaslov  font naslova i naziva firme;  naslovStil: "" / B (podebljano) / I (kurziv) / BI
+    velicina    velicina teksta u tackama, 6.5 - 9 (podrazumijevano 7.6)
+    akcent      boja (#RRGGBB) - moze se promijeniti u prozoru za stampu;  akcent2: druga boja (ukrasi), prazno = akcent
+    zaglavlje   KARTICA (logo lijevo, firma desno, kupac u kartici) | MINIMAL (puno bijelog prostora) |
+                CENTAR (sve centrirano, dupla linija) | TRAKA (tamna traka preko vrha) | STRIPE (traka u boji uz lijevu ivicu)
+    tabela      ZEBRA (blago osjencen svaki drugi red) | LINIJE (tanke linije) | TAMNA (tamno zaglavlje kolona) |
+                PILL (zaobljeno zaglavlje u boji) | DUPLA (dupla linija ispod zaglavlja)
+    zbir        KARTICA (kartica, iznos za placanje u boji) | LINIJE (redovi i dupla linija) | TRAKA (traka preko cijele sirine)
+    uglovi      zaobljenje uglova 0 - 16
+-->
+<nacrti>
+  <nacrt id="MODERAN" naziv="Moderan" opis="Čist i pregledan: kupac u kartici, traka sa podacima, iznos za plaćanje u boji."
+         font="Segoe UI" fontNaslov="Segoe UI Semibold" velicina="7.6" akcent="#E8830C"
+         zaglavlje="KARTICA" tabela="ZEBRA" zbir="KARTICA" uglovi="8"/>
+  <nacrt id="MINIMAL" naziv="Minimalistički" opis="Puno bijelog prostora, tanke linije i veliki razmaknut naslov."
+         font="Segoe UI" fontNaslov="Segoe UI Light" velicina="7.6" akcent="#111827"
+         zaglavlje="MINIMAL" tabela="LINIJE" zbir="LINIJE" uglovi="0"/>
+  <nacrt id="ELEGANT" naziv="Elegantan" opis="Centrirano zaglavlje, naslovi u fontu Georgia, dupla linija i ukrasna druga boja."
+         font="Segoe UI" fontNaslov="Georgia" velicina="7.6" akcent="#1E3A5F" akcent2="#B08D57"
+         zaglavlje="CENTAR" tabela="DUPLA" zbir="LINIJE" uglovi="0"/>
+  <nacrt id="TRAKA" naziv="Snažan" opis="Tamna traka preko vrha sa naslovom, tamno zaglavlje tabele i traka za iznos."
+         font="Segoe UI" fontNaslov="Segoe UI Semibold" velicina="7.6" akcent="#2563EB"
+         zaglavlje="TRAKA" tabela="TAMNA" zbir="TRAKA" uglovi="4"/>
+  <nacrt id="SVJEZ" naziv="Svjež 2027" opis="Traka u boji uz ivicu, moderan font Bahnschrift, podaci u zaobljenim oznakama."
+         font="Segoe UI" fontNaslov="Bahnschrift" naslovStil="B" velicina="7.6" akcent="#0F9D8A"
+         zaglavlje="STRIPE" tabela="PILL" zbir="KARTICA" uglovi="10"/>
+</nacrti>

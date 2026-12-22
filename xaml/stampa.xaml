@@ -1,11 +1,19 @@
 ﻿<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Cer IT - PDF i štampa" Width="640" SizeToContent="Height" ResizeMode="NoResize"
+        Title="Cer IT - PDF i štampa" Width="1010" SizeToContent="Height" ResizeMode="NoResize"
         WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
         Background="{DynamicResource BgBrush}" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="13"
         TextElement.Foreground="{DynamicResource TextBrush}" UseLayoutRounding="True" SnapsToDevicePixels="True">
   <Window.Resources>__RES__</Window.Resources>
   <Grid Margin="24,20,24,20">
+    <Grid.ColumnDefinitions>
+      <ColumnDefinition Width="*"/>
+      <ColumnDefinition Width="Auto"/>
+    </Grid.ColumnDefinitions>
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto"/>
+      <RowDefinition Height="Auto"/>
+    </Grid.RowDefinitions>
     <StackPanel>
       <TextBlock Text="PDF i štampa dokumenta" FontSize="22" FontWeight="Bold"/>
       <TextBox x:Name="PrnInfo" Style="{StaticResource CopyText}" Margin="0,4,0,12" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"/>
@@ -22,6 +30,35 @@
         <CheckBox x:Name="PrnLogo" Content="Logo kompanije" Margin="0,4,22,4"/>
         <CheckBox x:Name="PrnOpen" Content="Otvori PDF poslije snimanja" Margin="0,4,22,4"/>
       </WrapPanel>
+      <!-- 4.3.0: nacrti izgleda (resursi\nacrti-ispisa.xml); Klasican = dosadasnji izgled -->
+      <StackPanel x:Name="PrnDesignPanel" Margin="0,12,0,0">
+        <TextBlock Text="Izgled dokumenta" Style="{StaticResource Label}"/>
+        <UniformGrid x:Name="PrnDesigns" Columns="3" Margin="0,2,-8,0"/>
+        <StackPanel x:Name="PrnAccentRow" Orientation="Horizontal" Margin="0,2,0,0">
+          <TextBlock Text="Boja" VerticalAlignment="Center" Margin="0,0,10,0" FontSize="12" Foreground="{DynamicResource MutedBrush}"/>
+          <StackPanel x:Name="PrnAccents" Orientation="Horizontal"/>
+        </StackPanel>
+        <TextBlock x:Name="PrnDesignInfo" Margin="0,8,0,0" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"/>
+        <CheckBox x:Name="PrnRemember" Margin="0,8,0,0" FontSize="12.5"
+                  ToolTip="Pamti se u config.ini ([Ispis] Nacrti); prozor će ubuduće za ovu vrstu otvoriti izabrani izgled. Isključeno = Klasičan."/>
+      </StackPanel>
+    </StackPanel>
+    <StackPanel x:Name="PrnPrevCol" Grid.Column="1" Width="330" Margin="24,4,0,0">
+      <Border x:Name="PrnPrevBd" Height="469" CornerRadius="6" Background="#FFFFFF" BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1"
+              Cursor="Hand" ToolTip="Veći pregled (sve strane)">
+        <Border.Effect>
+          <DropShadowEffect BlurRadius="16" ShadowDepth="3" Direction="270" Opacity="0.18"/>
+        </Border.Effect>
+        <Grid ClipToBounds="True">
+          <Image x:Name="PrnPrevImg" Stretch="Uniform" Margin="0" RenderOptions.BitmapScalingMode="HighQuality"/>
+          <TextBlock x:Name="PrnPrevWait" Text="Pripremam pregled..." HorizontalAlignment="Center" VerticalAlignment="Center"
+                     Margin="20" TextWrapping="Wrap" TextAlignment="Center" Foreground="#6B7280" FontSize="12"/>
+        </Grid>
+      </Border>
+      <TextBlock x:Name="PrnPrevCap" Margin="2,10,0,0" FontSize="11.5" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"
+                 Text="Prva strana sa podacima ovog dokumenta. Klik na stranu otvara veći pregled svih strana."/>
+    </StackPanel>
+    <StackPanel Grid.Row="1" Grid.ColumnSpan="2">
       <TextBlock x:Name="PrnStatus" Margin="0,12,0,0" TextWrapping="Wrap" FontSize="12"/>
       <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
         <Button x:Name="PrnPreview" Height="38" Padding="16,0" Margin="0,0,10,0" Content="Pregled"/>

@@ -122,7 +122,7 @@ function Get-TblMix([string]$a, [string]$b, [double]$t) {
     return ('#{0:X2}{1:X2}{2:X2}' -f $c[0], $c[1], $c[2])
 }
 # tema (kljuc iz $TblThemes), zaglavlje, naizmjenicni redovi, linije, gustina -> boje; nepoznata tema = $null (izgled kao ranije)
-function Get-TblLook($tema, $zag, $zebra, $lin, $gust = $null) {
+function Get-TblLook($tema, $zag, $zebra, $lin, $gust = $null, $grupe = $null) {
     $t = ([string]$tema).Trim().ToUpperInvariant()
     if (-not $t -or -not $TblThemes.Contains($t)) { return $null }
     $th = $TblThemes[$t]
@@ -136,6 +136,7 @@ function Get-TblLook($tema, $zag, $zebra, $lin, $gust = $null) {
     $zb = $true
     if ($null -ne $zebra) { $zb = @('0', 'false', 'ne', 'no', 'off') -notcontains ([string]$zebra).Trim().ToLowerInvariant() }
     $r = @{ Tema = $t; Zaglavlje = $z; Zebra = $zb; Linije = $l; Gustina = $g; Base = $base; Deep = $deep; Light = $light; ZebraBg = $zeb; Grid = '#D3D8DE'; HeadBox = $false }
+    $r.Grupe = ($null -ne $grupe -and @('1', 'true', 'da', 'yes', 'on') -contains ([string]$grupe).Trim().ToLowerInvariant())     # 4.3.0 / 1.40.0: tema i za grupe
     switch ($z) {
         'PUNO'     { $r.HeadBg = $base;     $r.HeadFg = '#FFFFFF'; $r.HeadLine = $deep;     $r.HeadLineW = 0.8 }
         'TAMNO'    { $r.HeadBg = $deep;     $r.HeadFg = '#FFFFFF'; $r.HeadLine = $base;     $r.HeadLineW = 1.8 }
@@ -146,6 +147,20 @@ function Get-TblLook($tema, $zag, $zebra, $lin, $gust = $null) {
     }
     switch ($g) { 'ZBIJENO' { $r.PdfFont = 6.8; $r.PdfPad = 2.2 } 'PROZRACNO' { $r.PdfFont = 8.2; $r.PdfPad = 4.6 } default { $r.PdfFont = 0; $r.PdfPad = 0 } }
     return $r
+}
+# 4.3.0 / 1.40.0: boje grupa u Excelu (@(stavka, naslov grupe) kao $XlsxPalette, isti broj boja jer od njega zavise indeksi stilova).
+# Bez izgleda ili bez opcije Grupe = dosadasnje boje; sa opcijom: grupe naizmjenicno u dvije nijanse teme. -Hex: '#RRGGBB' umjesto 'FFRRGGBB'.
+function Get-TblGroupPal($look, [switch]$Hex) {
+    $out = New-Object System.Collections.ArrayList
+    $on = ($null -ne $look -and [bool]$look.Grupe)
+    $a = $null; $b = $null
+    if ($on) { $a = @([string]$look.ZebraBg, [string]$look.Light); $b = @('#FFFFFF', (Get-TblMix ([string]$look.Light) ([string]$look.Base) 0.2)) }
+    for ($k = 0; $k -lt $XlsxPalette.Count; $k++) {
+        $pr = $(if (-not $on) { @(('#' + ([string]$XlsxPalette[$k][0]).Substring(2)), ('#' + ([string]$XlsxPalette[$k][1]).Substring(2))) } elseif ($k % 2) { $b } else { $a })
+        if ($Hex) { [void]$out.Add(@($pr[0].ToUpperInvariant(), $pr[1].ToUpperInvariant())) }
+        else { [void]$out.Add(@(('FF' + $pr[0].TrimStart('#').ToUpperInvariant()), ('FF' + $pr[1].TrimStart('#').ToUpperInvariant()))) }
+    }
+    return , $out.ToArray()
 }
 # izgled tabele u gotov Excel (dijelovi paketa prije zapisa): stil zaglavlja kolona (drugi stil u cellXfs) dobija svoj font, podlogu i
 # liniju (OKVIR: okvir oko svake celije zaglavlja); listovi sa tabelom (autoFilter) uslovno formatiranje - naizmjenicni redovi (ne u
@@ -332,8 +347,8 @@ function Get-CerTblSwatchTemplate([bool]$anim) {
            else { '<Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Fill" Property="Opacity" Value="0.85"/></Trigger>' })
     $x = '<ControlTemplate xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" TargetType="Button">' +
          '<Grid x:Name="Root" Background="Transparent" RenderTransformOrigin="0.5,0.5"><Grid.RenderTransform><ScaleTransform ScaleX="1" ScaleY="1"/></Grid.RenderTransform>' +
-         '<Ellipse x:Name="Ring" Margin="1" Stroke="{TemplateBinding BorderBrush}" StrokeThickness="2"/>' +
-         '<Ellipse x:Name="Fill" Margin="5" Fill="{TemplateBinding Background}"/>' +
+         '<Ellipse x:Name="Ring" Width="28" Height="28" HorizontalAlignment="Center" VerticalAlignment="Center" Stroke="{TemplateBinding BorderBrush}" StrokeThickness="2"/>' +
+         '<Ellipse x:Name="Fill" Width="20" Height="20" HorizontalAlignment="Center" VerticalAlignment="Center" Fill="{TemplateBinding Background}"/>' +
          '<ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Grid>' +
          '<ControlTemplate.Triggers>' + $trg + '<Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Ring" Property="StrokeDashArray" Value="2 1.5"/></Trigger></ControlTemplate.Triggers></ControlTemplate>'
     $t = [System.Windows.Markup.XamlReader]::Parse($x)
@@ -386,7 +401,7 @@ function New-CerTblPicker($hostPanel, [scriptblock]$onChange, [switch]$Simple, [
     $tpl = Get-CerTblSwatchTemplate $anim
     foreach ($k in @(@('') + @($TblThemes.Keys))) {
         $b = New-Object System.Windows.Controls.Button
-        $b.Template = $tpl; $b.Width = 30; $b.Height = 30; $b.Margin = [System.Windows.Thickness]::new(0, 0, 3, 3)
+        $b.Template = $tpl; $b.Width = 30; $b.Height = 30; $b.MinWidth = 0; $b.MinHeight = 0; $b.Margin = [System.Windows.Thickness]::new(0, 0, 3, 3)      # 4.3.0: bez MinHeight stila dugmeta (bila su jaja)
         $b.Cursor = [System.Windows.Input.Cursors]::Hand; $b.BorderBrush = [System.Windows.Media.Brushes]::Transparent
         if ($k) { $b.Background = New-CerBrush $TblThemes[$k].Base; $b.ToolTip = $TblThemes[$k].Name }
         else {
@@ -661,6 +676,8 @@ function Write-Xlsx([string]$path, [string]$sheetName, [string[]]$headers, $rows
     # listovi sa podacima: jedan (obicna tabela, grupe u bojama) ili po jedan za svaku grupu - kartice (Cer IT 3.31.0 / skripta 1.18.0);
     # vise od 100 grupa na posebnim listovima nije pregledno - tada su grupe u bojama na jednom listu
     $groupsOk = ($null -ne $layout -and @($layout.Groups).Count -gt 0)
+    $XlsxPalette = Get-TblGroupPal $TblLook                                     # 4.3.0 / 1.40.0: boje grupa (lokalno; tema ako je izabrano Grupe)
+    $tabTheme = $(if ($null -ne $TblLook -and $TblLook.Grupe) { 'FF' + ([string]$TblLook.Base).TrimStart('#').ToUpperInvariant() } else { '' })
     $specs = New-Object System.Collections.ArrayList
     if ($groupsOk -and $layout.Sheets -and @($layout.Groups).Count -le 100) {
         $used = @{ 'sumarno' = 1; 'analitika' = 1; 'history' = 1 }
@@ -670,7 +687,7 @@ function Write-Xlsx([string]$path, [string]$sheetName, [string[]]$headers, $rows
             foreach ($vals in $grp.Rows) { [void]$lines.Add(@{ Kind = 'data'; Vals = $vals; Pal = -1 }) }
             $nm = [string]$grp.Key
             if (-not $nm) { $nm = [string]$grp.Title }
-            [void]$specs.Add(@{ Name = (Get-XlsxSheetName $nm $used); Lines = $lines; Tab = $XlsxPalette[$gi % $XlsxPalette.Count][1] })
+            [void]$specs.Add(@{ Name = (Get-XlsxSheetName $nm $used); Lines = $lines; Tab = $(if ($tabTheme) { $tabTheme } else { $XlsxPalette[$gi % $XlsxPalette.Count][1] }) })
             $gi++
         }
     } else {
@@ -1630,7 +1647,8 @@ function Show-OXlsxPreview($panel, $spec, $Look = 'AUTO', [int]$Firm = 0) {
         $b.Child = $g
         [void]$sp.Children.Add($b)
     }
-    $pal = { param([int]$k, [int]$j) return '#' + ([string]$XlsxPalette[$k % $XlsxPalette.Count][$j]).Substring(2) }
+    $gpal = Get-TblGroupPal $lk -Hex                                             # 4.3.0: tema i za grupe
+    $pal = { param([int]$k, [int]$j) return [string]$gpal[$k % $gpal.Count][$j] }
     if ($null -ne $lk) { & $line $heads $(if ($lk.HeadBg) { $lk.HeadBg } else { '#FFFFFF' }) $true 20 '' $lk.HeadFg $lk.HeadLine $(if ($lk.HeadLineW -ge 1.5) { 2 } else { 1 }) }
     else { & $line $heads '#F7931D' $true 20 '' }
     $mode = [string]$spec.Mode
@@ -2362,7 +2380,7 @@ $XlsxBgFns = @('Get-XlsxColName', 'ConvertTo-XmlText', 'Get-XlsxSheetName', 'Wri
                'Get-GenAgg', 'Get-GenGroups', 'Get-GenSummaryBlocks', 'Get-GenTopShare', 'New-GenAnalytics', 'New-GenTotalRow', 'Get-GenXlsxParts',
                'Get-MailInsertPos', 'New-MailGridXlsx', 'Get-XlsxPicBytes',
                'ConvertTo-PdfCellText', 'ConvertTo-PdfData', 'Write-CerPdf', 'ConvertTo-CerJpeg', 'Get-PdfPicMap', 'Write-MailTable', 'ConvertTo-PdfAna',
-               'Add-CerType', 'Set-XlsxTblLook', 'Get-TblLook', 'Get-TblMix', 'Set-XlsxLetterhead')   # 3.68.0: CerPdf iz kesa i u pozadini; 3.72.0 izgled tabele; 3.74.0 zaglavlje firme
+               'Add-CerType', 'Set-XlsxTblLook', 'Get-TblLook', 'Get-TblMix', 'Set-XlsxLetterhead', 'Get-TblGroupPal')   # 3.68.0: CerPdf iz kesa i u pozadini; 3.72.0 izgled tabele; 3.74.0 zaglavlje firme; 4.3.0 boje grupa
 function Get-XlsxBgDefs {
     if ($state.XlsxBgDefs) { return $state.XlsxBgDefs }
     $sb = New-Object System.Text.StringBuilder
@@ -2539,7 +2557,8 @@ function ConvertTo-PdfData([string[]]$heads, $rows, $layout, [string]$accent) {
     if ($null -ne $layout -and @($layout.Groups).Count -gt 0) {
         $gi = 0
         foreach ($g in $layout.Groups) {
-            [void]$src.Add(@{ Band = $(if ($g.Title) { [string]$g.Title } else { [string]$g.Key }); Color = ('#' + ([string]$ChartColors[$gi % $ChartColors.Count]).TrimStart('#')) })
+            $bc = $(if ($null -ne $TblLook -and $TblLook.Grupe) { [string]$TblLook.Base } else { '#' + ([string]$ChartColors[$gi % $ChartColors.Count]).TrimStart('#') })      # 4.3.0 / 1.40.0
+            [void]$src.Add(@{ Band = $(if ($g.Title) { [string]$g.Title } else { [string]$g.Key }); Color = $bc })
             foreach ($x in $g.Rows) { [void]$src.Add(@{ Vals = $x }) }
             $gi++
         }

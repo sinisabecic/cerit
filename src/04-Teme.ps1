@@ -559,7 +559,7 @@ function Set-CerBarRes($win) {
     $bar = $null; try { $bar = $win.FindName('TitleBar') } catch { $bar = $null }
     if ($bar -isnot [System.Windows.FrameworkElement]) { return }
     $lk = Get-CerBarLook
-    if ($null -eq $lk) { foreach ($k in $CerBarKeys) { if ($bar.Resources.Contains($k)) { $bar.Resources.Remove($k) } }; return }
+    if ($null -eq $lk) { foreach ($k in $CerBarKeys) { if ($bar.Resources.Contains($k)) { $bar.Resources.Remove($k) } }; Update-CerSideBrandOf $win; return }
     $al = ''; $g = Get-GlassType; if ($g -gt 0) { $al = $(if ($g -eq 3) { 'C4' } else { 'B8' }) }      # staklo: traka poluprovidna kao u temi
     $c1 = [System.Windows.Media.ColorConverter]::ConvertFromString('#' + $al + $lk.Bg.Substring(1))
     if ($lk.Bg2 -ne $lk.Bg) {
@@ -570,6 +570,37 @@ function Set-CerBarRes($win) {
     foreach ($k in $lk.Brushes.Keys) {
         $x = [System.Windows.Media.SolidColorBrush]::new([System.Windows.Media.ColorConverter]::ConvertFromString($lk.Brushes[$k])); $x.Freeze()
         $bar.Resources[$k] = $x.psobject.BaseObject
+    }
+    Update-CerSideBrandOf $win
+}
+function Update-CerSideBrandOf($win) {
+    try { if ($null -ne $state.Side) { $x = $state.Side[(Get-CerId $win)]; if ($null -ne $x) { Update-CerSideBrand $x } } } catch { }
+}
+# 4.3.0: zaglavlje bocnog menija (logo Cer IT) u boji vrha prozora - Podesavanja - Izgled - Vrh prozora ([Izgled] VrhMeni = 1 / 0,
+# prazno = 1). Iste cetke kao traka prozora; visina = visina trake (ivica ispod je u istoj liniji), logo je na sredini visine.
+function Update-CerSideBrand($sb) {
+    if ($null -eq $sb -or $null -eq $sb.BrandBd) { return }
+    $bd = $sb.BrandBd
+    $bar = $null; try { $bar = $sb.Win.FindName('TitleBar') } catch { $bar = $null }
+    $on = ([bool]$state.BarRail -and $null -ne $bar -and $bar.Resources.Contains('AppBarBrush'))
+    foreach ($k in $CerBarKeys) { if ($bd.Resources.Contains($k)) { $bd.Resources.Remove($k) } }
+    if (-not $on) {
+        $bd.Background = [System.Windows.Media.Brushes]::Transparent; $bd.BorderThickness = [System.Windows.Thickness]::new(0)
+        $bd.ClearValue([System.Windows.FrameworkElement]::HeightProperty); $bd.Margin = [System.Windows.Thickness]::new(0)
+        if ($null -ne $sb.Brand) { $sb.Brand.Margin = [System.Windows.Thickness]::new(18, 16, 14, 14) }
+        return
+    }
+    foreach ($k in $CerBarKeys) { if ($bar.Resources.Contains($k)) { $bd.Resources[$k] = $bar.Resources[$k] } }
+    $bd.SetResourceReference([System.Windows.Controls.Border]::BackgroundProperty, 'AppBarBrush')
+    $bd.SetResourceReference([System.Windows.Controls.Border]::BorderBrushProperty, 'CardStrokeBrush')
+    $bd.BorderThickness = [System.Windows.Thickness]::new(0, 0, 0, 1)
+    $h = $bar.ActualHeight; if ($h -le 0) { $h = 52 }
+    $bd.Height = $h
+    $bd.Margin = [System.Windows.Thickness]::new(0, 0, 0, 12)
+    if ($null -ne $sb.Brand) { $sb.Brand.Margin = [System.Windows.Thickness]::new(18, 0, 14, 0) }
+    if (-not $sb.BrandHooked) {
+        $sb.BrandHooked = $true
+        $bar.Add_SizeChanged({ param($s, $e) $w = [System.Windows.Window]::GetWindow($s); if ($null -eq $w) { return }; $x = $state.Side[(Get-CerId $w)]; if ($null -ne $x) { try { Update-CerSideBrand $x } catch { } } })
     }
 }
 # Popup u traci (rezultati pretrage) ima boje prozora, a ne trake: pri otvaranju dobije cetke prozora
@@ -701,13 +732,14 @@ function Set-AppLook([string]$base, [string]$accent, [string]$font, [int]$zoom) 
 }
 function Set-AppTheme([string]$name) { Set-AppLook $name '' '' 0 }
 # 4.2.0: vrh prozora - boja ('' = kao tema, AKCENT, #RRGGBB), nijansa (10 - 100) i prelaz; $null = bez promjene. Svi prozori + config.ini
-function Set-AppBar($color = $null, $shade = $null, $grad = $null) {
+function Set-AppBar($color = $null, $shade = $null, $grad = $null, $rail = $null) {
+    if ($null -ne $rail) { $state.BarRail = [bool]$rail }
     if ($null -ne $color) { $c = ([string]$color).Trim().ToUpperInvariant(); if ($c -ne 'AKCENT' -and $c -notmatch '^#[0-9A-F]{6}$') { $c = '' }; $state.BarColor = $c }
     if ($null -ne $shade) { $state.BarShade = [Math]::Max(10, [Math]::Min(100, [int]$shade)) }
     if ($null -ne $grad) { $state.BarGrad = [bool]$grad }
     foreach ($w in @($mainWin, $lnWin, $sWin, $wWin, $oWin, $kWin, $pWin, $fWin, $prWin, $ktWin)) { if ($null -ne $w) { Set-WindowTheme $w } }
     $kv = [ordered]@{ 'Izgled/VrhBoja' = [string]$state.BarColor; 'Izgled/VrhNijansa' = $(if ([int]$state.BarShade -eq 100) { '' } else { [string]$state.BarShade })
-                      'Izgled/VrhPrelaz' = $(if ($state.BarGrad) { '1' } else { '' }) }
+                      'Izgled/VrhPrelaz' = $(if ($state.BarGrad) { '1' } else { '' }); 'Izgled/VrhMeni' = $(if ($state.BarRail) { '' } else { '0' }) }
     $chg = [ordered]@{}
     foreach ($k in $kv.Keys) { if ([string]$state.IniSaved[$k] -cne [string]$kv[$k]) { $chg[$k] = $kv[$k] } }
     if ($chg.Count -gt 0 -and (Update-IniFile $IniFile $chg)) { foreach ($k in $chg.Keys) { $state.IniSaved[$k] = [string]$chg[$k] } }

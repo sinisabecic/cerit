@@ -118,6 +118,8 @@
     dobija i osnovne sklopove .NET-a, JSON datumi ostaju tekst (ConvertFrom-Json -DateKind String). Prelazak servera na 7.6 je
     opcion: u koraku posla SQL Server Agenta umjesto powershell.exe staviti
         "C:\Program Files\PowerShell\7\pwsh.exe" -NoProfile -ExecutionPolicy Bypass -File "C:\CEROVO\Izvjestaji\Posalji-Izvjestaje.ps1"
+    1.40.0 (Cer IT 4.3.0): izgledTabele.grupe = true - tema tabele vazi i za grupe: u Excelu redovi i naslovi grupa u dvije nijanse
+    teme (umjesto narandzasta / plava / zelena...), jezicci listova (kartice) u boji teme; u PDF-u trake grupa u boji teme.
 
     Adresa SQL servera i baza su u fajlu Posalji-Izvjestaje.ini pored skripte (1.33.1 - nisu u kodu):
         Server = <server,port>     (kao u SSMS-u)
@@ -145,7 +147,7 @@ $ErrorActionPreference = 'Stop'
 $Here    = Split-Path -Parent $MyInvocation.MyCommand.Path
 $PwdFile = Join-Path $Here 'smtp.lozinka'
 $LogFile = Join-Path $Here 'izvjestaji.log'
-$Version = '1.39.0'
+$Version = '1.40.0'
 $DocOrg = 'IT sektor Podgorica'                         # 1.33.0: potpis u futeru PDF-a (umjesto naziva i verzije skripte)
 
 function Write-FileLog([string]$text) {
@@ -423,7 +425,7 @@ function Get-TblMix([string]$a, [string]$b, [double]$t) {
     return ('#{0:X2}{1:X2}{2:X2}' -f $c[0], $c[1], $c[2])
 }
 # tema (kljuc iz $TblThemes), zaglavlje, naizmjenicni redovi, linije, gustina -> boje; nepoznata tema = $null (izgled kao ranije)
-function Get-TblLook($tema, $zag, $zebra, $lin, $gust = $null) {
+function Get-TblLook($tema, $zag, $zebra, $lin, $gust = $null, $grupe = $null) {
     $t = ([string]$tema).Trim().ToUpperInvariant()
     if (-not $t -or -not $TblThemes.Contains($t)) { return $null }
     $th = $TblThemes[$t]
@@ -437,6 +439,7 @@ function Get-TblLook($tema, $zag, $zebra, $lin, $gust = $null) {
     $zb = $true
     if ($null -ne $zebra) { $zb = @('0', 'false', 'ne', 'no', 'off') -notcontains ([string]$zebra).Trim().ToLowerInvariant() }
     $r = @{ Tema = $t; Zaglavlje = $z; Zebra = $zb; Linije = $l; Gustina = $g; Base = $base; Deep = $deep; Light = $light; ZebraBg = $zeb; Grid = '#D3D8DE'; HeadBox = $false }
+    $r.Grupe = ($null -ne $grupe -and @('1', 'true', 'da', 'yes', 'on') -contains ([string]$grupe).Trim().ToLowerInvariant())     # 4.3.0 / 1.40.0: tema i za grupe
     switch ($z) {
         'PUNO'     { $r.HeadBg = $base;     $r.HeadFg = '#FFFFFF'; $r.HeadLine = $deep;     $r.HeadLineW = 0.8 }
         'TAMNO'    { $r.HeadBg = $deep;     $r.HeadFg = '#FFFFFF'; $r.HeadLine = $base;     $r.HeadLineW = 1.8 }
@@ -447,6 +450,20 @@ function Get-TblLook($tema, $zag, $zebra, $lin, $gust = $null) {
     }
     switch ($g) { 'ZBIJENO' { $r.PdfFont = 6.8; $r.PdfPad = 2.2 } 'PROZRACNO' { $r.PdfFont = 8.2; $r.PdfPad = 4.6 } default { $r.PdfFont = 0; $r.PdfPad = 0 } }
     return $r
+}
+# 4.3.0 / 1.40.0: boje grupa u Excelu (@(stavka, naslov grupe) kao $XlsxPalette, isti broj boja jer od njega zavise indeksi stilova).
+# Bez izgleda ili bez opcije Grupe = dosadasnje boje; sa opcijom: grupe naizmjenicno u dvije nijanse teme. -Hex: '#RRGGBB' umjesto 'FFRRGGBB'.
+function Get-TblGroupPal($look, [switch]$Hex) {
+    $out = New-Object System.Collections.ArrayList
+    $on = ($null -ne $look -and [bool]$look.Grupe)
+    $a = $null; $b = $null
+    if ($on) { $a = @([string]$look.ZebraBg, [string]$look.Light); $b = @('#FFFFFF', (Get-TblMix ([string]$look.Light) ([string]$look.Base) 0.2)) }
+    for ($k = 0; $k -lt $XlsxPalette.Count; $k++) {
+        $pr = $(if (-not $on) { @(('#' + ([string]$XlsxPalette[$k][0]).Substring(2)), ('#' + ([string]$XlsxPalette[$k][1]).Substring(2))) } elseif ($k % 2) { $b } else { $a })
+        if ($Hex) { [void]$out.Add(@($pr[0].ToUpperInvariant(), $pr[1].ToUpperInvariant())) }
+        else { [void]$out.Add(@(('FF' + $pr[0].TrimStart('#').ToUpperInvariant()), ('FF' + $pr[1].TrimStart('#').ToUpperInvariant()))) }
+    }
+    return , $out.ToArray()
 }
 # izgled tabele u gotov Excel (dijelovi paketa prije zapisa): stil zaglavlja kolona (drugi stil u cellXfs) dobija svoj font, podlogu i
 # liniju (OKVIR: okvir oko svake celije zaglavlja); listovi sa tabelom (autoFilter) uslovno formatiranje - naizmjenicni redovi (ne u
@@ -692,6 +709,8 @@ function Write-Xlsx([string]$path, [string]$sheetName, [string[]]$headers, $rows
     # listovi sa podacima: jedan (obicna tabela, grupe u bojama) ili po jedan za svaku grupu - kartice (Cer IT 3.31.0 / skripta 1.18.0);
     # vise od 100 grupa na posebnim listovima nije pregledno - tada su grupe u bojama na jednom listu
     $groupsOk = ($null -ne $layout -and @($layout.Groups).Count -gt 0)
+    $XlsxPalette = Get-TblGroupPal $TblLook                                     # 4.3.0 / 1.40.0: boje grupa (lokalno; tema ako je izabrano Grupe)
+    $tabTheme = $(if ($null -ne $TblLook -and $TblLook.Grupe) { 'FF' + ([string]$TblLook.Base).TrimStart('#').ToUpperInvariant() } else { '' })
     $specs = New-Object System.Collections.ArrayList
     if ($groupsOk -and $layout.Sheets -and @($layout.Groups).Count -le 100) {
         $used = @{ 'sumarno' = 1; 'analitika' = 1; 'history' = 1 }
@@ -701,7 +720,7 @@ function Write-Xlsx([string]$path, [string]$sheetName, [string[]]$headers, $rows
             foreach ($vals in $grp.Rows) { [void]$lines.Add(@{ Kind = 'data'; Vals = $vals; Pal = -1 }) }
             $nm = [string]$grp.Key
             if (-not $nm) { $nm = [string]$grp.Title }
-            [void]$specs.Add(@{ Name = (Get-XlsxSheetName $nm $used); Lines = $lines; Tab = $XlsxPalette[$gi % $XlsxPalette.Count][1] })
+            [void]$specs.Add(@{ Name = (Get-XlsxSheetName $nm $used); Lines = $lines; Tab = $(if ($tabTheme) { $tabTheme } else { $XlsxPalette[$gi % $XlsxPalette.Count][1] }) })
             $gi++
         }
     } else {
@@ -2914,7 +2933,7 @@ function Get-RuleTblLook($raw) {
     $k = $null
     try { $k = $raw.izgledTabele } catch { $k = $null }
     if ($null -eq $k) { return $null }
-    return (Get-TblLook $k.tema $k.zaglavlje $k.zebra $k.linije $k.gustina)
+    return (Get-TblLook $k.tema $k.zaglavlje $k.zebra $k.linije $k.gustina $k.grupe)                 # 1.40.0: grupe
 }
 function Get-RuleParams($rule) {
     $p = $null
@@ -4117,7 +4136,8 @@ function ConvertTo-PdfData([string[]]$heads, $rows, $layout, $pics) {
     if ($null -ne $layout -and @($layout.Groups).Count -gt 0) {
         $gi = 0
         foreach ($g in $layout.Groups) {
-            [void]$src.Add(@{ Band = $(if ($g.Title) { [string]$g.Title } else { [string]$g.Key }); Color = ('#' + $ChartColors[$gi % $ChartColors.Count]) })
+            $bc = $(if ($null -ne $TblLook -and $TblLook.Grupe) { [string]$TblLook.Base } else { '#' + $ChartColors[$gi % $ChartColors.Count] })      # 1.40.0: tema i za grupe
+            [void]$src.Add(@{ Band = $(if ($g.Title) { [string]$g.Title } else { [string]$g.Key }); Color = $bc })
             foreach ($x in $g.Rows) { [void]$src.Add(@{ Vals = $x }) }
             $gi++
         }

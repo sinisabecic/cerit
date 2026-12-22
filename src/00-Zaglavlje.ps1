@@ -1,6 +1,6 @@
 ﻿<#
     Cer IT - alati za Pantheon ERP (CEROVO): Pokreni SSMS, Sesije i odjava, Negativne zalihe, Operacije, Sifarnici,
-    Podesavanja   -   WPF / macOS izgled   -   4.2.0
+    Podesavanja   -   WPF / macOS izgled   -   4.3.0
 
     - Sva podesavanja su u config.ini pored skripte (ili pored .exe-a): licenca, nalog, lozinka,
       server/baza, putanja SSMS-a, kolone i boje tabele Sesije, putanja audit loga.
@@ -43,6 +43,14 @@
     Pokrenut u Windows PowerShellu 5.1 sam se ponovo pokrene u pwsh.exe 7.6 (ako je instaliran), inace poruka sa uputstvom.
 
     Istorija:
+    4.3.0  - Nacrti izgleda dokumenata (PDF i stampa iz prozora dokumenta): Klasican (dosadasnji, bez promjena) i pet novih -
+             Moderan, Minimalisticki, Elegantan, Snazan, Svjez 2027; u prozoru PDF i stampa pregled prve strane sa podacima
+             dokumenta, slicice nacrta, 9 boja, "Uvijek ovaj izgled za vrstu" ([Ispis] Nacrti); opis nacrta u
+             resursi\nacrti-ispisa.xml, svoji nacrti u nacrti-ispisa.xml pored config.ini. Pravila izvjestaja: "Tema vazi i za
+             grupe" (izgledTabele.grupe, server 1.40.0). Zanimljivosti: najvise 1.500 preuzetih (najstarije se brisu), brze
+             ucitavanje i redoslijed, zauzece fajlova u Podesavanjima. Zaglavlje bocnog menija (logo) po izboru u boji vrha
+             prozora ([Izgled] VrhMeni). Pretraga: siri i udobniji redovi, ikonica u kvadratu, blaza oznaka izabranog reda,
+             spinner u polju dok se trazi u bazi. Krugovi boja u izgledu tabele su pravi krugovi.
     4.2.0  - Da li ste znali?: kartica u redu sa prognozom (ili ispod / iznad nje, ili na dnu Pocetne), bez brojaca i trake,
              288 ugradjenih zanimljivosti, nasumicno i bez ponavljanja vidjenih (zanimljivosti-vidjene.txt), dopuna sa interneta
              u pozadini (Wikipedia bs - Na danasnji dan, Wikipedia sr - Da li ste znali latinicom, dodatna zbirka sa https adrese)

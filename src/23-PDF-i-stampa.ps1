@@ -3,6 +3,7 @@
 #  PDF I STAMPA DOKUMENATA (narudzbenice i dokumenti): Cer IT 3.2
 #  Crta se preko System.Drawing.Printing: Pregled (PrintPreviewDialog), Stampa (izbor stampaca),
 #  PDF ("Microsoft Print to PDF", u fajl bez dijaloga). Zaglavlje: Podesavanja - Podaci o kompaniji.
+#  4.3.0: nacrti izgleda (Moderan, Minimalisticki, Elegantan, Snazan, Svjez 2027) sa pregledom u prozoru - vidi NACRTI dolje.
 # =====================================================================
 Add-Type -AssemblyName System.Drawing
 Add-Type -AssemblyName System.Windows.Forms
@@ -217,6 +218,7 @@ function Write-PrnFooter($g, $p, $e) {
 # Jedna stranica (poziva je PrintDocument): stavke se prelamaju preko stranica, opis moze preci na sljedecu
 function Invoke-PrnPage($e) {
     if ($state.Prn.D.Kind -eq 'P') { Invoke-PrnPagePopis $e; return }
+    if ($state.Prn.Opts.Design -and $state.Prn.Opts.Design -ne 'KLASIK') { Invoke-PrnPageX $e; return }      # 4.3.0: nacrt (dolje); Klasican kao ranije
     $p = $state.Prn
     $g = $e.Graphics
     $g.PageUnit = [System.Drawing.GraphicsUnit]::Display
@@ -544,6 +546,726 @@ function Get-PrnCompanyDb($conn) {
     return $state.PrnCompDb
 }
 
+# =====================================================================
+#  4.3.0: NACRTI IZGLEDA DOKUMENATA (2027) - isti podaci, drugaciji oblik ispisa. Klasican (dosadasnji) ispis gore ostaje
+#  kakav je bio; nacrt se bira u prozoru PDF i stampa (pregled prve strane sa podacima dokumenta) i po izboru pamti za
+#  vrstu dokumenta (config.ini [Ispis] Nacrti = vrsta:NACRT:RRGGBB;...). Opis nacrta: resursi\nacrti-ispisa.xml, a fajl
+#  nacrti-ispisa.xml pored config.ini dodaje svoje ili mijenja ugradjene (isti id). Popis (inventar) ostaje klasican.
+#  Crtanje ide kroz male funkcije Px* (System.Drawing; $p.Rec = snimak koraka umjesto crtanja - provjera bez Windowsa).
+# =====================================================================
+$PrnAccents = [ordered]@{ '#E8830C' = 'Narandžasta (CEROVO)'; '#2563EB' = 'Plava'; '#0F7B8A' = 'Tirkizna'; '#059669' = 'Zelena'; '#7C3AED' = 'Ljubičasta'
+                          '#9F1239' = 'Bordo'; '#1E3A5F' = 'Tamnoplava'; '#334155' = 'Grafit'; '#111827' = 'Crna' }
+$PrnZag = @('KARTICA', 'MINIMAL', 'CENTAR', 'TRAKA', 'STRIPE')
+$PrnTab = @('ZEBRA', 'LINIJE', 'TAMNA', 'PILL', 'DUPLA')
+$PrnZbir = @('KARTICA', 'LINIJE', 'TRAKA')
+$PrnHexRx = '^#[0-9A-Fa-f]{6}$'
+
+# Nacrti: Klasican + ugradjeni iz XML-a + svoji pored config.ini (kes; -Reload procita ponovo)
+function Get-PrnDesigns([switch]$Reload) {
+    if ($null -ne $state.PrnDesigns -and -not $Reload) { return $state.PrnDesigns }
+    $list = [ordered]@{}
+    $list['KLASIK'] = @{ Id = 'KLASIK'; Naziv = 'Klasičan'; Opis = 'Dosadašnji izgled, bez ikakvih promjena.'; Akcent = ''; Own = $false }
+    $srcs = New-Object System.Collections.ArrayList
+    try { [void]$srcs.Add(@{ Own = $false; Text = (Get-CerText 'resursi\nacrti-ispisa.xml') }) } catch { }
+    try {
+        $own = Join-Path (Split-Path -Parent $IniFile) 'nacrti-ispisa.xml'
+        if (Test-Path -LiteralPath $own) { [void]$srcs.Add(@{ Own = $true; Text = [IO.File]::ReadAllText($own, [Text.Encoding]::UTF8) }) }
+    } catch { }
+    foreach ($src in $srcs) {
+        $x = $null
+        try { $x = [xml]$src.Text } catch { continue }
+        foreach ($n in @($x.SelectNodes('/nacrti/nacrt'))) {
+            $id = ([string]$n.GetAttribute('id')).Trim().ToUpperInvariant()
+            if ($id -notmatch '^[A-Z0-9_]{2,20}$' -or $id -eq 'KLASIK') { continue }
+            $at = { param($k, $def) $v = ([string]$n.GetAttribute($k)).Trim(); if ($v) { return $v } return $def }
+            $num = { param($k, [double]$def, [double]$lo, [double]$hi) $v = 0.0
+                if ([double]::TryParse((& $at $k ''), [Globalization.NumberStyles]::Float, $PrnEn, [ref]$v) -and $v -ge $lo -and $v -le $hi) { return $v } return $def }
+            $pick = { param($k, $all) $v = (& $at $k '').ToUpperInvariant(); if ($all -contains $v) { return $v } return $all[0] }
+            $font = & $at 'font' 'Segoe UI'
+            $ak = & $at 'akcent' '#2563EB'; if ($ak -notmatch $PrnHexRx) { $ak = '#2563EB' }
+            $ak2 = & $at 'akcent2' ''; if ($ak2 -notmatch $PrnHexRx) { $ak2 = '' }
+            $list[$id] = @{
+                Id = $id; Naziv = (& $at 'naziv' $id); Opis = (& $at 'opis' ''); Own = [bool]$src.Own
+                Font = $font; FontH = (& $at 'fontNaslov' $font); StilH = (& $at 'naslovStil' '').ToUpperInvariant(); Size = (& $num 'velicina' 7.6 6.5 9)
+                Akcent = $ak.ToUpperInvariant(); Akcent2 = $ak2.ToUpperInvariant()
+                Zag = (& $pick 'zaglavlje' $PrnZag); Tab = (& $pick 'tabela' $PrnTab); Zbir = (& $pick 'zbir' $PrnZbir); R = (& $num 'uglovi' 6 0 16)
+            }
+        }
+    }
+    $state.PrnDesigns = $list
+    return $list
+}
+# Zapamceni nacrti po vrsti dokumenta (config.ini [Ispis] Nacrti): @{ '3000' = @{ Id; Akcent } }
+function Get-PrnDesignMap {
+    $m = @{}
+    foreach ($part in ([string]$state.IniSaved['Ispis/Nacrti']).Split(';')) {
+        $a = $part.Trim().Split(':')
+        if ($a.Count -lt 2 -or -not $a[0].Trim()) { continue }
+        $hx = $(if ($a.Count -ge 3 -and ('#' + $a[2].Trim()) -match $PrnHexRx) { '#' + $a[2].Trim().ToUpperInvariant() } else { '' })
+        $m[$a[0].Trim()] = @{ Id = $a[1].Trim().ToUpperInvariant(); Akcent = $hx }
+    }
+    return $m
+}
+function Set-PrnDesignFor([string]$vrsta, [string]$id, [string]$accent) {
+    $vrsta = $vrsta.Trim()
+    if (-not $vrsta) { return $false }
+    $m = Get-PrnDesignMap
+    if (-not $id -or $id -eq 'KLASIK') { $m.Remove($vrsta) } else { $m[$vrsta] = @{ Id = $id; Akcent = $accent } }
+    $txt = (@($m.Keys | Sort-Object | ForEach-Object { "$($_):$($m[$_].Id)$(if ($m[$_].Akcent) { ':' + $m[$_].Akcent.TrimStart('#') })" }) -join ';')
+    if (Update-IniFile $IniFile ([ordered]@{ 'Ispis/Nacrti' = $txt })) { $state.IniSaved['Ispis/Nacrti'] = $txt; return $true }
+    return $false
+}
+
+# ---------- crtanje: male funkcije (System.Drawing ili snimak) ----------
+function Get-PxColor([string]$c) {
+    $h = $c.TrimStart('#')
+    $a = 255
+    if ($h.Length -eq 8) { $a = [Convert]::ToInt32($h.Substring(0, 2), 16); $h = $h.Substring(2) }
+    return [System.Drawing.Color]::FromArgb($a, [Convert]::ToInt32($h.Substring(0, 2), 16), [Convert]::ToInt32($h.Substring(2, 2), 16), [Convert]::ToInt32($h.Substring(4, 2), 16))
+}
+function Get-PxBrush($p, [string]$c) {
+    if (-not $p.Brushes.ContainsKey($c)) { $p.Brushes[$c] = New-Object System.Drawing.SolidBrush((Get-PxColor $c)) }
+    return $p.Brushes[$c]
+}
+function Get-PxPen($p, [string]$c, [double]$w) {
+    $k = "$c|$w"
+    if (-not $p.Pens.ContainsKey($k)) { $p.Pens[$k] = New-Object System.Drawing.Pen((Get-PxColor $c), [single]$w) }
+    return $p.Pens[$k]
+}
+function Get-PxFont($p, [string]$fam, [double]$size, [string]$style = '') {
+    $k = "$fam|$size|$style"
+    if ($p.Fonts.ContainsKey($k)) { return $p.Fonts[$k] }
+    if ($p.Rec) { $f = @{ Fam = $fam; Size = $size; Style = $style } }
+    else {
+        $st = [System.Drawing.FontStyle]::Regular
+        if ($style.Contains('B')) { $st = $st -bor [System.Drawing.FontStyle]::Bold }
+        if ($style.Contains('I')) { $st = $st -bor [System.Drawing.FontStyle]::Italic }
+        $f = $null
+        try { $f = New-Object System.Drawing.Font($fam, [single]$size, $st) } catch { $f = $null }
+        if ($null -eq $f -or $f.Name -ne $fam) {                       # font nije instaliran - Segoe UI iste velicine
+            if ($null -ne $f) { $f.Dispose() }
+            $f = New-Object System.Drawing.Font('Segoe UI', [single]$size, $st)
+        }
+    }
+    $p.Fonts[$k] = $f
+    return $f
+}
+function Get-PxH($p, $f) {
+    if ($p.Rec) { return $f.Size * $(if ($f.Fam -like 'Georgia*') { 1.58 } elseif ($f.Fam -like 'Bahnschrift*') { 1.67 } else { 1.85 }) }
+    return [double]$f.GetHeight($p.G)
+}
+function Get-PxW($p, [string]$s, $f, [double]$track = 0) {
+    if (-not $s) { return 0.0 }
+    if ($p.Rec) {
+        $k = $(if ($f.Style.Contains('B')) { 0.6 } else { 0.55 })
+        if ($f.Fam -like 'Georgia*') { $k += 0.04 } elseif ($f.Fam -like 'Bahnschrift*') { $k -= 0.05 } elseif ($f.Fam -like '*Light') { $k -= 0.02 }
+        return $s.Length * $f.Size * 1.389 * $k + $track * ($s.Length - 1)
+    }
+    if ($track -gt 0) { $t = 0.0; foreach ($ch in $s.ToCharArray()) { $t += [double]$p.G.MeasureString([string]$ch, $f, 100000, $p.Fmt0).Width }; return $t + $track * ($s.Length - 1) }
+    return [double]$p.G.MeasureString($s, $f, 100000, $p.Fmt0).Width
+}
+# tekst u polju sirine $w (L / R / C), u jednom redu (predugacak: ...); $track = razmak izmedju slova (razmaknuta VELIKA slova)
+function Write-PxText($p, [string]$s, $f, [double]$x, [double]$y, [double]$w, [string]$a = 'L', [string]$c = '#1F2328', [double]$track = 0) {
+    if (-not $s) { return }
+    if ($p.Rec) { [void]$p.G.Add(@{ Op = 'T'; S = $s; Fam = $f.Fam; Size = $f.Size; Style = $f.Style; X = $x; Y = $y; W = $w; A = $a; C = $c; Tr = $track }); return }
+    $br = Get-PxBrush $p $c
+    if ($track -gt 0) {
+        $tot = Get-PxW $p $s $f $track
+        $xx = $(switch ($a) { 'R' { $x + $w - $tot } 'C' { $x + ($w - $tot) / 2 } default { $x } })
+        foreach ($ch in $s.ToCharArray()) {
+            $p.G.DrawString([string]$ch, $f, $br, [single]$xx, [single]$y, $p.Fmt0)
+            $xx += [double]$p.G.MeasureString([string]$ch, $f, 100000, $p.Fmt0).Width + $track
+        }
+        return
+    }
+    $fmt = $(switch ($a) { 'R' { $p.FmtR } 'C' { $p.FmtC } default { $p.FmtL } })
+    $p.G.DrawString($s, $f, $br, (New-Object System.Drawing.RectangleF([single]$x, [single]$y, [single]$w, [single]((Get-PxH $p $f) + 2))), $fmt)
+}
+function New-PxRound([double]$x, [double]$y, [double]$w, [double]$h, [double]$r) {
+    $gp = New-Object System.Drawing.Drawing2D.GraphicsPath
+    $d = [Math]::Min(2 * $r, [Math]::Min($w, $h))
+    $gp.AddArc([single]$x, [single]$y, [single]$d, [single]$d, 180, 90)
+    $gp.AddArc([single]($x + $w - $d), [single]$y, [single]$d, [single]$d, 270, 90)
+    $gp.AddArc([single]($x + $w - $d), [single]($y + $h - $d), [single]$d, [single]$d, 0, 90)
+    $gp.AddArc([single]$x, [single]($y + $h - $d), [single]$d, [single]$d, 90, 90)
+    $gp.CloseFigure()
+    return $gp
+}
+function Add-PxFill($p, [double]$x, [double]$y, [double]$w, [double]$h, [string]$c, [double]$r = 0) {
+    if ($w -le 0 -or $h -le 0) { return }
+    if ($p.Rec) { [void]$p.G.Add(@{ Op = 'F'; X = $x; Y = $y; W = $w; H = $h; C = $c; R = $r }); return }
+    if ($r -gt 0.5) { $gp = New-PxRound $x $y $w $h $r; $p.G.FillPath((Get-PxBrush $p $c), $gp); $gp.Dispose() }
+    else { $p.G.FillRectangle((Get-PxBrush $p $c), [single]$x, [single]$y, [single]$w, [single]$h) }
+}
+function Add-PxBox($p, [double]$x, [double]$y, [double]$w, [double]$h, [string]$c, [double]$lw = 0.8, [double]$r = 0) {
+    if ($p.Rec) { [void]$p.G.Add(@{ Op = 'B'; X = $x; Y = $y; W = $w; H = $h; C = $c; LW = $lw; R = $r }); return }
+    if ($r -gt 0.5) { $gp = New-PxRound $x $y $w $h $r; $p.G.DrawPath((Get-PxPen $p $c $lw), $gp); $gp.Dispose() }
+    else { $p.G.DrawRectangle((Get-PxPen $p $c $lw), [single]$x, [single]$y, [single]$w, [single]$h) }
+}
+function Add-PxLine($p, [double]$x1, [double]$y1, [double]$x2, [double]$y2, [string]$c, [double]$lw = 0.6) {
+    if ($p.Rec) { [void]$p.G.Add(@{ Op = 'L'; X = $x1; Y = $y1; X2 = $x2; Y2 = $y2; C = $c; LW = $lw }); return }
+    $p.G.DrawLine((Get-PxPen $p $c $lw), [single]$x1, [single]$y1, [single]$x2, [single]$y2)
+}
+# logo u okvir $mw x $mh (L / R / C); vraca @(sirina, visina) nacrtanog
+function Add-PxLogo($p, [double]$x, [double]$y, [double]$mw, [double]$mh, [string]$a = 'L') {
+    if (-not $p.Opts.Logo -or $null -eq $p.Logo) { return @(0.0, 0.0) }
+    $iw0 = $(if ($p.Rec) { [double]$p.Logo.W } else { [double]$p.Logo.Width }); $ih0 = $(if ($p.Rec) { [double]$p.Logo.H } else { [double]$p.Logo.Height })
+    $sc = [Math]::Min($mw / $iw0, $mh / $ih0)
+    $iw = $iw0 * $sc; $ih = $ih0 * $sc
+    $xx = $(switch ($a) { 'R' { $x + $mw - $iw } 'C' { $x + ($mw - $iw) / 2 } default { $x } })
+    if ($p.Rec) { [void]$p.G.Add(@{ Op = 'I'; X = $xx; Y = $y; W = $iw; H = $ih }) }
+    else { $p.G.DrawImage($p.Logo, [single]$xx, [single]$y, [single]$iw, [single]$ih) }
+    return @($iw, $ih)
+}
+function Split-PxLines($p, [string]$text, $f, [double]$width) {
+    $out = New-Object System.Collections.ArrayList
+    foreach ($para in ($text -split "`n")) {
+        $para = $para.TrimEnd()
+        if (-not $para) { [void]$out.Add(''); continue }
+        $line = ''
+        foreach ($word in ($para -split ' ')) {
+            $try = $(if ($line) { "$line $word" } else { $word })
+            if ((Get-PxW $p $try $f) -le $width) { $line = $try; continue }
+            if ($line) { [void]$out.Add($line) }
+            $line = $word
+            while ((Get-PxW $p $line $f) -gt $width -and $line.Length -gt 1) {
+                $k = $line.Length - 1
+                while ($k -gt 1 -and (Get-PxW $p $line.Substring(0, $k) $f) -gt $width) { $k-- }
+                [void]$out.Add($line.Substring(0, $k)); $line = $line.Substring($k)
+            }
+        }
+        if ($line) { [void]$out.Add($line) }
+    }
+    return , $out
+}
+function Clear-PxCache {
+    $p = $state.Prn
+    if ($null -eq $p) { return }
+    if (-not $p.Rec) {
+        foreach ($k in @('Fonts', 'Brushes', 'Pens')) { if ($p[$k]) { foreach ($o in $p[$k].Values) { try { $o.Dispose() } catch { } } } }
+        foreach ($k in @('FmtL', 'FmtR', 'FmtC', 'Fmt0')) { if ($p[$k]) { try { $p[$k].Dispose() } catch { } } }
+    }
+    $p.Fonts = @{}; $p.Brushes = @{}; $p.Pens = @{}; $p.X = $null; $p.FmtL = $null
+}
+
+# ---------- nacrt: boje, fontovi i tekstovi za jedan prolaz ----------
+function Initialize-PxDesign($p) {
+    if ($null -ne $p.X) { return }
+    if ($null -eq $p.Fonts) { $p.Fonts = @{}; $p.Brushes = @{}; $p.Pens = @{} }
+    if (-not $p.Rec -and $null -eq $p.FmtL) {
+        $mk = { param($al) $f = New-Object System.Drawing.StringFormat([System.Drawing.StringFormat]::GenericTypographic); $f.Alignment = $al
+            $f.Trimming = 'EllipsisCharacter'; $f.FormatFlags = $f.FormatFlags -bor [System.Drawing.StringFormatFlags]::NoWrap; return $f }
+        $p.FmtL = & $mk 'Near'; $p.FmtR = & $mk 'Far'; $p.FmtC = & $mk 'Center'
+        $p.Fmt0 = New-Object System.Drawing.StringFormat([System.Drawing.StringFormat]::GenericTypographic)
+        $p.Fmt0.FormatFlags = $p.Fmt0.FormatFlags -bor [System.Drawing.StringFormatFlags]::MeasureTrailingSpaces
+    }
+    $all = Get-PrnDesigns
+    $d = $all[[string]$p.Opts.Design]
+    if ($null -eq $d -or $d.Id -eq 'KLASIK') { $d = $all[@($all.Keys)[1]] }
+    $acc = $(if ([string]$p.Opts.Accent -match $PrnHexRx) { ([string]$p.Opts.Accent).ToUpperInvariant() } else { $d.Akcent })
+    $s = [double]$d.Size
+    $fb = $d.Font; $fh = $d.FontH; $sh = [string]$d.StilH
+    $Z = @{
+        D = $d; Zag = $d.Zag; Tab = $d.Tab; Zbir = $d.Zbir; R = [double]$d.R
+        Acc = $acc; Acc2 = $(if ($d.Akcent2) { $d.Akcent2 } else { $acc })
+        AccDeep = (Get-TblMix $acc '#000000' 0.32); AccSoft = (Get-TblMix $acc '#FFFFFF' 0.88); AccSoft2 = (Get-TblMix $acc '#FFFFFF' 0.95)
+        AccLight = (Get-TblMix $acc '#FFFFFF' 0.55)
+        Dark = (Get-TblMix '#111827' $acc 0.14); Ink = '#1F2328'; Muted = '#6B7280'; Line = '#E3E6EA'; Soft = '#F4F5F7'; Zebra = '#F7F8FA'
+        FN = (Get-PxFont $p $fb $s); FB = (Get-PxFont $p $fb $s 'B'); FS = (Get-PxFont $p $fb ($s - 1)); FSB = (Get-PxFont $p $fb ($s - 1) 'B')
+        FD = (Get-PxFont $p $fb ($s - 0.6)); FLab = (Get-PxFont $p $fb ($s - 1.7) 'B'); FCust = (Get-PxFont $p $fb ($s + 1.2) 'B')
+        FName = (Get-PxFont $p $fh ($s + 3) $(if ($sh) { $sh } elseif ($fh -eq $fb) { 'B' } else { '' }))
+        FTitle = (Get-PxFont $p $fh $(if ($d.Zag -eq 'MINIMAL') { $s + 16 } elseif ($d.Zag -eq 'STRIPE') { $s + 18 } else { $s + 14 }) $sh)
+        FNum = (Get-PxFont $p $fb ($s + 2.6) 'B'); FTot = (Get-PxFont $p $(if ($d.Zag -eq 'CENTAR' -or $d.Zag -eq 'STRIPE') { $fh } else { $fb }) ($s + 5) 'B')
+        FTotL = (Get-PxFont $p $fb ($s + 0.6) 'B'); FHead = (Get-PxFont $p $fb ($s - 1) 'B')
+    }
+    # tekstovi: firma, kupac, podaci o dokumentu
+    $h = $p.D.H
+    $ca = @(([string]$p.Comp.A -split "`n") | ForEach-Object { $_.Trim() } | Where-Object { $_ })
+    $cb = @(([string]$p.Comp.B -split "`n") | ForEach-Object { $_.Trim() } | Where-Object { $_ })
+    $Z.CompName = $(if ($ca.Count) { $ca[0] } else { '' })
+    $Z.CompDetA = @($ca | Select-Object -Skip 1); $Z.CompDetB = $cb
+    $Z.CompDet = @($Z.CompDetA + $cb)
+    $Z.Num = ([string]$h['Broj']).Trim()
+    $Z.VrstaNaziv = ([string]$h['VrstaNaziv']).Trim()
+    $pcode = (@(([string]$h['DrzavaISO']).Trim(), ([string]$h['Posta']).Trim()) | Where-Object { $_ }) -join '-'
+    $Z.CustName = ([string]$h['KupacNaziv']).Trim()
+    $Z.CustLines = @(@(([string]$h['Adresa']).Trim(), ((@($pcode, ([string]$h['Mjesto']).Trim()) | Where-Object { $_ }) -join '  ')) | Where-Object { $_ })
+    $ids = @()
+    if (([string]$h['PIB']).Trim()) { $ids += 'PIB ' + ([string]$h['PIB']).Trim() }
+    if (([string]$h['PDV']).Trim()) { $ids += 'PDV ' + ([string]$h['PDV']).Trim() }
+    if (([string]$h['Tel']).Trim()) { $ids += 'Tel. ' + ([string]$h['Tel']).Trim() }
+    $Z.CustIds = $ids
+    $meta = New-Object System.Collections.ArrayList
+    if ($h['Datum'] -is [datetime]) { [void]$meta.Add(@('Datum', $h['Datum'].ToString('dd.MM.yyyy'))) }
+    if ($h['Vazenje'] -is [datetime]) { [void]$meta.Add(@('Važi do', $h['Vazenje'].ToString('dd.MM.yyyy'))) }
+    if ($h['RokPlacanja'] -is [datetime]) { [void]$meta.Add(@('Rok plaćanja', $h['RokPlacanja'].ToString('dd.MM.yyyy'))) }
+    [void]$meta.Add(@('Valuta', $p.D.Cur))
+    $Z.Meta = $meta
+    $Z.Clerk = ([string]$h['Odgovorni']).Trim()
+    $p.X = $Z
+}
+# kupac: naziv, adresa, mjesto, PIB / PDV / telefon; vraca visinu (-Measure: bez crtanja)
+function Write-PxCust($p, [double]$x, [double]$y, [double]$w, [string]$a = 'L', [switch]$Measure) {
+    $Z = $p.X; $y0 = $y
+    if ($Z.CustName) {                                                       # dug naziv: najvise dva reda
+        $nl = Split-PxLines $p $Z.CustName $Z.FCust $w
+        for ($i = 0; $i -lt [Math]::Min(2, $nl.Count); $i++) { if (-not $Measure) { Write-PxText $p $nl[$i] $Z.FCust $x $y $w $a $Z.Ink }; $y += (Get-PxH $p $Z.FCust) + 1 }
+    }
+    foreach ($ln in $Z.CustLines) { if (-not $Measure) { Write-PxText $p $ln $Z.FN $x $y $w $a $Z.Ink }; $y += Get-PxH $p $Z.FN }
+    if ($Z.CustIds.Count) {
+        $y += 3
+        foreach ($ln in (Split-PxLines $p ($Z.CustIds -join '   ') $Z.FS $w)) { if (-not $Measure) { Write-PxText $p $ln $Z.FS $x $y $w $a $Z.Muted }; $y += Get-PxH $p $Z.FS }
+    }
+    return $y - $y0
+}
+# oznaka (mala razmaknuta VELIKA slova) i vrijednost ispod; vraca y ispod
+function Write-PxLV($p, [string]$lab, [string]$val, [double]$x, [double]$y, [double]$w, [string]$a = 'L', [string]$lc = '', [string]$vc = '') {
+    $Z = $p.X
+    Write-PxText $p $lab.ToUpper() $Z.FLab $x $y $w $a $(if ($lc) { $lc } else { $Z.Muted }) 0.9
+    $y += (Get-PxH $p $Z.FLab) + 1
+    Write-PxText $p $val $Z.FB $x $y $w $a $(if ($vc) { $vc } else { $Z.Ink })
+    return $y + (Get-PxH $p $Z.FB)
+}
+function Write-PxCompany($p, [double]$x, [double]$y, [double]$w, [string]$a, [string]$nc, [string]$dc, [int]$max = 6) {
+    $Z = $p.X; $y0 = $y
+    if ($Z.CompName) { Write-PxText $p $Z.CompName $Z.FName $x $y $w $a $nc; $y += (Get-PxH $p $Z.FName) + 1 }
+    $i = 0
+    foreach ($ln in $Z.CompDet) { if ($i -ge $max) { break }; Write-PxText $p $ln $Z.FS $x $y $w $a $dc; $y += Get-PxH $p $Z.FS; $i++ }
+    return $y - $y0
+}
+
+# ---------- zaglavlja prve strane (vracaju y ispod) ----------
+function Write-PxTopKartica($p, [double]$PW) {
+    $Z = $p.X; $L = $p.L; $R = $p.R; $W = $R - $L
+    $y0 = 46
+    $lg = Add-PxLogo $p $L $y0 170 62 'L'
+    $ch = Write-PxCompany $p ($L + $W * 0.38) $y0 ($W * 0.62) 'R' $Z.Ink $Z.Muted 5
+    $y = [Math]::Max($y0 + $lg[1], $y0 + $ch) + 14
+    Add-PxLine $p $L $y $R $y $Z.Line 0.8
+    Add-PxFill $p $L ($y - 1.3) 90 2.8 $Z.Acc 1.4
+    $y += 22
+    $ty = $y
+    Write-PxText $p $p.Opts.Title $Z.FTitle $L $ty ($W * 0.52) 'L' $Z.Ink
+    $ty += (Get-PxH $p $Z.FTitle) - 3
+    Write-PxText $p $Z.Num $Z.FNum $L $ty ($W * 0.52) 'L' $Z.Acc
+    $ty += (Get-PxH $p $Z.FNum) + 2
+    if ($Z.VrstaNaziv) { Write-PxText $p $Z.VrstaNaziv $Z.FS $L $ty ($W * 0.52) 'L' $Z.Muted; $ty += Get-PxH $p $Z.FS }
+    $cx = $L + $W * 0.55; $cw = $W * 0.45
+    $chh = Write-PxCust $p ($cx + 16) 0 ($cw - 32) -Measure
+    $hh = $chh + (Get-PxH $p $Z.FLab) + 30
+    Add-PxFill $p $cx $y $cw $hh $Z.Soft $Z.R
+    Write-PxText $p 'KUPAC' $Z.FLab ($cx + 16) ($y + 12) ($cw - 32) 'L' $Z.Acc 1.1
+    [void](Write-PxCust $p ($cx + 16) ($y + 14 + (Get-PxH $p $Z.FLab) + 3) ($cw - 32))
+    $y = [Math]::Max($ty, $y + $hh) + 16
+    $items = New-Object System.Collections.ArrayList
+    foreach ($m in $Z.Meta) { [void]$items.Add($m) }
+    if ($Z.Clerk) { [void]$items.Add(@('Odgovorno lice', $Z.Clerk)) }
+    $sh = (Get-PxH $p $Z.FLab) + (Get-PxH $p $Z.FB) + 20
+    Add-PxBox $p $L $y $W $sh $Z.Line 0.8 $Z.R
+    $iw = $W / $items.Count
+    for ($i = 0; $i -lt $items.Count; $i++) {
+        $ix = $L + $i * $iw
+        if ($i -gt 0) { Add-PxLine $p $ix ($y + 9) $ix ($y + $sh - 9) $Z.Line 0.8 }
+        [void](Write-PxLV $p $items[$i][0] $items[$i][1] ($ix + 14) ($y + 9) ($iw - 24))
+    }
+    return $y + $sh + 18
+}
+function Write-PxTopMinimal($p, [double]$PW) {
+    $Z = $p.X; $L = $p.L; $R = $p.R; $W = $R - $L
+    $y0 = 50
+    $lg = Add-PxLogo $p ($R - 140) $y0 140 52 'R'
+    $ch = Write-PxCompany $p $L $y0 ($W * 0.6) 'L' $Z.Ink $Z.Muted 5
+    $y = [Math]::Max($y0 + $lg[1], $y0 + $ch) + 44
+    Write-PxText $p $p.Opts.Title.ToUpper() $Z.FTitle $L $y ($W * 0.62) 'L' $Z.Ink 5
+    $th = Get-PxH $p $Z.FTitle
+    Write-PxText $p $Z.Num $Z.FNum ($L + $W * 0.5) ($y + $th - (Get-PxH $p $Z.FNum) - 4) ($W * 0.5) 'R' $Z.Muted
+    $y += $th + 8
+    Add-PxLine $p $L $y $R $y $Z.Ink 1.1
+    $y += 18
+    $c1 = $L; $c2 = $L + $W * 0.5; $c3 = $L + $W * 0.75
+    Write-PxText $p 'KUPAC' $Z.FLab $c1 $y ($W * 0.45) 'L' $Z.Muted 0.9
+    $y1 = $y + (Get-PxH $p $Z.FLab) + 3
+    $y1 += Write-PxCust $p $c1 $y1 ($W * 0.45)
+    $y2 = $y
+    foreach ($m in @($Z.Meta | Select-Object -First 2)) { $y2 = (Write-PxLV $p $m[0] $m[1] $c2 $y2 ($W * 0.23)) + 8 }
+    $y3 = $y
+    foreach ($m in @($Z.Meta | Select-Object -Skip 2)) { $y3 = (Write-PxLV $p $m[0] $m[1] $c3 $y3 ($W * 0.25)) + 8 }
+    if ($Z.Clerk) { $y3 = (Write-PxLV $p 'Odgovorno lice' $Z.Clerk $c3 $y3 ($W * 0.25)) + 8 }
+    return [Math]::Max([Math]::Max($y1, $y2), $y3) + 22
+}
+function Write-PxTopCentar($p, [double]$PW) {
+    $Z = $p.X; $L = $p.L; $R = $p.R; $W = $R - $L
+    $y = 40
+    $lg = Add-PxLogo $p $L $y $W 54 'C'
+    if ($lg[1] -gt 0) { $y += $lg[1] + 8 }
+    if ($Z.CompName) { Write-PxText $p $Z.CompName $Z.FName $L $y $W 'C' $Z.Acc; $y += (Get-PxH $p $Z.FName) + 1 }
+    if ($Z.CompDet.Count) {                                                  # redovi teksta A pa B, svaki spojen tackom (najvise 4 reda)
+        $i = 0
+        foreach ($grp in @($Z.CompDetA, $Z.CompDetB)) {
+            if (@($grp).Count -eq 0) { continue }
+            foreach ($ln in (Split-PxLines $p (@($grp) -join '  ·  ') $Z.FS ($W * 0.9))) { if ($i -ge 4) { break }; Write-PxText $p $ln $Z.FS $L $y $W 'C' $Z.Muted; $y += Get-PxH $p $Z.FS; $i++ }
+        }
+    }
+    $y += 10
+    Add-PxLine $p $L $y $R $y $Z.Acc 1.6
+    Add-PxLine $p $L ($y + 3.6) $R ($y + 3.6) $Z.Acc 0.5
+    $y += 26
+    if ($Z.VrstaNaziv) { Write-PxText $p $Z.VrstaNaziv.ToUpper() $Z.FLab $L $y $W 'C' $Z.Acc2 2.2; $y += (Get-PxH $p $Z.FLab) + 4 }
+    Write-PxText $p $p.Opts.Title $Z.FTitle $L $y $W 'C' $Z.Ink
+    $y += (Get-PxH $p $Z.FTitle) - 2
+    Write-PxText $p "br. $($Z.Num)" $Z.FNum $L $y $W 'C' $Z.Acc2
+    $y += (Get-PxH $p $Z.FNum) + 22
+    $mid = $L + $W / 2
+    $fi = Get-PxFont $p $Z.D.FontH ($Z.D.Size + 1.2) 'I'
+    Write-PxText $p 'Kupac' $fi $L $y ($W / 2 - 20) 'L' $Z.Acc2
+    $y1 = $y + (Get-PxH $p $fi) + 3
+    $y1 += Write-PxCust $p $L $y1 ($W / 2 - 24)
+    Write-PxText $p 'Podaci o dokumentu' $fi ($mid + 24) $y ($W / 2 - 24) 'L' $Z.Acc2
+    $y2 = $y + (Get-PxH $p $fi) + 3
+    $rows = New-Object System.Collections.ArrayList
+    foreach ($m in $Z.Meta) { [void]$rows.Add($m) }
+    if ($Z.Clerk) { [void]$rows.Add(@('Odgovorno lice', $Z.Clerk)) }
+    foreach ($m in $rows) {
+        Write-PxText $p $m[0] $Z.FN ($mid + 24) $y2 ($W / 4) 'L' $Z.Muted
+        Write-PxText $p $m[1] $Z.FB ($mid + 24) $y2 ($W / 2 - 24) 'R' $Z.Ink
+        $y2 += (Get-PxH $p $Z.FN) + 3
+    }
+    $yb = [Math]::Max($y1, $y2)
+    Add-PxLine $p $mid ($y + 2) $mid ($yb - 2) $Z.Line 0.8
+    return $yb + 22
+}
+function Write-PxTopTraka($p, [double]$PW) {
+    $Z = $p.X; $L = $p.L; $R = $p.R; $W = $R - $L
+    $bh = 158
+    Add-PxFill $p 0 0 $PW $bh $Z.Dark
+    Add-PxFill $p 0 $bh $PW 3 $Z.Acc
+    $x = $L
+    if ($p.Opts.Logo -and $null -ne $p.Logo) {
+        $iw0 = $(if ($p.Rec) { [double]$p.Logo.W } else { [double]$p.Logo.Width }); $ih0 = $(if ($p.Rec) { [double]$p.Logo.H } else { [double]$p.Logo.Height })
+        $sc = [Math]::Min(130 / $iw0, 58 / $ih0); $tw = $iw0 * $sc + 20; $th = $ih0 * $sc + 16
+        Add-PxFill $p $L 36 $tw $th '#FFFFFF' ([Math]::Max(4, $Z.R))
+        [void](Add-PxLogo $p ($L + 10) 44 ($iw0 * $sc) ($ih0 * $sc) 'L')
+        $x = $L + $tw + 16
+    }
+    [void](Write-PxCompany $p $x 38 ($W * 0.55 - ($x - $L)) 'L' '#FFFFFF' '#C9CED6' 5)
+    Write-PxText $p $p.Opts.Title.ToUpper() $Z.FTitle ($L + $W * 0.45) 36 ($W * 0.55) 'R' '#FFFFFF' 2.5
+    Write-PxText $p $Z.Num $Z.FNum ($L + $W * 0.45) (36 + (Get-PxH $p $Z.FTitle)) ($W * 0.55) 'R' $Z.AccLight
+    if ($Z.VrstaNaziv) { Write-PxText $p $Z.VrstaNaziv $Z.FS ($L + $W * 0.45) (40 + (Get-PxH $p $Z.FTitle) + (Get-PxH $p $Z.FNum)) ($W * 0.55) 'R' '#C9CED6' }
+    $y = $bh + 28
+    Write-PxText $p 'KUPAC' $Z.FLab $L $y ($W * 0.5) 'L' $Z.Acc 1.1
+    $y1 = $y + (Get-PxH $p $Z.FLab) + 3
+    $y1 += Write-PxCust $p $L $y1 ($W * 0.5)
+    $mx = $L + $W * 0.58; $mw = $W * 0.42
+    $rows = New-Object System.Collections.ArrayList
+    foreach ($m in $Z.Meta) { [void]$rows.Add($m) }
+    if ($Z.Clerk) { [void]$rows.Add(@('Odgovorno lice', $Z.Clerk)) }
+    $y2 = $y
+    foreach ($m in $rows) {
+        Write-PxText $p $m[0] $Z.FN $mx $y2 ($mw / 2) 'L' $Z.Muted
+        Write-PxText $p $m[1] $Z.FB $mx $y2 $mw 'R' $Z.Ink
+        $y2 += (Get-PxH $p $Z.FN) + 4
+        Add-PxLine $p $mx ($y2 - 2) $R ($y2 - 2) $Z.Line 0.6
+    }
+    return [Math]::Max($y1, $y2) + 22
+}
+function Write-PxTopStripe($p, [double]$PW) {
+    $Z = $p.X; $L = $p.L; $R = $p.R; $W = $R - $L
+    $y0 = 46
+    $lg = Add-PxLogo $p ($L + $W * 0.5) $y0 ($W * 0.5) 50 'R'
+    $ry = $y0 + $(if ($lg[1] -gt 0) { $lg[1] + 8 } else { 0 })
+    $ry += Write-PxCompany $p ($L + $W * 0.42) $ry ($W * 0.58) 'R' $Z.Ink $Z.Muted 5
+    Write-PxText $p $p.Opts.Title $Z.FTitle $L ($y0 - 6) ($W * 0.55) 'L' $Z.Ink
+    $ly = $y0 - 6 + (Get-PxH $p $Z.FTitle) - 4
+    Write-PxText $p $Z.Num $Z.FNum $L $ly ($W * 0.55) 'L' $Z.Acc
+    $ly += (Get-PxH $p $Z.FNum) + 10
+    # oznake (datum, rok, valuta) u zaobljenim poljima
+    $px = $L; $ph = (Get-PxH $p $Z.FSB) + 9
+    foreach ($m in $Z.Meta) {
+        $tw = (Get-PxW $p $m[0] $Z.FS) + (Get-PxW $p $m[1] $Z.FSB) + 30
+        if ($px + $tw -gt $L + $W * 0.6 -and $px -gt $L) { $px = $L; $ly += $ph + 6 }
+        Add-PxFill $p $px $ly $tw $ph $Z.AccSoft ($ph / 2)
+        Write-PxText $p $m[0] $Z.FS ($px + 11) ($ly + 4.5) ($tw - 20) 'L' $Z.AccDeep
+        Write-PxText $p $m[1] $Z.FSB ($px + 11) ($ly + 4.5) ($tw - 20) 'R' $Z.AccDeep
+        $px += $tw + 6
+    }
+    $ly += $ph
+    $y = [Math]::Max($ly, $ry) + 18
+    $cw = $W * 0.56
+    $chh = Write-PxCust $p 0 0 ($cw - 40) -Measure
+    $hh = $chh + (Get-PxH $p $Z.FLab) + 28
+    Add-PxFill $p $L $y $cw $hh $Z.AccSoft2 $Z.R
+    Add-PxFill $p $L ($y + 10) 4 ($hh - 20) $Z.Acc 2
+    Write-PxText $p 'KUPAC' $Z.FLab ($L + 20) ($y + 11) ($cw - 40) 'L' $Z.Acc 1.1
+    [void](Write-PxCust $p ($L + 20) ($y + 13 + (Get-PxH $p $Z.FLab) + 3) ($cw - 40))
+    if ($Z.Clerk) { [void](Write-PxLV $p 'Odgovorno lice' $Z.Clerk ($L + $W * 0.62) ($y + 11) ($W * 0.38) 'R') }
+    return $y + $hh + 18
+}
+# zaglavlje druge i sljedecih strana: firma lijevo, dokument i strana desno
+function Write-PxTopSmall($p, [double]$PW) {
+    $Z = $p.X; $L = $p.L; $R = $p.R; $W = $R - $L
+    $dark = ($Z.Zag -eq 'TRAKA')
+    if ($dark) { Add-PxFill $p 0 0 $PW 62 $Z.Dark; Add-PxFill $p 0 62 $PW 2.5 $Z.Acc }
+    $y = $(if ($dark) { 24 } else { 34 })
+    $fc = $(if ($dark) { '#FFFFFF' } else { $Z.Ink }); $mc = $(if ($dark) { '#C9CED6' } else { $Z.Muted })
+    Write-PxText $p $Z.CompName $Z.FB $L $y ($W * 0.5) 'L' $fc
+    $t = "$($p.Opts.Title) $($Z.Num)"
+    $sw = Get-PxW $p "  ·  strana $($p.Page)" $Z.FN
+    Write-PxText $p "  ·  strana $($p.Page)" $Z.FN ($R - $sw - 2) $y ($sw + 2) 'R' $mc
+    Write-PxText $p $t $Z.FB ($L + $W * 0.4) $y ($W * 0.6 - $sw - 2) 'R' $fc
+    if ($dark) { return 86 }
+    $y += (Get-PxH $p $Z.FB) + 8
+    Add-PxLine $p $L $y $R $y $Z.Line 0.8
+    return $y + 14
+}
+
+# ---------- tabela stavki ----------
+function Get-PrnColsX([double]$left, [double]$width) {
+    $spec = @(@('#', 22, 'R'), @('Ident', 64, 'L'), @('Naziv', 0, 'L'), @('Količina', 50, 'R'), @('JM', 28, 'C'), @("Cijena`nsa PDV", 54, 'R'), @("Rabat`n%", 36, 'R'),
+              @("Cijena sa`nrab. i PDV", 62, 'R'), @("PDV`n%", 34, 'R'), @("Iznos`nsa PDV", 72, 'R'))
+    $fixed = 0; foreach ($s in $spec) { $fixed += $s[1] }
+    $x = $left; $cols = @()
+    foreach ($s in $spec) { $w = $(if ($s[1] -gt 0) { $s[1] } else { $width - $fixed }); $cols += @{ Head = $s[0]; X = $x; W = $w; A = $s[2] }; $x += $w }
+    return $cols
+}
+function Write-PxTableHead($p, [double]$y) {
+    $Z = $p.X; $L = $p.L; $R = $p.R; $W = $R - $L; $F = $Z.FHead
+    $lh = Get-PxH $p $F
+    $hh = 2 * $lh + 10
+    $tc = $Z.Ink
+    switch ($Z.Tab) {
+        'ZEBRA'  { Add-PxFill $p $L $y $W $hh $Z.AccSoft ([Math]::Min(6, $Z.R)); $tc = $Z.AccDeep }
+        'TAMNA'  { Add-PxFill $p $L $y $W $hh $Z.Dark ([Math]::Min(4, $Z.R)); $tc = '#FFFFFF' }
+        'PILL'   { Add-PxFill $p $L $y $W $hh $Z.Acc ($hh / 2); $tc = '#FFFFFF' }
+        'LINIJE' { $tc = $Z.Muted }
+        'DUPLA'  { Add-PxLine $p $L $y $R $y $Z.Acc 0.5; $tc = $Z.Acc }
+    }
+    foreach ($c in $p.Cols) {
+        $parts = $c.Head -split "`n"
+        $yy = $y + 5 + $(if ($parts.Count -eq 1) { $lh / 2 } else { 0 })
+        $pad = $(if ($Z.Tab -eq 'PILL' -and $c.X -eq $L) { 10 } else { 3 })
+        foreach ($pt in $parts) { Write-PxText $p $pt $F ($c.X + $pad) $yy ($c.W - $pad - 4) $c.A $tc; $yy += $lh }
+    }
+    $y += $hh
+    if ($Z.Tab -eq 'LINIJE') { Add-PxLine $p $L ($y + 1) $R ($y + 1) $Z.Ink 1.1 }
+    if ($Z.Tab -eq 'DUPLA') { Add-PxLine $p $L ($y + 1) $R ($y + 1) $Z.Acc 1.2; Add-PxLine $p $L ($y + 4) $R ($y + 4) $Z.Acc 0.5 }
+    return $y + $(if ($Z.Tab -eq 'DUPLA') { 10 } else { 7 })
+}
+function Write-PxFooter($p, [double]$PH) {
+    $Z = $p.X; $L = $p.L; $R = $p.R; $W = $R - $L
+    $y = $PH - 50
+    Add-PxLine $p $L $y $R $y $Z.Line 0.7
+    Write-PxText $p "$($p.Opts.Title) $($Z.Num)" $Z.FS $L ($y + 7) ($W * 0.6) 'L' $Z.Muted
+    $pg = $(if ($p.Total -gt 0) { "Strana $($p.Page) / $([Math]::Max($p.Total, $p.Page))" } else { "Strana $($p.Page)" })
+    Write-PxText $p $pg $Z.FS ($L + $W * 0.6) ($y + 7) ($W * 0.4) 'R' $Z.Muted
+}
+
+# ---------- rekapitulacija: zbir, slovima, PDV po stopama, napomena ----------
+function Write-PxTax($p, [double]$x, [double]$y, [double]$w) {
+    $Z = $p.X
+    $cx = @($x, ($x + $w * 0.46), ($x + $w * 0.64), ($x + $w * 0.82)); $cw = @(($w * 0.46), ($w * 0.18), ($w * 0.18), ($w * 0.18))
+    $heads = @('PDV po stopama', 'Osnovica', 'PDV', 'Vrijednost')
+    for ($i = 0; $i -lt 4; $i++) { Write-PxText $p $heads[$i].ToUpper() $Z.FLab $cx[$i] $y ($cw[$i] - 2) $(if ($i -eq 0) { 'L' } else { 'R' }) $Z.Muted 0.6 }
+    $y += (Get-PxH $p $Z.FLab) + 3
+    Add-PxLine $p $x $y ($x + $w) $y $Z.Line 0.8
+    $y += 4
+    foreach ($k in $p.D.Tax.Keys) {
+        $tx = $p.D.Tax[$k]
+        $lbl = $(if ($tx.Rate -eq 0) { 'Oslobođeno PDV-a (0%)' } elseif ($tx.Rate -ge 20) { "Opšta stopa $k%" } else { "Snižena stopa $k%" })
+        Write-PxText $p $lbl $Z.FN $cx[0] $y ($cw[0] - 2) 'L' $Z.Ink
+        Write-PxText $p ($tx.Osnova.ToString('N2', $PrnEn)) $Z.FN $cx[1] $y ($cw[1] - 2) 'R' $Z.Ink
+        Write-PxText $p ($tx.PDV.ToString('N2', $PrnEn)) $Z.FN $cx[2] $y ($cw[2] - 2) 'R' $Z.Ink
+        Write-PxText $p ($tx.Vrijednost.ToString('N2', $PrnEn)) $Z.FN $cx[3] $y ($cw[3] - 2) 'R' $Z.Ink
+        $y += (Get-PxH $p $Z.FN) + 3
+    }
+    return $y
+}
+function Write-PxTotals($p, [double]$y) {
+    $Z = $p.X; $L = $p.L; $R = $p.R; $W = $R - $L; $s = $p.D.Sum; $cur = $p.D.Cur
+    $n2 = { param($v) ([decimal]$v).ToString('N2', $PrnEn) }
+    $rows = @(@('Ukupno', $s.Vrijednost), @('Popust', $s.Popust), @('Osnovica bez PDV-a', $s.Osnovica), @('PDV', $s.PDV))
+    $y += 14
+    $top = $y
+    $bx = $L + $W * 0.57; $bw = $W * 0.43
+    $rh = (Get-PxH $p $Z.FN) + 4
+    switch ($Z.Zbir) {
+        'KARTICA' {
+            $th = (Get-PxH $p $Z.FTot) + 14
+            $hh = 12 + $rows.Count * $rh + 8 + $th + 6
+            Add-PxFill $p $bx $y $bw $hh $Z.Soft $Z.R
+            $ry = $y + 12
+            foreach ($rw in $rows) { Write-PxText $p $rw[0] $Z.FN ($bx + 16) $ry ($bw * 0.55) 'L' $Z.Muted; Write-PxText $p (& $n2 $rw[1]) $Z.FB ($bx + $bw * 0.45) $ry ($bw * 0.55 - 16) 'R' $Z.Ink; $ry += $rh }
+            $ry += 8
+            Add-PxFill $p ($bx + 6) $ry ($bw - 12) $th $Z.Acc ([Math]::Max(0, $Z.R - 3))
+            Write-PxText $p "Za plaćanje  $cur" $Z.FTotL ($bx + 18) ($ry + ($th - (Get-PxH $p $Z.FTotL)) / 2) ($bw * 0.5) 'L' '#FFFFFF'
+            Write-PxText $p (& $n2 $s.ZaPlacanje) $Z.FTot ($bx + $bw * 0.4) ($ry + 7) ($bw * 0.6 - 18) 'R' '#FFFFFF'
+            $yr = $y + $hh
+        }
+        'TRAKA' {
+            $ry = $y
+            foreach ($rw in $rows) { Write-PxText $p $rw[0] $Z.FN ($bx + 4) $ry ($bw * 0.55) 'L' $Z.Muted; Write-PxText $p (& $n2 $rw[1]) $Z.FB ($bx + $bw * 0.45) $ry ($bw * 0.55 - 14) 'R' $Z.Ink; $ry += $rh }
+            $ry += 8
+            $th = (Get-PxH $p $Z.FTot) + 18
+            Add-PxFill $p $L $ry $W $th $Z.Acc ([Math]::Min(6, $Z.R))
+            Write-PxText $p 'ZA PLAĆANJE' $Z.FTotL ($L + 18) ($ry + ($th - (Get-PxH $p $Z.FTotL)) / 2) ($W * 0.5) 'L' '#FFFFFF' 1.6
+            Write-PxText $p "$(& $n2 $s.ZaPlacanje)  $cur" $Z.FTot ($L + $W * 0.4) ($ry + 9) ($W * 0.6 - 18) 'R' '#FFFFFF'
+            $yr = $ry + $th
+            $y = $yr + 14; $top = $y
+        }
+        default {
+            $ry = $y
+            foreach ($rw in $rows) { Write-PxText $p $rw[0] $Z.FN ($bx + 4) $ry ($bw * 0.55) 'L' $Z.Muted; Write-PxText $p (& $n2 $rw[1]) $Z.FN ($bx + $bw * 0.45) $ry ($bw * 0.55 - 4) 'R' $Z.Ink; $ry += $rh }
+            $ry += 4
+            Add-PxLine $p $bx $ry $R $ry $Z.Ink 1.0
+            $ry += 7
+            $tc = $(if ($Z.Zag -eq 'CENTAR') { $Z.Acc } else { $Z.Ink })
+            Write-PxText $p "Za plaćanje ($cur)" $Z.FTotL ($bx + 4) ($ry + 4) ($bw * 0.5) 'L' $tc
+            Write-PxText $p (& $n2 $s.ZaPlacanje) $Z.FTot ($bx + $bw * 0.4) $ry ($bw * 0.6 - 4) 'R' $tc
+            $ry += (Get-PxH $p $Z.FTot) + 5
+            Add-PxLine $p $bx $ry $R $ry $Z.Ink 0.6
+            Add-PxLine $p $bx ($ry + 2.6) $R ($ry + 2.6) $Z.Ink 0.6
+            $yr = $ry + 4
+        }
+    }
+    # lijevo (kod TRAKA ispod trake): iznos slovima i PDV po stopama
+    $lw = $W * 0.52
+    $ly = $top
+    Write-PxText $p 'IZNOS SLOVIMA' $Z.FLab $L $ly $lw 'L' $Z.Muted 0.9
+    $ly += (Get-PxH $p $Z.FLab) + 2
+    foreach ($wl in (Split-PxLines $p (ConvertTo-IznosSlovima $s.ZaPlacanje $cur) $Z.FN $lw)) { Write-PxText $p $wl $Z.FN $L $ly $lw 'L' $Z.Ink; $ly += Get-PxH $p $Z.FN }
+    $ly += 12
+    $ly = Write-PxTax $p $L $ly $lw
+    $y = [Math]::Max($yr, $ly) + 20
+    if ($p.NoteLinesX.Count -gt 0) {
+        Write-PxText $p 'NAPOMENA' $Z.FLab $L $y $W 'L' $Z.Muted 0.9
+        $y += (Get-PxH $p $Z.FLab) + 2
+        foreach ($ln in $p.NoteLinesX) { Write-PxText $p $ln $Z.FN $L $y $W 'L' $Z.Ink; $y += (Get-PxH $p $Z.FN) }
+        $y += 12
+    }
+    Write-PxText $p "U nalogu za plaćanje navedite poziv na broj: $($Z.Num)" $Z.FS $L $y $W 'L' $Z.Muted
+    return $y + 16
+}
+
+# ---------- jedna strana u nacrtu (poziva je Invoke-PrnPage) ----------
+function Invoke-PrnPageX($e) {
+    $p = $state.Prn
+    $g = $e.Graphics
+    if (-not $p.Rec) {
+        $g.PageUnit = [System.Drawing.GraphicsUnit]::Display
+        $g.TextRenderingHint = [System.Drawing.Text.TextRenderingHint]::AntiAliasGridFit
+        $g.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::AntiAlias
+    }
+    $p.G = $g
+    Initialize-PxDesign $p
+    $Z = $p.X
+    $PW = [double]$e.PageBounds.Width; $PH = [double]$e.PageBounds.Height
+    $p.L = $(if ($Z.Zag -eq 'STRIPE') { 58 } else { 48 }); $p.R = $PW - 48
+    $bottom = $PH - 66
+    if (-not $p.Cols) { $p.Cols = Get-PrnColsX $p.L ($p.R - $p.L) }
+    $c = $p.Cols
+    $nc = $c[2]
+    $descW = $nc.W + $c[3].W + $c[4].W + $c[5].W - 12
+    if (-not $p.Wrapped) {
+        foreach ($it in $p.D.Items) {
+            $it.NameLinesX = Split-PxLines $p $it.Naziv $Z.FN ($nc.W - 8)
+            $it.DescLinesX = $(if ($p.Opts.Opis -and $it.Opis) { Split-PxLines $p $it.Opis $Z.FD $descW } else { @() })
+        }
+        $p.NoteLinesX = New-Object System.Collections.ArrayList
+        if ([string]$p.Opts.Note -and $p.Opts.Note.Trim()) { $p.NoteLinesX = Split-PxLines $p (($p.Opts.Note -replace "`r`n", "`n").Trim()) $Z.FN ($p.R - $p.L) }
+        $p.Wrapped = $true
+    }
+    $p.Page++
+    if ($Z.Zag -eq 'STRIPE') { Add-PxFill $p 0 0 16 $PH $Z.Acc; Add-PxFill $p 16 0 5 $PH $Z.AccSoft }
+    $y = $(if ($p.Page -gt 1) { Write-PxTopSmall $p $PW } else {
+        switch ($Z.Zag) { 'MINIMAL' { Write-PxTopMinimal $p $PW } 'CENTAR' { Write-PxTopCentar $p $PW } 'TRAKA' { Write-PxTopTraka $p $PW } 'STRIPE' { Write-PxTopStripe $p $PW } default { Write-PxTopKartica $p $PW } } })
+    if ($p.Row -lt $p.D.Items.Count) { $y = Write-PxTableHead $p $y }
+    $startY = $y
+    $lhN = (Get-PxH $p $Z.FN) + 1; $lhD = (Get-PxH $p $Z.FD) + 0.5
+    $num = { param($v, [int]$d) ([decimal]$v).ToString("N$d", $PrnEn) }
+    $zebraOn = (@('ZEBRA', 'TAMNA') -contains $Z.Tab)
+    $lineOn = -not $zebraOn
+    $zc = $(if ($Z.Tab -eq 'ZEBRA') { $Z.AccSoft2 } else { $Z.Zebra })
+    while ($p.Row -lt $p.D.Items.Count) {
+        $it = $p.D.Items[$p.Row]
+        $odd = ($zebraOn -and $p.Row % 2 -eq 1)
+        if ($p.Line -lt 0) {
+            $nh = [Math]::Max(1, $it.NameLinesX.Count) * $lhN
+            if ($y + $nh + $(if ($it.DescLinesX.Count) { $lhD } else { 0 }) -gt $bottom -and $y -gt $startY) { $e.HasMorePages = $true; Write-PxFooter $p $PH; return }
+            $rowH = $nh + 6
+            if ($odd) { Add-PxFill $p $p.L ($y - 3) ($p.R - $p.L) $rowH $zc ([Math]::Min(3, $Z.R)) }
+            Write-PxText $p ([string]($p.Row + 1)) $Z.FS ($c[0].X) ($y + 0.8) ($c[0].W - 5) 'R' $Z.Muted
+            Write-PxText $p $it.Ident $Z.FN ($c[1].X + 3) $y ($c[1].W - 6) 'L' $Z.Ink
+            $yy = $y; foreach ($ln in $it.NameLinesX) { Write-PxText $p $ln $Z.FN ($nc.X + 3) $yy ($nc.W - 6) 'L' $Z.Ink; $yy += $lhN }
+            Write-PxText $p (& $num $it.Qty 2) $Z.FN ($c[3].X) $y ($c[3].W - 4) 'R' $Z.Ink
+            Write-PxText $p $it.JM $Z.FN ($c[4].X) $y ($c[4].W) 'C' $Z.Ink
+            Write-PxText $p (& $num $it.Gross 2) $Z.FN ($c[5].X) $y ($c[5].W - 4) 'R' $Z.Ink
+            Write-PxText $p $(if ($it.Rabat -ne 0) { & $num $it.Rabat 2 } else { '-' }) $Z.FN ($c[6].X) $y ($c[6].W - 4) 'R' $(if ($it.Rabat -ne 0) { $Z.Ink } else { $Z.Muted })
+            Write-PxText $p (& $num $it.GrossNet 2) $Z.FN ($c[7].X) $y ($c[7].W - 4) 'R' $Z.Ink
+            Write-PxText $p (& $num $it.Vat 0) $Z.FN ($c[8].X) $y ($c[8].W - 4) 'R' $Z.Ink
+            Write-PxText $p (& $num $it.Pay 2) $Z.FB ($c[9].X) $y ($c[9].W - 4) 'R' $Z.Ink
+            $y += $nh + 2
+            $p.Line = 0
+        }
+        while ($p.Line -lt $it.DescLinesX.Count) {
+            if ($y + $lhD -gt $bottom -and $y -gt $startY) { $e.HasMorePages = $true; Write-PxFooter $p $PH; return }
+            if ($odd) { Add-PxFill $p $p.L ($y - 1) ($p.R - $p.L) ($lhD + 1) $zc 0 }
+            Write-PxText $p $it.DescLinesX[$p.Line] $Z.FD ($nc.X + 8) $y $descW 'L' $Z.Muted
+            $y += $lhD; $p.Line++
+        }
+        $y += $(if ($it.DescLinesX.Count) { 7 } else { 3 })
+        if ($lineOn) { Add-PxLine $p $p.L ($y - 2) $p.R ($y - 2) $Z.Line 0.6 }
+        $y += 2
+        $p.Row++; $p.Line = -1
+    }
+    $need = 185 + $(if ($Z.Zbir -eq 'TRAKA') { 60 } else { 0 }) + 17 * $p.D.Tax.Count + 15 * $p.NoteLinesX.Count + $(if ($p.NoteLinesX.Count) { 30 } else { 0 })
+    if (-not $p.TotalsDone) {
+        if ($y + $need -gt $bottom -and $y -gt $startY) { $e.HasMorePages = $true; Write-PxFooter $p $PH; return }
+        $y = Write-PxTotals $p $y
+        $p.TotalsDone = $true
+    }
+    Write-PxFooter $p $PH
+    $e.HasMorePages = $false
+}
+
+# ---------- pregled u prozoru: prva strana kao slika ----------
+# $pxW = sirina slike u pikselima; slika je 1/100 inca po jedinici (kao stampac), umanjena na $pxW
+function New-PrnPageBitmap($data, $opts, [int]$pxW) {
+    Initialize-PrnState $data $opts
+    $pw = 827; $ph = 1169
+    $sc = $pxW / $pw
+    $bmp = New-Object System.Drawing.Bitmap($pxW, [int][Math]::Round($ph * $sc))
+    $bmp.SetResolution(100, 100)
+    $g = [System.Drawing.Graphics]::FromImage($bmp)
+    try {
+        $g.Clear([System.Drawing.Color]::White)
+        $g.ScaleTransform([single]$sc, [single]$sc)
+        $e = @{ Graphics = $g; PageBounds = (New-Object System.Drawing.Rectangle(0, 0, $pw, $ph)); HasMorePages = $false }
+        Invoke-PrnPage $e
+    } finally {
+        $g.Dispose()
+        if ($state.Prn.Logo) { try { $state.Prn.Logo.Dispose() } catch { } }
+        Clear-PxCache
+    }
+    return $bmp
+}
+function ConvertTo-PrnImageSource($bmp, [int]$w = 0) {
+    $src = $bmp
+    if ($w -gt 0 -and $w -lt $bmp.Width) {
+        $h = [int][Math]::Round($bmp.Height * $w / $bmp.Width)
+        $src = New-Object System.Drawing.Bitmap($w, $h)
+        $g = [System.Drawing.Graphics]::FromImage($src)
+        $g.InterpolationMode = [System.Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
+        $g.DrawImage($bmp, 0, 0, $w, $h); $g.Dispose()
+    }
+    $ms = New-Object IO.MemoryStream
+    $src.Save($ms, [System.Drawing.Imaging.ImageFormat]::Png)
+    if (-not [object]::ReferenceEquals($src, $bmp)) { $src.Dispose() }
+    $ms.Position = 0
+    $bi = New-Object System.Windows.Media.Imaging.BitmapImage
+    $bi.BeginInit(); $bi.CacheOption = [System.Windows.Media.Imaging.BitmapCacheOption]::OnLoad; $bi.StreamSource = $ms; $bi.EndInit(); $bi.Freeze()
+    $ms.Dispose()
+    return $bi
+}
+
 # ---------- prozor: PDF i stampa ----------
 function Show-PrnDialog {
     $d = $state.Doc
@@ -553,8 +1275,9 @@ function Show-PrnDialog {
     $w = New-WpfWindow $prnXaml
     Add-Chrome $w
     $w.Owner = (Get-CerOwner $d.Win)
-    $x = @{ Win = $w; Data = $data }
-    foreach ($n in @('PrnTitle', 'PrnNote', 'PrnDesc', 'PrnLogo', 'PrnOpen', 'PrnInfo', 'PrnStatus', 'PrnPreview', 'PrnPrint', 'PrnPdf', 'PrnCompHint')) { $x[$n] = $w.FindName($n) }
+    $x = @{ Win = $w; Data = $data; Design = 'KLASIK'; Accent = ''; Big = @{}; MiniDone = @{}; Cards = @{}; AccBtns = @{} }
+    foreach ($n in @('PrnTitle', 'PrnNote', 'PrnDesc', 'PrnLogo', 'PrnOpen', 'PrnInfo', 'PrnStatus', 'PrnPreview', 'PrnPrint', 'PrnPdf', 'PrnCompHint',
+                     'PrnDesignPanel', 'PrnDesigns', 'PrnAccentRow', 'PrnAccents', 'PrnDesignInfo', 'PrnRemember', 'PrnPrevCol', 'PrnPrevBd', 'PrnPrevImg', 'PrnPrevWait', 'PrnPrevCap')) { $x[$n] = $w.FindName($n) }
     $state.PrnDlg = $x
     $x.PrnTitle.Text = $data.Title
     $x.PrnNote.Text = ([string]$data.H['Napomena']).Trim()
@@ -570,17 +1293,179 @@ function Show-PrnDialog {
     if ($data.Kind -eq 'P') { $x.PrnDesc.Content = 'Samo stavke sa razlikom (inventar ≠ stanje)'; $x.PrnDesc.IsChecked = $false }
     $hasComp = (($cdb -and ($cdb.A -or $cdb.B)) -or $state.Company.A.Trim() -or $state.Company.B.Trim())
     Show-Visible $x.PrnCompHint (-not $hasComp)
+    if ($data.Kind -eq 'P') {                                                  # popis (pejzaz, 13 kolona) ostaje u klasicnom izgledu
+        Show-Visible $x.PrnDesignPanel $false; Show-Visible $x.PrnPrevCol $false; $w.Width = 640
+    } else {
+        $all = Get-PrnDesigns -Reload                                          # i svoji nacrti pored config.ini (izmjena bez ponovnog pokretanja)
+        $vr = ([string]$data.H['Vrsta']).Trim()
+        $map = Get-PrnDesignMap
+        if ($map.ContainsKey($vr) -and $all.Contains($map[$vr].Id)) { $x.Design = $map[$vr].Id; $x.Accent = $map[$vr].Akcent }
+        Initialize-PrnDesignUi $x
+        $x.PrnPrevBd.Add_MouseLeftButtonUp({ Invoke-PrnAction 'preview' })
+        $redo = { $xx = $state.PrnDlg; if ($null -eq $xx) { return }; $xx.Big = @{}; Update-PrnPreviewBig $xx }
+        $x.PrnDesc.Add_Click($redo); $x.PrnLogo.Add_Click($redo)
+        $x.PrnTitle.Add_LostFocus($redo); $x.PrnNote.Add_LostFocus($redo)
+        $w.Add_ContentRendered({ Update-PrnPreviewAll $state.PrnDlg })
+    }
     $x.PrnPreview.Add_Click({ Invoke-PrnAction 'preview' })
     $x.PrnPrint.Add_Click({ Invoke-PrnAction 'print' })
     $x.PrnPdf.Add_Click({ Invoke-PrnAction 'pdf' })
     [void]$w.ShowDialog()
     $state.PrnDlg = $null
 }
+# kartice nacrta (slicica prve strane, naziv, opis), boje i "Uvijek ovaj izgled za vrstu"
+function Initialize-PrnDesignUi($x) {
+    $all = Get-PrnDesigns
+    $x.PrnDesigns.Children.Clear(); $x.Cards = @{}
+    foreach ($id in $all.Keys) {
+        $d = $all[$id]
+        $b = New-Object System.Windows.Controls.Border
+        $b.CornerRadius = New-Object System.Windows.CornerRadius(8); $b.BorderThickness = New-Object System.Windows.Thickness(1.5)
+        $b.Padding = New-Object System.Windows.Thickness(7, 6, 8, 6); $b.Margin = New-Object System.Windows.Thickness(0, 0, 8, 8)
+        $b.Cursor = [System.Windows.Input.Cursors]::Hand; $b.Tag = $id
+        $b.ToolTip = $(if ($d.Opis) { [string]$d.Opis } else { [string]$d.Naziv })
+        $g = New-Object System.Windows.Controls.Grid
+        $c0 = New-Object System.Windows.Controls.ColumnDefinition; $c0.Width = [System.Windows.GridLength]::Auto
+        $c1 = New-Object System.Windows.Controls.ColumnDefinition; $c1.Width = New-Object System.Windows.GridLength(1, 'Star')
+        [void]$g.ColumnDefinitions.Add($c0); [void]$g.ColumnDefinitions.Add($c1)
+        $fr = New-Object System.Windows.Controls.Border
+        $fr.Width = 40; $fr.Height = 56; $fr.Background = [System.Windows.Media.Brushes]::White; $fr.BorderThickness = New-Object System.Windows.Thickness(1)
+        $fr.SetResourceReference([System.Windows.Controls.Border]::BorderBrushProperty, 'CardStrokeBrush'); $fr.VerticalAlignment = 'Center'
+        $im = New-Object System.Windows.Controls.Image; $im.Stretch = 'Uniform'
+        [System.Windows.Media.RenderOptions]::SetBitmapScalingMode($im, [System.Windows.Media.BitmapScalingMode]::HighQuality)
+        $fr.Child = $im
+        $sp = New-Object System.Windows.Controls.StackPanel; $sp.Margin = New-Object System.Windows.Thickness(9, 0, 0, 0); $sp.VerticalAlignment = 'Center'
+        [System.Windows.Controls.Grid]::SetColumn($sp, 1)
+        $t1 = New-Object System.Windows.Controls.TextBlock; $t1.Text = [string]$d.Naziv; $t1.FontSize = 12.5; $t1.FontWeight = [System.Windows.FontWeights]::SemiBold; $t1.TextTrimming = 'CharacterEllipsis'
+        $t2 = New-Object System.Windows.Controls.TextBlock; $t2.FontSize = 10.5; $t2.TextWrapping = 'Wrap'; $t2.TextTrimming = 'CharacterEllipsis'; $t2.MaxHeight = 29
+        $zg = @{ KARTICA = 'Kartice'; MINIMAL = 'Prozračan'; CENTAR = 'Centriran'; TRAKA = 'Tamna traka'; STRIPE = 'Traka uz ivicu' }
+        $tb = @{ ZEBRA = 'osjenčeni redovi'; LINIJE = 'tanke linije'; TAMNA = 'tamno zaglavlje'; PILL = 'zaobljeno zaglavlje'; DUPLA = 'dupla linija' }
+        $t2.Text = $(if ($id -eq 'KLASIK') { 'Dosadašnji izgled' } elseif ($d.Own) { "Vaš nacrt · $($zg[$d.Zag])" } else { "$($zg[$d.Zag]) · $($tb[$d.Tab])" })
+        $t2.SetResourceReference([System.Windows.Controls.TextBlock]::ForegroundProperty, 'MutedBrush')
+        [void]$sp.Children.Add($t1); [void]$sp.Children.Add($t2)
+        [void]$g.Children.Add($fr); [void]$g.Children.Add($sp)
+        $b.Child = $g
+        $b.Add_MouseLeftButtonUp({ param($s, $e) Select-PrnDesign $state.PrnDlg ([string]$s.Tag) })
+        $x.Cards[$id] = @{ Bd = $b; Img = $im }
+        [void]$x.PrnDesigns.Children.Add($b)
+    }
+    $x.PrnAccents.Children.Clear(); $x.AccBtns = @{}
+    foreach ($hx in $PrnAccents.Keys) {
+        $ring = New-Object System.Windows.Controls.Border                    # krug: fiksna sirina = visina, ugao = pola
+        $ring.Width = 26; $ring.Height = 26; $ring.CornerRadius = New-Object System.Windows.CornerRadius(13); $ring.BorderThickness = New-Object System.Windows.Thickness(2)
+        $ring.Margin = New-Object System.Windows.Thickness(0, 0, 5, 0); $ring.Background = [System.Windows.Media.Brushes]::Transparent
+        $ring.Cursor = [System.Windows.Input.Cursors]::Hand; $ring.ToolTip = $PrnAccents[$hx]; $ring.Tag = $hx
+        $dot = New-Object System.Windows.Controls.Border
+        $dot.Width = 18; $dot.Height = 18; $dot.CornerRadius = New-Object System.Windows.CornerRadius(9); $dot.HorizontalAlignment = 'Center'; $dot.VerticalAlignment = 'Center'
+        $dot.Background = New-CerBrush $hx
+        $ring.Child = $dot
+        $ring.Add_MouseLeftButtonUp({ param($s, $e) Select-PrnAccent $state.PrnDlg ([string]$s.Tag) })
+        $x.AccBtns[$hx] = $ring
+        [void]$x.PrnAccents.Children.Add($ring)
+    }
+    $x.PrnRemember.Add_Click({ Save-PrnRemember $state.PrnDlg })
+    Update-PrnDesignUi $x
+}
+function Get-PrnCurAccent($x) {
+    if ($null -eq $x -or $x.Design -eq 'KLASIK') { return '' }
+    if ($x.Accent) { return $x.Accent }
+    $d = (Get-PrnDesigns)[$x.Design]
+    return $(if ($null -ne $d) { [string]$d.Akcent } else { '' })
+}
+function Update-PrnDesignUi($x) {
+    $all = Get-PrnDesigns
+    foreach ($id in $x.Cards.Keys) {
+        $b = $x.Cards[$id].Bd
+        $on = ($id -eq $x.Design)
+        $b.SetResourceReference([System.Windows.Controls.Border]::BorderBrushProperty, $(if ($on) { 'AccentBrush' } else { 'CardStrokeBrush' }))
+        $b.SetResourceReference([System.Windows.Controls.Border]::BackgroundProperty, $(if ($on) { 'AccentSoftBrush' } else { 'CardBrush' }))
+    }
+    $cur = Get-PrnCurAccent $x
+    Show-Visible $x.PrnAccentRow ($x.Design -ne 'KLASIK')
+    foreach ($hx in $x.AccBtns.Keys) {
+        $r = $x.AccBtns[$hx]
+        if ($hx -eq $cur) { $r.SetResourceReference([System.Windows.Controls.Border]::BorderBrushProperty, 'TextBrush') } else { $r.BorderBrush = [System.Windows.Media.Brushes]::Transparent }
+    }
+    $d = $all[$x.Design]
+    $x.PrnDesignInfo.Text = $(if ($x.Design -eq 'KLASIK') { 'Klasičan: dosadašnji izgled, bez ikakvih promjena.' }
+        else { "$($d.Naziv): $($d.Opis)$(if ($d.Own) { ' (nacrt iz nacrti-ispisa.xml pored config.ini)' })" })
+    $vr = ([string]$x.Data.H['Vrsta']).Trim(); $vn = ([string]$x.Data.H['VrstaNaziv']).Trim()
+    $map = Get-PrnDesignMap
+    $x.PrnRemember.Content = "Uvijek ovaj izgled za vrstu $vr$(if ($vn) { ' · ' + $vn })"
+    if ($x.Design -eq 'KLASIK') {
+        $x.PrnRemember.IsChecked = (-not $map.ContainsKey($vr))
+        $x.PrnRemember.IsEnabled = $map.ContainsKey($vr)                    # Klasican je podrazumijevan - samo vracanje sa zapamcenog
+    } else {
+        $x.PrnRemember.IsEnabled = $true
+        $x.PrnRemember.IsChecked = ($map.ContainsKey($vr) -and $map[$vr].Id -eq $x.Design -and ((-not $map[$vr].Akcent) -or $map[$vr].Akcent -eq $cur))
+    }
+}
+function Select-PrnDesign($x, [string]$id) {
+    if ($null -eq $x -or $x.Design -eq $id) { return }
+    $x.Design = $id; $x.Accent = ''
+    $map = Get-PrnDesignMap; $vr = ([string]$x.Data.H['Vrsta']).Trim()
+    if ($map.ContainsKey($vr) -and $map[$vr].Id -eq $id) { $x.Accent = $map[$vr].Akcent }
+    Update-PrnDesignUi $x
+    Update-PrnPreviewBig $x
+}
+function Select-PrnAccent($x, [string]$hx) {
+    if ($null -eq $x -or $x.Design -eq 'KLASIK') { return }
+    $x.Accent = $hx
+    Update-PrnDesignUi $x
+    Update-PrnPreviewBig $x
+}
+function Save-PrnRemember($x) {
+    if ($null -eq $x) { return }
+    $vr = ([string]$x.Data.H['Vrsta']).Trim()
+    $on = ($x.PrnRemember.IsChecked -eq $true)
+    $d = (Get-PrnDesigns)[$x.Design]
+    $ok = $(if ($on -and $x.Design -ne 'KLASIK') { Set-PrnDesignFor $vr $x.Design (Get-PrnCurAccent $x) } else { Set-PrnDesignFor $vr '' '' })
+    if (-not $ok) { Set-Msg $x.PrnStatus 'Izbor se ne može upisati u config.ini.' 'err'; Update-PrnDesignUi $x; return }
+    Set-Msg $x.PrnStatus $(if ($on -and $x.Design -ne 'KLASIK') { "Vrsta $vr ubuduće se otvara u izgledu $($d.Naziv)." } else { "Vrsta $vr se ubuduće ispisuje u klasičnom (dosadašnjem) izgledu." }) 'ok'
+    Update-PrnDesignUi $x
+}
+# velika slika prve strane izabranog nacrta (kes po nacrtu i boji) i mala slicica u kartici
+function Update-PrnPreviewBig($x) {
+    if ($null -eq $x -or $null -eq $x.PrnPrevImg) { return }
+    $id = $x.Design; $acc = Get-PrnCurAccent $x; $k = "$id|$acc"
+    if (-not $x.Big.ContainsKey($k)) {
+        $x.PrnPrevWait.Text = 'Pripremam pregled...'; $x.PrnPrevWait.Visibility = 'Visible'; $x.PrnPrevImg.Opacity = 0.35
+        Flush-UI $x.Win
+        try {
+            $o = Get-PrnOpts; $o.Design = $id; $o.Accent = $acc
+            $bmp = New-PrnPageBitmap $x.Data $o 660
+            try { $x.Big[$k] = ConvertTo-PrnImageSource $bmp; if ($x.Cards.ContainsKey($id)) { $x.Cards[$id].Img.Source = ConvertTo-PrnImageSource $bmp 96; $x.MiniDone[$id] = $true } }
+            finally { $bmp.Dispose() }
+        } catch {
+            $x.PrnPrevImg.Opacity = 1; $x.PrnPrevWait.Text = 'Pregled se ne može napraviti: ' + $_.Exception.Message; return
+        }
+    }
+    $x.PrnPrevImg.Source = $x.Big[$k]; $x.PrnPrevImg.Opacity = 1
+    $x.PrnPrevWait.Visibility = 'Collapsed'
+}
+function Update-PrnPreviewAll($x) {
+    if ($null -eq $x) { return }
+    Update-PrnPreviewBig $x
+    foreach ($id in @((Get-PrnDesigns).Keys)) {
+        if ($x.MiniDone[$id] -or -not $x.Cards.ContainsKey($id)) { continue }
+        Flush-UI $x.Win
+        if ($null -eq $state.PrnDlg) { return }                                # prozor zatvoren u medjuvremenu
+        try {
+            $o = Get-PrnOpts; $o.Design = $id; $o.Accent = ''
+            $bmp = New-PrnPageBitmap $x.Data $o 200
+            try { $x.Cards[$id].Img.Source = ConvertTo-PrnImageSource $bmp 96 } finally { $bmp.Dispose() }
+        } catch { }
+        $x.MiniDone[$id] = $true
+    }
+}
 function Get-PrnOpts {
     $x = $state.PrnDlg
+    $dsg = $(if ($x.Data.Kind -eq 'P' -or -not $x.Design) { 'KLASIK' } else { [string]$x.Design })
     return @{ Title = $(if ($x.PrnTitle.Text.Trim()) { $x.PrnTitle.Text.Trim() } else { $x.Data.Title }); Note = $x.PrnNote.Text
-              Opis = ($x.PrnDesc.IsChecked -eq $true); Logo = ($x.PrnLogo.IsChecked -eq $true); Diff = ($x.PrnDesc.IsChecked -eq $true) }
+              Opis = ($x.PrnDesc.IsChecked -eq $true); Logo = ($x.PrnLogo.IsChecked -eq $true); Diff = ($x.PrnDesc.IsChecked -eq $true)
+              Design = $dsg; Accent = (Get-PrnCurAccent $x) }
 }
+function Get-PrnDesignNote($opts) { if (-not $opts.Design -or $opts.Design -eq 'KLASIK') { return '' }; $d = (Get-PrnDesigns)[$opts.Design]; return ", nacrt $(if ($d) { $d.Naziv } else { $opts.Design })" }
 function Invoke-PrnAction([string]$mode) {
     $x = $state.PrnDlg
     $opts = Get-PrnOpts
@@ -605,7 +1490,7 @@ function Invoke-PrnAction([string]$mode) {
                 if ($pdlg.ShowDialog() -ne [System.Windows.Forms.DialogResult]::OK) { return }
                 Update-PrnPageCount $pd
                 $pd.Print()
-                Write-AuditLog "STAMPA  $($opts.Title) $num -> $($pd.PrinterSettings.PrinterName) ($($state.Prn.Total) str.)"
+                Write-AuditLog "STAMPA  $($opts.Title) $num -> $($pd.PrinterSettings.PrinterName) ($($state.Prn.Total) str.$(Get-PrnDesignNote $opts))"
                 Set-Msg $x.PrnStatus "Poslato na štampač $($pd.PrinterSettings.PrinterName) ($($state.Prn.Total) stranica)." 'ok'
             }
             'pdf' {
@@ -636,7 +1521,7 @@ function Invoke-PrnAction([string]$mode) {
                     if (Update-IniFile $IniFile ([ordered]@{ 'Kompanija/PdfFolder' = $folder })) { $state.IniSaved['Kompanija/PdfFolder'] = $folder }
                 }
                 if (-not (Test-Path -LiteralPath $path)) { Set-Msg $x.PrnStatus "PDF još nije upisan: $path (provjeri za koji trenutak)." 'err'; return }
-                Write-AuditLog "PDF     $($opts.Title) $num -> $path ($($state.Prn.Total) str.)"
+                Write-AuditLog "PDF     $($opts.Title) $num -> $path ($($state.Prn.Total) str.$(Get-PrnDesignNote $opts))"
                 Set-Msg $x.PrnStatus "PDF je sačuvan: $path ($($state.Prn.Total) stranica)." 'ok'
                 if ($x.PrnOpen.IsChecked -eq $true) { try { Start-Process -FilePath $path } catch { } }
             }
@@ -645,5 +1530,6 @@ function Invoke-PrnAction([string]$mode) {
         Set-Msg $x.PrnStatus ('Greška pri ispisu: ' + $_.Exception.Message) 'err'
     } finally {
         if ($state.Prn.Logo) { try { $state.Prn.Logo.Dispose() } catch { } }
+        Clear-PxCache                                                          # 4.3.0: fontovi i cetke nacrta
     }
 }

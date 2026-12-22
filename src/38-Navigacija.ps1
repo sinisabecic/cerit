@@ -913,6 +913,7 @@ function Start-CerGsDb($ctx) {
     $g.Run = @{ Key = $spec.Key; Ps = $ps; H = $ps.BeginInvoke(); Ctl = $ctl; Ctx = $ctx; Spec = $spec }
     $state.GsDbPoll.Start()
     if ($ctx.Pop.IsOpen) { Update-CerSearch $ctx -Keep }                               # "Trazim u bazi..."
+    Update-CerGsSpin $ctx
 }
 $state.GsDbPoll = New-Object System.Windows.Threading.DispatcherTimer
 $state.GsDbPoll.Interval = [TimeSpan]::FromMilliseconds(70)
@@ -936,6 +937,7 @@ $state.GsDbPoll.Add_Tick({
         if ($r.Ctl.Cancel) { $g.Key = ''; $g.Err = '' }
     }
     if ($g.Want -eq $r.Key -and $null -ne $r.Ctx -and $r.Ctx.Pop.IsOpen) { Update-CerSearch $r.Ctx -Keep }
+    if ($null -ne $r.Ctx) { Update-CerGsSpin $r.Ctx }
 })
 $state.GsDbTimer = New-Object System.Windows.Threading.DispatcherTimer
 $state.GsDbTimer.Interval = [TimeSpan]::FromMilliseconds([Math]::Max(300, [int]$state.GsCfg.Kasnjenje + 160))
@@ -1174,7 +1176,7 @@ function Set-CerSearchWidth($ctx, [bool]$focus, [switch]$NoAnim) {
     $a.Add_Completed({ $c = $state.GsAnimCtx; if ($null -ne $c -and $c.Pop.IsOpen) { $o = $c.Pop.HorizontalOffset; $c.Pop.HorizontalOffset = $o + 0.5; $c.Pop.HorizontalOffset = $o } })
     $ctx.Box.BeginAnimation([System.Windows.FrameworkElement]::WidthProperty, $a)
 }
-function Close-CerSearch($ctx) { if ($null -ne $ctx -and $ctx.Pop.IsOpen) { $ctx.Pop.IsOpen = $false } }
+function Close-CerSearch($ctx) { if ($null -ne $ctx -and $ctx.Pop.IsOpen) { $ctx.Pop.IsOpen = $false }; if ($null -ne $ctx) { try { Update-CerGsSpin $ctx } catch { } } }
 # zatamnjenje prozora dok je pretraga aktivna: sloj preko cijelog prozora sa "rupom" na mjestu polja (klik na sloj zatvara pretragu)
 function Show-CerSearchDim($ctx, [bool]$on) {
     $d = $ctx.Dim
@@ -1300,7 +1302,7 @@ function Add-CerGsHeader($ctx, [string]$text, [string]$actText = '', [scriptbloc
     $t = New-Object System.Windows.Controls.TextBlock
     $t.Text = $text.ToUpper(); $t.FontSize = 10.5; $t.FontWeight = [System.Windows.FontWeights]::SemiBold
     $t.SetResourceReference([System.Windows.Controls.TextBlock]::ForegroundProperty, 'MutedBrush')
-    $m = New-Object System.Windows.Thickness(10, $(if ($ctx.List.Children.Count) { 10 } else { 4 }), 10, 3)
+    $m = New-Object System.Windows.Thickness(12, $(if ($ctx.List.Children.Count) { 14 } else { 6 }), 12, 5)      # 4.3.0: vise prostora
     if (-not $actText) { $t.Margin = $m; [void]$ctx.List.Children.Add($t); return }
     # 3.56.0: radnja desno u zaglavlju grupe (npr. Obrisi istoriju)
     $dp = New-Object System.Windows.Controls.DockPanel
@@ -1317,71 +1319,100 @@ function Add-CerGsHeader($ctx, [string]$text, [string]$actText = '', [scriptbloc
 function Add-CerGsNote($ctx, [string]$text, [string]$kind = 'muted') {
     $t = New-Object System.Windows.Controls.TextBlock
     $t.Text = $text; $t.FontSize = 12; $t.TextWrapping = 'Wrap'
-    $t.Margin = New-Object System.Windows.Thickness(10, 6, 10, 6)
+    $t.Margin = New-Object System.Windows.Thickness(12, 8, 12, 8)
     $t.SetResourceReference([System.Windows.Controls.TextBlock]::ForegroundProperty, $(if ($kind -eq 'err') { 'ErrBrush' } else { 'MutedBrush' }))
     [void]$ctx.List.Children.Add($t)
 }
 function Add-CerGsRow($ctx, $it) {
+    # 4.3.0: udobniji red - ikonica u zaobljenom kvadratu, veci razmaci, naslov i opis jasnije odvojeni
     $b = New-Object System.Windows.Controls.Border
-    $b.CornerRadius = New-Object System.Windows.CornerRadius(6)
-    $b.Padding = New-Object System.Windows.Thickness(8, 5, 10, 5)
+    $b.CornerRadius = New-Object System.Windows.CornerRadius(9)
+    $b.Padding = New-Object System.Windows.Thickness(8, 7, 12, 7)
+    $b.Margin = New-Object System.Windows.Thickness(0, 1, 0, 1)
     $b.Background = [System.Windows.Media.Brushes]::Transparent
     $b.Cursor = [System.Windows.Input.Cursors]::Hand
     $g = New-Object System.Windows.Controls.Grid
-    $c0 = New-Object System.Windows.Controls.ColumnDefinition; $c0.Width = New-Object System.Windows.GridLength(30)
+    $c0 = New-Object System.Windows.Controls.ColumnDefinition; $c0.Width = New-Object System.Windows.GridLength(44)
     $c1 = New-Object System.Windows.Controls.ColumnDefinition; $c1.Width = New-Object System.Windows.GridLength(1, 'Star')
     $c2 = New-Object System.Windows.Controls.ColumnDefinition; $c2.Width = [System.Windows.GridLength]::Auto
     [void]$g.ColumnDefinitions.Add($c0); [void]$g.ColumnDefinitions.Add($c1); [void]$g.ColumnDefinitions.Add($c2)
+    $bd = New-Object System.Windows.Controls.Border
+    $bd.Width = 32; $bd.Height = 32; $bd.CornerRadius = New-Object System.Windows.CornerRadius(9)
+    $bd.HorizontalAlignment = 'Left'; $bd.VerticalAlignment = 'Center'
+    $bd.SetResourceReference([System.Windows.Controls.Border]::BackgroundProperty, 'AccentSoftBrush')
     $ic = New-Object System.Windows.Controls.TextBlock
-    $ic.FontFamily = $ctx.Win.FindResource('IconFont'); $ic.Text = [string][char]$it.Glyph; $ic.FontSize = 15
-    $ic.VerticalAlignment = 'Center'; $ic.HorizontalAlignment = 'Left'
+    $ic.FontFamily = $ctx.Win.FindResource('IconFont'); $ic.Text = [string][char]$it.Glyph; $ic.FontSize = 14.5
+    $ic.VerticalAlignment = 'Center'; $ic.HorizontalAlignment = 'Center'
     $ic.SetResourceReference([System.Windows.Controls.TextBlock]::ForegroundProperty, 'AccentTextBrush')
+    $bd.Child = $ic
     $sp = New-Object System.Windows.Controls.StackPanel; $sp.VerticalAlignment = 'Center'
     [System.Windows.Controls.Grid]::SetColumn($sp, 1)
     $t1 = New-Object System.Windows.Controls.TextBlock
-    $t1.Text = $it.T; $t1.FontSize = 13; $t1.TextTrimming = 'CharacterEllipsis'
+    $t1.Text = $it.T; $t1.FontSize = 13.5; $t1.TextTrimming = 'CharacterEllipsis'
     [void]$sp.Children.Add($t1)
     $t2 = $null
     if ($it.S) {
         $t2 = New-Object System.Windows.Controls.TextBlock
-        $t2.Text = $it.S; $t2.FontSize = 11; $t2.TextTrimming = 'CharacterEllipsis'; $t2.Margin = New-Object System.Windows.Thickness(0, 1, 0, 0)
+        $t2.Text = $it.S; $t2.FontSize = 11.5; $t2.TextTrimming = 'CharacterEllipsis'; $t2.Margin = New-Object System.Windows.Thickness(0, 2, 0, 0)
         $t2.SetResourceReference([System.Windows.Controls.TextBlock]::ForegroundProperty, 'MutedBrush')
         [void]$sp.Children.Add($t2)
     }
-    [void]$g.Children.Add($ic); [void]$g.Children.Add($sp)
+    [void]$g.Children.Add($bd); [void]$g.Children.Add($sp)
     $t3 = $null
     if ($it.R) {                                                            # 3.56.0: desno (ident, "prije 5 min", Enter)
         $t3 = New-Object System.Windows.Controls.TextBlock
-        $t3.Text = [string]$it.R; $t3.FontSize = 11; $t3.VerticalAlignment = 'Center'; $t3.Margin = New-Object System.Windows.Thickness(12, 0, 0, 0)
+        $t3.Text = [string]$it.R; $t3.FontSize = 11.5; $t3.VerticalAlignment = 'Center'; $t3.Margin = New-Object System.Windows.Thickness(14, 0, 0, 0)
         $t3.SetResourceReference([System.Windows.Controls.TextBlock]::ForegroundProperty, 'MutedBrush')
         [System.Windows.Controls.Grid]::SetColumn($t3, 2)
         [void]$g.Children.Add($t3)
     }
     $b.Child = $g
-    $b.Tag = @{ Ctx = $ctx; Item = $it; Index = $ctx.Rows.Count; Icon = $ic; Sub = $t2; Right = $t3 }
+    $b.Tag = @{ Ctx = $ctx; Item = $it; Index = $ctx.Rows.Count; Icon = $ic; Badge = $bd; Sub = $t2; Right = $t3 }
     $b.Add_MouseEnter({ param($s, $e) Set-CerGsSel $s.Tag.Ctx $s.Tag.Index -NoScroll })
     $b.Add_MouseLeftButtonDown({ param($s, $e) $e.Handled = $true; Invoke-CerGsItem $s.Tag.Ctx $s.Tag.Index })
     [void]$ctx.Rows.Add($b)
     [void]$ctx.List.Children.Add($b)
 }
-# izabrani red: akcent sa bijelim tekstom (kao Spotlight na macOS-u)
+# izabrani red (4.3.0): blaga podloga u boji akcenta, ikonica u punoj boji; tekst ostaje citljiv u boji teme
 function Set-CerGsSel($ctx, [int]$i, [switch]$NoScroll) {
     if ($ctx.Rows.Count -eq 0) { $ctx.Sel = -1; return }
     $i = [Math]::Max(0, [Math]::Min($ctx.Rows.Count - 1, $i))
     if ($ctx.Sel -ge 0 -and $ctx.Sel -lt $ctx.Rows.Count -and $ctx.Sel -ne $i) {
         $o = $ctx.Rows[$ctx.Sel]
         $o.Background = [System.Windows.Media.Brushes]::Transparent
-        $o.ClearValue([System.Windows.Documents.TextElement]::ForegroundProperty)
         $o.Tag.Icon.SetResourceReference([System.Windows.Controls.TextBlock]::ForegroundProperty, 'AccentTextBrush')
-        foreach ($x in @($o.Tag.Sub, $o.Tag.Right)) { if ($null -ne $x) { $x.SetResourceReference([System.Windows.Controls.TextBlock]::ForegroundProperty, 'MutedBrush') } }
+        if ($null -ne $o.Tag.Badge) { $o.Tag.Badge.SetResourceReference([System.Windows.Controls.Border]::BackgroundProperty, 'AccentSoftBrush') }
     }
     $ctx.Sel = $i
     $n = $ctx.Rows[$i]
-    $n.SetResourceReference([System.Windows.Controls.Border]::BackgroundProperty, 'AccentBrush')
-    $n.SetResourceReference([System.Windows.Documents.TextElement]::ForegroundProperty, 'OnAccentBrush')
+    $n.SetResourceReference([System.Windows.Controls.Border]::BackgroundProperty, 'AccentSoftBrush')
     $n.Tag.Icon.SetResourceReference([System.Windows.Controls.TextBlock]::ForegroundProperty, 'OnAccentBrush')
-    foreach ($x in @($n.Tag.Sub, $n.Tag.Right)) { if ($null -ne $x) { $x.SetResourceReference([System.Windows.Controls.TextBlock]::ForegroundProperty, 'OnAccentBrush') } }
+    if ($null -ne $n.Tag.Badge) { $n.Tag.Badge.SetResourceReference([System.Windows.Controls.Border]::BackgroundProperty, 'AccentBrush') }
     if (-not $NoScroll) { try { $n.BringIntoView() } catch { } }
+}
+# 4.3.0: spinner u polju dok se trazi u bazi ili se podaci za pretragu jos pripremaju
+function Update-CerGsSpin($ctx) {
+    if ($null -eq $ctx -or $null -eq $ctx.Spin) { return }
+    $q = ([string]$ctx.Tb.Text).Trim()
+    $on = $false
+    if ($q -and -not $ctx.Sql) {
+        try { $on = (Test-CerGsDbPending $q $ctx.Scope) -or [bool]$state.Gs.Loading } catch { $on = $false }
+        if ($on -and $null -ne $state.GsDb.Run -and -not [object]::ReferenceEquals($state.GsDb.Run.Ctx, $ctx) -and -not $state.Gs.Loading) { $on = $false }
+    }
+    if ($on -eq [bool]$ctx.SpinOn) { return }
+    $ctx.SpinOn = $on
+    $rt = $ctx.Spin.RenderTransform
+    if ($on) {
+        $ctx.Spin.Visibility = 'Visible'
+        if ($rt -is [System.Windows.Media.RotateTransform] -and (Test-CerAnimOn)) {
+            $a = New-Object System.Windows.Media.Animation.DoubleAnimation(0.0, 360.0, [System.Windows.Duration]::new([TimeSpan]::FromMilliseconds(850)))
+            $a.RepeatBehavior = [System.Windows.Media.Animation.RepeatBehavior]::Forever
+            $rt.BeginAnimation([System.Windows.Media.RotateTransform]::AngleProperty, $a)
+        }
+    } else {
+        if ($rt -is [System.Windows.Media.RotateTransform]) { $rt.BeginAnimation([System.Windows.Media.RotateTransform]::AngleProperty, $null) }
+        $ctx.Spin.Visibility = 'Collapsed'
+    }
 }
 function Invoke-CerGsItem($ctx, [int]$i) {
     if ($i -lt 0 -or $i -ge $ctx.Rows.Count) { return }
@@ -1446,11 +1477,12 @@ function Update-CerSearch($ctx, [switch]$Keep) {
     }
     # prozor rezultata: u traci bar 560 px, centriran ispod polja (ciljna sirina polja i dok se siri); u Launcheru sirine polja
     $bw = $(if (-not $ctx.Hero -and -not [double]::IsNaN($ctx.Box.Width)) { $ctx.Box.Width } else { $ctx.Box.ActualWidth })
-    $pw = $(if ($ctx.Hero) { $bw } else { [Math]::Max($bw, 560) })
+    $pw = $(if ($ctx.Hero) { $bw } else { [Math]::Max($bw, 600) })                 # 4.3.0: malo sira lista
     $ctx.Pb.Width = $pw
     $ctx.Pop.HorizontalOffset = ($bw - $pw) / 2 - 18
     if (-not $Keep) { $ctx.Sv.ScrollToTop() }
     if (-not $ctx.Pop.IsOpen) { $ctx.Pop.IsOpen = $true }
+    Update-CerGsSpin $ctx
 }
 # prazno polje: nedavno otvoreni rezultati (najvise 6; uz izabranu vrstu - samo te vrste) i uputstvo
 function Add-CerGsHistRows($ctx) {
@@ -1810,8 +1842,8 @@ function New-CerSearchField($win, [switch]$Hero) {
     $pop.VerticalOffset = 4; $pop.StaysOpen = $true; $pop.AllowsTransparency = $true
     $pop.PopupAnimation = [System.Windows.Controls.Primitives.PopupAnimation]::None
     $pb = New-Object System.Windows.Controls.Border
-    $pb.Margin = New-Object System.Windows.Thickness(18, 0, 18, 22); $pb.Padding = New-Object System.Windows.Thickness(6)
-    $pb.CornerRadius = New-Object System.Windows.CornerRadius(12); $pb.BorderThickness = New-Object System.Windows.Thickness(1)
+    $pb.Margin = New-Object System.Windows.Thickness(18, 0, 18, 22); $pb.Padding = New-Object System.Windows.Thickness(8)
+    $pb.CornerRadius = New-Object System.Windows.CornerRadius(14); $pb.BorderThickness = New-Object System.Windows.Thickness(1)
     $pb.SetResourceReference([System.Windows.Controls.Border]::BackgroundProperty, 'CardBrush')
     $pb.SetResourceReference([System.Windows.Controls.Border]::BorderBrushProperty, 'CardStrokeBrush')
     $sh = New-Object System.Windows.Media.Effects.DropShadowEffect
@@ -1834,7 +1866,7 @@ function New-CerSearchField($win, [switch]$Hero) {
     $sep.Height = 1; $sep.Margin = New-Object System.Windows.Thickness(2, 0, 2, 4)
     $sep.SetResourceReference([System.Windows.Controls.Border]::BackgroundProperty, 'CardStrokeBrush')
     $foot = New-Object System.Windows.Controls.TextBlock
-    $foot.FontSize = 10.5; $foot.TextTrimming = 'CharacterEllipsis'; $foot.Margin = New-Object System.Windows.Thickness(10, 6, 10, 1)
+    $foot.FontSize = 11; $foot.TextTrimming = 'CharacterEllipsis'; $foot.Margin = New-Object System.Windows.Thickness(12, 8, 12, 2)
     $foot.SetResourceReference([System.Windows.Controls.TextBlock]::ForegroundProperty, 'MutedBrush')
     [System.Windows.Controls.DockPanel]::SetDock($head, [System.Windows.Controls.Dock]::Top)
     [System.Windows.Controls.DockPanel]::SetDock($sep, [System.Windows.Controls.Dock]::Top)
@@ -1849,6 +1881,7 @@ function New-CerSearchField($win, [switch]$Hero) {
               Hero = [bool]$Hero; BaseW = $null; FocusW = $null; Field = (Find-CerNamed $box 'GsField')
               Shadow = (Find-CerNamed $box 'GsShadow'); ShadowFx = $null
               Busy = (Find-CerNamed $box 'GsBusy'); BusyText = (Find-CerNamed $box 'GsBusyText'); BusySpin = (Find-CerNamed $box 'GsBusySpin'); BusyOn = $false
+              Spin = (Find-CerNamed $box 'GsSpin'); SpinOn = $false
               Scope = 'all'; Sql = $false; NormText = ''; SqlText = ''; Chips = @{}; ChipsPanel = $wrap; SqlSw = $null; Foot = $foot; PhText = ''
               Count = (Find-CerNamed $box 'GsCount'); CountText = (Find-CerNamed $box 'GsCountText'); IdMode = $false; IdList = $null; IdNote = ''
               Multi = $false; Bar = $null; MarL = 0.0; MarR = 0.0; SL = $null; SelManual = $false }
@@ -2273,7 +2306,7 @@ function Initialize-CerSide($win) {
     if ($state.Side.ContainsKey($id)) { return $state.Side[$id] }
     $root = [System.Windows.Markup.XamlReader]::Parse((Get-CerSideXaml))
     $sb = @{ Win = $win; Root = $root; Find = $root.FindName('SbFind'); Ph = $root.FindName('SbFindPh'); Clr = $root.FindName('SbFindClr')
-             Empty = $root.FindName('SbEmpty'); Btn = @{}; Hdr = @{} }
+             Empty = $root.FindName('SbEmpty'); Btn = @{}; Hdr = @{}; BrandBd = $root.FindName('SbBrandBd'); Brand = $root.FindName('SbBrand') }
     foreach ($it in $CerSideItems) {
         $el = $root.FindName($it.Name)
         if ($null -eq $el) { continue }
@@ -2298,6 +2331,7 @@ function Initialize-CerSide($win) {
     $win.MinWidth = $CerMinW; $win.MinHeight = $CerMinH
     $win.WindowStartupLocation = [System.Windows.WindowStartupLocation]::Manual
     $state.Side[$id] = $sb
+    try { Update-CerSideBrand $sb } catch { }                                # 4.3.0: zaglavlje menija u boji vrha prozora
     if ([object]::ReferenceEquals($win, $lnWin) -and $state.OneWin -and $null -ne $state.CerHostEl) { Register-CerShellEvents }
     Update-CerSide $sb
     Update-CerSideSel $win

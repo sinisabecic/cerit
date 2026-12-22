@@ -585,7 +585,7 @@ function Show-ORepPdfPreview($panel, $spec, [string]$accent, [bool]$land, [strin
         for ($k = 0; $k -lt [Math]::Min(3, $groups.Count); $k++) {
             $grp = $groups[$k]
             $gt = $(if ($grp.Title) { [string]$grp.Title } else { [string]$grp.Name })
-            & $row $gt 'B' $(if ($mode -eq 'BANDS') { $accent } else { $RepPdfBands[$k % $RepPdfBands.Count] })
+            & $row $gt 'B' $(if ($mode -eq 'BANDS') { $accent } elseif ($null -ne $lk -and $lk.Grupe) { $lk.Base } else { $RepPdfBands[$k % $RepPdfBands.Count] })
             foreach ($rw in @($grp.Rows)) { & $row $rw 'R' '' }
             if ($null -ne $grp.Sub) { & $row $grp.Sub 'S' '' }
         }
@@ -651,6 +651,7 @@ function Update-ORepLayoutPreview {
     $p.Children.Clear()
     $brush = { param($hex) New-Object System.Windows.Media.SolidColorBrush ([System.Windows.Media.ColorConverter]::ConvertFromString($hex)) }
     $tlk = Get-ORepTblLook $r                                                 # 3.72.0: izgled tabele
+    $lpal = $(if ($null -ne $tlk -and $tlk.Grupe) { Get-TblGroupPal $tlk -Hex } else { $RepLayoutPalette })      # 4.3.0: tema i za grupe
     $line = { param([string]$text, [string]$bg, [bool]$bold, [double]$h, [string]$fg = '#222222', [string]$lc = '#E6E6E6', [double]$lw = 1)
         $b = New-Object System.Windows.Controls.Border
         $b.Height = $h; $b.Background = (& $brush $bg)
@@ -709,8 +710,8 @@ function Update-ORepLayoutPreview {
         $tabs.Background = (& $brush '#F3F3F3'); $tabs.Margin = New-Object System.Windows.Thickness(0, 4, 0, 0)
         for ($g = 0; $g -lt [Math]::Min(3, $names.Count); $g++) {
             $tb = New-Object System.Windows.Controls.Border
-            $tb.Background = (& $brush $(if ($g -eq 0) { '#FFFFFF' } else { $RepLayoutPalette[$g % $RepLayoutPalette.Count][0] }))
-            $tb.BorderBrush = (& $brush $RepLayoutPalette[$g % $RepLayoutPalette.Count][1]); $tb.BorderThickness = New-Object System.Windows.Thickness(0, 0, 0, 3)
+            $tb.Background = (& $brush $(if ($g -eq 0) { '#FFFFFF' } else { $lpal[$g % $lpal.Count][0] }))
+            $tb.BorderBrush = (& $brush $(if ($null -ne $tlk -and $tlk.Grupe) { $tlk.Base } else { $lpal[$g % $lpal.Count][1] })); $tb.BorderThickness = New-Object System.Windows.Thickness(0, 0, 0, 3)
             $tb.Padding = New-Object System.Windows.Thickness(10, 3, 10, 3); $tb.Margin = New-Object System.Windows.Thickness(4, 0, 0, 0)
             $tt = New-Object System.Windows.Controls.TextBlock
             $tt.Text = $names[$g]; $tt.FontSize = 10.5; $tt.Foreground = (& $brush '#222222')
@@ -724,7 +725,7 @@ function Update-ORepLayoutPreview {
     $gap = $(if ($r.RuGap.SelectedIndex -eq 1) { 2 } else { 1 })
     $title = ($r.RuGroupTitle.IsChecked -eq $true)
     for ($g = 0; $g -lt [Math]::Min(3, $names.Count); $g++) {
-        $c = $RepLayoutPalette[$g % $RepLayoutPalette.Count]
+        $c = $lpal[$g % $lpal.Count]
         $cnt = @(3, 2, 2)[$g]
         if ($g -gt 0) { foreach ($i in 1..$gap) { & $line '' '#FFFFFF' $false 9 } }
         if ($title) {
@@ -1094,7 +1095,7 @@ function Update-ORepInfo {
     }
 }
 # verzija serverske skripte koja ide uz ovu verziju Cer IT-a (server\Posalji-Izvjestaje.ps1)
-$RepSrvBundled = [version]'1.39.0'
+$RepSrvBundled = [version]'1.40.0'
 
 # Pokreni job odmah (da se zahtjev ne ceka do sljedeceg kruga). $false + poruka ako ne moze.
 function Start-ORepJob($conn) {
@@ -1248,7 +1249,7 @@ function Show-ORepRule($row, [string]$newType = 'ZALIHE') {   # $row = DataRowVi
                      'RuFmtCard', 'RuFmtPdf', 'RuFmtXlsx', 'RuFmtBoth', 'RuFmtOrientPanel', 'RuFmtOrient', 'RuFmtHint',
                      'RuSCount', 'RuSSearch', 'RuSFind', 'RuSListInfo', 'RuSRemove', 'RuSClear', 'RuSGrid', 'RuSEmpty',
                      'RuSColsCard', 'RuSColsBase', 'RuSColsAll', 'RuSCols', 'RuSPicPanel', 'RuSPicSize', 'RuSColsHint',
-                     'RuFmtSeg', 'RuTblPanel', 'RuTblHost', 'RuFirmSeg', 'RuFirmNo', 'RuFirmFirst', 'RuFirmAll', 'RuFirmHint', 'RuPrevHead', 'RuPrevLabel', 'RuPrevSwitch', 'RuPrevPdf', 'RuPrevXls', 'RuZPrevBox', 'RuZPdfPreview', 'RuKpiPanel', 'RuKpi', 'RuKpiHint',
+                     'RuFmtSeg', 'RuTblPanel', 'RuTblHost', 'RuTblGroups', 'RuFirmSeg', 'RuFirmNo', 'RuFirmFirst', 'RuFirmAll', 'RuFirmHint', 'RuPrevHead', 'RuPrevLabel', 'RuPrevSwitch', 'RuPrevPdf', 'RuPrevXls', 'RuZPrevBox', 'RuZPdfPreview', 'RuKpiPanel', 'RuKpi', 'RuKpiHint',
                      'RuZarada', 'RuZaradaRun', 'RuLookBox', 'RuLookPrev', 'RuLookThemes', 'RuLookStyle', 'RuLookAnim', 'RuLookHover', 'RuLookShadow', 'RuLookRadius',
                      'RuLookPuls', 'RuLookLogo', 'RuLookVml', 'RuLookPlay', 'RuLookReset',
                      'RuDateBox', 'RuDateCal', 'RuDateList', 'RuDateEmpty', 'RuDateInfo', 'RuDateClear',
@@ -2978,6 +2979,7 @@ function Initialize-ORepFormat($r, [string]$json) {
 # 3.72.0 / 3.74.0: izgled tabele (acParametri.izgledTabele, server 1.37.0; gustina 1.38.0) i zaglavlje firme (acParametri.zaglavljeFirme =
 # PRVA / SVAKA, server 1.38.0) - za sve tipove; kod Prati artikal panel ide u karticu Dokument u prilogu ispod napomene o formatu.
 $RepTblNeed = [version]'1.38.0'
+$RepTblGrpNeed = [version]'1.40.0'                                              # 4.3.0: izgledTabele.grupe
 function Initialize-ORepTblPick($r, [string]$json, [switch]$Watch) {
     if ($null -eq $r.RuTblHost -or $null -ne $r.TblPick) { return }
     $p = $null
@@ -2990,6 +2992,10 @@ function Initialize-ORepTblPick($r, [string]$json, [switch]$Watch) {
     $r.TblPick = New-CerTblPicker $r.RuTblHost { $rr = $state.RepDlg; Update-ORepLayPreviewAny; Update-ORepTblHint $rr }
     $k = $(if ($null -ne $p) { $p.izgledTabele } else { $null })
     Set-CerTblPick $r.TblPick $(if ($null -ne $k) { Get-TblLook $k.tema $k.zaglavlje $k.zebra $k.linije $k.gustina } else { $null })
+    if ($null -ne $r.RuTblGroups) {                                            # 4.3.0: tema i za grupe
+        $r.RuTblGroups.IsChecked = ($null -ne $k -and $k.grupe -eq $true)
+        $r.RuTblGroups.Add_Click({ $rr = $state.RepDlg; if ($null -eq $rr) { return }; Update-ORepLayPreviewAny; Update-ORepTblHint $rr })
+    }
     $fm = $(if ($null -ne $p) { ([string]$p.zaglavljeFirme).ToUpperInvariant() } else { '' })
     if ($null -ne $r.RuFirmNo) {
         switch ($fm) { 'PRVA' { $r.RuFirmFirst.IsChecked = $true } 'SVAKA' { $r.RuFirmAll.IsChecked = $true } default { $r.RuFirmNo.IsChecked = $true } }
@@ -3015,10 +3021,21 @@ function Update-ORepFirmHint($r) {
         2 { 'Logo i podaci firme na svakoj strani PDF-a i na vrhu svakog lista sa tabelom u Excelu.' }
         default { 'Bez zaglavlja firme - samo naslov izvještaja i CEROVO u uglu, kao do sada.' } })
 }
-function Get-ORepTblLook($r) { if ($null -eq $r -or $null -eq $r.TblPick) { return $null }; return (Get-CerTblPickLook $r.TblPick) }
+function Get-ORepTblLook($r) {
+    if ($null -eq $r -or $null -eq $r.TblPick) { return $null }
+    $lk = Get-CerTblPickLook $r.TblPick
+    if ($null -ne $lk -and $null -ne $r.RuTblGroups) { $lk.Grupe = ($r.RuTblGroups.IsChecked -eq $true) }      # 4.3.0
+    return $lk
+}
 function Update-ORepTblHint($r) {
     if ($null -eq $r -or $null -eq $r.TblPick -or $null -eq $r.RuStatus) { return }
-    if (($null -ne (Get-ORepTblLook $r) -or (Get-ORepFirmNum $r) -gt 0) -and $null -ne $state.RepSrvVer -and $state.RepSrvVer -lt $RepTblNeed) {
+    $lk0 = Get-ORepTblLook $r
+    if ($null -ne $r.RuTblGroups) { $r.RuTblGroups.IsEnabled = ($null -ne $lk0) }    # 4.3.0: bez teme nema sta da vazi za grupe
+    if ($null -ne $lk0 -and $lk0.Grupe -and $null -ne $state.RepSrvVer -and $state.RepSrvVer -lt $RepTblGrpNeed -and $state.RepSrvVer -ge $RepTblNeed) {
+        Set-Msg $r.RuStatus "Temu za grupe pravi Posalji-Izvjestaje.ps1 $RepTblGrpNeed - na serveru je $($state.RepSrvVer). Do zamjene skripte grupe stižu u dosadašnjim bojama." 'muted' -NoToast
+        return
+    }
+    if (($null -ne $lk0 -or (Get-ORepFirmNum $r) -gt 0) -and $null -ne $state.RepSrvVer -and $state.RepSrvVer -lt $RepTblNeed) {
         Set-Msg $r.RuStatus "Izgled tabele i zaglavlje firme pravi Posalji-Izvjestaje.ps1 $RepTblNeed - na serveru je $($state.RepSrvVer). Do zamjene skripte prilog stiže u dosadašnjem izgledu." 'muted' -NoToast
     }
 }
@@ -4118,6 +4135,7 @@ function Save-ORepRule([switch]$KeepOpen) {      # -KeepOpen: prozor ostaje otvo
         if ($null -ne $tl) {
             $pj['izgledTabele'] = [ordered]@{ tema = $tl.Tema; zaglavlje = $tl.Zaglavlje; zebra = [bool]$tl.Zebra; linije = $tl.Linije }
             if ($tl.Gustina -and $tl.Gustina -ne 'NORMALNO') { $pj['izgledTabele']['gustina'] = $tl.Gustina }
+            if ($tl.Grupe) { $pj['izgledTabele']['grupe'] = $true }                 # 4.3.0 / 1.40.0
         }
         $fn = Get-ORepFirmNum $r
         if ($fn -gt 0) { $pj['zaglavljeFirme'] = $(if ($fn -eq 2) { 'SVAKA' } else { 'PRVA' }) }

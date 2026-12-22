@@ -639,11 +639,12 @@ function Get-CerFactDir { $b = $env:LOCALAPPDATA; if (-not $b) { $b = [IO.Path]:
 $CerFactOnlineFile = Join-Path (Get-CerFactDir) 'zanimljivosti-online.txt'
 $CerFactSeenFile = Join-Path (Get-CerFactDir) 'zanimljivosti-vidjene.txt'
 $CerFactSha = [System.Security.Cryptography.SHA1]::Create()
+$CerFactOnlineMax = 1500                         # 4.3.0: najvise preuzetih (najstarije se brisu - kod 1.600 se fajl skrati na 1.500)
 # kljuc zanimljivosti (ista zanimljivost iz dva izvora = isti kljuc): tema + naslov + tekst bez razmaka i velikih slova
 function Get-CerFactKey([string]$cat, [string]$head, [string]$text) {
     $n = ($cat + '|' + $head + '|' + $text).ToLowerInvariant() -replace '\s+', ' '
     $h = $CerFactSha.ComputeHash([System.Text.Encoding]::UTF8.GetBytes($n))
-    return (($h[0..7] | ForEach-Object { $_.ToString('x2') }) -join '')
+    return [BitConverter]::ToString($h, 0, 8).Replace('-', '').ToLowerInvariant()          # 4.3.0: bez pipeline-a (3 x brze)
 }
 # citanje fajla: teme (redoslijed iz fajla) i zanimljivosti; neispravni redovi se preskacu. Sedma kolona = porijeklo (preuzete).
 # $known = teme koje su vec poznate (preuzeti fajl koristi i teme ugradjenog)
@@ -692,6 +693,7 @@ function Get-CerFactData {
             }
         } catch { }
         $f.Data = $d
+        if ($d.OnlineCount -gt $CerFactOnlineMax + 100 -and -not $f.Limiting) { $f.Limiting = $true; try { [void](Limit-CerFactOnline) } finally { $f.Limiting = $false } }
     }
     return $f.Data
 }
@@ -732,38 +734,41 @@ function Clear-CerFactSeen {
     $state.Fact.Seen.Clear(); $state.Fact.SeenLoaded = $true
     try { if (Test-Path -LiteralPath $CerFactSeenFile) { Remove-Item -LiteralPath $CerFactSeenFile -Force } } catch { }
 }
-# redoslijed izabranih tema: nasumicno (dvije iste teme se ne nadovezuju kad god to moze) ili redom; prvo nevidjene
+# redoslijed izabranih tema: nasumicno (dvije iste teme se ne nadovezuju kad god to moze) ili redom; prvo nevidjene.
+# 4.3.0: teme i kljucevi u nizovima, a zamjena iste teme trazi samo 40 mjesta unaprijed (bez sporog kraja liste)
 function Reset-CerFactOrder([switch]$KeepCurrent) {
     $f = $state.Fact; $d = Get-CerFactData
+    $n = $d.Items.Count
+    $cats = New-Object string[] $n; $keys = New-Object string[] $n
     $all = New-Object System.Collections.Generic.List[int]
-    foreach ($it in $d.Items) { if ($f.Off -notcontains $it.Cat) { $all.Add([int]$it.Id) } }
+    foreach ($it in $d.Items) { $cats[$it.Id] = [string]$it.Cat; $keys[$it.Id] = [string]$it.Key; if ($f.Off -notcontains $it.Cat) { $all.Add([int]$it.Id) } }
     $groups = @(, $all)
     if (Test-CerFactOpt 'Pamti') {
         Read-CerFactSeen
         $un = New-Object System.Collections.Generic.List[int]; $se = New-Object System.Collections.Generic.List[int]
-        foreach ($i in $all) { if ($f.Seen.Contains([string]$d.Items[$i].Key)) { $se.Add($i) } else { $un.Add($i) } }
+        foreach ($i in $all) { if ($f.Seen.Contains($keys[$i])) { $se.Add($i) } else { $un.Add($i) } }
         if ($un.Count -eq 0 -and $se.Count -gt 0) { Clear-CerFactSeen; $groups = @(, $all) } else { $groups = @($un, $se) }
     }
     $redom = ((Get-CerFactOpt 'Red') -eq 'REDOM')
     $rnd = New-Object System.Random
     $ids = New-Object System.Collections.Generic.List[int]
     foreach ($g in $groups) {
-        $l = New-Object System.Collections.Generic.List[int]; foreach ($i in $g) { $l.Add($i) }
+        $l = $g.ToArray()
         if (-not $redom) {
-            for ($i = $l.Count - 1; $i -gt 0; $i--) { $j = $rnd.Next($i + 1); $t = $l[$i]; $l[$i] = $l[$j]; $l[$j] = $t }
-            for ($i = 1; $i -lt $l.Count; $i++) {
-                if ($d.Items[$l[$i]].Cat -ne $d.Items[$l[$i - 1]].Cat) { continue }
-                for ($j = $i + 1; $j -lt $l.Count; $j++) {
-                    if ($d.Items[$l[$j]].Cat -ne $d.Items[$l[$i - 1]].Cat) { $t = $l[$i]; $l[$i] = $l[$j]; $l[$j] = $t; break }
-                }
+            for ($i = $l.Length - 1; $i -gt 0; $i--) { $j = $rnd.Next($i + 1); $t = $l[$i]; $l[$i] = $l[$j]; $l[$j] = $t }
+            for ($i = 1; $i -lt $l.Length; $i++) {
+                $pc = $cats[$l[$i - 1]]
+                if ($cats[$l[$i]] -ne $pc) { continue }
+                $e = [Math]::Min($l.Length, $i + 40)
+                for ($j = $i + 1; $j -lt $e; $j++) { if ($cats[$l[$j]] -ne $pc) { $t = $l[$i]; $l[$i] = $l[$j]; $l[$j] = $t; break } }
             }
         }
-        foreach ($i in $l) { $ids.Add($i) }
+        if ($l.Length -gt 0) { $ids.AddRange([int[]]$l) }
     }
-    $f.Order = @($ids.ToArray()); $f.Pos = -1
+    $f.Order = $ids.ToArray(); $f.Pos = -1
     if ($KeepCurrent -and $null -ne $f.Cur) {
         $f.Pos = [array]::IndexOf([int[]]$f.Order, [int]$f.Cur.Id)
-        if ($f.Pos -gt 0) { $o = [System.Collections.Generic.List[int]]::new([int[]]$f.Order); $o.RemoveAt($f.Pos); $o.Insert(0, [int]$f.Cur.Id); $f.Order = @($o.ToArray()); $f.Pos = 0 }
+        if ($f.Pos -gt 0) { $o = [System.Collections.Generic.List[int]]::new([int[]]$f.Order); $o.RemoveAt($f.Pos); $o.Insert(0, [int]$f.Cur.Id); $f.Order = $o.ToArray(); $f.Pos = 0 }
     }
 }
 # trajanje prikaza: zadato vrijeme + malo za duzi tekst; pitanje bez odgovora kraće
@@ -1163,7 +1168,7 @@ function Add-CerFactOnline($res) {
     $cnt = @{ N = 0 }
     $add = {
         param($it)
-        if ($d.OnlineCount -ge 6000 -or -not $d.Cats.Contains([string]$it.Cat) -or -not $it.Head -or -not $it.Text) { return }
+        if (-not $d.Cats.Contains([string]$it.Cat) -or -not $it.Head -or -not $it.Text) { return }
         $ln = ConvertTo-CerFactLine $it
         $p = $ln.Split("`t")
         $x = @{ Cat = $p[0]; Q = $p[1]; Head = $p[2]; Text = $p[3]; Src = $p[4]; More = $p[5]; Org = $p[6] }
@@ -1191,10 +1196,51 @@ function Add-CerFactOnline($res) {
         [void]$sb.Append('# dopunjeno: ' + [datetime]::UtcNow.ToString('yyyy-MM-ddTHH:mm:ssZ', [Globalization.CultureInfo]::InvariantCulture) + " +$new`r`n")
         [IO.File]::AppendAllText($CerFactOnlineFile, $sb.ToString(), (New-Object System.Text.UTF8Encoding($false)))
     } catch { $f.Online.Err = 'Preuzete zanimljivosti se ne mogu sačuvati: ' + $_.Exception.Message }
+    if ($d.OnlineCount -gt $CerFactOnlineMax + 100) { [void](Limit-CerFactOnline) }
     if ($new -gt 0) {
         if ($null -eq $f.Cur) { Reset-CerFactOrder; if ($f.On) { Show-CerFact 1 -NoAnim } } else { Reset-CerFactOrder -KeepCurrent }
     }
     return $new
+}
+# 4.3.0: najvise $CerFactOnlineMax preuzetih - najstarije (s pocetka fajla) se brisu, fajl se upise ponovo; podaci se ucitaju iznova
+function Limit-CerFactOnline {
+    $f = $state.Fact
+    if (-not (Test-Path -LiteralPath $CerFactOnlineFile)) { return 0 }
+    try {
+        $lines = [IO.File]::ReadAllLines($CerFactOnlineFile, [System.Text.Encoding]::UTF8)
+        $items = New-Object System.Collections.Generic.List[string]; $tema = New-Object System.Collections.Generic.List[string]; $last = ''
+        foreach ($ln in $lines) {
+            if ($ln.StartsWith('@tema')) { $tema.Add($ln) } elseif ($ln.StartsWith('# dopunjeno:')) { $last = $ln } elseif ($ln.Trim() -and -not $ln.StartsWith('#')) { $items.Add($ln) }
+        }
+        $drop = $items.Count - $CerFactOnlineMax
+        if ($drop -le 0) { return 0 }
+        $sb = New-Object System.Text.StringBuilder
+        [void]$sb.Append("# Cer IT - zanimljivosti preuzete sa interneta (Podesavanja - Da li ste znali?). Fajl se moze obrisati.`r`n")
+        foreach ($ln in $tema) { [void]$sb.Append($ln + "`r`n") }
+        for ($i = $drop; $i -lt $items.Count; $i++) { [void]$sb.Append($items[$i] + "`r`n") }
+        if ($last) { [void]$sb.Append($last + "`r`n") }
+        [IO.File]::WriteAllText($CerFactOnlineFile, $sb.ToString(), (New-Object System.Text.UTF8Encoding($false)))
+        $curKey = $(if ($null -ne $f.Cur) { [string]$f.Cur.Key } else { '' })
+        $f.Data = $null
+        $d = Get-CerFactData
+        $f.Cur = $null
+        if ($curKey) { foreach ($it in $d.Items) { if ($it.Key -eq $curKey) { $f.Cur = $it; break } } }
+        return $drop
+    } catch { return 0 }
+}
+# 4.3.0: zauzece fajlova zanimljivosti (Podesavanja): ugradjene (dio aplikacije), preuzete, vidjene
+function Get-CerFactSizes {
+    $r = @{ BuiltIn = 0L; Online = 0L; Seen = 0L }
+    try { $r.BuiltIn = [long][System.Text.Encoding]::UTF8.GetByteCount((Get-CerText 'resursi\zanimljivosti.txt')) } catch { }
+    try { if (Test-Path -LiteralPath $CerFactOnlineFile) { $r.Online = (Get-Item -LiteralPath $CerFactOnlineFile).Length } } catch { }
+    try { if (Test-Path -LiteralPath $CerFactSeenFile) { $r.Seen = (Get-Item -LiteralPath $CerFactSeenFile).Length } } catch { }
+    return $r
+}
+function Format-CerFactSize([long]$b) {
+    $ci = [Globalization.CultureInfo]::GetCultureInfo('de-DE')
+    if ($b -lt 1024) { return "$b B" }
+    if ($b -lt 1048576) { return ([double]$b / 1KB).ToString('N1', $ci) + ' KB' }
+    return ([double]$b / 1MB).ToString('N2', $ci) + ' MB'
 }
 # da li je vrijeme za dopunu (izabrani razmak; pri svakom pokretanju = jednom po pokretanju)
 function Test-CerFactDue {

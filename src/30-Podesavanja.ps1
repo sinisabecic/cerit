@@ -313,6 +313,12 @@ function Update-PFactOnline {
     elseif (-not $state.LoggedIn) { $x += ' Dopuna počinje poslije prijave.' }
     if ($o.Err) { $e = [string]$o.Err; if ($e.Length -gt 400) { $e = $e.Substring(0, 400) + '...' }; $x += "`nNije uspjelo: $e" }
     $t.Text = $x
+    # 4.3.0: koliko zauzimaju fajlovi
+    $fz = $pWin.FindName('TxtFactSizeP')
+    if ($null -ne $fz) {
+        $sz = Get-CerFactSizes
+        $fz.Text = "Zauzeće: preuzete $(Format-CerFactSize $sz.Online) (najviše $($CerFactOnlineMax.ToString('N0', [Globalization.CultureInfo]::GetCultureInfo('de-DE'))) zanimljivosti - najstarije se same brišu), viđene $(Format-CerFactSize $sz.Seen); ugrađene $(Format-CerFactSize $sz.BuiltIn) su dio aplikacije. Fajlovi su u %LOCALAPPDATA%\CerIT."
+    }
 }
 function Update-PFact {
     $f = $state.Fact
@@ -460,6 +466,7 @@ function Initialize-PLook {
             $state.PBarTimer.Stop(); $state.PBarTimer.Start()
         })
         $pWin.FindName('ChkBarGradP').Add_Click({ if ($state.PLookLoading) { return }; Set-AppBar $null $null ([bool]$this.IsChecked); Update-PLook })
+        $pWin.FindName('ChkBarRailP').Add_Click({ if ($state.PLookLoading) { return }; Set-AppBar $null $null $null ([bool]$this.IsChecked); Update-PLook })
         $pWin.FindName('BtnBarHexP').Add_Click({ Invoke-PBarHex })
         $pWin.FindName('TxtBarHexP').Add_KeyDown({ param($s, $e) if ($e.Key -eq [System.Windows.Input.Key]::Enter) { $e.Handled = $true; Invoke-PBarHex } })
     }
@@ -645,6 +652,7 @@ function Update-PLook {
                 $sl = $pWin.FindName('SldBarP'); $sl.Value = [double][int]$state.BarShade; $sl.IsEnabled = [bool]$bc
                 $pWin.FindName('TxtBarShadeP').Text = ('{0} %' -f [int]$state.BarShade)
                 $cg = $pWin.FindName('ChkBarGradP'); $cg.IsChecked = [bool]$state.BarGrad; $cg.IsEnabled = [bool]$bc
+                $cr = $pWin.FindName('ChkBarRailP'); $cr.IsChecked = [bool]$state.BarRail; $cr.IsEnabled = [bool]$bc
                 $th = $pWin.FindName('TxtBarHexP'); if (-not $th.IsKeyboardFocusWithin) { $th.Text = $(if ($bc -match '^#') { $bc } else { '' }) }
                 $custom = ($bc -match '^#' -and -not $CerBarColors.Contains($bc))
                 $pWin.FindName('TxtBarP').Text = $(if (-not $bc) { 'Traka je u boji teme. Izaberi boju da vrh prozora (naslov, pretraga, dugmad) ima svoju boju; tekst i ikonice u traci same dobijaju čitljivu boju.' }

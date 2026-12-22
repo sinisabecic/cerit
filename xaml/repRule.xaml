@@ -320,6 +320,8 @@
               <StackPanel x:Name="RuTblPanel">
                 <TextBlock Text="Izgled tabele (Excel i PDF)" Style="{StaticResource Label}" Margin="0,14,0,6"/>
                 <StackPanel x:Name="RuTblHost"/>
+                <CheckBox x:Name="RuTblGroups" Margin="0,10,0,0" FontSize="12" Content="Tema važi i za grupe (naslovi i redovi grupa, kartice i trake u PDF-u)"
+                          ToolTip="Uključeno: grupisani podaci dobijaju nijanse izabrane teme umjesto dosadašnjih boja (narandžasta, plava, zelena...). Bez teme opcija nema efekta."/>
                 <TextBlock Text="Zaglavlje firme (kao na fakturama)" Style="{StaticResource Label}" Margin="0,14,0,6"/>
                 <Border x:Name="RuFirmSeg" Style="{StaticResource SegTrack}" HorizontalAlignment="Stretch"
                         ToolTip="Logo i podaci firme iz Pantheona (Kompanija - tekst za ispis) na vrhu PDF-a i Excela">
