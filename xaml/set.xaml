@@ -110,6 +110,14 @@
                           Content="Animacije (prelaz stranica, kartice, polja, prognoza)"/>
                 <ComboBox x:Name="CmbAnimSpeedP" Grid.Column="1" Width="170" Height="32" ToolTip="Brzina animacija"/>
               </Grid>
+              <Grid Margin="0,8,0,0">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="*"/>
+                  <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="Prelaz između stranica" VerticalAlignment="Center"/>
+                <ComboBox x:Name="CmbTransP" Grid.Column="1" Width="230" Height="32"/>
+              </Grid>
               <CheckBox x:Name="ChkGlowP" Style="{StaticResource SwitchCheck}" Margin="0,8,0,0" Content="Sjaj u boji teme oko polja u kome se piše"/>
               <CheckBox x:Name="ChkLiftP" Style="{StaticResource SwitchCheck}" Margin="0,8,0,0" Content="Kartice na Početnoj se podignu pod mišem"/>
               <TextBlock Text="Oznake u tabelama" Style="{StaticResource Label}" Margin="0,12,0,0"/>
@@ -120,7 +128,7 @@
                 </WrapPanel>
               </Border>
               <!-- probaj: polje i oznake u izabranom izgledu -->
-              <Border Margin="0,10,0,0" Padding="14,12" CornerRadius="10" Background="{DynamicResource ControlBrush}"
+              <Border x:Name="BrdFxDemoP" Margin="0,10,0,0" Padding="14,12" CornerRadius="10" Background="{DynamicResource ControlBrush}"
                       BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1">
                 <StackPanel>
                   <TextBlock Text="Probaj" FontSize="12" Foreground="{DynamicResource MutedBrush}" Margin="0,0,0,6"/>

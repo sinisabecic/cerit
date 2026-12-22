@@ -777,7 +777,7 @@
                             ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}"
                             ContentStringFormat="{TemplateBinding SelectionBoxItemStringFormat}"/>
           <Popup x:Name="PART_Popup" Placement="Bottom" IsOpen="{TemplateBinding IsDropDownOpen}"
-                 AllowsTransparency="True" Focusable="False" PopupAnimation="None">
+                 AllowsTransparency="True" Focusable="False" PopupAnimation="{DynamicResource CerPopupAnim}">
             <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource CardStrokeBrush}"
                     BorderThickness="1" CornerRadius="10" Margin="0,4,10,12" Padding="0,5"
                     MinWidth="{Binding ActualWidth, RelativeSource={RelativeSource TemplatedParent}}"
@@ -840,7 +840,7 @@
           </TextBox>
           <Border x:Name="FocusRing" CornerRadius="8" BorderThickness="1" BorderBrush="Transparent" IsHitTestVisible="False"/>
           <Popup x:Name="PART_Popup" Placement="Bottom" IsOpen="{TemplateBinding IsDropDownOpen}"
-                 AllowsTransparency="True" Focusable="False" PopupAnimation="None">
+                 AllowsTransparency="True" Focusable="False" PopupAnimation="{DynamicResource CerPopupAnim}">
             <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource CardStrokeBrush}"
                     BorderThickness="1" CornerRadius="10" Margin="0,4,10,12" Padding="0,5"
                     MinWidth="{Binding ActualWidth, RelativeSource={RelativeSource TemplatedParent}}"
@@ -1571,6 +1571,45 @@
     </Setter.Value>
   </Setter>
 </Style>
+<!-- 3.74.0: spiskovi bez svog stila (Sektori, Tipovi izvještaja...) - tekst u boji teme (ranije crn u tamnoj temi) i izbor kao u
+     Windows 11: blaga podloga i traka u boji teme lijevo -->
+<Style TargetType="ListBox">
+  <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+  <Setter Property="Background" Value="Transparent"/>
+  <Setter Property="BorderBrush" Value="{DynamicResource CardStrokeBrush}"/>
+</Style>
+<Style TargetType="ListBoxItem">
+  <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+  <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+  <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+  <Setter Property="Padding" Value="8,6"/>
+  <Setter Property="Margin" Value="0,1"/>
+  <Setter Property="Template">
+    <Setter.Value>
+      <ControlTemplate TargetType="ListBoxItem">
+        <Grid>
+          <Border x:Name="Bd" Background="Transparent" CornerRadius="6" Padding="{TemplateBinding Padding}">
+            <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center"/>
+          </Border>
+          <Border x:Name="Pill" Width="3" Height="16" CornerRadius="1.5" HorizontalAlignment="Left" VerticalAlignment="Center"
+                  Background="{DynamicResource AccentBrush}" Visibility="Collapsed"/>
+        </Grid>
+        <ControlTemplate.Triggers>
+          <Trigger Property="IsMouseOver" Value="True">
+            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource ControlHoverBrush}"/>
+          </Trigger>
+          <Trigger Property="IsSelected" Value="True">
+            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource ControlHoverBrush}"/>
+            <Setter TargetName="Pill" Property="Visibility" Value="Visible"/>
+          </Trigger>
+          <Trigger Property="IsEnabled" Value="False">
+            <Setter Property="Opacity" Value="0.5"/>
+          </Trigger>
+        </ControlTemplate.Triggers>
+      </ControlTemplate>
+    </Setter.Value>
+  </Setter>
+</Style>
 <Style x:Key="PlainItem" TargetType="ListBoxItem">
   <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
   <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
@@ -2275,10 +2314,21 @@
           <ContentPresenter x:Name="Glyph" HorizontalAlignment="Center" VerticalAlignment="Center" TextElement.Foreground="{TemplateBinding Foreground}"/>
         </Grid>
         <ControlTemplate.Triggers>
-          <DataTrigger Binding="{Binding IsActive, RelativeSource={RelativeSource FindAncestor, AncestorType={x:Type Window}}}" Value="False">
+          <!-- neaktivan prozor: blijeda dugmad; stranica jednog prozora (child, Window.Uid = CerPage) prati Pocetnu, ne sebe -->
+          <MultiDataTrigger>
+            <MultiDataTrigger.Conditions>
+              <Condition Binding="{Binding IsActive, RelativeSource={RelativeSource FindAncestor, AncestorType={x:Type Window}}}" Value="False"/>
+              <Condition Binding="{Binding Uid, RelativeSource={RelativeSource FindAncestor, AncestorType={x:Type Window}}}" Value=""/>
+            </MultiDataTrigger.Conditions>
             <Setter TargetName="Glyph" Property="Opacity" Value="0.45"/>
-          </DataTrigger>
+          </MultiDataTrigger>
           <Trigger Property="IsMouseOver" Value="True">
+            <Setter TargetName="Hover" Property="Opacity" Value="1"/>
+            <Setter TargetName="Glyph" Property="Opacity" Value="1"/>
+            <Setter TargetName="Glyph" Property="TextElement.Foreground" Value="{Binding BorderBrush, RelativeSource={RelativeSource TemplatedParent}}"/>
+          </Trigger>
+          <!-- 3.74.0: mis na dugmetu Uvecaj dok Windows 11 nudi rasporede prozora (CerSnap postavi Selector.IsSelected) -->
+          <Trigger Property="Selector.IsSelected" Value="True">
             <Setter TargetName="Hover" Property="Opacity" Value="1"/>
             <Setter TargetName="Glyph" Property="Opacity" Value="1"/>
             <Setter TargetName="Glyph" Property="TextElement.Foreground" Value="{Binding BorderBrush, RelativeSource={RelativeSource TemplatedParent}}"/>

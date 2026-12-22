@@ -198,7 +198,7 @@
                 </StackPanel>
               </Button>
               <Popup x:Name="PopColsK" PlacementTarget="{Binding ElementName=BtnColsK}" Placement="Bottom"
-                     StaysOpen="False" AllowsTransparency="True" PopupAnimation="None" HorizontalOffset="-230">
+                     StaysOpen="False" AllowsTransparency="True" PopupAnimation="{DynamicResource CerPopupAnim}" HorizontalOffset="-230">
                 <Border Width="330" Margin="0,4,0,0" Padding="10" CornerRadius="8" Background="{DynamicResource CardBrush}"
                         BorderBrush="{DynamicResource ControlStrokeBrush}" BorderThickness="1" TextElement.Foreground="{DynamicResource TextBrush}">
                   <StackPanel>

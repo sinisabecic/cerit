@@ -329,7 +329,7 @@
     </Border>
 
     <!-- Lista postojecih vrijednosti za polje po zelji -->
-    <Popup x:Name="PopValsA" StaysOpen="False" Placement="Bottom" AllowsTransparency="True" PopupAnimation="None">
+    <Popup x:Name="PopValsA" StaysOpen="False" Placement="Bottom" AllowsTransparency="True" PopupAnimation="{DynamicResource CerPopupAnim}">
       <Border Width="400" Margin="0,4,0,0" Padding="8" CornerRadius="6" Background="{DynamicResource CardBrush}"
               BorderBrush="{DynamicResource ControlStrokeBrush}" BorderThickness="1" TextElement.Foreground="{DynamicResource TextBrush}">
         <StackPanel>

@@ -3,7 +3,7 @@ $CerStartWatch = [Diagnostics.Stopwatch]::StartNew()      # trajanje pokretanja 
 
 # ---------- Podrazumijevane vrijednosti (koriste se ako ih nema u config.ini) ----------
 $DefaultLogin = ''                       # nalog se upisuje samo u config.ini ([Prijava] Nalog = DOMEN\korisnik)
-$AppVersion   = '3.73.0'
+$AppVersion   = '3.74.0'
 $DefaultPath  = 'C:\Program Files\Microsoft SQL Server Management Studio 22\Release\Common7\IDE\SSMS.exe'
 # 3.49.0: korisnik Pantheona za evidenciju izmjena (anUserIns / anUserChg) u upitima Cer IT-a: povezani korisnik prijave
 # (Sifarnici - SQL prijave, dbo._CerIT_Prijave; Cer IT ga postavlja u SESSION_CONTEXT svake konekcije) ili prijava
@@ -356,6 +356,125 @@ public static class CerKeys
         Func<bool> h = CtrlK;
         if (h == null) return;
         try { if (h()) handled = true; } catch { }
+    }
+}
+"@
+} catch { }
+
+# CerSnap (3.74.0): Windows 11 rasporedi prozora (snap layouts) na nasem dugmetu Uvecaj - WM_NCHITTEST nad dugmetom vrati
+# HTMAXBUTTON; stranica jednog prozora (child) vrati HTTRANSPARENT, pa poruku dobije Pocetna. Klik (WM_NCLBUTTONUP) se pretvori
+# u Click dugmeta (isti postupak kao misem), prelaz misem = Selector.IsSelected na dugmetu (stil CaptionButton). Ako se ne prevede,
+# dugme radi kao do sada (bez menija rasporeda).
+try {
+    $wpfRefs = @([System.Windows.Window].Assembly.Location, [System.Windows.UIElement].Assembly.Location, [System.Windows.DependencyObject].Assembly.Location, [System.Xaml.XamlReader].Assembly.Location)
+    Add-CerType 'CerSnap' -Refs $wpfRefs -Code @"
+using System;
+using System.Collections.Generic;
+using System.Runtime.InteropServices;
+using System.Windows;
+using System.Windows.Controls.Primitives;
+using System.Windows.Interop;
+
+public static class CerSnap
+{
+    [DllImport("user32.dll")]
+    static extern int GetWindowLong(IntPtr hwnd, int index);
+
+    [StructLayout(LayoutKind.Sequential)]
+    struct TME { public int cbSize; public int dwFlags; public IntPtr hwnd; public int dwHoverTime; }
+
+    [DllImport("user32.dll")]
+    static extern bool TrackMouseEvent(ref TME t);
+
+    static readonly List<FrameworkElement> Btns = new List<FrameworkElement>();
+    static readonly List<object> Keep = new List<object>();
+    static readonly List<IntPtr> Hooked = new List<IntPtr>();
+    static FrameworkElement hot;
+    public static bool On = true;
+
+    public static void Attach(Window w, FrameworkElement btn)
+    {
+        try
+        {
+            if (w == null || btn == null) return;
+            if (!Btns.Contains(btn)) Btns.Add(btn);
+            IntPtr h = new WindowInteropHelper(w).Handle;
+            if (h == IntPtr.Zero || Hooked.Contains(h)) return;
+            HwndSource src = HwndSource.FromHwnd(h);
+            if (src == null) return;
+            Hook hk = new Hook(btn);
+            HwndSourceHook d = new HwndSourceHook(hk.Proc);
+            Keep.Add(hk); Keep.Add(d); Hooked.Add(h);
+            src.AddHook(d);
+        }
+        catch { }
+    }
+
+    static bool Over(FrameworkElement b, int x, int y)
+    {
+        try
+        {
+            if (b == null || !b.IsVisible || !b.IsEnabled || PresentationSource.FromVisual(b) == null) return false;
+            Point p = b.PointFromScreen(new Point(x, y));
+            return p.X >= 0 && p.Y >= 0 && p.X < b.ActualWidth && p.Y < b.ActualHeight;
+        }
+        catch { return false; }
+    }
+
+    static void SetHot(FrameworkElement b)
+    {
+        if (hot == b) return;
+        try { if (hot != null) Selector.SetIsSelected(hot, false); } catch { }
+        hot = b;
+        try { if (hot != null) Selector.SetIsSelected(hot, true); } catch { }
+    }
+
+    sealed class Hook
+    {
+        readonly FrameworkElement own;
+        public Hook(FrameworkElement b) { own = b; }
+
+        public IntPtr Proc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
+        {
+            if (!On) return IntPtr.Zero;
+            try
+            {
+                bool child = (GetWindowLong(hwnd, -16) & 0x40000000) != 0;           // WS_CHILD
+                if (msg == 0x0084)                                                     // WM_NCHITTEST
+                {
+                    long lp = lParam.ToInt64();
+                    int x = (short)(lp & 0xFFFF); int y = (short)((lp >> 16) & 0xFFFF);
+                    if (child)
+                    {
+                        if (Over(own, x, y)) { handled = true; return new IntPtr(-1); } // HTTRANSPARENT
+                        return IntPtr.Zero;
+                    }
+                    FrameworkElement hit = null;
+                    foreach (FrameworkElement b in Btns) { if (Over(b, x, y)) { hit = b; break; } }
+                    SetHot(hit);
+                    if (hit == null) return IntPtr.Zero;
+                    TME t = new TME(); t.cbSize = Marshal.SizeOf(typeof(TME)); t.dwFlags = 0x02 | 0x10; t.hwnd = hwnd;   // TME_LEAVE | TME_NONCLIENT
+                    TrackMouseEvent(ref t);
+                    handled = true;
+                    return new IntPtr(9);                                              // HTMAXBUTTON
+                }
+                if (child) return IntPtr.Zero;
+                if (msg == 0x02A2) { SetHot(null); return IntPtr.Zero; }              // WM_NCMOUSELEAVE
+                if (wParam.ToInt64() == 9 && hot != null)
+                {
+                    if (msg == 0x00A0 || msg == 0x00A1 || msg == 0x00A3) { handled = true; return IntPtr.Zero; }   // NCMOUSEMOVE, NCLBUTTONDOWN, NCLBUTTONDBLCLK
+                    if (msg == 0x00A2)                                                 // WM_NCLBUTTONUP
+                    {
+                        handled = true;
+                        ButtonBase bb = hot as ButtonBase;
+                        if (bb != null) bb.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent, bb));
+                        return IntPtr.Zero;
+                    }
+                }
+            }
+            catch { }
+            return IntPtr.Zero;
+        }
     }
 }
 "@

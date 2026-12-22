@@ -111,6 +111,9 @@
     jedna pokvarena stavka bilo gdje rusila je "Ova godina"); kolicina >= 1e9 i iznosi >= 1e11 = 0 (ValLosih, napomena); zbirovi
     decimal(28). Nabavna suprotnog znaka od prodaje = zarada i marza nisu pouzdane (bez besmislenih procenata). Kartice u mejlu za
     Outlook za Windows: celije tabele sa bgcolor umjesto VML oblika (tamni rezim: brojevi se vise ne gube), znacke kao celije.
+    1.38.0 (Cer IT 3.74.0): izgled tabele - 27 boja, zaglavlja TAMNO i OKVIR, gustina redova (izgledTabele.gustina = ZBIJENO /
+    PROZRACNO); zaglavlje firme kao na fakturama (acParametri.zaglavljeFirme = PRVA / SVAKA): logo i tekst za ispis iz
+    tPA_SysParam na vrhu PDF-a (prva / svaka strana) i Excela (prvi list / svi listovi sa tabelom); 12 novih tema kartica.
 
     Adresa SQL servera i baza su u fajlu Posalji-Izvjestaje.ini pored skripte (1.33.1 - nisu u kodu):
         Server = <server,port>     (kao u SSMS-u)
@@ -137,7 +140,7 @@ $ErrorActionPreference = 'Stop'
 $Here    = Split-Path -Parent $MyInvocation.MyCommand.Path
 $PwdFile = Join-Path $Here 'smtp.lozinka'
 $LogFile = Join-Path $Here 'izvjestaji.log'
-$Version = '1.37.0'
+$Version = '1.38.0'
 $DocOrg = 'IT sektor Podgorica'                         # 1.33.0: potpis u futeru PDF-a (umjesto naziva i verzije skripte)
 
 function Write-FileLog([string]$text) {
@@ -365,40 +368,190 @@ $XlsxPalette = @(
     @('FFEAEAEA', 'FFBDBDBD'))      # siva
 # 3.72.0 / 1.37.0: izgled tabele u Excelu i PDF-u - tema boja, zaglavlje, naizmjenicno osjenceni redovi, linije. Isti kod je u
 # Cer IT-u (06) i u Posalji-Izvjestaje.ps1. $TblLook ($null = kao ranije) citaju Write-Xlsx i Write-CerPdf.
+# 3.74.0 / 1.38.0: 27 boja (nove imaju samo Base - Deep, Light i Zebra se izracunaju), zaglavlja Tamna boja teme i Okvir u boji,
+# gustina redova (zbijeno / normalno / prozracno).
 $TblThemes = [ordered]@{
     CEROVO     = @{ Name = 'Narandžasta (CEROVO)'; Base = '#E8830C'; Deep = '#8A4B06'; Light = '#FDEBD3'; Zebra = '#FFF4E6' }
-    PLAVA      = @{ Name = 'Plava';                Base = '#2563EB'; Deep = '#1E3A8A'; Light = '#DBEAFE'; Zebra = '#EEF4FF' }
+    TERAKOTA   = @{ Name = 'Terakota';             Base = '#C2410C' }
+    JANTAR     = @{ Name = 'Jantar';               Base = '#D97706' }
+    ZLATNA     = @{ Name = 'Zlatna';               Base = '#B7791F' }
+    LIMETA     = @{ Name = 'Limeta';               Base = '#65A30D' }
+    MASLINASTA = @{ Name = 'Maslinasta';           Base = '#6B7F2A' }
     ZELENA     = @{ Name = 'Zelena';               Base = '#059669'; Deep = '#065F46'; Light = '#D1FAE5'; Zebra = '#EBF8F2' }
+    SMARAGD    = @{ Name = 'Smaragd';              Base = '#047857' }
     TIRKIZNA   = @{ Name = 'Tirkizna';             Base = '#0F7B8A'; Deep = '#0B4F59'; Light = '#CCEFF2'; Zebra = '#E9F6F7' }
+    CIJAN      = @{ Name = 'Cijan';                Base = '#0891B2' }
+    NEBO       = @{ Name = 'Nebo';                 Base = '#0284C7' }
+    PLAVA      = @{ Name = 'Plava';                Base = '#2563EB'; Deep = '#1E3A8A'; Light = '#DBEAFE'; Zebra = '#EEF4FF' }
+    PONOCNA    = @{ Name = 'Ponoćna plava';        Base = '#1E3A8A' }
+    INDIGO     = @{ Name = 'Indigo';               Base = '#4F46E5' }
     LJUBICASTA = @{ Name = 'Ljubičasta';           Base = '#7C3AED'; Deep = '#4C1D95'; Light = '#EDE9FE'; Zebra = '#F4F0FF' }
+    AMETIST    = @{ Name = 'Ametist';              Base = '#9333EA' }
+    FUKSIJA    = @{ Name = 'Fuksija';              Base = '#C026D3' }
     ROZA       = @{ Name = 'Roza';                 Base = '#DB2777'; Deep = '#831843'; Light = '#FCE7F3'; Zebra = '#FDF0F6' }
+    MALINA     = @{ Name = 'Malina';               Base = '#E11D48' }
     CRVENA     = @{ Name = 'Crvena';               Base = '#DC2626'; Deep = '#7F1D1D'; Light = '#FEE2E2'; Zebra = '#FEF1F1' }
+    BORDO      = @{ Name = 'Bordo';                Base = '#9F1239' }
+    COKOLADA   = @{ Name = 'Čokolada';             Base = '#7C4A2D' }
+    PIJESAK    = @{ Name = 'Pijesak';              Base = '#9C7F55' }
+    SKRILJAC   = @{ Name = 'Škriljac';             Base = '#475569' }
     GRAFIT     = @{ Name = 'Grafit';               Base = '#334155'; Deep = '#0F172A'; Light = '#E2E8F0'; Zebra = '#F1F4F8' }
     SIVA       = @{ Name = 'Siva (za štampu)';     Base = '#4B5563'; Deep = '#111827'; Light = '#E5E7EB'; Zebra = '#F2F2F3' }
+    CRNA       = @{ Name = 'Crna';                 Base = '#111827' }
 }
-$TblHeads = [ordered]@{ PUNO = 'Puna boja'; SVIJETLO = 'Svijetla boja'; LINIJA = 'Samo linija'; SIVO = 'Sivo (klasično)' }
+$TblHeads = [ordered]@{ PUNO = 'Puna boja'; TAMNO = 'Tamna boja teme'; SVIJETLO = 'Svijetla boja'; OKVIR = 'Okvir u boji'; LINIJA = 'Samo linija'; SIVO = 'Sivo (klasično)' }
 $TblGrids = [ordered]@{ BEZ = 'Bez linija'; REDOVI = 'Linije između redova'; MREZA = 'Mreža (uokvirene ćelije)' }
+$TblDens = [ordered]@{ NORMALNO = 'Normalni redovi'; ZBIJENO = 'Zbijeni (više redova na strani)'; PROZRACNO = 'Prozračni (veći razmak)' }
 $TblLook = $null
-# tema (kljuc iz $TblThemes), zaglavlje, naizmjenicni redovi, linije -> boje; nepoznata tema = $null (izgled kao ranije)
-function Get-TblLook($tema, $zag, $zebra, $lin) {
+$FirmHead = $null                                                             # 1.38.0: zaglavlje firme za tekuce pravilo (Get-RuleFirmHead)
+# mjesavina boja: $t = udio druge boje (0..1), npr. svijetla nijansa = mjesavina sa bijelom
+function Get-TblMix([string]$a, [string]$b, [double]$t) {
+    $c = foreach ($i in 1, 3, 5) { [int][Math]::Round([Convert]::ToInt32($a.Substring($i, 2), 16) * (1 - $t) + [Convert]::ToInt32($b.Substring($i, 2), 16) * $t) }
+    return ('#{0:X2}{1:X2}{2:X2}' -f $c[0], $c[1], $c[2])
+}
+# tema (kljuc iz $TblThemes), zaglavlje, naizmjenicni redovi, linije, gustina -> boje; nepoznata tema = $null (izgled kao ranije)
+function Get-TblLook($tema, $zag, $zebra, $lin, $gust = $null) {
     $t = ([string]$tema).Trim().ToUpperInvariant()
     if (-not $t -or -not $TblThemes.Contains($t)) { return $null }
     $th = $TblThemes[$t]
+    $base = [string]$th.Base
+    $deep = $(if ($th.Deep) { [string]$th.Deep } else { Get-TblMix $base '#000000' 0.45 })
+    $light = $(if ($th.Light) { [string]$th.Light } else { Get-TblMix $base '#FFFFFF' 0.82 })
+    $zeb = $(if ($th.Zebra) { [string]$th.Zebra } else { Get-TblMix $base '#FFFFFF' 0.93 })
     $z = ([string]$zag).Trim().ToUpperInvariant(); if (-not $TblHeads.Contains($z)) { $z = 'PUNO' }
     $l = ([string]$lin).Trim().ToUpperInvariant(); if (-not $TblGrids.Contains($l)) { $l = 'BEZ' }
+    $g = ([string]$gust).Trim().ToUpperInvariant(); if (-not $TblDens.Contains($g)) { $g = 'NORMALNO' }
     $zb = $true
     if ($null -ne $zebra) { $zb = @('0', 'false', 'ne', 'no', 'off') -notcontains ([string]$zebra).Trim().ToLowerInvariant() }
-    $r = @{ Tema = $t; Zaglavlje = $z; Zebra = $zb; Linije = $l; Base = $th.Base; Deep = $th.Deep; Light = $th.Light; ZebraBg = $th.Zebra; Grid = '#D3D8DE' }
+    $r = @{ Tema = $t; Zaglavlje = $z; Zebra = $zb; Linije = $l; Gustina = $g; Base = $base; Deep = $deep; Light = $light; ZebraBg = $zeb; Grid = '#D3D8DE'; HeadBox = $false }
     switch ($z) {
-        'PUNO'     { $r.HeadBg = $th.Base;  $r.HeadFg = '#FFFFFF'; $r.HeadLine = $th.Deep;  $r.HeadLineW = 0.8 }
-        'SVIJETLO' { $r.HeadBg = $th.Light; $r.HeadFg = $th.Deep;  $r.HeadLine = $th.Base;  $r.HeadLineW = 1.0 }
-        'LINIJA'   { $r.HeadBg = '';        $r.HeadFg = $th.Deep;  $r.HeadLine = $th.Base;  $r.HeadLineW = 1.6 }
+        'PUNO'     { $r.HeadBg = $base;     $r.HeadFg = '#FFFFFF'; $r.HeadLine = $deep;     $r.HeadLineW = 0.8 }
+        'TAMNO'    { $r.HeadBg = $deep;     $r.HeadFg = '#FFFFFF'; $r.HeadLine = $base;     $r.HeadLineW = 1.8 }
+        'SVIJETLO' { $r.HeadBg = $light;    $r.HeadFg = $deep;     $r.HeadLine = $base;     $r.HeadLineW = 1.0 }
+        'OKVIR'    { $r.HeadBg = $zeb;      $r.HeadFg = $deep;     $r.HeadLine = $base;     $r.HeadLineW = 1.0; $r.HeadBox = $true }
+        'LINIJA'   { $r.HeadBg = '';        $r.HeadFg = $deep;     $r.HeadLine = $base;     $r.HeadLineW = 1.6 }
         default    { $r.HeadBg = '#EEF1F4'; $r.HeadFg = '#2B3138'; $r.HeadLine = '#C9D0D6'; $r.HeadLineW = 0.6 }
     }
+    switch ($g) { 'ZBIJENO' { $r.PdfFont = 6.8; $r.PdfPad = 2.2 } 'PROZRACNO' { $r.PdfFont = 8.2; $r.PdfPad = 4.6 } default { $r.PdfFont = 0; $r.PdfPad = 0 } }
     return $r
 }
 # izgled tabele u gotov Excel (dijelovi paketa prije zapisa): stil zaglavlja kolona (drugi stil u cellXfs) dobija svoj font, podlogu i
-# liniju; listovi sa tabelom (autoFilter) uslovno formatiranje - naizmjenicni redovi (ne u tabeli sa bojama grupa) i linije
+# liniju (OKVIR: okvir oko svake celije zaglavlja); listovi sa tabelom (autoFilter) uslovno formatiranje - naizmjenicni redovi (ne u
+# tabeli sa bojama grupa) i linije; PROZRACNO: visi redovi
+# 3.74.0 / 1.38.0: zaglavlje firme u Excelu (kao na fakturama) - logo lijevo, tekst A (podebljano) i B desno, tanka linija ispod.
+# $fh = @{ Mode = 1 (prvi list) | 2 (svi listovi sa tabelom); TextA; TextB; Png = @{ Bytes; W; H } }. Listovi se pomjere za 2 reda
+# (zaglavlje + razmak): celije, dimenzija, zamrznuti dio, filter, spojene celije, sidra slika i _FilterDatabase. Poziva se prije
+# Set-XlsxTblLook (on cita pomjereno zaglavlje tabele).
+function Set-XlsxLetterhead($parts, $fh) {
+    if ($null -eq $fh -or [int]$fh.Mode -le 0) { return }
+    $ta = ([string]$fh.TextA).Trim(); $tb = ([string]$fh.TextB).Trim()
+    $png = $fh.Png
+    if (-not $ta -and -not $tb -and $null -eq $png) { return }
+    $N = 2
+    $esc = { param($s) [System.Security.SecurityElement]::Escape([string]$s) }
+    $st = [string]$parts['xl/styles.xml']
+    $nBord = [int]([regex]::Match($st, '<borders count="(\d+)"').Groups[1].Value)
+    $nXf = [int]([regex]::Match($st, '<cellXfs count="(\d+)"').Groups[1].Value)
+    $st = $st.Replace('</borders>', '<border><left/><right/><top/><bottom style="thin"><color rgb="FFD9DEE3"/></bottom><diagonal/></border></borders>')
+    $st = [regex]::Replace($st, '<borders count="\d+"', '<borders count="' + ($nBord + 1) + '"')
+    $st = $st.Replace('</cellXfs>', '<xf numFmtId="0" fontId="0" fillId="0" borderId="' + $nBord + '" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center" wrapText="1"/></xf></cellXfs>')
+    $st = [regex]::Replace($st, '<cellXfs count="\d+"', '<cellXfs count="' + ($nXf + 1) + '"')
+    $parts['xl/styles.xml'] = $st
+    # tekst: redovi A (13 pt, podebljano) i B (9 pt, sivo); visina reda po broju redova i logu
+    $la = @(if ($ta) { $ta -split "`r?`n" | Where-Object { $_.Trim() } })
+    $lb = @(if ($tb) { $tb -split "`r?`n" | Where-Object { $_.Trim() } })
+    $runs = ''
+    if ($la.Count -gt 0) { $runs += '<r><rPr><b/><sz val="13"/><color rgb="FF1F2328"/><rFont val="Calibri"/><family val="2"/></rPr><t xml:space="preserve">' + (& $esc ($la -join "`n")) + '</t></r>' }
+    if ($lb.Count -gt 0) { $runs += '<r><rPr><sz val="9"/><color rgb="FF5F6B76"/><rFont val="Calibri"/><family val="2"/></rPr><t xml:space="preserve">' + $(if ($la.Count -gt 0) { "`n" } else { '' }) + (& $esc ($lb -join "`n")) + '</t></r>' }
+    $lw = 0; $lh = 0
+    if ($null -ne $png -and [int]$png.W -gt 0 -and [int]$png.H -gt 0) { $sc = [Math]::Min(220.0 / [int]$png.W, 60.0 / [int]$png.H); $lw = [Math]::Max(1, [int][Math]::Round([int]$png.W * $sc)); $lh = [Math]::Max(1, [int][Math]::Round([int]$png.H * $sc)) }
+    $ht = [Math]::Max(($lh * 0.75) + 10, $la.Count * 17.5 + $lb.Count * 12.5 + 10)
+    $ht = [Math]::Round([Math]::Max(30, [Math]::Min(160, $ht)), 1)
+    $sheetIdx = 0; $nF = 0
+    $keys = @($parts.Keys | Where-Object { $_ -match '^xl/worksheets/sheet(\d+)\.xml$' } | Sort-Object { [int]([regex]::Match($_, '(\d+)\.xml$').Groups[1].Value) })
+    foreach ($k in $keys) {
+        $sheetIdx++
+        $x = [string]$parts[$k]
+        if ([int]$fh.Mode -eq 1 -and $sheetIdx -gt 1) { break }
+        if ($sheetIdx -gt 1 -and $x -notmatch '<autoFilter ') { continue }
+        $md = [regex]::Match($x, '<dimension ref="A1:([A-Z]+)(\d+)"/>')
+        if (-not $md.Success) { continue }
+        $lastCol = $md.Groups[1].Value
+        $sh = { param($m) $m.Groups[1].Value + ([int]$m.Groups[2].Value + $N) }
+        $x = [regex]::Replace($x, '(<row r=")(\d+)', $sh)
+        $x = [regex]::Replace($x, '(<c r="[A-Z]+)(\d+)', $sh)
+        $x = [regex]::Replace($x, '(<dimension ref="A1:[A-Z]+)(\d+)', $sh)
+        $x = [regex]::Replace($x, '(<pane [^>]*ySplit=")(\d+)', $sh)
+        $x = [regex]::Replace($x, '(<pane [^>]*topLeftCell="[A-Z]+)(\d+)', $sh)
+        $x = [regex]::Replace($x, '(<selection [^>]*(?:activeCell|sqref)="[A-Z]+)(\d+)', $sh)
+        $x = [regex]::Replace($x, '<(autoFilter|mergeCell) ref="([A-Z]+)(\d+):([A-Z]+)(\d+)"', { param($m) '<' + $m.Groups[1].Value + ' ref="' + $m.Groups[2].Value + ([int]$m.Groups[3].Value + $N) + ':' + $m.Groups[4].Value + ([int]$m.Groups[5].Value + $N) + '"' })
+        # red zaglavlja: tekst desno u spojenim celijama A1:<zadnja>1 (logo lezi preko lijevog dijela), pa prazan red
+        $cells = '<c r="A1" s="' + $nXf + '" t="inlineStr"><is>' + $(if ($runs) { $runs } else { '<t></t>' }) + '</is></c>'
+        $ci = 0; foreach ($ch in $lastCol.ToCharArray()) { $ci = $ci * 26 + ([int]$ch - 64) }
+        for ($c = 2; $c -le $ci; $c++) {
+            $nm = ''; $v = $c; while ($v -gt 0) { $r0 = ($v - 1) % 26; $nm = [char](65 + $r0) + $nm; $v = [int][Math]::Floor(($v - 1) / 26) }
+            $cells += '<c r="' + $nm + '1" s="' + $nXf + '"/>'
+        }
+        $head = '<row r="1" ht="' + $ht.ToString([System.Globalization.CultureInfo]::InvariantCulture) + '" customHeight="1">' + $cells + '</row><row r="2" ht="6" customHeight="1"/>'
+        $isd = $x.IndexOf('<sheetData>')
+        if ($isd -ge 0) { $x = $x.Substring(0, $isd + 11) + $head + $x.Substring($isd + 11) } else { $x = $x.Replace('<sheetData/>', '<sheetData>' + $head + '</sheetData>') }
+        if ($ci -gt 1) {
+            $mc = '<mergeCell ref="A1:' + $lastCol + '1"/>'
+            $mm = [regex]::Match($x, '<mergeCells count="(\d+)">')
+            if ($mm.Success) { $x = $x.Replace($mm.Value, '<mergeCells count="' + ([int]$mm.Groups[1].Value + 1) + '">' + $mc) }
+            else {
+                $ia = $x.IndexOf('<autoFilter '); $at = $(if ($ia -ge 0) { $x.IndexOf('/>', $ia) + 2 } else { $x.IndexOf('</sheetData>') + 12 })
+                $x = $x.Substring(0, $at) + '<mergeCells count="1">' + $mc + '</mergeCells>' + $x.Substring($at)
+            }
+        }
+        # _FilterDatabase ovog lista
+        if ($parts.Contains('xl/workbook.xml')) {
+            $li = $sheetIdx - 1
+            $parts['xl/workbook.xml'] = [regex]::Replace([string]$parts['xl/workbook.xml'], '(<definedName name="_xlnm\._FilterDatabase" localSheetId="' + $li + '"[^>]*>[^<]*?\$[A-Z]+\$)(\d+)(:\$[A-Z]+\$)(\d+)',
+                { param($m) $m.Groups[1].Value + ([int]$m.Groups[2].Value + $N) + $m.Groups[3].Value + ([int]$m.Groups[4].Value + $N) })
+        }
+        # crtez lista (slike artikala): pomjeri sidra; logo dodaj u isti ili novi crtez
+        $relK = 'xl/worksheets/_rels/' + [System.IO.Path]::GetFileName($k) + '.rels'
+        $drK = $null
+        if ($parts.Contains($relK)) {
+            $mr = [regex]::Match([string]$parts[$relK], 'Type="[^"]*/drawing" Target="\.\./drawings/([^"]+)"')
+            if ($mr.Success) { $drK = 'xl/drawings/' + $mr.Groups[1].Value }
+        }
+        if ($null -ne $drK -and $parts.Contains($drK)) {
+            $parts[$drK] = [regex]::Replace([string]$parts[$drK], '(<xdr:row>)(\d+)', $sh)
+        }
+        if ($lw -gt 0) {
+            if (-not $parts.Contains('xl/media/cer_firma.png')) { $parts['xl/media/cer_firma.png'] = [byte[]]$png.Bytes }
+            $nsR = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships'
+            $hd = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' + "`r`n"
+            if ($null -eq $drK -or -not $parts.Contains($drK)) {
+                $nF++
+                $drK = 'xl/drawings/drawing_firma' + $nF + '.xml'
+                $parts[$drK] = $hd + '<xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="' + $nsR + '"></xdr:wsDr>'
+                $rel = '<Relationship Id="rIdCerFirma" Type="' + $nsR + '/drawing" Target="../drawings/drawing_firma' + $nF + '.xml"/>'
+                if ($parts.Contains($relK)) { $parts[$relK] = ([string]$parts[$relK]).Replace('</Relationships>', $rel + '</Relationships>') }
+                else { $parts[$relK] = $hd + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' + $rel + '</Relationships>' }
+                $x = $x.Replace('</worksheet>', '<drawing r:id="rIdCerFirma"/></worksheet>')
+                $parts['[Content_Types].xml'] = ([string]$parts['[Content_Types].xml']).Replace('</Types>', '<Override PartName="/' + $drK + '" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/></Types>')
+            }
+            $drRel = 'xl/drawings/_rels/' + [System.IO.Path]::GetFileName($drK) + '.rels'
+            $rl = '<Relationship Id="rIdCerLogo" Type="' + $nsR + '/image" Target="../media/cer_firma.png"/>'
+            if ($parts.Contains($drRel)) { $parts[$drRel] = ([string]$parts[$drRel]).Replace('</Relationships>', $rl + '</Relationships>') }
+            else { $parts[$drRel] = $hd + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' + $rl + '</Relationships>' }
+            $oy = [Math]::Max(2, [int](($ht / 0.75 - $lh) / 2))
+            $lgId = 1; foreach ($mi in [regex]::Matches([string]$parts[$drK], 'cNvPr id="(\d+)"')) { $lgId = [Math]::Max($lgId, [int]$mi.Groups[1].Value) }; $lgId++
+            $an = '<xdr:oneCellAnchor><xdr:from><xdr:col>0</xdr:col><xdr:colOff>' + (4 * 9525) + '</xdr:colOff><xdr:row>0</xdr:row><xdr:rowOff>' + ($oy * 9525) + '</xdr:rowOff></xdr:from>' +
+                  '<xdr:ext cx="' + ($lw * 9525) + '" cy="' + ($lh * 9525) + '"/><xdr:pic><xdr:nvPicPr><xdr:cNvPr id="' + $lgId + '" name="Logo firme"/><xdr:cNvPicPr><a:picLocks noChangeAspect="1"/></xdr:cNvPicPr></xdr:nvPicPr>' +
+                  '<xdr:blipFill><a:blip r:embed="rIdCerLogo"/><a:stretch><a:fillRect/></a:stretch></xdr:blipFill>' +
+                  '<xdr:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="' + ($lw * 9525) + '" cy="' + ($lh * 9525) + '"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></xdr:spPr></xdr:pic><xdr:clientData/></xdr:oneCellAnchor>'
+            $parts[$drK] = ([string]$parts[$drK]).Replace('</xdr:wsDr>', $an + '</xdr:wsDr>')
+        }
+        $parts[$k] = $x
+    }
+    if ($parts.Contains('xl/media/cer_firma.png') -and ([string]$parts['[Content_Types].xml']) -notmatch 'Extension="png"') {
+        $parts['[Content_Types].xml'] = ([string]$parts['[Content_Types].xml']).Replace('</Types>', '<Default Extension="png" ContentType="image/png"/></Types>')
+    }
+}
 function Set-XlsxTblLook($parts, $look, [int]$nPal) {
     $hx = { param($c) 'FF' + ([string]$c).TrimStart('#').ToUpperInvariant() }
     $st = [string]$parts['xl/styles.xml']
@@ -408,8 +561,10 @@ function Set-XlsxTblLook($parts, $look, [int]$nPal) {
     $fill = $(if ($look.HeadBg) { '<fill><patternFill patternType="solid"><fgColor rgb="' + (& $hx $look.HeadBg) + '"/><bgColor indexed="64"/></patternFill></fill>' } else { '<fill><patternFill patternType="none"/></fill>' })
     $st = $st.Replace('</fills>', $fill + '</fills>')
     $g = '<color rgb="' + (& $hx $look.Grid) + '"/>'
-    $side = $(if ($look.Linije -eq 'MREZA') { '<left style="thin">' + $g + '</left><right style="thin">' + $g + '</right><top style="thin">' + $g + '</top>' } else { '<left/><right/><top/>' })
-    $st = $st.Replace('</borders>', '<border>' + $side + '<bottom style="' + $(if ($look.HeadLineW -ge 1.5) { 'medium' } else { 'thin' }) + '"><color rgb="' + (& $hx $look.HeadLine) + '"/></bottom><diagonal/></border></borders>')
+    $hl = '<color rgb="' + (& $hx $look.HeadLine) + '"/>'
+    $side = $(if ($look.HeadBox) { '<left style="thin">' + $hl + '</left><right style="thin">' + $hl + '</right><top style="thin">' + $hl + '</top>' }
+              elseif ($look.Linije -eq 'MREZA') { '<left style="thin">' + $g + '</left><right style="thin">' + $g + '</right><top style="thin">' + $g + '</top>' } else { '<left/><right/><top/>' })
+    $st = $st.Replace('</borders>', '<border>' + $side + '<bottom style="' + $(if ($look.HeadLineW -ge 1.5) { 'medium' } else { 'thin' }) + '">' + $hl + '</bottom><diagonal/></border></borders>')
     $st = [regex]::Replace($st, '<fonts count="\d+"', '<fonts count="' + ($nFont + 1) + '"')
     $st = [regex]::Replace($st, '<fills count="\d+"', '<fills count="' + ($nFill + 1) + '"')
     $st = [regex]::Replace($st, '<borders count="\d+"', '<borders count="' + ($nBord + 1) + '"')
@@ -431,15 +586,20 @@ function Set-XlsxTblLook($parts, $look, [int]$nPal) {
     foreach ($k in @($parts.Keys)) {
         if ($k -notlike 'xl/worksheets/sheet*.xml') { continue }
         $x = [string]$parts[$k]
-        $m = [regex]::Match($x, '<autoFilter ref="A1:([A-Z]+)(\d+)"/>')
-        if (-not $m.Success -or [int]$m.Groups[2].Value -lt 2) { continue }
+        $m = [regex]::Match($x, '<autoFilter ref="A(\d+):([A-Z]+)(\d+)"/>')
+        if (-not $m.Success) { continue }
+        $h0 = [int]$m.Groups[1].Value; $hN = [int]$m.Groups[3].Value
+        if ($look.Gustina -eq 'PROZRACNO') { $x = $x.Replace('<sheetFormatPr defaultRowHeight="15"/>', '<sheetFormatPr defaultRowHeight="20" customHeight="1"/>') }
+        if ($hN -le $h0) { $parts[$k] = $x; continue }
         $cf = ''; $pri = 1
-        if ($look.Zebra -and -not $grpRx.IsMatch($x)) { $cf += '<cfRule type="expression" dxfId="0" priority="' + $pri + '"><formula>MOD(ROW(),2)=1</formula></cfRule>'; $pri++ }
+        if ($look.Zebra -and -not $grpRx.IsMatch($x)) { $cf += '<cfRule type="expression" dxfId="0" priority="' + $pri + '"><formula>MOD(ROW()-' + $h0 + ',2)=0</formula></cfRule>'; $pri++ }
         if ($look.Linije -ne 'BEZ') { $cf += '<cfRule type="expression" dxfId="1" priority="' + $pri + '"><formula>TRUE</formula></cfRule>' }
-        if (-not $cf) { continue }
-        $cfx = '<conditionalFormatting sqref="A2:' + $m.Groups[1].Value + $m.Groups[2].Value + '">' + $cf + '</conditionalFormatting>'
-        $i = $x.IndexOf('<drawing '); if ($i -lt 0) { $i = $x.LastIndexOf('</worksheet>') }
-        if ($i -gt 0) { $parts[$k] = $x.Substring(0, $i) + $cfx + $x.Substring($i) }
+        if ($cf) {
+            $cfx = '<conditionalFormatting sqref="A' + ($h0 + 1) + ':' + $m.Groups[2].Value + $hN + '">' + $cf + '</conditionalFormatting>'
+            $i = $x.IndexOf('<drawing '); if ($i -lt 0) { $i = $x.LastIndexOf('</worksheet>') }
+            if ($i -gt 0) { $x = $x.Substring(0, $i) + $cfx + $x.Substring($i) }
+        }
+        $parts[$k] = $x
     }
 }
 # Naziv lista u Excelu: bez [ ] : * ? / \, najvise 31 znak, jedinstven ($used: vec upotrijebljeni nazivi malim slovima; 3.31.0 / 1.18.0)
@@ -878,6 +1038,7 @@ function Write-Xlsx([string]$path, [string]$sheetName, [string[]]$headers, $rows
         '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>' +
         '</styleSheet>'
 
+    if ($null -ne $FirmHead) { Set-XlsxLetterhead $parts $FirmHead }                     # 3.74.0 / 1.38.0: zaglavlje firme
     if ($null -ne $TblLook) { Set-XlsxTblLook $parts $TblLook $XlsxPalette.Count }          # 3.72.0 / 1.37.0: izgled tabele
     $fs = [System.IO.File]::Open($path, [System.IO.FileMode]::Create, [System.IO.FileAccess]::Write)
     try {
@@ -2640,13 +2801,107 @@ function Get-Period([string]$key, [datetime]$now, $p = $null) {
         default        { return @($d.AddDays(-1), $d) }                       # JUCE
     }
 }
-# 1.37.0: izgled tabele iz pravila (acParametri.izgledTabele = @{ tema; zaglavlje; zebra; linije }); bez kljuca = kao ranije
+# 1.38.0: zaglavlje firme (kao na fakturama) - tekstovi za ispis i logo iz Pantheona (tPA_SysParam), jednom po pokretanju.
+# acParametri.zaglavljeFirme: PRVA (samo prva strana PDF-a / prvi list Excela), SVAKA (svaka strana / svi listovi sa tabelom).
+$FirmHeadData = $null
+function ConvertFrom-CerRtfText($v) {
+    if ($null -eq $v -or $v -is [DBNull]) { return '' }
+    $s = [string]$v
+    if ($s.TrimStart().StartsWith('{\rtf')) {
+        $txt = $null
+        try {
+            Add-Type -AssemblyName System.Windows.Forms
+            $rtb = New-Object System.Windows.Forms.RichTextBox
+            try { $rtb.Rtf = $s; $txt = $rtb.Text } finally { $rtb.Dispose() }
+        } catch { $txt = $null }
+        if ($null -eq $txt) {
+            # bez Windows Forms (servis): grubo uklanjanje RTF oznaka
+            $enc = [System.Text.Encoding]::GetEncoding(1250)
+            $t = [regex]::Replace($s, '\{\\\*[^{}]*(\{[^{}]*\}[^{}]*)*\}', '')
+            $t = [regex]::Replace($t, '\{\\(fonttbl|colortbl|stylesheet|info)[^{}]*(\{[^{}]*\}[^{}]*)*\}', '')
+            $t = [regex]::Replace($t, '\\u(-?\d+)\??', { param($m) $n = [int]$m.Groups[1].Value; if ($n -lt 0) { $n += 65536 }; [string][char]$n })
+            $t = [regex]::Replace($t, "\\'([0-9a-fA-F]{2})", { param($m) $enc.GetString([byte[]]@([Convert]::ToByte($m.Groups[1].Value, 16))) })
+            $t = [regex]::Replace($t, '\\(par|line)\b ?', "`n")
+            $t = [regex]::Replace($t, '\\tab\b ?', ' ')
+            $t = [regex]::Replace($t, '\\[a-zA-Z]+-?\d* ?', '')
+            $t = $t.Replace('\{', '{').Replace('\}', '}').Replace('\\', '\')
+            $txt = $t.Replace('{', '').Replace('}', '')
+        }
+        $s = $txt
+    }
+    $s = ($s -replace "`r`n", "`n") -replace "`r", "`n"
+    return ((($s -split "`n") | ForEach-Object { $_.TrimEnd() }) -join "`n").Trim()
+}
+# logo -> JPEG (PDF, bijela pozadina) i PNG (Excel), najvise 600 px
+function ConvertTo-FirmLogo([byte[]]$raw) {
+    if ($null -eq $raw -or $raw.Length -lt 8) { return $null }
+    Add-Type -AssemblyName System.Drawing
+    $ms = New-Object System.IO.MemoryStream(, $raw)
+    try {
+        $src = [System.Drawing.Image]::FromStream($ms, $false, $false)
+        try {
+            $sc = [Math]::Min(1.0, [Math]::Min(600.0 / $src.Width, 600.0 / $src.Height))
+            $w = [Math]::Max(1, [int][Math]::Round($src.Width * $sc)); $h = [Math]::Max(1, [int][Math]::Round($src.Height * $sc))
+            $res = @{}
+            foreach ($kind in @('Jpg', 'Png')) {
+                $bmp = New-Object System.Drawing.Bitmap($w, $h)
+                try {
+                    $g = [System.Drawing.Graphics]::FromImage($bmp)
+                    try {
+                        if ($kind -eq 'Jpg') { $g.Clear([System.Drawing.Color]::White) } else { $g.Clear([System.Drawing.Color]::Transparent) }
+                        $g.InterpolationMode = [System.Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
+                        $g.PixelOffsetMode = [System.Drawing.Drawing2D.PixelOffsetMode]::HighQuality
+                        $g.DrawImage($src, 0, 0, $w, $h)
+                    } finally { $g.Dispose() }
+                    $out = New-Object System.IO.MemoryStream
+                    try {
+                        if ($kind -eq 'Jpg') {
+                            $codec = @([System.Drawing.Imaging.ImageCodecInfo]::GetImageEncoders() | Where-Object { $_.MimeType -eq 'image/jpeg' })[0]
+                            $ep = New-Object System.Drawing.Imaging.EncoderParameters(1)
+                            $ep.Param[0] = New-Object System.Drawing.Imaging.EncoderParameter([System.Drawing.Imaging.Encoder]::Quality, [long]92)
+                            $bmp.Save($out, $codec, $ep)
+                        } else { $bmp.Save($out, [System.Drawing.Imaging.ImageFormat]::Png) }
+                        $res[$kind] = @{ Bytes = $out.ToArray(); W = $w; H = $h }
+                    } finally { $out.Dispose() }
+                } finally { $bmp.Dispose() }
+            }
+            return $res
+        } finally { $src.Dispose() }
+    } catch { return $null } finally { $ms.Dispose() }
+}
+function Get-FirmHeadData {
+    if ($null -ne $script:FirmHeadData) { return $script:FirmHeadData }
+    $d = @{ TextA = ''; TextB = ''; Jpg = $null; Png = $null }
+    try {
+        $dt = Get-Table $script:conn 'SELECT TOP 1 CAST(acCompanyPrtTextA AS varchar(max)) AS A, CAST(acCompanyPrtTextB AS varchar(max)) AS B, acCompanyImage AS Logo, acCustomLogoImage AS Logo2 FROM dbo.tPA_SysParam;'
+        if ($dt.Rows.Count -gt 0) {
+            $r = $dt.Rows[0]
+            $d.TextA = ConvertFrom-CerRtfText $r['A']; $d.TextB = ConvertFrom-CerRtfText $r['B']
+            $raw = $null
+            if ($r['Logo'] -is [byte[]] -and $r['Logo'].Length -gt 0) { $raw = [byte[]]$r['Logo'] } elseif ($r['Logo2'] -is [byte[]] -and $r['Logo2'].Length -gt 0) { $raw = [byte[]]$r['Logo2'] }
+            if ($null -ne $raw) { $lg = ConvertTo-FirmLogo $raw; if ($null -ne $lg) { $d.Jpg = $lg.Jpg; $d.Png = $lg.Png } }
+        }
+    } catch { Write-FileLog ('Zaglavlje firme nije učitano: ' + $_.Exception.Message) }
+    $script:FirmHeadData = $d
+    return $d
+}
+function Get-RuleFirmHead($raw) {
+    if ($null -eq $raw) { return $null }
+    $m = ''
+    try { $m = ([string]$raw.zaglavljeFirme).ToUpperInvariant() } catch { $m = '' }
+    $mode = $(switch ($m) { 'PRVA' { 1 } 'SVAKA' { 2 } default { 0 } })
+    if ($mode -eq 0) { return $null }
+    $d = Get-FirmHeadData
+    if (-not $d.TextA -and -not $d.TextB -and $null -eq $d.Jpg) { return $null }
+    return @{ Mode = $mode; TextA = $d.TextA; TextB = $d.TextB; Jpg = $d.Jpg; Png = $d.Png }
+}
+# 1.37.0: izgled tabele iz pravila (acParametri.izgledTabele = @{ tema; zaglavlje; zebra; linije; gustina (1.38.0) }); bez kljuca = kao ranije
 function Get-RuleTblLook($raw) {
     if ($null -eq $raw) { return $null }
     $k = $null
     try { $k = $raw.izgledTabele } catch { $k = $null }
     if ($null -eq $k) { return $null }
-    return (Get-TblLook $k.tema $k.zaglavlje $k.zebra $k.linije)
+    return (Get-TblLook $k.tema $k.zaglavlje $k.zebra $k.linije $k.gustina)
 }
 function Get-RuleParams($rule) {
     $p = $null
@@ -2655,6 +2910,7 @@ function Get-RuleParams($rule) {
         if ($j) { try { $p = $j | ConvertFrom-Json } catch { $p = $null } }
     }
     $script:TblLook = Get-RuleTblLook $p                                         # 1.37.0: Write-Xlsx / Write-CerPdf za ovo pravilo
+    $script:FirmHead = Get-RuleFirmHead $p                                       # 1.38.0: zaglavlje firme
     $obj = @(); $period = 'JUCE'; $top = 0; $bez = $false; $lock = $false; $subj = ''; $cc = @(); $uslov = 0; $vr = [decimal]0
     $izgled = ''; $razmak = 1; $naslovGrupe = $true; $slikaPx = 64
     $vrste = @(); $identi = ''; $nacin = ''; $ana = $false; $sumarno = @(); $unAkt = $true; $unZal = $false
@@ -3250,6 +3506,42 @@ $AnaThemes = [ordered]@{
     'AMETIST' = @{ Name = 'Ametist'; Base = '#A07AE6'; Mid = '#7C52C8'; Deep = '#56309A'; Solid = '#6D45B8'; Dark = '#4E2A8C'; Light = '#F5F0FC'; Line = '#E3D8F6'
                    Glow = '86,48,154'; OnLbl = '#F0E8FD'; OnSub = '#E2D4FA'; OnBadge = '#6D45B8'; Mark = '#DCCBF7'; MarkOff = '#BFA6EA'; Border = '#E8E3F0'; Text = '#4E2A8C'; Profit = 'ZARADA'
                    Chart = @('7C52C8', 'B794F4', 'F6AD55', '4FD1C5', 'F56565', '63B3ED', '8C8C8C', 'ED64A6', 'E8B400', '1D9E75') }
+    'KORAL'   = @{ Name = 'Koral'; Base = '#E37E6D'; Mid = '#D9503A'; Deep = '#8B3325'; Solid = '#C34834'; Dark = '#983829'; Light = '#FCF1EF'; Line = '#F7DCD8'
+                   Glow = '139,51,37'; OnLbl = '#FBEEEB'; OnSub = '#F7DCD8'; OnBadge = '#BF4633'; Mark = '#F5D2CC'; MarkOff = '#ECA89C'; Border = '#E5DFE0'; Text = '#983829'; Profit = 'ZARADA'
+                   Chart = @('D9503A', 'F4A261', '2A9D8F', '264653', 'E9C46A', '8AB17D', '8C8C8C', '6D597A', '2BB3C0', 'B57EDC') }
+    'SUNCE'   = @{ Name = 'Sunce (jantar)'; Base = '#EF9E1E'; Mid = '#C27C0E'; Deep = '#7C4F09'; Solid = '#AF700D'; Dark = '#88570A'; Light = '#FAF5EC'; Line = '#F3E5CF'
+                   Glow = '124,79,9'; OnLbl = '#F9F2E7'; OnSub = '#F3E5CF'; OnBadge = '#AB6D0C'; Mark = '#EFDDC0'; MarkOff = '#E0BE86'; Border = '#E4E2DE'; Text = '#88570A'; Profit = 'ZARADA'
+                   Chart = @('C27C0E', 'F2C14E', '378ADD', '1D9E75', 'D85A30', '7F77DD', '8C8C8C', 'C2185B', '2BB3C0', '6D597A') }
+    'LIMETA'  = @{ Name = 'Limeta'; Base = '#6AC226'; Mid = '#4E8F1C'; Deep = '#325C12'; Solid = '#468119'; Dark = '#376414'; Light = '#F1F6ED'; Line = '#DCE9D2'
+                   Glow = '50,92,18'; OnLbl = '#EDF4E8'; OnSub = '#DCE9D2'; OnBadge = '#457E19'; Mark = '#D1E2C4'; MarkOff = '#A6C78E'; Border = '#DDE3DF'; Text = '#376414'; Profit = 'ZLATO'
+                   Chart = @('4E8F1C', '9BD055', 'F2A541', '378ADD', '7F77DD', 'D85A30', '8C8C8C', '2BB3C0', 'C2185B', 'E8B400') }
+    'TIRKIZ'  = @{ Name = 'Tirkiz'; Base = '#14C4BE'; Mid = '#0E8C88'; Deep = '#095A57'; Solid = '#0D7E7A'; Dark = '#0A625F'; Light = '#ECF6F5'; Line = '#CFE8E7'
+                   Glow = '9,90,87'; OnLbl = '#E7F4F3'; OnSub = '#CFE8E7'; OnBadge = '#0C7B78'; Mark = '#C0E1E0'; MarkOff = '#86C6C4'; Border = '#D9E2E5'; Text = '#0A625F'; Profit = 'ZLATO'
+                   Chart = @('0E8C88', '5CD1C8', 'F2A541', '378ADD', 'D85A30', '7F77DD', '8C8C8C', 'E8B400', 'C2185B', '6FCF97') }
+    'INDIGO'  = @{ Name = 'Indigo'; Base = '#7375D3'; Mid = '#4547C4'; Deep = '#2C2D7D'; Solid = '#3E40B0'; Dark = '#303289'; Light = '#F0F0FA'; Line = '#DADAF3'
+                   Glow = '44,45,125'; OnLbl = '#ECEDF9'; OnSub = '#DADAF3'; OnBadge = '#3D3EAC'; Mark = '#CFCFF0'; MarkOff = '#A2A3E2'; Border = '#DCDEE9'; Text = '#303289'; Profit = 'ZARADA'
+                   Chart = @('4547C4', '8C8FF2', 'F2A541', '2BB3C0', 'E76F51', '6FCF97', '8C8C8C', 'C2185B', 'E8B400', 'B57EDC') }
+    'LAVANDA' = @{ Name = 'Lavanda'; Base = '#9E90D9'; Mid = '#7663C9'; Deep = '#4C3F81'; Solid = '#6A59B5'; Dark = '#53458D'; Light = '#F4F3FB'; Line = '#E4E0F4'
+                   Glow = '76,63,129'; OnLbl = '#F1EFFA'; OnSub = '#E4E0F4'; OnBadge = '#6857B1'; Mark = '#DBD6F1'; MarkOff = '#BAB1E4'; Border = '#DFE0E9'; Text = '#53458D'; Profit = 'ZARADA'
+                   Chart = @('7663C9', 'B7A9F0', 'F4A261', '4FB3A9', 'E07A9F', '63B3ED', '8C8C8C', 'E8B400', 'D85A30', '1D9E75') }
+    'ROZA'    = @{ Name = 'Roza'; Base = '#D66D9B'; Mid = '#C93D7A'; Deep = '#81274E'; Solid = '#B5376E'; Dark = '#8D2B55'; Light = '#FBEFF4'; Line = '#F4D8E4'
+                   Glow = '129,39,78'; OnLbl = '#FAECF2'; OnSub = '#F4D8E4'; OnBadge = '#B1366B'; Mark = '#F1CDDC'; MarkOff = '#E49EBC'; Border = '#E4DEE4'; Text = '#8D2B55'; Profit = 'ZARADA'
+                   Chart = @('C93D7A', 'F28DB2', '2BB3C0', 'F2A541', '7F77DD', '1D9E75', '8C8C8C', '378ADD', 'E8B400', '6D597A') }
+    'FUKSIJA' = @{ Name = 'Fuksija'; Base = '#CB45B6'; Mid = '#A42E92'; Deep = '#691D5D'; Solid = '#942983'; Dark = '#732066'; Light = '#F8EEF6'; Line = '#EDD5E9'
+                   Glow = '105,29,93'; OnLbl = '#F6EAF4'; OnSub = '#EDD5E9'; OnBadge = '#902880'; Mark = '#E7C9E3'; MarkOff = '#D296C8'; Border = '#E2DDE6'; Text = '#732066'; Profit = 'ZARADA'
+                   Chart = @('A42E92', 'E07CD0', 'F2A541', '2BB3C0', '378ADD', '1D9E75', '8C8C8C', 'D85A30', 'E8B400', '7F77DD') }
+    'COKOLADA'= @{ Name = 'Čokolada'; Base = '#A6653F'; Mid = '#7A4A2E'; Deep = '#4E2F1D'; Solid = '#6E4329'; Dark = '#553420'; Light = '#F4F1EE'; Line = '#E4DBD5'
+                   Glow = '78,47,29'; OnLbl = '#F2EDEA'; OnSub = '#E4DBD5'; OnBadge = '#6B4128'; Mark = '#DCD0C9'; MarkOff = '#BCA496'; Border = '#E0DFE0'; Text = '#553420'; Profit = 'ZARADA'
+                   Chart = @('7A4A2E', 'C08552', 'E9C46A', '4F8A8B', 'A3B18A', 'D4A373', '8C8C8C', '6D597A', '2A9D8F', 'B57EDC') }
+    'MASLINA' = @{ Name = 'Maslina'; Base = '#8DA23A'; Mid = '#66752A'; Deep = '#414B1B'; Solid = '#5C6926'; Dark = '#47521D'; Light = '#F3F4EE'; Line = '#E0E3D4'
+                   Glow = '65,75,27'; OnLbl = '#F0F1EA'; OnSub = '#E0E3D4'; OnBadge = '#5A6725'; Mark = '#D7DBC8'; MarkOff = '#B2BA94'; Border = '#DEE1DF'; Text = '#47521D'; Profit = 'ZLATO'
+                   Chart = @('66752A', 'A3B35C', 'D9A441', '4F8A8B', 'B5651D', '7F77DD', '8C8C8C', '2BB3C0', 'C2185B', 'E8B400') }
+    'PIJESAK' = @{ Name = 'Pijesak'; Base = '#BA935F'; Mid = '#9A7442'; Deep = '#634A2A'; Solid = '#8B683B'; Dark = '#6C512E'; Light = '#F7F4F0'; Line = '#EBE3D9'
+                   Glow = '99,74,42'; OnLbl = '#F5F1EC'; OnSub = '#EBE3D9'; OnBadge = '#88663A'; Mark = '#E5DBCE'; MarkOff = '#CCBAA0'; Border = '#E1E1E1'; Text = '#6C512E'; Profit = 'ZARADA'
+                   Chart = @('9A7442', 'D4B483', '4F8A8B', 'C1666B', '48A9A6', '7F77DD', '8C8C8C', 'E8B400', '378ADD', '6D597A') }
+    'NOC'     = @{ Name = 'Noć (tamna)'; Base = '#3E4E68'; Mid = '#273142'; Deep = '#191F2A'; Solid = '#232C3B'; Dark = '#1B222E'; Light = '#EEEFF0'; Line = '#D4D6D9'
+                   Glow = '25,31,42'; OnLbl = '#E9EAEC'; OnSub = '#D4D6D9'; OnBadge = '#222B3A'; Mark = '#C7C9CE'; MarkOff = '#9398A0'; Border = '#DBDDE1'; Text = '#1B222E'; Profit = 'ZARADA'
+                   Chart = @('273142', 'F7931D', '5B8DEF', '1D9E75', 'E76F51', '9AA5B1', 'C2185B', 'E8B400', '2BB3C0', 'B57EDC') }
 }
 $AnaProfit = @{
     'ZARADA'  = @{ Base = '#2CC38E'; Mid = '#14A06F'; Deep = '#0B7A54'; Solid = '#12925F'; Dark = '#0A6447'; Light = '#E8F8F0'; Line = '#BFE8D4'; Glow = '11,122,84'
@@ -4866,6 +5158,9 @@ public sealed class CerPdfOpt {
     // 1.37.0 / Cer IT 3.72.0: izgled tabele - zaglavlje (podloga, tekst, linija ispod; "" = bez podloge), naizmjenicni redovi
     // (ZebraBg; "" = bez), linije (Grid: -1 kao ranije, 0 bez, 1 izmedju redova, 2 mreza). Bez ovih polja izgled je kao ranije.
     public string HeadBg; public string HeadFg; public string HeadLine; public double HeadLineW; public string ZebraBg; public string GridColor; public int Grid = -1;
+    // 1.38.0 / Cer IT 3.74.0: razmak u celiji (Pad, 0 = 3,2), okvir zaglavlja u boji linije (HeadBox), zaglavlje firme (logo JPEG i
+    // tekst A / B iz Pantheona - kao na fakturama): FirmHead 0 bez, 1 prva strana, 2 svaka strana
+    public double Pad; public bool HeadBox; public byte[] FirmLogo; public string FirmTextA; public string FirmTextB; public int FirmHead;
 }
 // 1.31.0 / Cer IT 3.64.0: Analitika na prvoj strani PDF-a (prije tabele) - kartice pokazatelja (prva istaknuta narandzastim prelazom)
 // i grafikoni (bar, col, line, pie, doughnut). Vrijednosti i oznake su vec formatirane (PowerShell, isti format kao tabela).
@@ -5042,7 +5337,7 @@ public static class CerPdf {
     public static int Write(string path, IList<CerPdfCol> cols, IList<CerPdfRow> rows, CerPdfOpt o) {
         EnsureInit();
         double pw = o.Landscape ? 841.89 : 595.28; double ph = o.Landscape ? 595.28 : 841.89;
-        double mg = 28.0; double fs = o.Font > 0 ? o.Font : 7.5; double lh = fs * 1.22; double pad = 3.2;
+        double mg = 28.0; double fs = o.Font > 0 ? o.Font : 7.5; double lh = fs * 1.22; double pad = o.Pad > 0 ? o.Pad : 3.2;
         double avail = pw - 2 * mg;
         int n = cols.Count;
         double picPt = o.PicPt > 0 ? o.PicPt : 36;
@@ -5131,13 +5426,40 @@ public static class CerPdf {
                 imgs[key] = new Img { Bytes = o.PicBytes[i], W = ji[0], H = ji[1], C = ji[2], Name = "Im" + (imgs.ContainsKey(key) ? imgOrder.IndexOf(key) + 1 : imgs.Count + 1) };
             }
         }
+        // 1.38.0: logo firme za zaglavlje (JPEG)
+        Img firmImg = null;
+        if (o.FirmHead > 0 && o.FirmLogo != null) {
+            int[] fj = JpegInfo(o.FirmLogo);
+            if (fj != null && fj[0] > 0 && fj[1] > 0) { firmImg = new Img { Bytes = o.FirmLogo, W = fj[0], H = fj[1], C = fj[2], Name = "ImFirma" }; imgs["\u0001CerFirma"] = firmImg; imgOrder.Add("\u0001CerFirma"); }
+        }
         St st = new St();
         double bottom = ph - mg - 16;
         string title = o.Title ?? "";
         List<string[]> shades = new List<string[]>();                          // prelazi (/Sh0, /Sh1 ...): kartice analitike i traka zarade
         // zaglavlje strane: prva strana naslov, podnaslov, firma i linija; ostale kratko; vraca y ispod zaglavlja
+        // 1.38.0: zaglavlje firme (kao na fakturama) - logo lijevo, tekst A (podebljano) i B desno, tanka linija ispod; vraca y ispod
+        Func<StringBuilder, double, double> firm = delegate(StringBuilder sbp, double top) {
+            bool on = o.FirmHead == 2 || (o.FirmHead == 1 && st.Pages.Count == 1);
+            if (!on || (firmImg == null && !Has(o.FirmTextA) && !Has(o.FirmTextB))) { return top; }
+            double lw = 0, lhH = 0;
+            if (firmImg != null) { double sc = Math.Min(170.0 / firmImg.W, 44.0 / firmImg.H); lw = firmImg.W * sc; lhH = firmImg.H * sc; }
+            double tw = avail - (lw > 0 ? lw + 24 : 0);
+            string[] la = Has(o.FirmTextA) ? SplitLines(o.FirmTextA, true, 10.5, tw, 3) : new string[0];
+            string[] lb = Has(o.FirmTextB) ? SplitLines(o.FirmTextB, false, 7.5, tw, 7) : new string[0];
+            double th = la.Length * 13 + lb.Length * 9.6 + (la.Length > 0 && lb.Length > 0 ? 2 : 0);
+            double h = Math.Max(lhH, th);
+            if (firmImg != null) { sbp.Append("q ").Append(F(lw)).Append(" 0 0 ").Append(F(lhH)).Append(' ').Append(F(mg)).Append(' ').Append(F(ph - top - (h + lhH) / 2)).Append(" cm /").Append(firmImg.Name).Append(" Do Q\n"); }
+            double ty = top + (h - th) / 2;
+            foreach (string l in la) { ty += 13; double w = TextW(l, true, 10.5); sbp.Append("BT /F2 10.5 Tf ").Append(Rgb("#1F2328")).Append(" rg 1 0 0 1 ").Append(F(pw - mg - w)).Append(' ').Append(F(ph - ty + 2.6)).Append(" Tm (").Append(PdfStr(l)).Append(") Tj ET\n"); }
+            if (la.Length > 0 && lb.Length > 0) { ty += 2; }
+            foreach (string l in lb) { ty += 9.6; double w = TextW(l, false, 7.5); sbp.Append("BT /F1 7.5 Tf ").Append(Rgb("#5F6B76")).Append(" rg 1 0 0 1 ").Append(F(pw - mg - w)).Append(' ').Append(F(ph - ty + 2)).Append(" Tm (").Append(PdfStr(l)).Append(") Tj ET\n"); }
+            double ly = top + h + 7;
+            sbp.Append(Rgb("#D9DEE3")).Append(" RG 0.6 w ").Append(F(mg)).Append(' ').Append(F(ph - ly)).Append(" m ").Append(F(mg + avail)).Append(' ').Append(F(ph - ly)).Append(" l S\n");
+            return ly + 12;
+        };
         Func<StringBuilder, double> head = delegate(StringBuilder sbp) {
-            double top = mg;
+            double top = firm(sbp, mg);
+            bool fh = top > mg;
             bool mark = Has(o.MarkPath) && Has(o.MarkColor);
             if (st.Pages.Count == 1) {
                 // 1.33.0: znak sektora lijevo od naslova, naziv sektora iznad podnaslova
@@ -5155,7 +5477,7 @@ public static class CerPdf {
                         sbp.Append("BT /F1 8.5 Tf ").Append(Rgb("#5F6B76")).Append(" rg 1 0 0 1 ").Append(F(tx)).Append(' ').Append(F(ph - ty)).Append(" Tm (").Append(PdfStr(sl)).Append(") Tj ET\n");
                     }
                 }
-                if (Has(o.Firm)) {
+                if (Has(o.Firm) && !fh) {
                     double fw = TextW(o.Firm, true, 9);
                     sbp.Append("BT /F2 9 Tf ").Append(Rgb(accent)).Append(" rg 1 0 0 1 ").Append(F(pw - mg - fw)).Append(' ').Append(F(ph - top - 11)).Append(" Tm (").Append(PdfStr(o.Firm)).Append(") Tj ET\n");
                 }
@@ -5187,7 +5509,12 @@ public static class CerPdf {
             double yy = st.Y;
             string hbg = o.HeadBg == null ? "#EEF1F4" : o.HeadBg;
             if (hbg.Length > 0) { sbp.Append(Rgb(hbg)).Append(" rg ").Append(F(mg)).Append(' ').Append(F(ph - yy - hdrH)).Append(' ').Append(F(avail)).Append(' ').Append(F(hdrH)).Append(" re f\n"); }
-            if (o.Grid == 2) {
+            if (o.HeadBox) {
+                sbp.Append(Rgb(Has(o.HeadLine) ? o.HeadLine : "#C9D0D6")).Append(" RG 0.7 w ");
+                for (int c = 0; c <= n; c++) { sbp.Append(F(xs[c])).Append(' ').Append(F(ph - yy)).Append(" m ").Append(F(xs[c])).Append(' ').Append(F(ph - yy - hdrH)).Append(" l "); }
+                sbp.Append(F(mg)).Append(' ').Append(F(ph - yy)).Append(" m ").Append(F(mg + avail)).Append(' ').Append(F(ph - yy)).Append(" l S\n");
+            }
+            else if (o.Grid == 2) {
                 sbp.Append(Rgb(Has(o.GridColor) ? o.GridColor : "#D3D8DE")).Append(" RG 0.5 w ");
                 for (int c = 0; c <= n; c++) { sbp.Append(F(xs[c])).Append(' ').Append(F(ph - yy)).Append(" m ").Append(F(xs[c])).Append(' ').Append(F(ph - yy - hdrH)).Append(" l "); }
                 sbp.Append(F(mg)).Append(' ').Append(F(ph - yy)).Append(" m ").Append(F(mg + avail)).Append(' ').Append(F(ph - yy)).Append(" l S\n");
@@ -6046,6 +6373,13 @@ function Write-CerPdf([string]$path, $cols, $rows, $o) {
         $po.Accent = [string]$tl.Base; $po.HeadBg = [string]$tl.HeadBg; $po.HeadFg = [string]$tl.HeadFg; $po.HeadLine = [string]$tl.HeadLine; $po.HeadLineW = [double]$tl.HeadLineW
         $po.ZebraBg = $(if ($tl.Zebra) { [string]$tl.ZebraBg } else { '' }); $po.GridColor = [string]$tl.Grid
         $po.Grid = $(if ($tl.Linije -eq 'MREZA') { 2 } elseif ($tl.Linije -eq 'REDOVI') { 1 } else { 0 })
+        $po.HeadBox = [bool]$tl.HeadBox                                                  # 3.74.0 / 1.38.0: okvir zaglavlja, gustina
+        if ($tl.PdfFont -gt 0) { $po.Font = [double]$tl.PdfFont; $po.Pad = [double]$tl.PdfPad }
+    }
+    $fh = $(if ($null -ne $o.FirmHead) { $o.FirmHead } else { $FirmHead })            # 3.74.0 / 1.38.0: zaglavlje firme
+    if ($null -ne $fh -and [int]$fh.Mode -gt 0) {
+        $po.FirmHead = [int]$fh.Mode; $po.FirmTextA = [string]$fh.TextA; $po.FirmTextB = [string]$fh.TextB
+        if ($null -ne $fh.Jpg -and $fh.Jpg.Bytes -is [byte[]]) { $po.FirmLogo = $fh.Jpg.Bytes }
     }
     if ($null -ne $o.Ana) { $po.Ana = ConvertTo-PdfAna $o.Ana $o.Look }               # 1.31.0: strana Analitika (1.32.0: izgled iz pravila)
     if ($null -ne $o.Strip) { $po.Strip = ConvertTo-PdfStrip $o.Strip $o.Look }       # 1.32.0: traka sa zaradom ispod naslova
@@ -6301,6 +6635,7 @@ function Get-WatchParams($rule) {
         if ($j) { try { $p = $j | ConvertFrom-Json } catch { $p = $null } }
     }
     $script:TblLook = Get-RuleTblLook $p                                         # 1.37.0
+    $script:FirmHead = Get-RuleFirmHead $p                                       # 1.38.0
     $w = @{ Identi = @(); Dog = @('PRODAJA', 'ZALIHA', 'CIJENA'); Objekti = @(); Vrste = @(); ZalPo = 'OBJEKAT'; ZalGr = $null; CijPrag = [decimal]0
             Format = 'PDF'; Polozeno = $true; Izgled = 'DOGADJAJ'; SlikaPx = 40; Prazno = $false; Naslov = ''; Cc = @(); Raw = $p }
     if ($null -eq $p) { return $w }

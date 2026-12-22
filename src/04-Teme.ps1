@@ -359,6 +359,8 @@ function Set-WindowTheme($win) {
     $mac = ($state.WinStyle -eq 'macOS')
     # macOS i novi izgled Cer IT (3.69.0): bez linije u boji ispod trake (traka se od sadrzaja odvaja samo tankom linijom)
     $win.Resources['BrandLineBrush'] = $(if ($mac -or $state.Theme -like 'Moderna*') { [System.Windows.Media.Brushes]::Transparent } else { $lg.psobject.BaseObject })
+    # 3.74.0: padajuci spiskovi i meniji se pojave pretapanjem (kao u Windows 11) kad su animacije ukljucene
+    $win.Resources['CerPopupAnim'] = $(if (Test-CerAnimOn) { [System.Windows.Controls.Primitives.PopupAnimation]::Fade } else { [System.Windows.Controls.Primitives.PopupAnimation]::None })
     # 3.72.0: oznake u tabelama - bedz (obojena kapsula) ili tacka u boji
     $pill = ($state.BadgeMode -ne 'TACKA')
     $win.Resources['BadgeFillOpacity'] = [double]$(if ($pill) { 0.16 } else { 0.0 })
@@ -508,7 +510,7 @@ function Show-ToolWindow($win) { [void](Show-CerMain $win) }
 
 # Pojavljivanje sadrzaja prozora / stranice. 3.34.0 (macOS, minimum animacija): prozori i stranice se prikazuju odmah,
 # bez prelaza (ranije: providnost 0 -> 1 i pomak 8 px). Funkcija ostaje zbog poziva iz modula.
-function Invoke-FadeIn($el, [int]$ms = 0) { }
+function Invoke-FadeIn($el, [int]$ms = 0) { Invoke-CerTransition $el -Inner }      # 3.74.0: stranica unutar modula (Operacije, Kompanija, Sesije)
 
 # Povratak na Pocetnu (-Launcher: stavka Pocetna u bocnom meniju) ili poziv iz zatvaranja prozora modula (bez -Launcher):
 # 3.70.0 (jedan prozor) - prelazak na drugu stranicu zatvara modul (Show-CerMain postavi CerNavClosing) i tada se ovdje ne

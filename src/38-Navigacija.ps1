@@ -106,6 +106,7 @@ function Initialize-CerChild($w) {
         $h = (New-Object System.Windows.Interop.WindowInteropHelper($w)).EnsureHandle()
         if (-not [WinChrome]::MakeChild($h, $lh)) { Write-AuditLog "JEDAN PROZOR: $($w.Title) ne moze postati dio Pocetne (SetParent)"; return $false }
         $state.CerChild[$id] = $h
+        $w.Uid = 'CerPage'                                                    # 3.74.0: dugmad trake prate aktivnost Pocetne
         Set-WindowCaption $w                                                  # bez stakla, puna pozadina
         return $true
     } catch { Write-AuditLog "JEDAN PROZOR ($($w.Title)): $($_.Exception.Message) | $(Get-CerErrWhere $_)"; return $false }
@@ -155,7 +156,7 @@ function Show-CerPage($target) {
         [void]$lnWin.Activate()
         Set-CerShellTitle $null
         Update-CerSideSel $lnWin
-        if ($null -ne $pg -and $null -ne $lnHome) { Invoke-CerAppear $lnHome.Parent 8 220 }        # 3.72.0
+        if ($null -ne $pg -and $null -ne $lnHome) { Invoke-CerTransition $lnHome.Parent }           # 3.74.0: prelaz kao u Windows 11
         return $true
     }
     if ([object]::ReferenceEquals($target, $pg)) { [void]$lnWin.Activate(); Set-CerPageFocus $target; Update-CerSideSel $lnWin; return $true }
@@ -169,7 +170,8 @@ function Show-CerPage($target) {
         Update-CerChildPos $target
         if (-not $target.IsVisible) { $target.Show() }
         Update-CerChildPos $target                                            # na vrh, ispred prethodne stranice
-        Invoke-CerAppear $target.Content 10 230                               # 3.72.0: stranica se pojavi (Podesavanja - Animacije)
+        Invoke-CerTransition $target.Content                                  # 3.74.0: prelaz kao u Windows 11 (Podesavanja - Animacije)
+        Update-CerPageZoomGlyph
         $state.CerPageWin = $target
         if ($null -ne $pg) { Close-CerPage $pg }
         [void]$lnWin.Activate()
@@ -2193,7 +2195,19 @@ function Add-CerSideToWin($win, $side) {
 }
 # 3.71.0 (jedan prozor): prozor Pocetne prati stranicu modula - polozaj pri promjeni velicine, gasenje pretrage stranice kad
 # prozor izgubi fokus / pomjeri se / klikne se u bocni meni, i fokus nazad na stranicu kad se prozor ponovo aktivira
+# 3.74.0: dugme Uvecaj / Vrati na stranici (child) prati stanje Pocetne
+function Update-CerPageZoomGlyph {
+    $pg = $state.CerPageWin
+    if ($null -eq $pg) { return }
+    try {
+        $z = $pg.Resources['CerZoomBtn']
+        if ($null -eq $z) { return }
+        $max = ($lnWin.WindowState -eq [System.Windows.WindowState]::Maximized)
+        $z.Content = [string][char]$(if ($max) { 0xE923 } else { 0xE922 }); $z.ToolTip = $(if ($max) { 'Vrati' } else { 'Uvećaj' })
+    } catch { }
+}
 function Register-CerShellEvents {
+    $lnWin.Add_StateChanged({ Update-CerPageZoomGlyph })
     $state.CerHostEl.Add_SizeChanged({ if ($null -ne $state.CerPageWin -and $state.CerPageWin.IsVisible) { Update-CerChildPos $state.CerPageWin } })
     $lnWin.Add_Deactivated({ foreach ($c in @($state.GsCtxs)) { if (-not [object]::ReferenceEquals($c.Win, $lnWin)) { try { Close-CerSearch $c } catch { } } } })
     $lnWin.Add_LocationChanged({ foreach ($c in @($state.GsCtxs)) { if (-not [object]::ReferenceEquals($c.Win, $lnWin)) { try { Close-CerSearch $c } catch { } } } })

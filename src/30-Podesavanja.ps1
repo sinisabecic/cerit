@@ -175,7 +175,8 @@ function Save-PFx {
     $u = [ordered]@{ 'Izgled/Animacije' = $(if ($state.AnimOn) { '' } else { '0' })
                      'Izgled/BrzinaAnimacija' = $(if ($state.AnimSpeed -lt 0.9) { 'BRZE' } elseif ($state.AnimSpeed -gt 1.1) { 'SPORIJE' } else { '' })
                      'Izgled/SjajPolja' = $(if ($state.InputGlow) { '' } else { '0' }); 'Izgled/PodizanjeKartica' = $(if ($state.CardLift) { '' } else { '0' })
-                     'Izgled/Oznake' = $(if ($state.BadgeMode -eq 'TACKA') { 'TACKA' } else { '' }) }
+                     'Izgled/Oznake' = $(if ($state.BadgeMode -eq 'TACKA') { 'TACKA' } else { '' })
+                     'Izgled/PrelazStranica' = $(if ($state.PageTrans -and $state.PageTrans -ne 'ULAZ') { $state.PageTrans } else { '' }) }
     $ch = [ordered]@{}
     foreach ($k in $u.Keys) { if ([string]$state.IniSaved[$k] -cne [string]$u[$k]) { $ch[$k] = $u[$k] } }
     if ($ch.Count -gt 0 -and (Update-IniFile $IniFile $ch)) { foreach ($k in $ch.Keys) { $state.IniSaved[$k] = $ch[$k] } }
@@ -310,7 +311,20 @@ function Initialize-PLook {
     $cs = $pWin.FindName('CmbAnimSpeedP')
     foreach ($x in @(@('Brze', 0.6), @('Normalne', 1.0), @('Sporije', 1.6))) { $it = New-Object System.Windows.Controls.ComboBoxItem; $it.Content = $x[0]; $it.Tag = [double]$x[1]; [void]$cs.Items.Add($it) }
     $cs.Add_SelectionChanged({ if ($state.PLookLoading -or $null -eq $this.SelectedItem) { return }; $state.AnimSpeed = [double]$this.SelectedItem.Tag; Save-PFx })
-    $pWin.FindName('ChkAnimP').Add_Click({ if ($state.PLookLoading) { return }; $state.AnimOn = ($this.IsChecked -eq $true); Save-PFx; Update-PLook })
+    $ct = $pWin.FindName('CmbTransP')
+    foreach ($x in @(@('ULAZ', 'Ulaz odozdo (Windows 11)'), @('KLIZANJE', 'Klizanje s desna'), @('UVECANJE', 'Iz dubine (uvećanje)'), @('PRETAPANJE', 'Pretapanje'), @('BEZ', 'Bez prelaza'))) {
+        $it = New-Object System.Windows.Controls.ComboBoxItem; $it.Content = $x[1]; $it.Tag = $x[0]; [void]$ct.Items.Add($it)
+    }
+    $ct.Add_SelectionChanged({
+        if ($state.PLookLoading -or $null -eq $this.SelectedItem) { return }
+        $state.PageTrans = [string]$this.SelectedItem.Tag; Save-PFx
+        Invoke-CerTransition $pWin.FindName('BrdFxDemoP')                    # pokazi prelaz na polju Probaj
+    })
+    $pWin.FindName('ChkAnimP').Add_Click({
+        if ($state.PLookLoading) { return }
+        $state.AnimOn = ($this.IsChecked -eq $true); Save-PFx; Update-PLook
+        foreach ($w in @($mainWin, $lnWin, $sWin, $wWin, $oWin, $kWin, $pWin, $fWin, $prWin, $ktWin)) { if ($null -ne $w) { try { Set-WindowTheme $w } catch { } } }    # padajuci spiskovi
+    })
     $pWin.FindName('ChkGlowP').Add_Click({ if ($state.PLookLoading) { return }; $state.InputGlow = ($this.IsChecked -eq $true); Save-PFx })
     $pWin.FindName('ChkLiftP').Add_Click({ if ($state.PLookLoading) { return }; $state.CardLift = ($this.IsChecked -eq $true); Save-PFx })
     foreach ($rn in @('RdBadgePillP', 'RdBadgeDotP')) {
@@ -420,6 +434,7 @@ function Update-PLook {
             $pWin.FindName('ChkAnimP').IsChecked = [bool]$state.AnimOn
             $cs = $pWin.FindName('CmbAnimSpeedP'); $cs.SelectedItem = @($cs.Items | Where-Object { [Math]::Abs([double]$_.Tag - [double]$state.AnimSpeed) -lt 0.01 }) | Select-Object -First 1
             $cs.IsEnabled = [bool]$state.AnimOn
+            $ct = $pWin.FindName('CmbTransP'); $ct.SelectedItem = @($ct.Items | Where-Object { [string]$_.Tag -eq [string]$state.PageTrans }) | Select-Object -First 1; $ct.IsEnabled = [bool]$state.AnimOn
             $pWin.FindName('ChkGlowP').IsChecked = [bool]$state.InputGlow
             $pWin.FindName('ChkLiftP').IsChecked = [bool]$state.CardLift
             $pWin.FindName('RdBadgePillP').IsChecked = ($state.BadgeMode -ne 'TACKA'); $pWin.FindName('RdBadgeDotP').IsChecked = ($state.BadgeMode -eq 'TACKA')

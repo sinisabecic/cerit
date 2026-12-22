@@ -316,12 +316,15 @@ $OneWinStart = ConvertTo-Bool (Get-IniValue $ini 'Izgled' 'JedanProzor' '1') $tr
 # SjajPolja = 1 / 0 (sjaj oko polja u kome se pise), PodizanjeKartica = 1 / 0, Oznake = BEDZ / TACKA; prazno = ukljuceno, normalne, bedz)
 $FxIni = @{ Anim = ConvertTo-Bool (Get-IniValue $ini 'Izgled' 'Animacije' '1') $true; Speed = (Get-IniValue $ini 'Izgled' 'BrzinaAnimacija' '').Trim().ToUpperInvariant()
             Glow = ConvertTo-Bool (Get-IniValue $ini 'Izgled' 'SjajPolja' '1') $true; Lift = ConvertTo-Bool (Get-IniValue $ini 'Izgled' 'PodizanjeKartica' '1') $true
-            Badge = (Get-IniValue $ini 'Izgled' 'Oznake' '').Trim().ToUpperInvariant() }
+            Badge = (Get-IniValue $ini 'Izgled' 'Oznake' '').Trim().ToUpperInvariant(); Trans = (Get-IniValue $ini 'Izgled' 'PrelazStranica' '').Trim().ToUpperInvariant() }
+if (@('ULAZ', 'KLIZANJE', 'UVECANJE', 'PRETAPANJE', 'BEZ') -notcontains $FxIni.Trans) { $FxIni.Trans = 'ULAZ' }     # 3.74.0
 if (@('BRZE', 'NORMALNE', 'SPORIJE') -notcontains $FxIni.Speed) { $FxIni.Speed = 'NORMALNE' }
 if ($FxIni.Badge -ne 'TACKA') { $FxIni.Badge = 'BEDZ' }
-# 3.72.0: izgled tabela u Excelu i PDF-u (config.ini -> [Izvoz] TabelaTema, TabelaZaglavlje, TabelaRedovi, TabelaLinije; prazno = kao ranije)
+# 3.72.0: izgled tabela u Excelu i PDF-u (config.ini -> [Izvoz] TabelaTema, TabelaZaglavlje, TabelaRedovi, TabelaLinije, TabelaGustina (3.74.0);
+# prazno = kao ranije)
 $TblIni = @{ Tema = (Get-IniValue $ini 'Izvoz' 'TabelaTema' '').Trim(); Zag = (Get-IniValue $ini 'Izvoz' 'TabelaZaglavlje' '').Trim()
-             Zebra = (Get-IniValue $ini 'Izvoz' 'TabelaRedovi' '').Trim(); Lin = (Get-IniValue $ini 'Izvoz' 'TabelaLinije' '').Trim() }
+             Zebra = (Get-IniValue $ini 'Izvoz' 'TabelaRedovi' '').Trim(); Lin = (Get-IniValue $ini 'Izvoz' 'TabelaLinije' '').Trim()
+             Gust = (Get-IniValue $ini 'Izvoz' 'TabelaGustina' '').Trim() }
 # 3.71.0: vremenska prognoza na Pocetnoj (config.ini -> [Pocetna] Vrijeme = 1 / 0, prazno = 1; Grad = mjesto, prazno = Podgorica)
 $WxStartOn = ConvertTo-Bool (Get-IniValue $ini 'Pocetna' 'Vrijeme' '1') $true
 $WxStartCity = (Get-IniValue $ini 'Pocetna' 'Grad' '').Trim()
@@ -551,7 +554,7 @@ $state = @{
         'Pocetna/Vrijeme' = (Get-IniValue $ini 'Pocetna' 'Vrijeme' '').Trim()            # 3.71.0
         'Izgled/Animacije' = (Get-IniValue $ini 'Izgled' 'Animacije' '').Trim(); 'Izgled/BrzinaAnimacija' = (Get-IniValue $ini 'Izgled' 'BrzinaAnimacija' '').Trim()     # 3.72.0
         'Izgled/SjajPolja' = (Get-IniValue $ini 'Izgled' 'SjajPolja' '').Trim(); 'Izgled/PodizanjeKartica' = (Get-IniValue $ini 'Izgled' 'PodizanjeKartica' '').Trim()
-        'Izgled/Oznake' = (Get-IniValue $ini 'Izgled' 'Oznake' '').Trim()
+        'Izgled/Oznake' = (Get-IniValue $ini 'Izgled' 'Oznake' '').Trim(); 'Izgled/PrelazStranica' = (Get-IniValue $ini 'Izgled' 'PrelazStranica' '').Trim()
         'Pocetna/Grad' = (Get-IniValue $ini 'Pocetna' 'Grad' '').Trim()
         'Azuriranje/FolderIzdanja' = (Get-IniValue $ini 'Azuriranje' 'FolderIzdanja' '').Trim()
         'Izgled/Logo' = (Get-IniValue $ini 'Izgled' 'Logo' '').Trim()
@@ -561,7 +564,7 @@ $state = @{
         'Operacije/ArtikliSlika' = (Get-IniValue $ini 'Operacije' 'ArtikliSlika').Trim()
         'Operacije/ArtikliObjekti' = (Get-IniValue $ini 'Operacije' 'ArtikliObjekti').Trim()
         'Izvoz/SlikaPx' = (Get-IniValue $ini 'Izvoz' 'SlikaPx').Trim()
-        'Izvoz/TabelaTema' = $TblIni.Tema; 'Izvoz/TabelaZaglavlje' = $TblIni.Zag; 'Izvoz/TabelaRedovi' = $TblIni.Zebra; 'Izvoz/TabelaLinije' = $TblIni.Lin     # 3.72.0
+        'Izvoz/TabelaTema' = $TblIni.Tema; 'Izvoz/TabelaZaglavlje' = $TblIni.Zag; 'Izvoz/TabelaRedovi' = $TblIni.Zebra; 'Izvoz/TabelaLinije' = $TblIni.Lin; 'Izvoz/TabelaGustina' = $TblIni.Gust     # 3.72.0 / 3.74.0
         'Operacije/DokumentiKolone' = (Get-IniValue $ini 'Operacije' 'DokumentiKolone').Trim()
         'Operacije/DokumentiPeriod' = (Get-IniValue $ini 'Operacije' 'DokumentiPeriod').Trim()
         'Operacije/NarudzbenicePeriod' = (Get-IniValue $ini 'Operacije' 'NarudzbenicePeriod').Trim()          # 3.56.0

@@ -23,6 +23,9 @@ public sealed class CerPdfOpt {
     // 1.37.0 / Cer IT 3.72.0: izgled tabele - zaglavlje (podloga, tekst, linija ispod; "" = bez podloge), naizmjenicni redovi
     // (ZebraBg; "" = bez), linije (Grid: -1 kao ranije, 0 bez, 1 izmedju redova, 2 mreza). Bez ovih polja izgled je kao ranije.
     public string HeadBg; public string HeadFg; public string HeadLine; public double HeadLineW; public string ZebraBg; public string GridColor; public int Grid = -1;
+    // 1.38.0 / Cer IT 3.74.0: razmak u celiji (Pad, 0 = 3,2), okvir zaglavlja u boji linije (HeadBox), zaglavlje firme (logo JPEG i
+    // tekst A / B iz Pantheona - kao na fakturama): FirmHead 0 bez, 1 prva strana, 2 svaka strana
+    public double Pad; public bool HeadBox; public byte[] FirmLogo; public string FirmTextA; public string FirmTextB; public int FirmHead;
 }
 // 1.31.0 / Cer IT 3.64.0: Analitika na prvoj strani PDF-a (prije tabele) - kartice pokazatelja (prva istaknuta narandzastim prelazom)
 // i grafikoni (bar, col, line, pie, doughnut). Vrijednosti i oznake su vec formatirane (PowerShell, isti format kao tabela).
@@ -199,7 +202,7 @@ public static class CerPdf {
     public static int Write(string path, IList<CerPdfCol> cols, IList<CerPdfRow> rows, CerPdfOpt o) {
         EnsureInit();
         double pw = o.Landscape ? 841.89 : 595.28; double ph = o.Landscape ? 595.28 : 841.89;
-        double mg = 28.0; double fs = o.Font > 0 ? o.Font : 7.5; double lh = fs * 1.22; double pad = 3.2;
+        double mg = 28.0; double fs = o.Font > 0 ? o.Font : 7.5; double lh = fs * 1.22; double pad = o.Pad > 0 ? o.Pad : 3.2;
         double avail = pw - 2 * mg;
         int n = cols.Count;
         double picPt = o.PicPt > 0 ? o.PicPt : 36;
@@ -288,13 +291,40 @@ public static class CerPdf {
                 imgs[key] = new Img { Bytes = o.PicBytes[i], W = ji[0], H = ji[1], C = ji[2], Name = "Im" + (imgs.ContainsKey(key) ? imgOrder.IndexOf(key) + 1 : imgs.Count + 1) };
             }
         }
+        // 1.38.0: logo firme za zaglavlje (JPEG)
+        Img firmImg = null;
+        if (o.FirmHead > 0 && o.FirmLogo != null) {
+            int[] fj = JpegInfo(o.FirmLogo);
+            if (fj != null && fj[0] > 0 && fj[1] > 0) { firmImg = new Img { Bytes = o.FirmLogo, W = fj[0], H = fj[1], C = fj[2], Name = "ImFirma" }; imgs["\u0001CerFirma"] = firmImg; imgOrder.Add("\u0001CerFirma"); }
+        }
         St st = new St();
         double bottom = ph - mg - 16;
         string title = o.Title ?? "";
         List<string[]> shades = new List<string[]>();                          // prelazi (/Sh0, /Sh1 ...): kartice analitike i traka zarade
         // zaglavlje strane: prva strana naslov, podnaslov, firma i linija; ostale kratko; vraca y ispod zaglavlja
+        // 1.38.0: zaglavlje firme (kao na fakturama) - logo lijevo, tekst A (podebljano) i B desno, tanka linija ispod; vraca y ispod
+        Func<StringBuilder, double, double> firm = delegate(StringBuilder sbp, double top) {
+            bool on = o.FirmHead == 2 || (o.FirmHead == 1 && st.Pages.Count == 1);
+            if (!on || (firmImg == null && !Has(o.FirmTextA) && !Has(o.FirmTextB))) { return top; }
+            double lw = 0, lhH = 0;
+            if (firmImg != null) { double sc = Math.Min(170.0 / firmImg.W, 44.0 / firmImg.H); lw = firmImg.W * sc; lhH = firmImg.H * sc; }
+            double tw = avail - (lw > 0 ? lw + 24 : 0);
+            string[] la = Has(o.FirmTextA) ? SplitLines(o.FirmTextA, true, 10.5, tw, 3) : new string[0];
+            string[] lb = Has(o.FirmTextB) ? SplitLines(o.FirmTextB, false, 7.5, tw, 7) : new string[0];
+            double th = la.Length * 13 + lb.Length * 9.6 + (la.Length > 0 && lb.Length > 0 ? 2 : 0);
+            double h = Math.Max(lhH, th);
+            if (firmImg != null) { sbp.Append("q ").Append(F(lw)).Append(" 0 0 ").Append(F(lhH)).Append(' ').Append(F(mg)).Append(' ').Append(F(ph - top - (h + lhH) / 2)).Append(" cm /").Append(firmImg.Name).Append(" Do Q\n"); }
+            double ty = top + (h - th) / 2;
+            foreach (string l in la) { ty += 13; double w = TextW(l, true, 10.5); sbp.Append("BT /F2 10.5 Tf ").Append(Rgb("#1F2328")).Append(" rg 1 0 0 1 ").Append(F(pw - mg - w)).Append(' ').Append(F(ph - ty + 2.6)).Append(" Tm (").Append(PdfStr(l)).Append(") Tj ET\n"); }
+            if (la.Length > 0 && lb.Length > 0) { ty += 2; }
+            foreach (string l in lb) { ty += 9.6; double w = TextW(l, false, 7.5); sbp.Append("BT /F1 7.5 Tf ").Append(Rgb("#5F6B76")).Append(" rg 1 0 0 1 ").Append(F(pw - mg - w)).Append(' ').Append(F(ph - ty + 2)).Append(" Tm (").Append(PdfStr(l)).Append(") Tj ET\n"); }
+            double ly = top + h + 7;
+            sbp.Append(Rgb("#D9DEE3")).Append(" RG 0.6 w ").Append(F(mg)).Append(' ').Append(F(ph - ly)).Append(" m ").Append(F(mg + avail)).Append(' ').Append(F(ph - ly)).Append(" l S\n");
+            return ly + 12;
+        };
         Func<StringBuilder, double> head = delegate(StringBuilder sbp) {
-            double top = mg;
+            double top = firm(sbp, mg);
+            bool fh = top > mg;
             bool mark = Has(o.MarkPath) && Has(o.MarkColor);
             if (st.Pages.Count == 1) {
                 // 1.33.0: znak sektora lijevo od naslova, naziv sektora iznad podnaslova
@@ -312,7 +342,7 @@ public static class CerPdf {
                         sbp.Append("BT /F1 8.5 Tf ").Append(Rgb("#5F6B76")).Append(" rg 1 0 0 1 ").Append(F(tx)).Append(' ').Append(F(ph - ty)).Append(" Tm (").Append(PdfStr(sl)).Append(") Tj ET\n");
                     }
                 }
-                if (Has(o.Firm)) {
+                if (Has(o.Firm) && !fh) {
                     double fw = TextW(o.Firm, true, 9);
                     sbp.Append("BT /F2 9 Tf ").Append(Rgb(accent)).Append(" rg 1 0 0 1 ").Append(F(pw - mg - fw)).Append(' ').Append(F(ph - top - 11)).Append(" Tm (").Append(PdfStr(o.Firm)).Append(") Tj ET\n");
                 }
@@ -344,7 +374,12 @@ public static class CerPdf {
             double yy = st.Y;
             string hbg = o.HeadBg == null ? "#EEF1F4" : o.HeadBg;
             if (hbg.Length > 0) { sbp.Append(Rgb(hbg)).Append(" rg ").Append(F(mg)).Append(' ').Append(F(ph - yy - hdrH)).Append(' ').Append(F(avail)).Append(' ').Append(F(hdrH)).Append(" re f\n"); }
-            if (o.Grid == 2) {
+            if (o.HeadBox) {
+                sbp.Append(Rgb(Has(o.HeadLine) ? o.HeadLine : "#C9D0D6")).Append(" RG 0.7 w ");
+                for (int c = 0; c <= n; c++) { sbp.Append(F(xs[c])).Append(' ').Append(F(ph - yy)).Append(" m ").Append(F(xs[c])).Append(' ').Append(F(ph - yy - hdrH)).Append(" l "); }
+                sbp.Append(F(mg)).Append(' ').Append(F(ph - yy)).Append(" m ").Append(F(mg + avail)).Append(' ').Append(F(ph - yy)).Append(" l S\n");
+            }
+            else if (o.Grid == 2) {
                 sbp.Append(Rgb(Has(o.GridColor) ? o.GridColor : "#D3D8DE")).Append(" RG 0.5 w ");
                 for (int c = 0; c <= n; c++) { sbp.Append(F(xs[c])).Append(' ').Append(F(ph - yy)).Append(" m ").Append(F(xs[c])).Append(' ').Append(F(ph - yy - hdrH)).Append(" l "); }
                 sbp.Append(F(mg)).Append(' ').Append(F(ph - yy)).Append(" m ").Append(F(mg + avail)).Append(' ').Append(F(ph - yy)).Append(" l S\n");

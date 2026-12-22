@@ -91,7 +91,7 @@
         <Button x:Name="BtnMoreKt" Width="36" Height="36" Padding="0" Margin="0,0,8,8" ToolTip="Opcije: uvoz i izvoz">
           <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE712;" FontSize="16" HorizontalAlignment="Center" VerticalAlignment="Center"/>
         </Button>
-        <Popup x:Name="PopMoreKt" PlacementTarget="{Binding ElementName=BtnMoreKt}" Placement="Bottom" VerticalOffset="6" StaysOpen="False" AllowsTransparency="True" PopupAnimation="None">
+        <Popup x:Name="PopMoreKt" PlacementTarget="{Binding ElementName=BtnMoreKt}" Placement="Bottom" VerticalOffset="6" StaysOpen="False" AllowsTransparency="True" PopupAnimation="{DynamicResource CerPopupAnim}">
           <Border Margin="0,0,16,16" Padding="5" MinWidth="210" CornerRadius="12" Background="{DynamicResource CardBrush}"
                   BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1">
             <Border.Effect>
@@ -106,7 +106,7 @@
         <DataGrid x:Name="GridKt" SelectionMode="Extended"/>
       </Border>
       <!-- desni klik na red -->
-      <Popup x:Name="PopCtxKt" Placement="MousePoint" StaysOpen="False" AllowsTransparency="True" PopupAnimation="None">
+      <Popup x:Name="PopCtxKt" Placement="MousePoint" StaysOpen="False" AllowsTransparency="True" PopupAnimation="{DynamicResource CerPopupAnim}">
         <Border Margin="0,0,16,16" Padding="5" MinWidth="210" CornerRadius="12" Background="{DynamicResource CardBrush}"
                 BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1">
           <Border.Effect>

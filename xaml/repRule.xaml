@@ -316,9 +316,21 @@
                 <TextBlock Text="Strana PDF-a" Style="{StaticResource Label}"/>
                 <ComboBox x:Name="RuFmtOrient" Height="34"/>
               </StackPanel>
-              <!-- 3.72.0: izgled tabele u prilogu (Posalji-Izvjestaje.ps1 1.37.0) -->
-              <TextBlock Text="Izgled tabele (Excel i PDF)" Style="{StaticResource Label}" Margin="0,12,0,6"/>
-              <StackPanel x:Name="RuTblHost"/>
+              <!-- 3.72.0 / 3.74.0: izgled tabele i zaglavlje firme u prilogu (Posalji-Izvjestaje.ps1 1.37.0 / 1.38.0); premjesta se u karticu tipa -->
+              <StackPanel x:Name="RuTblPanel">
+                <TextBlock Text="Izgled tabele (Excel i PDF)" Style="{StaticResource Label}" Margin="0,14,0,6"/>
+                <StackPanel x:Name="RuTblHost"/>
+                <TextBlock Text="Zaglavlje firme (kao na fakturama)" Style="{StaticResource Label}" Margin="0,14,0,6"/>
+                <Border x:Name="RuFirmSeg" Style="{StaticResource SegTrack}" HorizontalAlignment="Stretch"
+                        ToolTip="Logo i podaci firme iz Pantheona (Kompanija - tekst za ispis) na vrhu PDF-a i Excela">
+                  <UniformGrid Columns="3">
+                    <RadioButton x:Name="RuFirmNo" GroupName="RuFirm" Style="{StaticResource SegRadio}" Content="Bez zaglavlja"/>
+                    <RadioButton x:Name="RuFirmFirst" GroupName="RuFirm" Style="{StaticResource SegRadio}" Content="Prva strana"/>
+                    <RadioButton x:Name="RuFirmAll" GroupName="RuFirm" Style="{StaticResource SegRadio}" Content="Svaka strana"/>
+                  </UniformGrid>
+                </Border>
+                <TextBlock x:Name="RuFirmHint" Margin="2,6,0,0" FontSize="11" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"/>
+              </StackPanel>
               <TextBlock x:Name="RuFmtHint" Margin="2,10,0,0" FontSize="11" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"/>
               <Grid x:Name="RuPrevHead" Margin="0,12,0,4">
                 <Grid.ColumnDefinitions>
@@ -651,7 +663,7 @@
                       <Button x:Name="CalBtnFromRu" Tag="FromRu" Style="{StaticResource IconButton}" Content="&#xE787;" FontSize="13"
                               HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,4,0"/>
                       <Popup x:Name="CalPopFromRu" Tag="FromRu" PlacementTarget="{Binding ElementName=TxtFromRu}" Placement="Bottom"
-                             StaysOpen="False" AllowsTransparency="True" PopupAnimation="None">
+                             StaysOpen="False" AllowsTransparency="True" PopupAnimation="{DynamicResource CerPopupAnim}">
                         <Border Margin="0,4,0,0" Padding="8" CornerRadius="8" Background="{DynamicResource CardBrush}"
                                 BorderBrush="{DynamicResource ControlStrokeBrush}" BorderThickness="1">
                           <Calendar x:Name="CalFromRu" Tag="FromRu" Style="{StaticResource FluentCalendar}"/>
@@ -666,7 +678,7 @@
                       <Button x:Name="CalBtnToRu" Tag="ToRu" Style="{StaticResource IconButton}" Content="&#xE787;" FontSize="13"
                               HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,4,0"/>
                       <Popup x:Name="CalPopToRu" Tag="ToRu" PlacementTarget="{Binding ElementName=TxtToRu}" Placement="Bottom"
-                             StaysOpen="False" AllowsTransparency="True" PopupAnimation="None">
+                             StaysOpen="False" AllowsTransparency="True" PopupAnimation="{DynamicResource CerPopupAnim}">
                         <Border Margin="0,4,0,0" Padding="8" CornerRadius="8" Background="{DynamicResource CardBrush}"
                                 BorderBrush="{DynamicResource ControlStrokeBrush}" BorderThickness="1">
                           <Calendar x:Name="CalToRu" Tag="ToRu" Style="{StaticResource FluentCalendar}"/>
@@ -860,7 +872,7 @@
                       <Button x:Name="CalBtnFromRuObr" Tag="FromRuObr" Style="{StaticResource IconButton}" Content="&#xE787;" FontSize="13"
                               HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,4,0"/>
                       <Popup x:Name="CalPopFromRuObr" Tag="FromRuObr" PlacementTarget="{Binding ElementName=TxtFromRuObr}" Placement="Bottom"
-                             StaysOpen="False" AllowsTransparency="True" PopupAnimation="None">
+                             StaysOpen="False" AllowsTransparency="True" PopupAnimation="{DynamicResource CerPopupAnim}">
                         <Border Margin="0,4,0,0" Padding="8" CornerRadius="8" Background="{DynamicResource CardBrush}"
                                 BorderBrush="{DynamicResource ControlStrokeBrush}" BorderThickness="1">
                           <Calendar x:Name="CalFromRuObr" Tag="FromRuObr" Style="{StaticResource FluentCalendar}"/>
@@ -875,7 +887,7 @@
                       <Button x:Name="CalBtnToRuObr" Tag="ToRuObr" Style="{StaticResource IconButton}" Content="&#xE787;" FontSize="13"
                               HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,4,0"/>
                       <Popup x:Name="CalPopToRuObr" Tag="ToRuObr" PlacementTarget="{Binding ElementName=TxtToRuObr}" Placement="Bottom"
-                             StaysOpen="False" AllowsTransparency="True" PopupAnimation="None">
+                             StaysOpen="False" AllowsTransparency="True" PopupAnimation="{DynamicResource CerPopupAnim}">
                         <Border Margin="0,4,0,0" Padding="8" CornerRadius="8" Background="{DynamicResource CardBrush}"
                                 BorderBrush="{DynamicResource ControlStrokeBrush}" BorderThickness="1">
                           <Calendar x:Name="CalToRuObr" Tag="ToRuObr" Style="{StaticResource FluentCalendar}"/>
@@ -1171,7 +1183,7 @@
                         <Button x:Name="CalBtnFromRuSql" Tag="FromRuSql" Style="{StaticResource IconButton}" Content="&#xE787;" FontSize="13"
                                 HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,4,0"/>
                         <Popup x:Name="CalPopFromRuSql" Tag="FromRuSql" PlacementTarget="{Binding ElementName=TxtFromRuSql}" Placement="Bottom"
-                               StaysOpen="False" AllowsTransparency="True" PopupAnimation="None">
+                               StaysOpen="False" AllowsTransparency="True" PopupAnimation="{DynamicResource CerPopupAnim}">
                           <Border Margin="0,4,0,0" Padding="8" CornerRadius="8" Background="{DynamicResource CardBrush}"
                                   BorderBrush="{DynamicResource ControlStrokeBrush}" BorderThickness="1">
                             <Calendar x:Name="CalFromRuSql" Tag="FromRuSql" Style="{StaticResource FluentCalendar}"/>
@@ -1186,7 +1198,7 @@
                         <Button x:Name="CalBtnToRuSql" Tag="ToRuSql" Style="{StaticResource IconButton}" Content="&#xE787;" FontSize="13"
                                 HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,4,0"/>
                         <Popup x:Name="CalPopToRuSql" Tag="ToRuSql" PlacementTarget="{Binding ElementName=TxtToRuSql}" Placement="Bottom"
-                               StaysOpen="False" AllowsTransparency="True" PopupAnimation="None">
+                               StaysOpen="False" AllowsTransparency="True" PopupAnimation="{DynamicResource CerPopupAnim}">
                           <Border Margin="0,4,0,0" Padding="8" CornerRadius="8" Background="{DynamicResource CardBrush}"
                                   BorderBrush="{DynamicResource ControlStrokeBrush}" BorderThickness="1">
                             <Calendar x:Name="CalToRuSql" Tag="ToRuSql" Style="{StaticResource FluentCalendar}"/>

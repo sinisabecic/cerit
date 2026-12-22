@@ -2,6 +2,23 @@
 
 Svaka verzija je opisana i u zaglavlju aplikacije (`src/00-Zaglavlje.ps1`). Najnovija je prva.
 
+## 3.74.0
+
+- **Animacije kao u Windowsu 11**:
+  - minimizovanje, uvećanje i vraćanje prozora imaju sistemsku animaciju (od 3.70 je bila isključena za glavne prozore);
+  - **Snap Layouts**: kad zadržiš miš na dugmetu Uvećaj, Windows 11 ponudi raspored prozora - i na stranicama modula u Početnoj; ikona Uvećaj / Vrati na stranici prati stanje prozora;
+  - **prelaz između stranica** kao u Windows aplikacijama: ulaz odozdo (podrazumijevano), klizanje, iz dubine (uvećanje), pretapanje ili bez - *Podešavanja → Animacije i efekti → Prelaz između stranica* (config.ini `[Izgled] PrelazStranica`); važi za stranice modula, kartice i stranice unutar modula i povratak na Početnu;
+  - meniji se pojavljuju sa blagim pretapanjem (kad su animacije uključene).
+- **Tamni režim - crni tekst**: liste bez svog stila (Sektori, Tipovi izvještaja i druge) imale su sistemski crni tekst. Sve liste sada imaju stil kao u Windowsu 11 (tekst u boji teme, zaobljen izbor, akcentna traka uz izabranu stavku).
+- **Izgled tabele (Excel i PDF) u pravilu izvještaja**: izbor je sada vidljiv u kartici *Dokument u prilogu* (u 3.72 je ostao u skrivenom dijelu prozora), i kod tipa Prati artikal:
+  - **8 gotovih stilova** sa malim pregledom u izabranoj boji: Klasičan, Moderan, Minimalan, Tamni, Okvir, Mreža, Za štampu, Prozračan;
+  - **27 boja** (bilo 9): Terakota, Jantar, Zlatna, Limeta, Maslinasta, Smaragd, Cijan, Nebo, Ponoćna, Indigo, Ametist, Fuksija, Malina, Bordo, Čokolada, Pijesak, Škriljac, Crna i ranije;
+  - nova zaglavlja kolona: **Tamna boja teme** i **Okvir u boji**; **gustina redova**: normalni, zbijeni (više redova na strani), prozračni;
+  - isti izbor u Podešavanjima i prozorima Pošalji na e-mail / Izvoz (config.ini `[Izvoz] TabelaGustina`).
+- **Zaglavlje firme kao na fakturama**: u pravilu izvještaja *Bez zaglavlja / Prva strana / Svaka strana*. Logo i tekst za ispis iz Pantheona (Kompanija - zaglavlje ispisa) idu na vrh PDF-a (prva ili svaka strana) i Excela (prvi list ili svi listovi sa tabelom; tabela, filter i zamrznuto zaglavlje se pomjere ispod). Pregled u prozoru pravila pokazuje zaglavlje sa pravim logom i tekstom.
+- **12 novih tema kartica u mejlu** (ukupno 19): Koral, Sunce (jantar), Limeta, Tirkiz, Indigo, Lavanda, Roza, Fuksija, Čokolada, Maslina, Pijesak, Noć.
+- **Server: Posalji-Izvjestaje.ps1 1.38.0** - zamijeni fajl na serveru baze (`Posalji-Izvjestaje.ini` ostaje). Do zamjene prilozi stižu u dosadašnjem izgledu (prozor pravila na to upozori).
+
 ## 3.73.0
 
 - **Vremenska prognoza nije radila** ("Prognoza trenutno nije dostupna" i za Podgoricu). Kartica nije govorila zašto, pa je preuzimanje sada otpornije i pokazuje razlog:

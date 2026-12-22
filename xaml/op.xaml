@@ -274,7 +274,7 @@
                   </DockPanel>
                 </Button>
                 <Popup x:Name="PopWhOA" PlacementTarget="{Binding ElementName=BtnWhOA}" Placement="Bottom" StaysOpen="False"
-                       AllowsTransparency="True" PopupAnimation="None">
+                       AllowsTransparency="True" PopupAnimation="{DynamicResource CerPopupAnim}">
                   <Border Margin="0,4,0,8" Padding="8" CornerRadius="12" MinWidth="360" Background="{DynamicResource CardBrush}"
                           BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1">
                     <StackPanel>
@@ -310,7 +310,7 @@
                   </StackPanel>
                 </Button>
                 <Popup x:Name="PopColsOA" PlacementTarget="{Binding ElementName=BtnColsOA}" Placement="Bottom"
-                       StaysOpen="False" AllowsTransparency="True" PopupAnimation="None" HorizontalOffset="-180">
+                       StaysOpen="False" AllowsTransparency="True" PopupAnimation="{DynamicResource CerPopupAnim}" HorizontalOffset="-180">
                   <Border Width="340" Margin="0,4,0,0" Padding="10" CornerRadius="6" Background="{DynamicResource CardBrush}"
                           BorderBrush="{DynamicResource ControlStrokeBrush}" BorderThickness="1">
                     <StackPanel>
@@ -680,7 +680,7 @@
                 <Button x:Name="CalBtnFromOD" Tag="FromOD" Style="{StaticResource IconButton}" Content="&#xE787;" FontSize="13"
                         HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,4,0"/>
                 <Popup x:Name="CalPopFromOD" Tag="FromOD" PlacementTarget="{Binding ElementName=TxtFromOD}" Placement="Bottom"
-                       StaysOpen="False" AllowsTransparency="True" PopupAnimation="None">
+                       StaysOpen="False" AllowsTransparency="True" PopupAnimation="{DynamicResource CerPopupAnim}">
                   <Border Margin="0,4,0,0" Padding="8" CornerRadius="8" Background="{DynamicResource CardBrush}"
                           BorderBrush="{DynamicResource ControlStrokeBrush}" BorderThickness="1">
                     <Calendar x:Name="CalFromOD" Tag="FromOD" Style="{StaticResource FluentCalendar}"/>
@@ -695,7 +695,7 @@
                 <Button x:Name="CalBtnToOD" Tag="ToOD" Style="{StaticResource IconButton}" Content="&#xE787;" FontSize="13"
                         HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,4,0"/>
                 <Popup x:Name="CalPopToOD" Tag="ToOD" PlacementTarget="{Binding ElementName=TxtToOD}" Placement="Bottom"
-                       StaysOpen="False" AllowsTransparency="True" PopupAnimation="None">
+                       StaysOpen="False" AllowsTransparency="True" PopupAnimation="{DynamicResource CerPopupAnim}">
                   <Border Margin="0,4,0,0" Padding="8" CornerRadius="8" Background="{DynamicResource CardBrush}"
                           BorderBrush="{DynamicResource ControlStrokeBrush}" BorderThickness="1">
                     <Calendar x:Name="CalToOD" Tag="ToOD" Style="{StaticResource FluentCalendar}"/>
@@ -714,7 +714,7 @@
                   <TextBlock x:Name="TypesTextOD" TextTrimming="CharacterEllipsis"/>
                 </ToggleButton>
                 <Popup x:Name="PopTypesOD" PlacementTarget="{Binding ElementName=TglTypesOD}" Placement="Bottom"
-                       StaysOpen="False" AllowsTransparency="True" PopupAnimation="None">
+                       StaysOpen="False" AllowsTransparency="True" PopupAnimation="{DynamicResource CerPopupAnim}">
                   <Border Width="480" Margin="0,4,0,0" Padding="10" CornerRadius="6" Background="{DynamicResource CardBrush}"
                           BorderBrush="{DynamicResource ControlStrokeBrush}" BorderThickness="1">
                     <StackPanel>
@@ -804,7 +804,7 @@
                   </StackPanel>
                 </Button>
                 <Popup x:Name="PopColsOD" PlacementTarget="{Binding ElementName=BtnColsOD}" Placement="Bottom"
-                       StaysOpen="False" AllowsTransparency="True" PopupAnimation="None" HorizontalOffset="-220">
+                       StaysOpen="False" AllowsTransparency="True" PopupAnimation="{DynamicResource CerPopupAnim}" HorizontalOffset="-220">
                   <Border Width="340" Margin="0,4,0,0" Padding="10" CornerRadius="6" Background="{DynamicResource CardBrush}"
                           BorderBrush="{DynamicResource ControlStrokeBrush}" BorderThickness="1" TextElement.Foreground="{DynamicResource TextBrush}">
                     <StackPanel>
@@ -927,7 +927,7 @@
                     <Button x:Name="CalBtnFromAK" Tag="FromAK" Style="{StaticResource IconButton}" Content="&#xE787;" FontSize="13"
                             HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,4,0"/>
                     <Popup x:Name="CalPopFromAK" Tag="FromAK" PlacementTarget="{Binding ElementName=TxtFromAK}" Placement="Bottom"
-                           StaysOpen="False" AllowsTransparency="True" PopupAnimation="None">
+                           StaysOpen="False" AllowsTransparency="True" PopupAnimation="{DynamicResource CerPopupAnim}">
                       <Border Margin="0,4,0,0" Padding="8" CornerRadius="8" Background="{DynamicResource CardBrush}"
                               BorderBrush="{DynamicResource ControlStrokeBrush}" BorderThickness="1">
                         <Calendar x:Name="CalFromAK" Tag="FromAK" Style="{StaticResource FluentCalendar}"/>
@@ -942,7 +942,7 @@
                     <Button x:Name="CalBtnToAK" Tag="ToAK" Style="{StaticResource IconButton}" Content="&#xE787;" FontSize="13"
                             HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,4,0"/>
                     <Popup x:Name="CalPopToAK" Tag="ToAK" PlacementTarget="{Binding ElementName=TxtToAK}" Placement="Bottom"
-                           StaysOpen="False" AllowsTransparency="True" PopupAnimation="None">
+                           StaysOpen="False" AllowsTransparency="True" PopupAnimation="{DynamicResource CerPopupAnim}">
                       <Border Margin="0,4,0,0" Padding="8" CornerRadius="8" Background="{DynamicResource CardBrush}"
                               BorderBrush="{DynamicResource ControlStrokeBrush}" BorderThickness="1">
                         <Calendar x:Name="CalToAK" Tag="ToAK" Style="{StaticResource FluentCalendar}"/>
@@ -965,7 +965,7 @@
                       </DockPanel>
                     </Button>
                     <Popup x:Name="PopWhAK" PlacementTarget="{Binding ElementName=BtnWhAK}" Placement="Bottom" StaysOpen="False"
-                           AllowsTransparency="True" PopupAnimation="None">
+                           AllowsTransparency="True" PopupAnimation="{DynamicResource CerPopupAnim}">
                       <Border Margin="0,4,0,8" Padding="8" CornerRadius="12" MinWidth="300" Background="{DynamicResource CardBrush}"
                               BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1">
                         <StackPanel>
@@ -1058,7 +1058,7 @@
                     </DockPanel>
                   </Button>
                   <Popup x:Name="PopWhOC" PlacementTarget="{Binding ElementName=BtnWhOC}" Placement="Bottom" StaysOpen="False"
-                         AllowsTransparency="True" PopupAnimation="None">
+                         AllowsTransparency="True" PopupAnimation="{DynamicResource CerPopupAnim}">
                     <Border Margin="0,4,0,8" Padding="8" CornerRadius="12" MinWidth="300" Background="{DynamicResource CardBrush}"
                             BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1">
                       <StackPanel>
@@ -1105,7 +1105,7 @@
                   <Button x:Name="CalBtnFromOC" Tag="FromOC" Style="{StaticResource IconButton}" Content="&#xE787;" FontSize="13"
                           HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,4,0"/>
                   <Popup x:Name="CalPopFromOC" Tag="FromOC" PlacementTarget="{Binding ElementName=TxtFromOC}" Placement="Bottom"
-                         StaysOpen="False" AllowsTransparency="True" PopupAnimation="None">
+                         StaysOpen="False" AllowsTransparency="True" PopupAnimation="{DynamicResource CerPopupAnim}">
                     <Border Margin="0,4,0,0" Padding="8" CornerRadius="8" Background="{DynamicResource CardBrush}"
                             BorderBrush="{DynamicResource ControlStrokeBrush}" BorderThickness="1">
                       <Calendar x:Name="CalFromOC" Tag="FromOC" Style="{StaticResource FluentCalendar}"/>
@@ -1120,7 +1120,7 @@
                   <Button x:Name="CalBtnToOC" Tag="ToOC" Style="{StaticResource IconButton}" Content="&#xE787;" FontSize="13"
                           HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,4,0"/>
                   <Popup x:Name="CalPopToOC" Tag="ToOC" PlacementTarget="{Binding ElementName=TxtToOC}" Placement="Bottom"
-                         StaysOpen="False" AllowsTransparency="True" PopupAnimation="None">
+                         StaysOpen="False" AllowsTransparency="True" PopupAnimation="{DynamicResource CerPopupAnim}">
                     <Border Margin="0,4,0,0" Padding="8" CornerRadius="8" Background="{DynamicResource CardBrush}"
                             BorderBrush="{DynamicResource ControlStrokeBrush}" BorderThickness="1">
                       <Calendar x:Name="CalToOC" Tag="ToOC" Style="{StaticResource FluentCalendar}"/>
@@ -1282,7 +1282,7 @@
                 <Button x:Name="CalBtnFromOL" Tag="FromOL" Style="{StaticResource IconButton}" Content="&#xE787;" FontSize="13"
                         HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,4,0"/>
                 <Popup x:Name="CalPopFromOL" Tag="FromOL" PlacementTarget="{Binding ElementName=TxtFromOL}" Placement="Bottom"
-                       StaysOpen="False" AllowsTransparency="True" PopupAnimation="None">
+                       StaysOpen="False" AllowsTransparency="True" PopupAnimation="{DynamicResource CerPopupAnim}">
                   <Border Margin="0,4,0,0" Padding="8" CornerRadius="8" Background="{DynamicResource CardBrush}"
                           BorderBrush="{DynamicResource ControlStrokeBrush}" BorderThickness="1">
                     <Calendar x:Name="CalFromOL" Tag="FromOL" Style="{StaticResource FluentCalendar}"/>
@@ -1297,7 +1297,7 @@
                 <Button x:Name="CalBtnToOL" Tag="ToOL" Style="{StaticResource IconButton}" Content="&#xE787;" FontSize="13"
                         HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,4,0"/>
                 <Popup x:Name="CalPopToOL" Tag="ToOL" PlacementTarget="{Binding ElementName=TxtToOL}" Placement="Bottom"
-                       StaysOpen="False" AllowsTransparency="True" PopupAnimation="None">
+                       StaysOpen="False" AllowsTransparency="True" PopupAnimation="{DynamicResource CerPopupAnim}">
                   <Border Margin="0,4,0,0" Padding="8" CornerRadius="8" Background="{DynamicResource CardBrush}"
                           BorderBrush="{DynamicResource ControlStrokeBrush}" BorderThickness="1">
                     <Calendar x:Name="CalToOL" Tag="ToOL" Style="{StaticResource FluentCalendar}"/>
@@ -1390,7 +1390,7 @@
                 <Button x:Name="CalBtnFromOO" Tag="FromOO" Style="{StaticResource IconButton}" Content="&#xE787;" FontSize="13"
                         HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,4,0"/>
                 <Popup x:Name="CalPopFromOO" Tag="FromOO" PlacementTarget="{Binding ElementName=TxtFromOO}" Placement="Bottom"
-                       StaysOpen="False" AllowsTransparency="True" PopupAnimation="None">
+                       StaysOpen="False" AllowsTransparency="True" PopupAnimation="{DynamicResource CerPopupAnim}">
                   <Border Margin="0,4,0,0" Padding="8" CornerRadius="8" Background="{DynamicResource CardBrush}"
                           BorderBrush="{DynamicResource ControlStrokeBrush}" BorderThickness="1">
                     <Calendar x:Name="CalFromOO" Tag="FromOO" Style="{StaticResource FluentCalendar}"/>
@@ -1405,7 +1405,7 @@
                 <Button x:Name="CalBtnToOO" Tag="ToOO" Style="{StaticResource IconButton}" Content="&#xE787;" FontSize="13"
                         HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,4,0"/>
                 <Popup x:Name="CalPopToOO" Tag="ToOO" PlacementTarget="{Binding ElementName=TxtToOO}" Placement="Bottom"
-                       StaysOpen="False" AllowsTransparency="True" PopupAnimation="None">
+                       StaysOpen="False" AllowsTransparency="True" PopupAnimation="{DynamicResource CerPopupAnim}">
                   <Border Margin="0,4,0,0" Padding="8" CornerRadius="8" Background="{DynamicResource CardBrush}"
                           BorderBrush="{DynamicResource ControlStrokeBrush}" BorderThickness="1">
                     <Calendar x:Name="CalToOO" Tag="ToOO" Style="{StaticResource FluentCalendar}"/>

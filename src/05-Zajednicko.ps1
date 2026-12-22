@@ -43,8 +43,12 @@ function Add-Chrome($win) {
     $win.Add_SourceInitialized({
         param($sender, $e)
         Set-WindowCaption $sender
-        # 3.70.0: stranice jednog prozora (Pocetna i moduli) bez animacije Windowsa pri prikazu / skrivanju
-        try { if (Test-CerMainWin $sender) { [WinChrome]::NoTransitions((New-Object System.Windows.Interop.WindowInteropHelper($sender)).Handle) } } catch { }
+        # 3.70.0: stranice (prozori modula) bez animacije Windowsa pri prikazu / skrivanju kad svaka ima svoj prozor (JedanProzor = 0).
+        # 3.74.0: u jednom prozoru Pocetna ima sve animacije Windowsa (umanji, uvecaj, vrati, otvaranje) - stranice su njen dio.
+        try {
+            $shell = ($state.OneWin -and [object]::ReferenceEquals($sender, $lnWin))
+            if ((Test-CerMainWin $sender) -and -not $shell) { [WinChrome]::NoTransitions((New-Object System.Windows.Interop.WindowInteropHelper($sender)).Handle) }
+        } catch { }
     })
     if ($appIcon) { $win.Icon = $appIcon }
     if ($state.WinStyle -eq 'macOS' -and $win.WindowStyle -ne [System.Windows.WindowStyle]::None) {
@@ -90,6 +94,7 @@ $state.AnimSpeed = $(switch ($FxIni.Speed) { 'BRZE' { 0.6 } 'SPORIJE' { 1.6 } de
 $state.InputGlow = [bool]$FxIni.Glow
 $state.CardLift = [bool]$FxIni.Lift
 $state.BadgeMode = [string]$FxIni.Badge
+$state.PageTrans = [string]$FxIni.Trans
 function Test-CerAnimOn {
     if ($state.ContainsKey('AnimOn') -and -not $state.AnimOn) { return $false }
     try { return [bool][System.Windows.SystemParameters]::ClientAreaAnimation } catch { return $true }
@@ -148,6 +153,29 @@ function Set-CerLift($el, [bool]$up) {
         else { $t.BeginAnimation([System.Windows.Media.TranslateTransform]::YProperty, $null); $t.Y = $to }
     } catch { }
 }
+# 3.74.0: prelaz stranica kao u Windows 11 (WinUI): ULAZ = ulaz odozdo (podrazumijevano), KLIZANJE = s desna, UVECANJE = iz dubine
+# (drill-in), PRETAPANJE = samo providnost, BEZ. -Inner: stranica unutar modula (kraci pomak). Podesavanja - Izgled - Prelaz stranica.
+function Invoke-CerTransition($el, [switch]$Inner) {
+    if ($null -eq $el -or -not (Test-CerAnimOn)) { return }
+    $k = [string]$state.PageTrans
+    if ($k -eq 'BEZ') { return }
+    try {
+        $ease = New-Object System.Windows.Media.Animation.ExponentialEase; $ease.EasingMode = [System.Windows.Media.Animation.EasingMode]::EaseOut; $ease.Exponent = 6
+        $anim = { param($from, $to, [int]$ms) $a = New-Object System.Windows.Media.Animation.DoubleAnimation; $a.From = [double]$from; $a.To = [double]$to; $a.Duration = Get-CerAnimDur $ms; $a.EasingFunction = $ease; $a }
+        $tg = New-Object System.Windows.Media.TransformGroup
+        $sc = New-Object System.Windows.Media.ScaleTransform(1, 1); $tt = New-Object System.Windows.Media.TranslateTransform(0, 0)
+        [void]$tg.Children.Add($sc); [void]$tg.Children.Add($tt)
+        $el.RenderTransformOrigin = [System.Windows.Point]::new(0.5, 0.42)
+        $el.RenderTransform = $tg
+        $d = $(if ($Inner) { 0.5 } else { 1.0 })
+        switch ($k) {
+            'KLIZANJE' { $tt.BeginAnimation([System.Windows.Media.TranslateTransform]::XProperty, (& $anim (48 * $d) 0 340)); $el.BeginAnimation([System.Windows.UIElement]::OpacityProperty, (& $anim 0 1 220)) }
+            'UVECANJE' { foreach ($p in @([System.Windows.Media.ScaleTransform]::ScaleXProperty, [System.Windows.Media.ScaleTransform]::ScaleYProperty)) { $sc.BeginAnimation($p, (& $anim (1 - 0.06 * $d) 1 340)) }; $el.BeginAnimation([System.Windows.UIElement]::OpacityProperty, (& $anim 0 1 240)) }
+            'PRETAPANJE' { $el.BeginAnimation([System.Windows.UIElement]::OpacityProperty, (& $anim 0 1 200)) }
+            default { $tt.BeginAnimation([System.Windows.Media.TranslateTransform]::YProperty, (& $anim (36 * $d) 0 360)); $el.BeginAnimation([System.Windows.UIElement]::OpacityProperty, (& $anim 0 1 220)) }
+        }
+    } catch { }
+}
 # 3.72.0: novi sadrzaj (stranica, kartica) se pojavi - providnost i blago klizanje odozdo
 function Invoke-CerAppear($el, [int]$dy = 10, [int]$ms = 240) {
     if ($null -eq $el -or -not (Test-CerAnimOn)) { return }
@@ -197,6 +225,11 @@ function Add-MacChrome($win) {
     $bClose.Add_Click({ param($s, $e) $w = Get-CerTopWin ([System.Windows.Window]::GetWindow($s)); if ($null -ne $w) { $w.Close() } })
     $bMin.Add_Click({ param($s, $e) $w = Get-CerTopWin ([System.Windows.Window]::GetWindow($s)); if ($null -ne $w) { $w.WindowState = [System.Windows.WindowState]::Minimized } })
     $bZoom.Add_Click({ param($s, $e) $w = Get-CerTopWin ([System.Windows.Window]::GetWindow($s)); if ($null -ne $w) { Switch-MacZoom $w } })
+    # 3.74.0: Windows 11 rasporedi prozora (snap layouts) kad je mis na dugmetu Uvecaj
+    if ($bZoom.IsEnabled -and ('CerSnap' -as [type])) {
+        $win.Resources['CerZoomBtn'] = $bZoom
+        $win.Add_Loaded({ param($s, $e) try { $z = $s.Resources['CerZoomBtn']; if ($null -ne $z) { [CerSnap]::Attach($s, $z) } } catch { } })
+    }
 
     $bar = $win.FindName('TitleBar')
     $old = $win.Content
