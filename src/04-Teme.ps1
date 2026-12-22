@@ -253,11 +253,10 @@ $CerFluentTypes = @('Button', 'RepeatButton', 'ToggleButton', 'TextBox', 'Passwo
                     'Expander', 'GroupBox', 'TreeView', 'TreeViewItem', 'GridSplitter', 'Hyperlink', 'StatusBar', 'StatusBarItem')
 function Update-CerFluent {
     $app = [System.Windows.Application]::Current
-    if ($null -eq $app -or -not $SharedStyles) { return }
-    $mds = $app.Resources.MergedDictionaries
+    $mds = $(if ($null -ne $app) { $app.Resources.MergedDictionaries } else { $null })
     if (-not $state.FluentWant) {
-        if ($null -ne $state.FluentRd) { [void]$mds.Remove($state.FluentRd); $state.FluentRd = $null }
-        $state.FluentKey = ''
+        if ($null -ne $state.FluentRd -and $null -ne $mds) { [void]$mds.Remove($state.FluentRd); $state.FluentRd = $null }
+        $state.FluentKey = ''; $state.FluentErr = ''
         return
     }
     $mode = $(if (Test-ThemeDark) { 'Dark' } else { 'Light' })
@@ -267,23 +266,50 @@ function Update-CerFluent {
     $state.FluentKey = $key                                                     # i poslije greske: ne pokusava za svaki prozor
     try {
         if ($PSVersionTable.PSEdition -ne 'Core') { throw 'Fluent stil postoji samo u PowerShellu 7.6 (.NET 10).' }
+        # 4.1.0: stilovi Cer IT-a moraju biti u resursima aplikacije - inace su u svakom prozoru i imaju prednost pred Fluent-om
+        if ($null -eq $app -or -not $SharedStyles) { throw 'stilovi Cer IT-a nisu u resursima aplikacije (pokretanje.log: stilovi po prozoru), pa Fluent ne bi imao prednost.' }
         Add-Type -AssemblyName PresentationFramework.Fluent -ErrorAction Stop
         $src = [System.Windows.ResourceDictionary]::new()
         $src.Source = [System.Uri]::new("pack://application:,,,/PresentationFramework.Fluent;component/Themes/Fluent.$mode.xaml", [System.UriKind]::Absolute)
         $rd = [System.Windows.ResourceDictionary]::new()
-        $n = 0
+        $nT = 0; $nK = 0; $nBad = 0; $types = New-Object System.Collections.ArrayList
         foreach ($k0 in @($src.Keys)) {
-            $k = $k0.psobject.BaseObject
-            if ($k -is [type] -and $CerFluentTypes -notcontains $k.Name) { continue }
-            $v = $src[$k]
-            if ($null -eq $v) { continue }
-            $rd[$k] = $v.psobject.BaseObject
-            $n++
+            try {
+                $k = $k0.psobject.BaseObject
+                if ($k -is [type] -and $CerFluentTypes -notcontains $k.Name) { continue }
+                $v = $src[$k]
+                if ($null -eq $v) { continue }
+                $rd[$k] = $v.psobject.BaseObject
+                if ($k -is [type]) { $nT++; [void]$types.Add($k.Name) } else { $nK++ }
+            } catch { $nBad++ }
         }
+        if ($nT -eq 0) { throw "u Fluent rjecniku nema stilova kontrola (kljuceva: $(@($src.Keys).Count))." }
+        # 4.1.0: i imenovani stilovi Cer IT-a za glavna dugmad i viseredna polja (vaze za prozore otvorene poslije ovoga)
+        $cnt = @{ R = 0 }
+        $mk = {
+            param([string]$name, [type]$t, [string]$baseKey, $setters)
+            try {
+                $base = $src[$baseKey]
+                if ($null -eq $base) { return }
+                $st = [System.Windows.Style]::new($t, $base.psobject.BaseObject)
+                foreach ($x in @($setters)) { [void]$st.Setters.Add([System.Windows.Setter]::new($x[0], $x[1])) }
+                $rd[$name] = $st
+                $cnt.R++
+            } catch { }
+        }
+        & $mk 'AccentButton' ([System.Windows.Controls.Button]) 'AccentButtonStyle' @()
+        & $mk 'BtnBase' ([System.Windows.Controls.Button]) 'DefaultButtonStyle' @()
+        & $mk 'MultiLineBox' ([System.Windows.Controls.TextBox]) 'DefaultTextBoxStyle' @(
+            , @([System.Windows.Controls.TextBox]::AcceptsReturnProperty, $true)
+            , @([System.Windows.Controls.TextBox]::TextWrappingProperty, [System.Windows.TextWrapping]::Wrap)
+            , @([System.Windows.Controls.Control]::VerticalContentAlignmentProperty, [System.Windows.VerticalAlignment]::Top)
+            , @([System.Windows.Controls.ScrollViewer]::VerticalScrollBarVisibilityProperty, [System.Windows.Controls.ScrollBarVisibility]::Auto))
+        $nR = [int]$cnt.R
         if ($acc -match '^#[0-9A-Fa-f]{6}$') { Set-CerFluentAccent $rd $acc }
         if ($null -ne $state.FluentRd) { [void]$mds.Remove($state.FluentRd) }
         $mds.Add($rd)
-        $state.FluentRd = $rd; $state.FluentErr = ''; $state.FluentCount = $n
+        $state.FluentRd = $rd; $state.FluentErr = ''; $state.FluentCount = $nT; $state.FluentRepl = $nR
+        try { Write-AuditLog ("FLUENT  ucitan ($mode): $nT stilova kontrola (" + (($types | Sort-Object -Unique) -join ', ') + "), $nK resursa, $nR zamjena stilova Cer IT-a" + $(if ($nBad) { ", preskoceno $nBad" } else { '' })) } catch { }
     } catch {
         $state.FluentErr = $_.Exception.Message
         try { Write-AuditLog "FLUENT STIL: $($state.FluentErr)" } catch { }

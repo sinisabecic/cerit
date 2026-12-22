@@ -174,7 +174,7 @@ $pWin.FindName('BtnStockDefP').Add_Click({ $pWin.FindName('TxtStockP').Text = ($
 function Save-PFx {
     $u = [ordered]@{ 'Izgled/Animacije' = $(if ($state.AnimOn) { '' } else { '0' })
                      'Izgled/BrzinaAnimacija' = $(if ($state.AnimSpeed -lt 0.9) { 'BRZE' } elseif ($state.AnimSpeed -gt 1.1) { 'SPORIJE' } else { '' })
-                     'Izgled/SjajPolja' = $(if ($state.InputGlow) { '' } else { '0' }); 'Izgled/PodizanjeKartica' = $(if ($state.CardLift) { '' } else { '0' })
+                     'Izgled/PodizanjeKartica' = $(if ($state.CardLift) { '' } else { '0' })
                      'Izgled/Oznake' = $(if ($state.BadgeMode -eq 'TACKA') { 'TACKA' } else { '' })
                      'Izgled/PrelazStranica' = $(if ($state.PageTrans -and $state.PageTrans -ne 'ULAZ') { $state.PageTrans } else { '' })
                      'Izgled/Kontrole' = $(if ($state.FluentWant) { 'FLUENT' } else { '' }) }
@@ -188,7 +188,8 @@ function Update-PCtlHint {
     if ($null -eq $t) { return }
     $t.Text = $(if (-not $state.FluentWant) { 'Cer IT: polja, liste, dugmad i meniji u stilu Cer IT-a (kao do sada).' }
                 elseif ($state.FluentErr) { 'Fluent stil se ne može učitati: ' + $state.FluentErr }
-                else { "Microsoftov Windows 11 Fluent (.NET 10) za obična polja, liste, dugmad, menije, kalendar i klizače, u boji akcenta Cer IT-a. Prozori, tekst, tabele i posebna polja Cer IT-a ostaju svoji. Važi odmah; ako nešto izgleda čudno, vrati Cer IT." })
+                elseif ($state.FluentCount -gt 0) { "Aktivno: $($state.FluentCount) Microsoftovih Fluent stilova (.NET 10) - polja, liste, dugmad, padajući spiskovi, kvačice, kalendar, meniji i klizači, u boji akcenta Cer IT-a. Glavna dugmad i višeredna polja dobijaju Fluent izgled poslije ponovnog pokretanja; tabele i posebna polja Cer IT-a ostaju svoji." }
+                else { 'Fluent stil se učitava...' })
 }
 # oznake za probu (iste boje kao u tabelama Logova)
 function Update-PFxDemo {
@@ -334,7 +335,6 @@ function Initialize-PLook {
         $state.AnimOn = ($this.IsChecked -eq $true); Save-PFx; Update-PLook
         foreach ($w in @($mainWin, $lnWin, $sWin, $wWin, $oWin, $kWin, $pWin, $fWin, $prWin, $ktWin)) { if ($null -ne $w) { try { Set-WindowTheme $w } catch { } } }    # padajuci spiskovi
     })
-    $pWin.FindName('ChkGlowP').Add_Click({ if ($state.PLookLoading) { return }; $state.InputGlow = ($this.IsChecked -eq $true); Save-PFx })
     # 4.0.0: stil kontrola - Cer IT / Windows 11 Fluent (vazi odmah, za sve prozore)
     foreach ($rn in @('RdCtlCerP', 'RdCtlFluentP')) {
         $pWin.FindName($rn).Add_Checked({
@@ -369,6 +369,19 @@ function Initialize-PLook {
     })
     $pWin.FindName('BtnWxCityP').Add_Click({ Invoke-PWxApply })
     $pWin.FindName('TxtWxCityP').Add_KeyDown({ param($s, $e) if ($e.Key -eq [System.Windows.Input.Key]::Return) { Invoke-PWxApply; $e.Handled = $true } })
+    # 4.1.0: Da li ste znali? - ukljuceno i vrijeme smjene
+    $cfs = $pWin.FindName('CmbFactSecP')
+    foreach ($x in @(10, 15, 20, 30, 45, 60)) { $it = New-Object System.Windows.Controls.ComboBoxItem; $it.Content = "$x sekundi"; $it.Tag = $x; [void]$cfs.Items.Add($it) }
+    $cfs.Add_SelectionChanged({
+        if ($state.PLookLoading -or $null -eq $this.SelectedItem) { return }
+        Set-CerFactConfig ([bool]$pWin.FindName('ChkFactP').IsChecked) ([int]$this.SelectedItem.Tag)
+    })
+    $pWin.FindName('ChkFactP').Add_Click({
+        if ($state.PLookLoading) { return }
+        Set-CerFactConfig ([bool]$this.IsChecked) ([int]$state.Fact.Sec)
+        $pWin.FindName('CmbFactSecP').IsEnabled = [bool]$this.IsChecked
+        Show-Toast $(if ($this.IsChecked) { 'Zanimljivosti su uključene na Početnoj.' } else { 'Zanimljivosti su isključene.' }) 'ok'
+    })
     $pWin.FindName('ChkOneWinP').Add_Click({
         if ($state.PLookLoading) { return }
         $v = $(if ($this.IsChecked) { '1' } else { '0' })
@@ -455,7 +468,6 @@ function Update-PLook {
             $cs = $pWin.FindName('CmbAnimSpeedP'); $cs.SelectedItem = @($cs.Items | Where-Object { [Math]::Abs([double]$_.Tag - [double]$state.AnimSpeed) -lt 0.01 }) | Select-Object -First 1
             $cs.IsEnabled = [bool]$state.AnimOn
             $ct = $pWin.FindName('CmbTransP'); $ct.SelectedItem = @($ct.Items | Where-Object { [string]$_.Tag -eq [string]$state.PageTrans }) | Select-Object -First 1; $ct.IsEnabled = [bool]$state.AnimOn
-            $pWin.FindName('ChkGlowP').IsChecked = [bool]$state.InputGlow
             $pWin.FindName('ChkLiftP').IsChecked = [bool]$state.CardLift
             $pWin.FindName('RdBadgePillP').IsChecked = ($state.BadgeMode -ne 'TACKA'); $pWin.FindName('RdBadgeDotP').IsChecked = ($state.BadgeMode -eq 'TACKA')
             $pWin.FindName('RdCtlCerP').IsChecked = (-not $state.FluentWant); $pWin.FindName('RdCtlFluentP').IsChecked = [bool]$state.FluentWant     # 4.0.0
@@ -468,6 +480,20 @@ function Update-PLook {
         # 3.71.0: Pocetna - vremenska prognoza
         $state.PLookLoading = $true
         try { $pWin.FindName('ChkWxP').IsChecked = [bool]$state.Wx.On; $tc = $pWin.FindName('TxtWxCityP'); if (-not $tc.IsKeyboardFocusWithin) { $tc.Text = [string]$state.Wx.City } } finally { $state.PLookLoading = $false }
+        # 4.1.0: Pocetna - Da li ste znali?
+        $state.PLookLoading = $true
+        try {
+            $pWin.FindName('ChkFactP').IsChecked = [bool]$state.Fact.On
+            $cfs = $pWin.FindName('CmbFactSecP'); $cfs.IsEnabled = [bool]$state.Fact.On
+            $sel = @($cfs.Items | Where-Object { [int]$_.Tag -eq [int]$state.Fact.Sec }) | Select-Object -First 1
+            if ($null -eq $sel) { $sel = New-Object System.Windows.Controls.ComboBoxItem; $sel.Content = "$([int]$state.Fact.Sec) sekundi"; $sel.Tag = [int]$state.Fact.Sec; [void]$cfs.Items.Add($sel) }
+            $cfs.SelectedItem = $sel
+            $fd = Get-CerFactData
+            $fOff = @($fd.Cats.Keys | Where-Object { $state.Fact.Off -contains $_ }).Count
+            $pWin.FindName('TxtFactInfoP').Text = $(if ($fd.Items.Count -eq 0) { 'Zanimljivosti se ne mogu učitati' + $(if ($state.Fact.Err) { ': ' + $state.Fact.Err } else { '.' }) } else {
+                "$($fd.Items.Count) zanimljivosti iz $($fd.Cats.Count) tema (nauka, astronomija, priroda, istorija, film, muzika, umjetnost, književnost, strip, sport, automobilizam, tehnologija, Crna Gora i region...)" +
+                $(if ($fOff -gt 0) { ", isključeno tema: $fOff" } else { '' }) + '. Teme se biraju dugmetom na kartici. Tekstovi su napisani za Cer IT, po provjerenim izvorima (NASA, National Geographic, Smithsonian, Guinness, UNESCO...), a uz svaku zanimljivost je izvor i veza za više.' })
+        } finally { $state.PLookLoading = $false }
         # 3.71.0: jedan prozor (vazi poslije ponovnog pokretanja)
         $ov = [string]$state.IniSaved['Izgled/JedanProzor']
         $state.PLookLoading = $true

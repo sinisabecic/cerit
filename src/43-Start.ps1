@@ -156,6 +156,7 @@ function Show-Launcher([string]$check) {
     # 3.70.0: jedan prozor - bocni meni, kartice Pocetne i velicina iz Podesavanja - Izgled (Pocetna je prva stranica)
     [void](Initialize-CerSide $lnWin)
     Update-CerHome
+    if ($state.Fact.On -and $null -eq $state.Fact.Cur) { Show-CerFact 1 -NoAnim }          # 4.1.0: Da li ste znali?
     Set-ToolWindowSize $lnWin
     $mainWin.Hide()
     $lnWin.Show()

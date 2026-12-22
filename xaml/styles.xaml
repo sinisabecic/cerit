@@ -513,7 +513,6 @@
     <Setter.Value>
       <ControlTemplate TargetType="TextBox">
         <Grid>
-          <Border x:Name="Glow" CornerRadius="11" Margin="-3" BorderThickness="3" BorderBrush="{DynamicResource FocusRingBrush}" Opacity="0" IsHitTestVisible="False"/>
           <Border x:Name="Bd" CornerRadius="8" Background="{DynamicResource ControlBrush}"
                   BorderBrush="{DynamicResource ControlStrokeBrush}" BorderThickness="1"/>
           <Grid Margin="1">
@@ -525,7 +524,7 @@
           <Trigger Property="IsMouseOver" Value="True">
             <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource InputHoverStrokeBrush}"/>
           </Trigger>
-          <!-- 3.72.0: polje u kome se piše - ivica u boji teme i sjaj oko polja (Glow; animira ga Set-CerGlow prema Podešavanjima) -->
+          <!-- polje u kome se piše: samo ivica u boji teme (4.1.0: bez dodatnog prstena oko polja) -->
           <Trigger Property="IsKeyboardFocused" Value="True">
             <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
             <Setter TargetName="Bd" Property="BorderThickness" Value="1.5"/>
@@ -551,7 +550,6 @@
     <Setter.Value>
       <ControlTemplate TargetType="PasswordBox">
         <Grid>
-          <Border x:Name="Glow" CornerRadius="11" Margin="-3" BorderThickness="3" BorderBrush="{DynamicResource FocusRingBrush}" Opacity="0" IsHitTestVisible="False"/>
           <Border x:Name="Bd" CornerRadius="8" Background="{DynamicResource ControlBrush}"
                   BorderBrush="{DynamicResource ControlStrokeBrush}" BorderThickness="1"/>
           <Grid Margin="1">
@@ -563,7 +561,7 @@
           <Trigger Property="IsMouseOver" Value="True">
             <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource InputHoverStrokeBrush}"/>
           </Trigger>
-          <!-- 3.72.0: polje u kome se piše - ivica u boji teme i sjaj oko polja (Glow; animira ga Set-CerGlow prema Podešavanjima) -->
+          <!-- polje u kome se piše: samo ivica u boji teme (4.1.0: bez dodatnog prstena oko polja) -->
           <Trigger Property="IsKeyboardFocused" Value="True">
             <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
             <Setter TargetName="Bd" Property="BorderThickness" Value="1.5"/>
@@ -584,7 +582,6 @@
     <Setter.Value>
       <ControlTemplate TargetType="TextBox">
         <Grid>
-          <Border x:Name="Glow" CornerRadius="12" Margin="-3" BorderThickness="3" BorderBrush="{DynamicResource FocusRingBrush}" Opacity="0" IsHitTestVisible="False"/>
           <Border x:Name="Bd" CornerRadius="9" Background="{DynamicResource ControlBrush}"
                   BorderBrush="{DynamicResource ControlStrokeBrush}" BorderThickness="1"/>
           <Grid Margin="1">
@@ -747,7 +744,6 @@
     <Setter.Value>
       <ControlTemplate TargetType="ComboBox">
         <Grid>
-          <Border x:Name="Glow" CornerRadius="11" Margin="-3" BorderThickness="3" BorderBrush="{DynamicResource FocusRingBrush}" Opacity="0" IsHitTestVisible="False"/>
           <ToggleButton x:Name="Toggle" Focusable="False" ClickMode="Press"
                         IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}">
             <ToggleButton.Template>
@@ -811,7 +807,6 @@
     <Setter.Value>
       <ControlTemplate TargetType="ComboBox">
         <Grid>
-          <Border x:Name="Glow" CornerRadius="11" Margin="-3" BorderThickness="3" BorderBrush="{DynamicResource FocusRingBrush}" Opacity="0" IsHitTestVisible="False"/>
           <ToggleButton x:Name="Toggle" Focusable="False" ClickMode="Press" Cursor="Hand"
                         IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}">
             <ToggleButton.Template>
@@ -859,8 +854,8 @@
             <Setter TargetName="FocusRing" Property="BorderBrush" Value="{DynamicResource InputHoverStrokeBrush}"/>
           </Trigger>
           <Trigger Property="IsKeyboardFocusWithin" Value="True">
-            <Setter TargetName="FocusRing" Property="BorderBrush" Value="{DynamicResource FocusRingBrush}"/>
-            <Setter TargetName="FocusRing" Property="BorderThickness" Value="3"/>
+            <Setter TargetName="FocusRing" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
+            <Setter TargetName="FocusRing" Property="BorderThickness" Value="1.5"/>
           </Trigger>
           <Trigger Property="IsEnabled" Value="False">
             <Setter Property="Opacity" Value="0.5"/>
@@ -1521,8 +1516,8 @@
             <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource InputHoverStrokeBrush}"/>
           </Trigger>
           <Trigger Property="IsKeyboardFocused" Value="True">
-            <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource FocusRingBrush}"/>
-            <Setter TargetName="Bd" Property="BorderThickness" Value="3"/>
+            <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
+            <Setter TargetName="Bd" Property="BorderThickness" Value="1.5"/>
           </Trigger>
           <Trigger Property="IsEnabled" Value="False">
             <Setter Property="Opacity" Value="0.5"/>

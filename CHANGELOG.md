@@ -2,6 +2,22 @@
 
 Svaka verzija je opisana i u zaglavlju aplikacije (`src/00-Zaglavlje.ps1`). Najnovija je prva.
 
+## 4.1.0
+
+- **Da li ste znali?** - nova kartica na Početnoj, ispod vremenske prognoze. Smjenjuje **134 zanimljivosti iz 15 tema**: nauka, astronomija, priroda, ljudsko tijelo, istorija, jezik i riječi, film, muzika, umjetnost, književnost, strip, sport, automobilizam, tehnologija i Crna Gora i region.
+  - Svaka tema ima svoju boju i ikonicu; zanimljivost ulazi sa strane, a tanka traka na dnu pokazuje koliko je ostalo do sljedeće (duži tekst ostaje malo duže).
+  - Neke su **pitanja** (npr. *Da li su Vikinzi nosili šljemove sa rogovima?*): odgovor se otkrije dugmetom *Otkrij odgovor* ili sam, poslije kraćeg vremena.
+  - Strelice za prethodnu / sljedeću, pauza (smjena zastane i dok je miš iznad kartice), dugme **Teme** za izbor o čemu se čita, redni broj.
+  - Uz svaku zanimljivost je **izvor**, a *Pročitaj više* otvori stranicu izvora ili Wikipediju u pregledaču.
+  - Tekstovi su napisani za Cer IT (vlastitim riječima, ne prepisani), po provjerenim izvorima: NASA, ESA, National Geographic, Smithsonian, Guinness, UNESCO, UEFA, IOC, Britannica, Microsoft i drugi. Nalaze se u `resursi\zanimljivosti.txt` i lako se dopunjuju.
+  - *Podešavanja → Početna*: uključeno / isključeno i smjena na 10 - 60 s (config.ini `[Pocetna] Zanimljivosti`, `ZanimljivostiInterval`, `ZanimljivostiBez`).
+- **Suvišan okvir oko polja je uklonjen**: polje u kome se piše imalo je ivicu u boji teme i još jedan, deblji prsten oko nje (sjaj iz 3.72). Sada ima samo ivicu u boji teme (i padajući spisak, višeredno polje i pretraga). Prekidač *Sjaj oko polja* u Podešavanjima više ne postoji (`[Izgled] SjajPolja` se ne koristi).
+- **Stil Windows 11 Fluent** se nije primjećivao. Sada:
+  - učita se prije prvog prozora, pa ga dobiju i prozori napravljeni pri pokretanju;
+  - Fluent izgled dobiju i glavna (plava) dugmad, obična dugmad i višeredna polja Cer IT-a, a ne samo kontrole bez svog stila;
+  - napomena u *Podešavanja → Izgled → Stil kontrola* kaže koliko je Fluent stilova aktivno ili zašto se Fluent nije uključio; isto piše u audit.log (`FLUENT ucitan ...` / `FLUENT STIL: ...`). Tabele (filter u zaglavlju kolone) i posebna polja Cer IT-a i dalje ostaju svoji.
+- Server `Posalji-Izvjestaje.ps1` je i dalje 1.39.0 (bez promjene).
+
 ## 4.0.0
 
 - **PowerShell 7.6 (pwsh.exe, .NET 10) umjesto Windows PowerShella 5.1.** Na svakom računaru jednom treba instalirati PowerShell 7.6 (LTS), kao administrator: `winget install --id Microsoft.PowerShell --source winget`, MSI paket ili GPO.

@@ -127,7 +127,6 @@
                 <TextBlock Text="Prelaz između stranica" VerticalAlignment="Center"/>
                 <ComboBox x:Name="CmbTransP" Grid.Column="1" Width="230" Height="32"/>
               </Grid>
-              <CheckBox x:Name="ChkGlowP" Style="{StaticResource SwitchCheck}" Margin="0,8,0,0" Content="Sjaj u boji teme oko polja u kome se piše"/>
               <CheckBox x:Name="ChkLiftP" Style="{StaticResource SwitchCheck}" Margin="0,8,0,0" Content="Kartice na Početnoj se podignu pod mišem"/>
               <TextBlock Text="Oznake u tabelama" Style="{StaticResource Label}" Margin="0,12,0,0"/>
               <Border Style="{StaticResource SegTrack}" Margin="0,2,0,0" HorizontalAlignment="Left">
@@ -362,6 +361,11 @@
               </Grid>
               <TextBlock Style="{StaticResource Hint}" Margin="0,6,0,0" TextWrapping="Wrap"
                          Text="Npr. Podgorica, Nikšić, Budva. Podaci: Open-Meteo.com (bez naloga), osvježava se svakih 30 minuta. Potreban je internet na ovom računaru."/>
+              <!-- 4.1.0: Da li ste znali? (zanimljivosti na Pocetnoj) -->
+              <CheckBox x:Name="ChkFactP" Style="{StaticResource SwitchCheck}" Content="Zanimljivosti (Da li ste znali?) na Početnoj" Margin="0,18,0,0"/>
+              <TextBlock Text="Smjena na svakih" Style="{StaticResource Label}" Margin="0,12,0,4"/>
+              <ComboBox x:Name="CmbFactSecP" Width="170" Height="32" HorizontalAlignment="Left" ToolTip="Koliko dugo ostaje jedna zanimljivost (duži tekst ostaje malo duže)"/>
+              <TextBlock x:Name="TxtFactInfoP" Style="{StaticResource Hint}" Margin="0,6,0,0" TextWrapping="Wrap"/>
             </StackPanel>
           </StackPanel>
         </Border>

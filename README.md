@@ -13,7 +13,8 @@ CerIT\
 ├─ xaml\                     izgled prozora (54 fajla, styles.xaml = zajednički stilovi)
 ├─ sql\                      SQL upiti (105 fajlova; mogu se otvoriti i pokrenuti u SSMS-u)
 ├─ resursi\                  šablon za config.ini, ikonica, font Inter (macOS izgled, SIL OFL), CerPdf.cs i CerGif.cs (C#),
-│                            ikonice-sektora.txt (biblioteka ikonica sektora; Lucide, ISC - Lucide-LICENSE.txt)
+│                            ikonice-sektora.txt (biblioteka ikonica sektora; Lucide, ISC - Lucide-LICENSE.txt),
+│                            zanimljivosti.txt (Da li ste znali? na Početnoj, 4.1.0)
 ├─ alati\
 │  ├─ Build-CerIT.ps1        sastavljanje izdanja u jedan fajl -> dist\CerIT.ps1 (i dist\CerIT.exe)
 │  ├─ CerPokretac.cs         CerIT.exe: pokretac za PowerShell 7.6 (4.0.0)
@@ -27,16 +28,16 @@ CerIT\
 
 | Modul | Redova | Sadržaj |
 |---|---:|---|
-| `00-Zaglavlje.ps1` | 535 | Opis aplikacije i istorija verzija (samo komentar). |
+| `00-Zaglavlje.ps1` | 541 | Opis aplikacije i istorija verzija (samo komentar). |
 | `01-Osnova.ps1` | 653 | Podrazumijevane vrijednosti, Win32 (runas /netonly, naslovna traka), jedna instanca. |
-| `02-Konfiguracija.ps1` | 768 | config.ini (čitanje, šablon, upis), licenca i dozvole, nalog, lozinka (DPAPI), način prijave Windows / SQL (3.47.0), logotipi; Set-IniSection - zamjena cijele sekcije (3.53.0). |
+| `02-Konfiguracija.ps1` | 777 | config.ini (čitanje, šablon, upis), licenca i dozvole, nalog, lozinka (DPAPI), način prijave Windows / SQL (3.47.0), logotipi; Set-IniSection - zamjena cijele sekcije (3.53.0). |
 | `03-Stilovi.ps1` | 21 | Fluent stilovi svih prozora (xaml/styles.xaml). |
-| `04-Teme.ps1` | 604 | Teme: osnova × boja (Cer IT svijetla / tamna - novi izgled 3.69.0, macOS teme), font (SF Pro / ugrađeni Inter), veličina prikaza, stil prozora; primjena na prozore. |
-| `05-Zajednicko.ps1` | 650 | Zajedničke funkcije: prozori (moderna traka, dugmad prozora uz ivicu kao u Windowsu), poruke i obavještenja, audit log. |
+| `04-Teme.ps1` | 630 | Teme: osnova × boja (Cer IT svijetla / tamna - novi izgled 3.69.0, macOS teme), font (SF Pro / ugrađeni Inter), veličina prikaza, stil prozora; primjena na prozore. |
+| `05-Zajednicko.ps1` | 624 | Zajedničke funkcije: prozori (moderna traka, dugmad prozora uz ivicu kao u Windowsu), poruke i obavještenja, audit log. |
 | `06-Excel-i-email.ps1` | 5161 | Izvoz u Excel (.xlsx bez Excela, izbor izgleda i pregled tabele, slike artikala u ćelijama), standardni prozor Pošalji na e-mail (primaoci, CC, BCC iz Kontakata, izgled priloga sa pregledom), meniji (Popup), dugme Izvoz (Excel / PDF), oblik ispisa PDF-a, izbor kolona, SQL (netonly); desni klik kroz cijelu aplikaciju (tabele i polja za tekst); filter u zaglavlju kolone u svim tabelama (3.44.0); izvoz u više fajlova po koloni (3.45.0), pravilo za nazive fajlova, Slika artikla i više priloga u mejlu (3.46.0); Pošalji na e-mail - prilog PDF / Excel / oba, PDF istim C# motorom kao server (3.63.0). |
 | `07-Dijalozi.ps1` | 62 | Dijalog za potvrdu; obavještenje sa rezultatom (3.48.0). |
 | `08-Prijava.ps1` | 5 | Prozor za prijavu. |
-| `09-Launcher.ps1` | 600 | Početna stranica: glavne radnje, kartice u grupama bočnog menija i Stanje prema licenci (3.70.0); vremenska prognoza (Open-Meteo, 3.71.0); prijava Windows / SQL Server autentifikacija (3.47.0). |
+| `09-Launcher.ps1` | 865 | Početna stranica: glavne radnje, kartice u grupama bočnog menija i Stanje prema licenci (3.70.0); vremenska prognoza (Open-Meteo, 3.71.0); Da li ste znali? - zanimljivosti (4.1.0); prijava Windows / SQL Server autentifikacija (3.47.0). |
 | `10-Sesije.ps1` | 651 | Sesije i odjava (KILL). |
 | `11-Automatska-odjava.ps1` | 509 | Serverska automatska odjava (panel i kolona). |
 | `12-Negativne-zalihe.ps1` | 452 | Negativne zalihe po skladištima. |
@@ -57,7 +58,7 @@ CerIT\
 | `27-Cijene-i-akcije.ps1` | 1098 | Cijene i akcije: dokumenti (nivelacije + dokumenti Cer IT-a) sa stavkama, cijene po objektima, uvoz i uklanjanje akcijskih popusta, vraćanje po dokumentu. |
 | `28-Izvjestaji.ps1` | 6284 | Izvještaji komercijalistima: pravila, tipovi, slanje (server Posalji-Izvjestaje.ps1 1.38.0; izgled tabele u kartici Dokument u prilogu - gotovi stilovi, 27 boja, gustina - i zaglavlje firme, 19 tema kartica, 3.74.0; zarada bez nevažećih nabavnih cijena, 3.69.0; sektori u bazi i prozor Sektori, nosilac troška sa spiska u Obračunu, 3.68.0; sektor - obilježje izvještaja i kalendar tačnih datuma slanja, 3.67.0; zarada (RUC) i izgled kartica sa pregledom, 3.66.0; kolona Slika artikla, akcijske kolone, Marža %, više priloga u jednom mejlu); Zadnja slanja - dvoklik = Detalji slanja: mejl, prilog i podaci iz njega, greška, snimak pravila (3.54.0); tip Prati artikal - izbor artikala, šta se prati, PDF / Excel (3.58.0); prilog PDF / Excel za sve tipove, Prodaja - izbor artikala i kolone u dokumentu, dugme Ponovo mi pošalji izvještaj (Podešavanja slanja, Provjeri prijem) (3.60.0); Obračun - spisak artikala, Dokument u prilogu u kartici izgleda tabele i pregled PDF strane, prozor čekanja pokazuje šta server radi (3.61.0); kartica Dokument u prilogu kao Prati artikal, kolone po izboru u Obračunu, Bez prodaje i Vlastitom upitu (3.62.0); kartice u mejlu i animacije po izboru, faza servera dok se čeka (3.64.0). |
 | `29-Potpis-u-mejlovima.ps1` | 1087 | Potpis u mejlovima: lijepljenje (Outlook, Word, web), Outlook .htm, slike kao cid, pregled, probni mejl; logo na karticama analitike i baneri (promocije) - slajder (animirani GIF) ili jedan ispod drugog (3.63.0); bez reda linkova ispod slajdera (3.67.0); Preuzmi potpis... - ZIP za ručno podešavanje potpisa (3.68.0). |
-| `30-Podesavanja.ps1` | 708 | Podešavanja (config.ini) i izgled. |
+| `30-Podesavanja.ps1` | 734 | Podešavanja (config.ini) i izgled. |
 | `31-Sifarnici.ps1` | 355 | Šifarnici: Korisnici, Objekti, Kupci, Kontakt osobe, SQL prijave (pregled, kolone, izmjena označenih); telefoni u pretrazi u bilo kom zapisu (3.46.0). |
 | `32-Sifarnici-stavka.ps1` | 2782 | Prozor stavke šifarnika: pregled i izmjena sa provjerama; Korisnici: novi korisnik, aktiviraj / deaktiviraj, obriši (3.46.0); Kontakt osobe: nova kontakt osoba; SQL prijave: forma (3.47.0), izmjena naziva prijave (3.56.0), novo korisničko ime korisnika Pantheona (3.57.0); SQL prijave: uloge u bazi i na serveru kvačicama; Kupci: novi kupac, obriši; Kontakt osobe: obriši (3.48.0); Kupci: nova šifra kupca sa svim vezama (3.59.0). |
 | `33-Kompanija.ps1` | 871 | Kompanija: vlastita firma, zaglavlje ispisa, oblici ispisa, sva polja. |
@@ -70,7 +71,7 @@ CerIT\
 | `40-Logovi.ps1` | 1406 | Operacije - Logovi (3.55.0): ko je šta radio u Pantheonu - upit sastavljen prema tabelama i indeksima baze (LogMeta.sql: SysLog, Dnevnik događaja, ispisi, novi zapisi, `_Undo` istorija, obrisani ključevi; svaki izvor u TRY / CATCH), uzastopne izmjene = jedna radnja, rečenice, filteri (period, korisnik, dokument, ident), vrste radnji sa brojem, pretraga. |
 | `41-Logovi-detalji.ps1` | 772 | Logovi - detalji radnje: staro → novo po poljima (iz `_Undo`: red istorije = stanje prije, sljedeći red ili zapis = poslije), istorija zapisa, nazivi polja Pantheona; bez lozinki / PIN-ova / slika. |
 | `42-Rucni-SQL.ps1` | 440 | Ručni SQL upit (3.56.0): provjera samo čitanje (SELECT / WITH, bez izmjena, procedura, transakcija, GO; #privremene i @tabele dozvoljene), izvršavanje u pozadini (READ UNCOMMITTED, Poništi, 50.000 redova po rezultatu), prozor sa editorom, rezultatima po karticama, porukama, izvozom i kopiranjem. |
-| `43-Start.ps1` | 230 | Prijava (Windows / SQL) / odjava / izlaz, provjera nove verzije, start aplikacije. |
+| `43-Start.ps1` | 231 | Prijava (Windows / SQL) / odjava / izlaz, provjera nove verzije, start aplikacije. |
 
 Moduli su doslovni isječci jedne skripte, podijeljeni na granicama naredbi. Učitavaju se u **isti opseg**
 (dot-source), pa se ponašaju potpuno isto kao jedan fajl: funkcije i promjenljive iz ranijih modula vide se u kasnijim.
@@ -280,10 +281,9 @@ Izbor: `New-CerTblPicker` (06; krugovi tema - `Get-CerTblSwatchTemplate`, zaglav
 PDF ispisu (`PoTblHost`, `-Simple`) i pravilu (`RuTblHost`, `Get-ORepTblLook`; pregledi `Show-ORepPdfPreview` /
 `Show-OXlsxPreview` imaju parametar `$Look`: 'AUTO' = `$TblLook`, `$null` = kao ranije).
 
-Animacije i efekti (05): `$state.AnimOn`, `AnimSpeed` (0,6 / 1 / 1,6), `InputGlow`, `CardLift`, `BadgeMode` iz config.ini
+Animacije i efekti (05): `$state.AnimOn`, `AnimSpeed` (0,6 / 1 / 1,6), `CardLift`, `BadgeMode` iz config.ini
 `[Izgled]` (`$FxIni`, 02). `Test-CerAnimOn` (i Windows: `ClientAreaAnimation`), `Get-CerAnimDur`, `New-CerAnim` (CubicEase).
-Sjaj polja: element `Glow` u šablonima TextBox, PasswordBox, SearchBox i ComboBox (styles.xaml), `RegisterClassHandler` za
-Got/LostKeyboardFocus -> `Set-CerGlow`. `Add-CerLift` / `Set-CerLift` (kartice Početne), `Invoke-CerAppear` (stranica u
+Polje u kome se piše ima samo ivicu u boji teme (`AccentBrush`, 1,5 px); sjaj oko polja iz 3.72 je uklonjen u 4.1.0. `Add-CerLift` / `Set-CerLift` (kartice Početne), `Invoke-CerAppear` (stranica u
 `Show-CerPage`, Početna pri povratku, prognoza). Bedževi: `BadgeCell`, `AkcBadgeCell`, `LogBadgeCell` imaju `PillBg` sa
 `Opacity = BadgeFillOpacity` i `BadgePad` (resursi u styles.xaml, `Set-WindowTheme` ih postavi prema `BadgeMode`).
 
@@ -317,6 +317,11 @@ prema temi) u novi rječnik idu sve boje, četke i imenovani stilovi, a od podra
 Window, TextBlock, DataGrid i ostalih: zaglavlje kolone ima filter. Rječnik se doda u resurse aplikacije poslije `styles.xaml`, pa
 ima prednost. `Set-CerFluentAccent` četke u boji akcenta Windowsa (`SystemColors.AccentColor*`) prebaci na nijanse akcenta Cer IT-a.
 Prati temu i akcent (`Set-WindowTheme`); `[Izgled] Kontrole = FLUENT`.
+4.1.0: rječnik se učita prije prvog prozora (kraj 05), pa i prozori napravljeni na početku dobiju Fluent; uz podrazumijevane
+stilove dobiju ga i imenovani stilovi Cer IT-a `AccentButton`, `BtnBase` (DefaultButtonStyle) i `MultiLineBox`
+(DefaultTextBoxStyle). Bez stilova u resursima aplikacije (`$SharedStyles`) Fluent se ne uključuje (stilovi po prozoru bi imali
+prednost); svaka greška ide u audit.log (`FLUENT STIL: ...`), a uspjeh sa brojem stilova (`FLUENT ucitan`) - i u napomenu
+u Podešavanjima (`Update-PCtlHint`).
 
 Server `Posalji-Izvjestaje.ps1` (1.39.0) radi u oba; posao SQL Server Agenta može ostati na `powershell.exe` ili preći na
 `"C:\Program Files\PowerShell\7\pwsh.exe" -NoProfile -ExecutionPolicy Bypass -File "C:\CEROVO\Izvjestaji\Posalji-Izvjestaje.ps1"`.
@@ -368,6 +373,15 @@ bez upita, inače Open-Meteo geocoding; Open-Meteo forecast, rezerva MET Norway;
 bez proxyja, način koji proradi u `$global:CerWxMode`; razlog greške u `$state.Wx.Detail` i audit.log; timeout 10 s, brojevi u URL-u `InvariantCulture`), `$state.WxPoll` (250 ms)
 preuzme rezultat, `Update-CerWxView` iscrta (ikonice su vektorske, `Get-CerWxIconXaml`, WMO šifre u `Get-CerWxKind`).
 Keš 30 minuta, poslije greške 10 minuta; `Set-CerWxConfig` (Podešavanja - Početna) upisuje `[Pocetna] Vrijeme` / `Grad`.
+
+Da li ste znali? (09, 4.1.0): kartica `FactCardL` u `launcher.xaml` ispod prognoze. `resursi\zanimljivosti.txt` (UTF-8, tab):
+redovi `@tema` (ključ, naziv, boja, Lucide putanja 24 × 24) i zanimljivosti (tema, pitanje ili prazno, naslov, tekst, izvor,
+više = https adresa ili pojam za pretragu `sh.wikipedia.org`). `Read-CerFacts` / `Get-CerFactData` (učita se jednom),
+`Reset-CerFactOrder` (nasumično, iste teme ne idu zaredom, bez isključenih tema), `Show-CerFact` (+1 / -1), `Update-CerFactView`
+(boja teme: značka, čip, preliv, traka; ulaz sa strane), `$state.FactTimer` (100 ms; stane kad kartica nije vidljiva, dok je miš
+iznad i na pauzi), `Get-CerFactLen` (zadato vrijeme + duži tekst, pitanje 60 % pa odgovor). Popup Teme (`FactPopL`) je u XAML-u
+da bi imao četke teme. config.ini `[Pocetna] Zanimljivosti`, `ZanimljivostiInterval`, `ZanimljivostiBez` (`Set-CerFactConfig`,
+`Set-CerFactOff`); Podešavanja - Početna. Test logike: čitanje, redoslijed, trajanje i adrese bez WPF-a.
 
 ## Jedan prozor i zajednički bočni meni (3.70.0)
 

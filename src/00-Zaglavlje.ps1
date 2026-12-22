@@ -1,6 +1,6 @@
 ﻿<#
     Cer IT - alati za Pantheon ERP (CEROVO): Pokreni SSMS, Sesije i odjava, Negativne zalihe, Operacije, Sifarnici,
-    Podesavanja   -   WPF / macOS izgled   -   4.0.0
+    Podesavanja   -   WPF / macOS izgled   -   4.1.0
 
     - Sva podesavanja su u config.ini pored skripte (ili pored .exe-a): licenca, nalog, lozinka,
       server/baza, putanja SSMS-a, kolone i boje tabele Sesije, putanja audit loga.
@@ -43,6 +43,12 @@
     Pokrenut u Windows PowerShellu 5.1 sam se ponovo pokrene u pwsh.exe 7.6 (ako je instaliran), inace poruka sa uputstvom.
 
     Istorija:
+    4.1.0  - Da li ste znali? na Pocetnoj: 134 zanimljivosti iz 15 tema (nauka, astronomija, priroda, tijelo, istorija, jezik,
+             film, muzika, umjetnost, knjizevnost, strip, sport, automobilizam, tehnologija, Crna Gora i region), boja i ikonica
+             teme, pitanja sa Otkrij odgovor, strelice, pauza (i pod misem), izbor tema, izvor i Procitaj vise; tekstovi u
+             resursi\zanimljivosti.txt; [Pocetna] Zanimljivosti / ZanimljivostiInterval / ZanimljivostiBez. Polja bez dodatnog
+             prstena (sjaj iz 3.72 uklonjen, samo ivica u boji teme). Fluent: ucita se prije prvog prozora, i AccentButton,
+             BtnBase i MultiLineBox dobiju Fluent stil, napomena i audit.log kazu koliko stilova je aktivno ili zasto nije.
     4.0.0  - PowerShell 7.6 (pwsh.exe, .NET 10) umjesto Windows PowerShella 5.1. Pokrenut u 5.1 sam se prebaci u pwsh 7.6, a
              bez njega poruka sa uputstvom (winget install --id Microsoft.PowerShell). CerIT.exe je novi pokretac (C# 5, csc iz
              .NET Frameworka; skripta ugradjena, raspakuje se u %LOCALAPPDATA%\CerIT\app) - pokrece pwsh bez konzole; ps2exe vise

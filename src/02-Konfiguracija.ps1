@@ -313,9 +313,9 @@ if (-not $RedesignRaw) {
 # 0 = kao 3.70 (svaki modul svoj prozor na istom mjestu). Mijenja se u Podesavanja - Izgled, vazi poslije ponovnog pokretanja.
 $OneWinStart = ConvertTo-Bool (Get-IniValue $ini 'Izgled' 'JedanProzor' '1') $true
 # 3.72.0: animacije i efekti (config.ini -> [Izgled] Animacije = 1 / 0, BrzinaAnimacija = BRZE / NORMALNE / SPORIJE,
-# SjajPolja = 1 / 0 (sjaj oko polja u kome se pise), PodizanjeKartica = 1 / 0, Oznake = BEDZ / TACKA; prazno = ukljuceno, normalne, bedz)
+# PodizanjeKartica = 1 / 0, Oznake = BEDZ / TACKA; prazno = ukljuceno, normalne, bedz)
 $FxIni = @{ Anim = ConvertTo-Bool (Get-IniValue $ini 'Izgled' 'Animacije' '1') $true; Speed = (Get-IniValue $ini 'Izgled' 'BrzinaAnimacija' '').Trim().ToUpperInvariant()
-            Glow = ConvertTo-Bool (Get-IniValue $ini 'Izgled' 'SjajPolja' '1') $true; Lift = ConvertTo-Bool (Get-IniValue $ini 'Izgled' 'PodizanjeKartica' '1') $true
+            Lift = ConvertTo-Bool (Get-IniValue $ini 'Izgled' 'PodizanjeKartica' '1') $true
             Badge = (Get-IniValue $ini 'Izgled' 'Oznake' '').Trim().ToUpperInvariant(); Trans = (Get-IniValue $ini 'Izgled' 'PrelazStranica' '').Trim().ToUpperInvariant() }
 if (@('ULAZ', 'KLIZANJE', 'UVECANJE', 'PRETAPANJE', 'BEZ') -notcontains $FxIni.Trans) { $FxIni.Trans = 'ULAZ' }     # 3.74.0
 # 4.0.0: stil kontrola - [Izgled] Kontrole = FLUENT (Microsoftov Windows 11 Fluent, .NET 10); prazno = Cer IT
@@ -332,6 +332,13 @@ $WxStartOn = ConvertTo-Bool (Get-IniValue $ini 'Pocetna' 'Vrijeme' '1') $true
 $WxStartCity = (Get-IniValue $ini 'Pocetna' 'Grad' '').Trim()
 if (-not $WxStartCity) { $WxStartCity = 'Podgorica' }
 $WxProxy = (Get-IniValue $ini 'Pocetna' 'Proxy' '').Trim()                         # 3.73.0: npr. http://proxy:8080 (prazno = sistemski / bez)
+# 4.1.0: Da li ste znali? na Pocetnoj (config.ini -> [Pocetna] Zanimljivosti = 1 / 0, prazno = 1; ZanimljivostiInterval = 10 - 120 s,
+# prazno = 15; ZanimljivostiBez = teme koje se ne prikazuju, kljucevi odvojeni zarezom, npr. SPORT,STRIP)
+$FactStartOn = ConvertTo-Bool (Get-IniValue $ini 'Pocetna' 'Zanimljivosti' '1') $true
+$FactStartSec = 15
+$fsr = (Get-IniValue $ini 'Pocetna' 'ZanimljivostiInterval' '').Trim().TrimEnd('s', 'S').Trim()
+if ($fsr -match '^\d{2,3}$' -and [int]$fsr -ge 10 -and [int]$fsr -le 120) { $FactStartSec = [int]$fsr }
+$FactStartOff = @(((Get-IniValue $ini 'Pocetna' 'ZanimljivostiBez' '') -split '[,;]') | ForEach-Object { $_.Trim().ToUpperInvariant() } | Where-Object { $_ })
 $StartZoom = 100
 $zr = (Get-IniValue $ini 'Izgled' 'Velicina' '').Trim().TrimEnd('%').Trim()
 if ($zr -match '^\d{2,3}$' -and [int]$zr -ge 80 -and [int]$zr -le 150) { $StartZoom = [int]$zr }
@@ -559,6 +566,8 @@ $state = @{
         'Izgled/Oznake' = (Get-IniValue $ini 'Izgled' 'Oznake' '').Trim(); 'Izgled/PrelazStranica' = (Get-IniValue $ini 'Izgled' 'PrelazStranica' '').Trim()
         'Izgled/Kontrole' = (Get-IniValue $ini 'Izgled' 'Kontrole' '').Trim()     # 4.0.0
         'Pocetna/Grad' = (Get-IniValue $ini 'Pocetna' 'Grad' '').Trim()
+        'Pocetna/Zanimljivosti' = (Get-IniValue $ini 'Pocetna' 'Zanimljivosti' '').Trim(); 'Pocetna/ZanimljivostiInterval' = (Get-IniValue $ini 'Pocetna' 'ZanimljivostiInterval' '').Trim()     # 4.1.0
+        'Pocetna/ZanimljivostiBez' = (Get-IniValue $ini 'Pocetna' 'ZanimljivostiBez' '').Trim()
         'Azuriranje/FolderIzdanja' = (Get-IniValue $ini 'Azuriranje' 'FolderIzdanja' '').Trim()
         'Izgled/Logo' = (Get-IniValue $ini 'Izgled' 'Logo' '').Trim()
         'Izgled/Ikona' = (Get-IniValue $ini 'Izgled' 'Ikona' '').Trim()

@@ -109,11 +109,10 @@ function Get-CerOwner($w) { return (Get-CerTopWin $w) }
 # 3.71.0: animacije ukljucene (Podesavanja - Izgled - Animacije i Windows: Prikazi animacije)
 $state.AnimOn = [bool]$FxIni.Anim
 $state.AnimSpeed = $(switch ($FxIni.Speed) { 'BRZE' { 0.6 } 'SPORIJE' { 1.6 } default { 1.0 } })
-$state.InputGlow = [bool]$FxIni.Glow
 $state.CardLift = [bool]$FxIni.Lift
 $state.BadgeMode = [string]$FxIni.Badge
 $state.PageTrans = [string]$FxIni.Trans
-$state.FluentWant = ($FxIni.Ctl -eq 'FLUENT'); $state.FluentRd = $null; $state.FluentKey = ''; $state.FluentErr = ''; $state.FluentCount = 0     # 4.0.0
+$state.FluentWant = ($FxIni.Ctl -eq 'FLUENT'); $state.FluentRd = $null; $state.FluentKey = ''; $state.FluentErr = ''; $state.FluentCount = 0; $state.FluentRepl = 0     # 4.0.0
 function Test-CerAnimOn {
     if ($state.ContainsKey('AnimOn') -and -not $state.AnimOn) { return $false }
     try { return [bool][System.Windows.SystemParameters]::ClientAreaAnimation } catch { return $true }
@@ -127,35 +126,7 @@ function New-CerAnim($from, [double]$to, [int]$ms) {
     $e = New-Object System.Windows.Media.Animation.CubicEase; $e.EasingMode = [System.Windows.Media.Animation.EasingMode]::EaseOut; $a.EasingFunction = $e
     return $a
 }
-# 3.72.0: sjaj oko polja u kome se pise (dio sablona Glow u TextBox, PasswordBox, ComboBox) - za sva polja u aplikaciji
-function Set-CerGlow($ctl, [bool]$on) {
-    try {
-        if ($null -eq $ctl -or $null -eq $ctl.Template) { return }
-        $g = $ctl.Template.FindName('Glow', $ctl)
-        if ($null -eq $g) { return }
-        $to = $(if ($on -and $state.InputGlow -and $ctl.IsEnabled) { 1.0 } else { 0.0 })
-        if (Test-CerAnimOn) { $g.BeginAnimation([System.Windows.UIElement]::OpacityProperty, (New-CerAnim $null $to 170)) }
-        else { $g.BeginAnimation([System.Windows.UIElement]::OpacityProperty, $null); $g.Opacity = $to }
-    } catch { }
-}
-$CerGlowOn = [System.Windows.Input.KeyboardFocusChangedEventHandler]{ param($s, $e) try { Set-CerGlow $s $true } catch { } }
-$CerGlowOff = [System.Windows.Input.KeyboardFocusChangedEventHandler]{
-    param($s, $e)
-    try {
-        $nf = $e.NewFocus
-        $in = ($nf -is [System.Windows.Media.Visual] -and $s.IsAncestorOf($nf))
-        Set-CerGlow $s $in
-    } catch { }
-}
-if (-not $state.GlowReg) {
-    try {
-        foreach ($t in @([System.Windows.Controls.TextBox], [System.Windows.Controls.PasswordBox], [System.Windows.Controls.ComboBox])) {
-            [System.Windows.EventManager]::RegisterClassHandler($t, [System.Windows.UIElement]::GotKeyboardFocusEvent, $CerGlowOn)
-            [System.Windows.EventManager]::RegisterClassHandler($t, [System.Windows.UIElement]::LostKeyboardFocusEvent, $CerGlowOff)
-        }
-        $state.GlowReg = $true
-    } catch { }
-}
+# 4.1.0: sjaj oko polja (3.72.0) je uklonjen - polje u kome se pise ima samo ivicu u boji teme
 # 3.72.0: kartica se podigne pod misem (Pocetna; Podesavanja - Izgled - Animacije i efekti)
 function Add-CerLift($el) {
     if ($null -eq $el) { return }
@@ -648,3 +619,6 @@ function Get-CerDataDir {
     if (-not $d) { $d = $CerDataDirDefault }
     return $d
 }
+
+# 4.1.0: Fluent se ucita prije prvog prozora, pa i imenovani stilovi (glavna dugmad, viseredna polja) dobiju Fluent izgled
+if ($state.FluentWant) { Update-CerFluent }
