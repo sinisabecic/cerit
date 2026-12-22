@@ -18,6 +18,7 @@ $state.Upd = @{ Busy = $false; Notified = ''; Info = ''; Last = $null }
 # Kako radi ova aplikacija: dev = izvorni kod (CerIT.ps1 + src\), ps1 = izgradjeni fajl, exe = kompajlirano; File = sta se zamjenjuje
 $AppRun = $(
     if ($CerAppDir) { @{ Kind = 'dev'; File = (Join-Path $CerAppDir 'CerIT.ps1') } }
+    elseif ($CerExe) { @{ Kind = 'exe'; File = $CerExe } }                    # 4.0.0: pokretac CerIT.exe (skripta iz LOCALAPPDATA)
     elseif ($PSCommandPath) { @{ Kind = 'ps1'; File = $PSCommandPath } }
     else {
         $exeSelf = [Diagnostics.Process]::GetCurrentProcess().MainModule.FileName
@@ -290,13 +291,17 @@ function Invoke-AppUpdate {
         $self = [Diagnostics.Process]::GetCurrentProcess().MainModule.FileName
         $cfg = [ordered]@{ Pid = $PID; Verzija = $ver; Stara = $AppVersion; Target = $target; New = $new; Backup = ($target + '.bak')
                            Run = $(if ($AppRun.Kind -eq 'exe') { $target } else { $self })
-                           Args = $(if ($AppRun.Kind -eq 'exe') { '' } else { "-STA -NoProfile -ExecutionPolicy Bypass -File `"$target`"" })
+                           Args = $(if ($AppRun.Kind -eq 'exe') { '' } else { "-NoLogo -STA -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$target`"" })
                            Log = (Join-Path $tmp 'azuriranje.log')
                            Dark = [bool](Test-ThemeDark); Accent = [string]$a.A; Icon = $icon; Fontovi = [string]$state.FontDir }
         $cfgFile = Join-Path $tmp 'azuriranje.json'
         [IO.File]::WriteAllText($cfgFile, ($cfg | ConvertTo-Json), (New-Object System.Text.UTF8Encoding($false)))
-        $psExe = $(if ($env:SystemRoot) { Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe' } else { 'powershell.exe' })
-        Start-Process -FilePath $psExe -WindowStyle Hidden -ArgumentList @('-STA', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$helper`"", '-Cfg', "`"$cfgFile`"")
+        # 4.0.0: pomocni program u istom PowerShellu 7.6 (pwsh.exe), bez konzole
+        $si = New-Object System.Diagnostics.ProcessStartInfo
+        $si.FileName = $self
+        $si.Arguments = '-NoLogo -STA -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "' + $helper + '" -Cfg "' + $cfgFile + '"'
+        $si.UseShellExecute = $false; $si.CreateNoWindow = $true; $si.WorkingDirectory = $tmp
+        [void][System.Diagnostics.Process]::Start($si)
     }
     catch {
         Remove-Item -LiteralPath $new -Force -ErrorAction SilentlyContinue

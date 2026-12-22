@@ -1,6 +1,6 @@
 ﻿<#
     Cer IT - alati za Pantheon ERP (CEROVO): Pokreni SSMS, Sesije i odjava, Negativne zalihe, Operacije, Sifarnici,
-    Podesavanja   -   WPF / macOS izgled   -   3.74.0
+    Podesavanja   -   WPF / macOS izgled   -   4.0.0
 
     - Sva podesavanja su u config.ini pored skripte (ili pored .exe-a): licenca, nalog, lozinka,
       server/baza, putanja SSMS-a, kolone i boje tabele Sesije, putanja audit loga.
@@ -38,10 +38,18 @@
       jednom UPDATE naredbom, uz potvrdu.
     - Sve odjave i izmjene se upisuju u audit log (podrazumijevano %APPDATA%\CerIT\audit.log).
 
-    Pokretanje (bez konzole) - SAMO Windows PowerShell 5.1 (powershell.exe), ne PowerShell 7 (pwsh):
-    powershell.exe -NoProfile -ExecutionPolicy Bypass -STA -WindowStyle Hidden -File .\CerIT.ps1
+    Pokretanje (od 4.0.0) - PowerShell 7.6 ili noviji (pwsh.exe, .NET 10); najbolje preko CerIT.exe (bez konzole):
+    pwsh.exe -NoProfile -ExecutionPolicy Bypass -STA -WindowStyle Hidden -File .\CerIT.ps1
+    Pokrenut u Windows PowerShellu 5.1 sam se ponovo pokrene u pwsh.exe 7.6 (ako je instaliran), inace poruka sa uputstvom.
 
     Istorija:
+    4.0.0  - PowerShell 7.6 (pwsh.exe, .NET 10) umjesto Windows PowerShella 5.1. Pokrenut u 5.1 sam se prebaci u pwsh 7.6, a
+             bez njega poruka sa uputstvom (winget install --id Microsoft.PowerShell). CerIT.exe je novi pokretac (C# 5, csc iz
+             .NET Frameworka; skripta ugradjena, raspakuje se u %LOCALAPPDATA%\CerIT\app) - pokrece pwsh bez konzole; ps2exe vise
+             ne treba. Impersonacija za SQL prijavu drugim nalogom preko ImpersonateLoggedOnUser (u .NET 10 nema
+             WindowsIdentity.Impersonate). C# sa referencama dobija osnovne sklopove .NET-a; JSON datumi ostaju tekst; pomocni
+             programi bez konzole. Stil kontrola u Podesavanjima: Cer IT ili Windows 11 Fluent (Microsoft, .NET 10) u boji akcenta.
+             Test-CerIT: bez sintakse samo iz PowerShella 7. Server 1.39.0 radi i u 7.6.
     3.74.0 - Windows 11 ponasanje: sistemske animacije minimizovanja / uvecanja (vise nisu iskljucene), Snap Layouts na dugmetu
              Uvecaj (i na stranicama u Pocetnoj), prelaz izmedju stranica kao u WinUI (ulaz odozdo, klizanje, iz dubine,
              pretapanje, bez - Podesavanja, [Izgled] PrelazStranica), meniji sa pretapanjem. Tamni rezim: liste (Sektori, Tipovi)

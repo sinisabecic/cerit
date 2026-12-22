@@ -176,10 +176,19 @@ function Save-PFx {
                      'Izgled/BrzinaAnimacija' = $(if ($state.AnimSpeed -lt 0.9) { 'BRZE' } elseif ($state.AnimSpeed -gt 1.1) { 'SPORIJE' } else { '' })
                      'Izgled/SjajPolja' = $(if ($state.InputGlow) { '' } else { '0' }); 'Izgled/PodizanjeKartica' = $(if ($state.CardLift) { '' } else { '0' })
                      'Izgled/Oznake' = $(if ($state.BadgeMode -eq 'TACKA') { 'TACKA' } else { '' })
-                     'Izgled/PrelazStranica' = $(if ($state.PageTrans -and $state.PageTrans -ne 'ULAZ') { $state.PageTrans } else { '' }) }
+                     'Izgled/PrelazStranica' = $(if ($state.PageTrans -and $state.PageTrans -ne 'ULAZ') { $state.PageTrans } else { '' })
+                     'Izgled/Kontrole' = $(if ($state.FluentWant) { 'FLUENT' } else { '' }) }
     $ch = [ordered]@{}
     foreach ($k in $u.Keys) { if ([string]$state.IniSaved[$k] -cne [string]$u[$k]) { $ch[$k] = $u[$k] } }
     if ($ch.Count -gt 0 -and (Update-IniFile $IniFile $ch)) { foreach ($k in $ch.Keys) { $state.IniSaved[$k] = $ch[$k] } }
+}
+# 4.0.0: napomena uz stil kontrola (stanje Fluent rjecnika)
+function Update-PCtlHint {
+    $t = $pWin.FindName('TxtCtlP')
+    if ($null -eq $t) { return }
+    $t.Text = $(if (-not $state.FluentWant) { 'Cer IT: polja, liste, dugmad i meniji u stilu Cer IT-a (kao do sada).' }
+                elseif ($state.FluentErr) { 'Fluent stil se ne može učitati: ' + $state.FluentErr }
+                else { "Microsoftov Windows 11 Fluent (.NET 10) za obična polja, liste, dugmad, menije, kalendar i klizače, u boji akcenta Cer IT-a. Prozori, tekst, tabele i posebna polja Cer IT-a ostaju svoji. Važi odmah; ako nešto izgleda čudno, vrati Cer IT." })
 }
 # oznake za probu (iste boje kao u tabelama Logova)
 function Update-PFxDemo {
@@ -326,6 +335,17 @@ function Initialize-PLook {
         foreach ($w in @($mainWin, $lnWin, $sWin, $wWin, $oWin, $kWin, $pWin, $fWin, $prWin, $ktWin)) { if ($null -ne $w) { try { Set-WindowTheme $w } catch { } } }    # padajuci spiskovi
     })
     $pWin.FindName('ChkGlowP').Add_Click({ if ($state.PLookLoading) { return }; $state.InputGlow = ($this.IsChecked -eq $true); Save-PFx })
+    # 4.0.0: stil kontrola - Cer IT / Windows 11 Fluent (vazi odmah, za sve prozore)
+    foreach ($rn in @('RdCtlCerP', 'RdCtlFluentP')) {
+        $pWin.FindName($rn).Add_Checked({
+            if ($state.PLookLoading) { return }
+            $state.FluentWant = ($this.Name -eq 'RdCtlFluentP')
+            Save-PFx
+            Update-CerFluent
+            Update-PCtlHint
+            Write-AuditLog ('IZGLED  stil kontrola: ' + $(if ($state.FluentWant) { 'Windows 11 Fluent' } else { 'Cer IT' }))
+        })
+    }
     $pWin.FindName('ChkLiftP').Add_Click({ if ($state.PLookLoading) { return }; $state.CardLift = ($this.IsChecked -eq $true); Save-PFx })
     foreach ($rn in @('RdBadgePillP', 'RdBadgeDotP')) {
         $pWin.FindName($rn).Add_Checked({
@@ -438,6 +458,8 @@ function Update-PLook {
             $pWin.FindName('ChkGlowP').IsChecked = [bool]$state.InputGlow
             $pWin.FindName('ChkLiftP').IsChecked = [bool]$state.CardLift
             $pWin.FindName('RdBadgePillP').IsChecked = ($state.BadgeMode -ne 'TACKA'); $pWin.FindName('RdBadgeDotP').IsChecked = ($state.BadgeMode -eq 'TACKA')
+            $pWin.FindName('RdCtlCerP').IsChecked = (-not $state.FluentWant); $pWin.FindName('RdCtlFluentP').IsChecked = [bool]$state.FluentWant     # 4.0.0
+            Update-PCtlHint
             $sysAnim = $true; try { $sysAnim = [bool][System.Windows.SystemParameters]::ClientAreaAnimation } catch { }
             $pWin.FindName('TxtAnimP').Text = $(if (-not $sysAnim) { 'Windows ima isključene animacije (Postavke - Pristupačnost - Vizuelni efekti), pa ih ni Cer IT ne prikazuje.' } else { 'Važi odmah. Oznake (bedževi) su u tabelama Operacija (vrsta dokumenta, akcije) i Logova.' })
         } finally { $state.PLookLoading = $false }
@@ -643,11 +665,11 @@ function Reset-PIcon {
     Update-PLook
     Set-Msg $pStatus 'Vraćena je podrazumijevana ikonica (znak Cer IT). Za .exe pokreni Build.bat.' 'ok'
 }
-# Precica na radnoj povrsini sa izabranom ikonicom (.exe direktno; .ps1 preko powershell.exe, bez konzole)
+# Precica na radnoj povrsini sa izabranom ikonicom (CerIT.exe direktno; .ps1 preko pwsh.exe 7.6, sakriven prozor)
 function New-PShortcut {
     try {
-        $exe = [Diagnostics.Process]::GetCurrentProcess().MainModule.FileName
-        $isHost = ([IO.Path]::GetFileNameWithoutExtension($exe)) -match '^(powershell|pwsh|powershell_ise)$'
+        $exe = $(if ($CerExe) { $CerExe } else { [Diagnostics.Process]::GetCurrentProcess().MainModule.FileName })
+        $isHost = -not $CerExe -and (([IO.Path]::GetFileNameWithoutExtension($exe)) -match '^(powershell|pwsh|powershell_ise)$')
         $lnkPath = Join-Path ([Environment]::GetFolderPath('Desktop')) 'Cer IT.lnk'
         $sh = New-Object -ComObject WScript.Shell
         $lnk = $sh.CreateShortcut($lnkPath)
@@ -670,6 +692,7 @@ function New-PShortcut {
         $lnk.IconLocation = "$ico,0"
         $lnk.Description = "Cer IT $AppVersion"
         $lnk.Save()
+        if ($CerAppId -and ('CerTaskbar' -as [type])) { [void][CerTaskbar]::SetShortcutId($lnkPath, $CerAppId) }      # 4.0.0: ista grupa na traci kao prozori
         Set-Msg $pStatus "Prečica je napravljena: $lnkPath" 'ok'
     } catch { Set-Msg $pStatus ('Prečica se ne može napraviti: ' + $_.Exception.Message) 'err' }
 }

@@ -134,7 +134,13 @@ if ($ok) {
 }
 try {
     $wd = Split-Path -Parent $c.Target
-    if ($c.Args) { Start-Process -FilePath $c.Run -ArgumentList $c.Args -WorkingDirectory $wd } else { Start-Process -FilePath $c.Run -WorkingDirectory $wd }
+    if ($c.Args) {
+        # Cer IT kao .ps1 u PowerShellu (pwsh.exe): bez konzole
+        $si = New-Object System.Diagnostics.ProcessStartInfo
+        $si.FileName = [string]$c.Run; $si.Arguments = [string]$c.Args; $si.WorkingDirectory = $wd
+        $si.UseShellExecute = $false; $si.CreateNoWindow = $true
+        [void][System.Diagnostics.Process]::Start($si)
+    } else { Start-Process -FilePath $c.Run -WorkingDirectory $wd }
     Write-Log 'Cer IT je ponovo pokrenut.'
     if ($ok) { Set-UpdUi 100 "Gotovo - Cer IT $($c.Verzija) se pokreće." ; Wait-Ui 1800 }
 } catch {

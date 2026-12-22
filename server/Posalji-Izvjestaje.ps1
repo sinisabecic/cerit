@@ -114,6 +114,10 @@
     1.38.0 (Cer IT 3.74.0): izgled tabele - 27 boja, zaglavlja TAMNO i OKVIR, gustina redova (izgledTabele.gustina = ZBIJENO /
     PROZRACNO); zaglavlje firme kao na fakturama (acParametri.zaglavljeFirme = PRVA / SVAKA): logo i tekst za ispis iz
     tPA_SysParam na vrhu PDF-a (prva / svaka strana) i Excela (prvi list / svi listovi sa tabelom); 12 novih tema kartica.
+    1.39.0 (Cer IT 4.0.0): radi i u PowerShellu 7.6 (pwsh.exe, .NET 10), ne samo u Windows PowerShellu 5.1 - C# sa referencama
+    dobija i osnovne sklopove .NET-a, JSON datumi ostaju tekst (ConvertFrom-Json -DateKind String). Prelazak servera na 7.6 je
+    opcion: u koraku posla SQL Server Agenta umjesto powershell.exe staviti
+        "C:\Program Files\PowerShell\7\pwsh.exe" -NoProfile -ExecutionPolicy Bypass -File "C:\CEROVO\Izvjestaji\Posalji-Izvjestaje.ps1"
 
     Adresa SQL servera i baza su u fajlu Posalji-Izvjestaje.ini pored skripte (1.33.1 - nisu u kodu):
         Server = <server,port>     (kao u SSMS-u)
@@ -122,6 +126,7 @@
 
     Jednokratno na SQL serveru, lozinka mail naloga sa koga se salju izvjestaji:
         powershell -ExecutionPolicy Bypass -File Posalji-Izvjestaje.ps1 -SetPassword
+      (ili pwsh umjesto powershell - DPAPI lozinka je ista za oba)
       Lozinka se cuva sifrovana za ovaj racunar (DPAPI) u fajlu smtp.lozinka pored skripte, ne u bazi.
     Proba bez slanja mejla (Excel fajlovi u podfolder Proba):
         powershell -ExecutionPolicy Bypass -File Posalji-Izvjestaje.ps1 -DryRun -Sve
@@ -140,7 +145,7 @@ $ErrorActionPreference = 'Stop'
 $Here    = Split-Path -Parent $MyInvocation.MyCommand.Path
 $PwdFile = Join-Path $Here 'smtp.lozinka'
 $LogFile = Join-Path $Here 'izvjestaji.log'
-$Version = '1.38.0'
+$Version = '1.39.0'
 $DocOrg = 'IT sektor Podgorica'                         # 1.33.0: potpis u futeru PDF-a (umjesto naziva i verzije skripte)
 
 function Write-FileLog([string]$text) {
@@ -183,6 +188,12 @@ if (-not $SetPassword -and (-not $Server -or -not $Database)) {
 $CerTypeStats = @{ Kes = 0; Prevod = 0; Ms = 0 }
 function Add-CerType([string]$Name, [string]$Code, [string[]]$Refs = @()) {
     if ($Name -and ($Name -as [type])) { return }
+    # 4.0.0: PowerShell 7 - kad se navedu reference (npr. WPF), Add-Type ne dodaje svoje osnovne (System.Runtime, System.Collections ...):
+    # dodaju se referentni sklopovi iz $PSHOME\ref (osim istoimenih)
+    if ($Refs.Count -and $PSVersionTable.PSEdition -eq 'Core') {
+        $have = @($Refs | ForEach-Object { [IO.Path]::GetFileName([string]$_) })
+        $Refs = @($Refs) + @(Get-ChildItem -LiteralPath (Join-Path $PSHOME 'ref') -Filter '*.dll' -ErrorAction SilentlyContinue | Where-Object { $have -notcontains $_.Name } | ForEach-Object { $_.FullName })
+    }
     $sw = [Diagnostics.Stopwatch]::StartNew()
     try {
         $dir = $CerTypeDir
@@ -217,6 +228,8 @@ function Add-CerType([string]$Name, [string]$Code, [string[]]$Refs = @()) {
     } finally { $CerTypeStats.Ms += $sw.ElapsedMilliseconds }
 }
 $CerTypeDir = Join-Path $Here 'kes'
+# 1.39.0: u PowerShellu 7.5+ ConvertFrom-Json bi ISO datume pretvarao u DateTime - ostaju tekst, kao u Windows PowerShellu 5.1
+if ($PSVersionTable.PSEdition -eq 'Core' -and $PSVersionTable.PSVersion -ge [version]'7.5.0') { $PSDefaultParameterValues['ConvertFrom-Json:DateKind'] = 'String' }
 
 # ---------- lozinka SMTP naloga ----------
 Add-Type -AssemblyName System.Security

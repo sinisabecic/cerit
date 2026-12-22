@@ -99,6 +99,15 @@
                         Content="Jedan prozor: stranice modula se otvaraju unutar prozora Početne"/>
               <TextBlock x:Name="TxtOneWinP" Style="{StaticResource Hint}" Margin="0,4,0,0" TextWrapping="Wrap"
                          Text="Važi poslije ponovnog pokretanja. Isključeno: svaki modul ima svoj prozor na istom mjestu (kao 3.70)."/>
+              <!-- 4.0.0: stil kontrola (PowerShell 7.6 / .NET 10) -->
+              <TextBlock Text="Stil kontrola" Style="{StaticResource Label}" Margin="0,16,0,0"/>
+              <Border Style="{StaticResource SegTrack}" Margin="0,2,0,0" HorizontalAlignment="Left">
+                <WrapPanel>
+                  <RadioButton x:Name="RdCtlCerP" Style="{StaticResource SegRadio}" GroupName="CtlP" Content="Cer IT"/>
+                  <RadioButton x:Name="RdCtlFluentP" Style="{StaticResource SegRadio}" GroupName="CtlP" Content="Windows 11 Fluent (Microsoft)"/>
+                </WrapPanel>
+              </Border>
+              <TextBlock x:Name="TxtCtlP" Style="{StaticResource Hint}" Margin="0,6,0,0" TextWrapping="Wrap"/>
               <!-- 3.72.0: animacije i efekti -->
               <TextBlock Text="Animacije i efekti" Style="{StaticResource Label}" Margin="0,16,0,0"/>
               <Grid Margin="0,2,0,0">

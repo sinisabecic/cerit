@@ -3,7 +3,7 @@ $CerStartWatch = [Diagnostics.Stopwatch]::StartNew()      # trajanje pokretanja 
 
 # ---------- Podrazumijevane vrijednosti (koriste se ako ih nema u config.ini) ----------
 $DefaultLogin = ''                       # nalog se upisuje samo u config.ini ([Prijava] Nalog = DOMEN\korisnik)
-$AppVersion   = '3.74.0'
+$AppVersion   = '4.0.0'
 $DefaultPath  = 'C:\Program Files\Microsoft SQL Server Management Studio 22\Release\Common7\IDE\SSMS.exe'
 # 3.49.0: korisnik Pantheona za evidenciju izmjena (anUserIns / anUserChg) u upitima Cer IT-a: povezani korisnik prijave
 # (Sifarnici - SQL prijave, dbo._CerIT_Prijave; Cer IT ga postavlja u SESSION_CONTEXT svake konekcije) ili prijava
@@ -23,6 +23,12 @@ Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, Sys
 $CerTypeStats = @{ Kes = 0; Prevod = 0; Ms = 0 }
 function Add-CerType([string]$Name, [string]$Code, [string[]]$Refs = @()) {
     if ($Name -and ($Name -as [type])) { return }
+    # 4.0.0: PowerShell 7 - kad se navedu reference (npr. WPF), Add-Type ne dodaje svoje osnovne (System.Runtime, System.Collections ...):
+    # dodaju se referentni sklopovi iz $PSHOME\ref (osim istoimenih)
+    if ($Refs.Count -and $PSVersionTable.PSEdition -eq 'Core') {
+        $have = @($Refs | ForEach-Object { [IO.Path]::GetFileName([string]$_) })
+        $Refs = @($Refs) + @(Get-ChildItem -LiteralPath (Join-Path $PSHOME 'ref') -Filter '*.dll' -ErrorAction SilentlyContinue | Where-Object { $have -notcontains $_.Name } | ForEach-Object { $_.FullName })
+    }
     $sw = [Diagnostics.Stopwatch]::StartNew()
     try {
         $dir = $CerTypeDir
@@ -59,13 +65,62 @@ function Add-CerType([string]$Name, [string]$Code, [string[]]$Refs = @()) {
 $CerTypeDir = $null
 try { $tb0 = $env:LOCALAPPDATA; if (-not $tb0) { $tb0 = [IO.Path]::GetTempPath() }; $CerTypeDir = Join-Path $tb0 'CerIT\kes' } catch { }
 
-# Impersonacija (WindowsImpersonationContext) postoji samo u .NET Frameworku -> samo Windows PowerShell 5.1
-if ($PSVersionTable.PSEdition -eq 'Core') {
+# ---------- 4.0.0: Cer IT radi na PowerShellu 7.6+ (pwsh.exe, .NET 10) ----------
+# Pokrenut u Windows PowerShellu 5.1 (ili starijem PowerShellu 7): ako je PowerShell 7.6+ instaliran, isti fajl se sam ponovo
+# pokrene u njemu (bez konzole); inace poruka sa uputstvom za instalaciju. CERIT_RELAUNCH sprjecava petlju. Zato izvorni kod
+# ostaje citljiv i za 5.1 (bez sintakse samo iz PowerShella 7 - provjerava Test-CerIT).
+$CerNeedPs = [version]'7.6.0'
+function Find-CerPwsh {
+    $cands = New-Object System.Collections.ArrayList
+    try {
+        foreach ($k in @(Get-ChildItem -LiteralPath 'HKLM:\SOFTWARE\Microsoft\PowerShellCore\InstalledVersions' -ErrorAction Stop)) {
+            $loc = [string](Get-ItemProperty -LiteralPath $k.PSPath -ErrorAction SilentlyContinue).InstallLocation
+            if ($loc) { [void]$cands.Add((Join-Path $loc 'pwsh.exe')) }
+        }
+    } catch { }
+    foreach ($b in @($env:ProgramFiles, $env:ProgramW6432)) { if ($b) { [void]$cands.Add((Join-Path $b 'PowerShell\7\pwsh.exe')) } }
+    try { foreach ($gc in @(Get-Command 'pwsh.exe' -CommandType Application -All -ErrorAction Stop)) { [void]$cands.Add([string]$gc.Source) } } catch { }
+    $best = $null; $bestV = $null
+    foreach ($c in $cands) {
+        if (-not $c -or -not (Test-Path -LiteralPath $c -PathType Leaf)) { continue }
+        $v = $null
+        try { $pv = [string][Diagnostics.FileVersionInfo]::GetVersionInfo($c).ProductVersion; if ($pv -match '^(\d+\.\d+\.\d+)') { $v = [version]$Matches[1] } } catch { }
+        if ($null -eq $v -and $c -match '\\WindowsApps\\') { $v = $CerNeedPs }            # Microsoft Store (alias): verziju provjeri novi proces
+        if ($null -ne $v -and $v -ge $CerNeedPs -and ($null -eq $bestV -or $v -gt $bestV)) { $best = $c; $bestV = $v }
+    }
+    return $best
+}
+if ($PSVersionTable.PSEdition -ne 'Core' -or $PSVersionTable.PSVersion -lt $CerNeedPs) {
+    $relScript = $(if ($CerAppDir) { Join-Path $CerAppDir 'CerIT.ps1' } elseif ($PSCommandPath) { $PSCommandPath } else { '' })
+    if (-not $env:CERIT_RELAUNCH -and $relScript -and (Test-Path -LiteralPath $relScript)) {
+        $pw = Find-CerPwsh
+        if ($pw) {
+            try {
+                $si = New-Object System.Diagnostics.ProcessStartInfo
+                $si.FileName = $pw
+                $si.Arguments = '-NoLogo -NoProfile -ExecutionPolicy Bypass -STA -WindowStyle Hidden -File "' + $relScript + '"'
+                $si.UseShellExecute = $false; $si.CreateNoWindow = $true
+                $si.WorkingDirectory = Split-Path -Parent $relScript
+                $si.EnvironmentVariables['CERIT_RELAUNCH'] = '1'
+                [void][System.Diagnostics.Process]::Start($si)
+                exit 0
+            } catch { }
+        }
+    }
+    $nowPs = $(if ($PSVersionTable.PSEdition -ne 'Core') { "Windows PowerShell $($PSVersionTable.PSVersion)" } else { "PowerShell $($PSVersionTable.PSVersion)" })
     [void][System.Windows.MessageBox]::Show(
-        "Ova skripta radi samo u Windows PowerShell 5.1 (powershell.exe).`nPokreni je sa:`npowershell.exe -NoProfile -ExecutionPolicy Bypass -STA -File CerIT_3.7.0.ps1",
-        'Cer IT', 'OK', 'Warning')
+        "Cer IT $AppVersion radi na PowerShellu $CerNeedPs ili novijem (pwsh.exe, .NET 10). Pokrenut je $nowPs, a PowerShell $CerNeedPs+ nije pronađen.`n`n" +
+        "Instalacija (kao administrator, jednom po računaru):`n    winget install --id Microsoft.PowerShell --source winget`nili MSI paket PowerShell 7.6 (LTS) sa Microsoftove stranice / preko GPO-a.`n`nPoslije instalacije ponovo pokreni Cer IT.",
+        'Cer IT - potreban je PowerShell 7.6', 'OK', 'Warning')
     exit 1
 }
+Remove-Item -LiteralPath 'Env:CERIT_RELAUNCH' -ErrorAction SilentlyContinue
+# pokrenuto iz CerIT.exe (pokretac 4.0.0): putanja .exe-a (config.ini pored njega, azuriranje, precica)
+$CerExe = ''
+try { if ($env:CERIT_EXE -and (Test-Path -LiteralPath $env:CERIT_EXE -PathType Leaf)) { $CerExe = [string]$env:CERIT_EXE } } catch { }
+Remove-Item -LiteralPath 'Env:CERIT_EXE' -ErrorAction SilentlyContinue
+# PowerShell 7: ConvertFrom-Json bi ISO datume pretvarao u DateTime - Cer IT ih cita kao tekst (kao u 5.1)
+$PSDefaultParameterValues['ConvertFrom-Json:DateKind'] = 'String'
 
 # Samo jedna pokrenuta instanca po Windows korisniku (da dvije kopije ne upisuju config.ini istovremeno)
 $mutexNew = $false
@@ -77,7 +132,8 @@ if (-not $mutexNew) {
 
 # ---------- Win32 ----------
 # NetOnly:        CreateProcessWithLogonW sa LOGON_NETCREDENTIALS_ONLY (pokretanje SSMS-a)
-# NetCredContext: LogonUser(NEW_CREDENTIALS) + impersonacija = /netonly za SqlClient konekcije
+# NetCredContext: LogonUser(NEW_CREDENTIALS) + impersonacija niti (ImpersonateLoggedOnUser / RevertToSelf; 4.0.0 - .NET 10 nema
+#                 WindowsIdentity.Impersonate) = /netonly za SqlClient konekcije
 # WinChrome:      tamna naslovna traka (Windows 10/11) i boja naslovne trake (Windows 11)
 Add-CerType 'WinChrome' @"
 using System;
@@ -151,11 +207,17 @@ public sealed class NetCredContext : IDisposable
     static extern bool LogonUser(string user, string domain, string password,
                                  int logonType, int logonProvider, out IntPtr token);
 
+    [DllImport("advapi32.dll", SetLastError = true)]
+    static extern bool ImpersonateLoggedOnUser(IntPtr token);
+
+    [DllImport("advapi32.dll", SetLastError = true)]
+    static extern bool RevertToSelf();
+
     [DllImport("kernel32.dll")]
     static extern bool CloseHandle(IntPtr h);
 
     IntPtr token = IntPtr.Zero;
-    WindowsImpersonationContext ctx;
+    bool active;
 
     public static NetCredContext Create(string user, string domain, string password)
     {
@@ -163,13 +225,20 @@ public sealed class NetCredContext : IDisposable
         // 9 = LOGON32_LOGON_NEW_CREDENTIALS, 3 = LOGON32_PROVIDER_WINNT50
         if (!LogonUser(user, domain, password, 9, 3, out c.token))
             throw new Win32Exception(Marshal.GetLastWin32Error());
-        c.ctx = WindowsIdentity.Impersonate(c.token);
+        // impersonacija vazi za ovu nit dok se ne pozove Dispose (u istoj niti)
+        if (!ImpersonateLoggedOnUser(c.token))
+        {
+            int err = Marshal.GetLastWin32Error();
+            CloseHandle(c.token); c.token = IntPtr.Zero;
+            throw new Win32Exception(err);
+        }
+        c.active = true;
         return c;
     }
 
     public void Dispose()
     {
-        if (ctx != null) { ctx.Undo(); ctx = null; }
+        if (active) { RevertToSelf(); active = false; }
         if (token != IntPtr.Zero) { CloseHandle(token); token = IntPtr.Zero; }
     }
 }
@@ -478,6 +547,105 @@ public static class CerSnap
     }
 }
 "@
+} catch { }
+
+# ---------- 4.0.0: Cer IT na traci zadataka kao svoja aplikacija (ne kao "PowerShell 7") ----------
+# Proces je sada pwsh.exe, pa Cer IT dobija svoj AppUserModelID; prozori nose i komandu za ponovno pokretanje (CerIT.exe), pa
+# "Zakaci na traku zadataka" zakaci Cer IT, a ne pwsh. I precica na radnoj povrsini dobija isti ID (ista grupa na traci).
+try {
+    Add-CerType 'CerTaskbar' @'
+using System;
+using System.Runtime.InteropServices;
+using System.Runtime.InteropServices.ComTypes;
+
+public static class CerTaskbar
+{
+    [DllImport("shell32.dll", CharSet = CharSet.Unicode)]
+    static extern int SetCurrentProcessExplicitAppUserModelID(string appId);
+
+    [DllImport("shell32.dll")]
+    static extern int SHGetPropertyStoreForWindow(IntPtr hwnd, ref Guid riid, [MarshalAs(UnmanagedType.Interface)] out IPropertyStore store);
+
+    [DllImport("ole32.dll")]
+    static extern int PropVariantClear(ref PropVariant pv);
+
+    [StructLayout(LayoutKind.Sequential, Pack = 4)]
+    public struct PropKey { public Guid Fmtid; public uint Pid; public PropKey(Guid g, uint p) { Fmtid = g; Pid = p; } }
+
+    [StructLayout(LayoutKind.Explicit, Size = 24)]
+    public struct PropVariant { [FieldOffset(0)] public ushort Vt; [FieldOffset(8)] public IntPtr Ptr; [FieldOffset(8)] public int Int; }
+
+    [ComImport, Guid("886D8EEB-8CF2-4446-8D02-CDBA1DBDCF99"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    public interface IPropertyStore
+    {
+        [PreserveSig] int GetCount(out uint count);
+        [PreserveSig] int GetAt(uint index, out PropKey key);
+        [PreserveSig] int GetValue(ref PropKey key, out PropVariant value);
+        [PreserveSig] int SetValue(ref PropKey key, ref PropVariant value);
+        [PreserveSig] int Commit();
+    }
+
+    static readonly Guid AumFmt = new Guid("9F4C2855-9F79-4B39-A8D0-E1D42DE1D5F3");
+    static readonly Guid IidStore = new Guid("886D8EEB-8CF2-4446-8D02-CDBA1DBDCF99");
+
+    public static bool SetProcessId(string id)
+    {
+        try { return SetCurrentProcessExplicitAppUserModelID(id) == 0; } catch { return false; }
+    }
+
+    static void Put(IPropertyStore ps, uint pid, string val)
+    {
+        var k = new PropKey(AumFmt, pid);
+        var v = new PropVariant();
+        v.Vt = 31;                                            // VT_LPWSTR
+        v.Ptr = Marshal.StringToCoTaskMemUni(val);
+        try { ps.SetValue(ref k, ref v); } finally { PropVariantClear(ref v); }
+    }
+
+    // ID, komanda za ponovno pokretanje, ikona i naziv prozora na traci zadataka (prazna komanda = samo ID)
+    public static bool SetWindow(IntPtr hwnd, string id, string relaunch, string icon, string name)
+    {
+        IPropertyStore ps = null;
+        try
+        {
+            Guid iid = IidStore;
+            if (SHGetPropertyStoreForWindow(hwnd, ref iid, out ps) != 0 || ps == null) return false;
+            Put(ps, 5, id);                                   // PKEY_AppUserModel_ID
+            if (!string.IsNullOrEmpty(relaunch))
+            {
+                Put(ps, 2, relaunch);                         // RelaunchCommand
+                if (!string.IsNullOrEmpty(icon)) Put(ps, 3, icon);      // RelaunchIconResource
+                Put(ps, 4, name);                             // RelaunchDisplayNameResource
+            }
+            ps.Commit();
+            return true;
+        }
+        catch { return false; }
+        finally { if (ps != null) Marshal.ReleaseComObject(ps); }
+    }
+
+    // .lnk: System.AppUserModel.ID (ista grupa na traci kao prozori)
+    public static bool SetShortcutId(string lnk, string id)
+    {
+        object o = null;
+        try
+        {
+            o = Activator.CreateInstance(Type.GetTypeFromCLSID(new Guid("00021401-0000-0000-C000-000000000046")));
+            var pf = (IPersistFile)o;
+            pf.Load(lnk, 2);                                  // STGM_READWRITE
+            var ps = (IPropertyStore)o;
+            Put(ps, 5, id);
+            ps.Commit();
+            pf.Save(lnk, true);
+            return true;
+        }
+        catch { return false; }
+        finally { if (o != null) Marshal.ReleaseComObject(o); }
+    }
+}
+'@
+    $CerAppId = 'CEROVO.CerIT'
+    [void][CerTaskbar]::SetProcessId($CerAppId)
 } catch { }
 
 # Sakrij konzolu ako je ostala otvorena

@@ -26,7 +26,8 @@ function Write-StartLog {
         $host0 = 'ps1'; $loc = 'lokalni disk'
         try {
             $exe = [Diagnostics.Process]::GetCurrentProcess().MainModule.FileName
-            $sp = $(if ($exe -match '(?i)\\CerIT\.exe$') { $host0 = 'exe'; $exe } elseif ($AppScript) { $AppScript } else { $exe })
+            $sp = $(if ($CerExe) { $host0 = 'exe'; $CerExe } elseif ($AppScript) { $AppScript } else { $exe })
+            $host0 += ', PowerShell ' + [string]$PSVersionTable.PSVersion
             if ($sp.StartsWith('\\')) { $loc = 'mreža (UNC)' } elseif ((New-Object IO.DriveInfo ($sp.Substring(0, 1))).DriveType -eq 'Network') { $loc = 'mrežni disk' }
         } catch { }
         $cs = $(if ($CerTypeStats) { "C#: iz keša $($CerTypeStats.Kes), prevedeno $($CerTypeStats.Prevod), $($CerTypeStats.Ms) ms" } else { 'C#: ?' })
@@ -49,6 +50,7 @@ function Add-Chrome($win) {
             $shell = ($state.OneWin -and [object]::ReferenceEquals($sender, $lnWin))
             if ((Test-CerMainWin $sender) -and -not $shell) { [WinChrome]::NoTransitions((New-Object System.Windows.Interop.WindowInteropHelper($sender)).Handle) }
         } catch { }
+        Set-CerTaskbarWin $sender                                             # 4.0.0: Cer IT na traci zadataka
     })
     if ($appIcon) { $win.Icon = $appIcon }
     if ($state.WinStyle -eq 'macOS' -and $win.WindowStyle -ne [System.Windows.WindowStyle]::None) {
@@ -57,6 +59,22 @@ function Add-Chrome($win) {
     try { Register-CerCtxWindow $win } catch { }                 # 3.40.0: desni klik (tabele, polja za tekst) - 06-Excel-i-email
 }
 
+# 4.0.0: prozor na traci zadataka kao Cer IT (AppUserModelID); kod CerIT.exe i .ps1 i komanda za kacenje na traku
+function Set-CerTaskbarWin($w) {
+    if (-not ('CerTaskbar' -as [type]) -or -not $CerAppId) { return }
+    try {
+        $h = (New-Object System.Windows.Interop.WindowInteropHelper($w)).Handle
+        if ($h -eq [IntPtr]::Zero) { return }
+        $cmd = ''; $ico = ''
+        if ($CerExe) { $cmd = '"' + $CerExe + '"'; $ico = $CerExe + ',0' }
+        elseif ($AppScript -and -not $CerAppDir) {
+            $self = [Diagnostics.Process]::GetCurrentProcess().MainModule.FileName
+            $cmd = '"' + $self + '" -NoLogo -NoProfile -ExecutionPolicy Bypass -STA -WindowStyle Hidden -File "' + $AppScript + '"'
+            if ($state.IconPath -and (Test-Path -LiteralPath $state.IconPath)) { $ico = $state.IconPath + ',0' }
+        }
+        [void][CerTaskbar]::SetWindow($h, $CerAppId, $cmd, $ico, 'Cer IT')
+    } catch { }
+}
 function Test-WinResizable($w) {
     return ($w.ResizeMode -eq [System.Windows.ResizeMode]::CanResize -or $w.ResizeMode -eq [System.Windows.ResizeMode]::CanResizeWithGrip)
 }
@@ -95,6 +113,7 @@ $state.InputGlow = [bool]$FxIni.Glow
 $state.CardLift = [bool]$FxIni.Lift
 $state.BadgeMode = [string]$FxIni.Badge
 $state.PageTrans = [string]$FxIni.Trans
+$state.FluentWant = ($FxIni.Ctl -eq 'FLUENT'); $state.FluentRd = $null; $state.FluentKey = ''; $state.FluentErr = ''; $state.FluentCount = 0     # 4.0.0
 function Test-CerAnimOn {
     if ($state.ContainsKey('AnimOn') -and -not $state.AnimOn) { return $false }
     try { return [bool][System.Windows.SystemParameters]::ClientAreaAnimation } catch { return $true }

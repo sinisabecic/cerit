@@ -242,6 +242,86 @@ function Get-MixColor([string]$c1, [string]$c2, [double]$k) {
     return '#' + ((0, 1, 2 | ForEach-Object { '{0:X2}' -f [int][Math]::Round($x[$_] + ($y[$_] - $x[$_]) * $k) }) -join '')
 }
 
+# ---------- 4.0.0: Windows 11 Fluent stil standardnih kontrola (PowerShell 7.6 / .NET 10, PresentationFramework.Fluent) ----------
+# Podesavanja - Izgled - Stil kontrola (config.ini [Izgled] Kontrole = FLUENT; prazno = Cer IT). Iz Microsoftovog Fluent rjecnika
+# (svijetli / tamni prema temi) uzimaju se boje, cetke, imenovani stilovi i podrazumijevani stilovi kontrola sa spiska ispod; prozori,
+# tekst i tabele (filter u zaglavlju kolone) ostaju Cer IT, kao i polja i dugmad sa imenovanim stilom Cer IT-a. Akcent Fluent-a
+# (inace boja Windowsa) dobija boju akcenta Cer IT-a. Rjecnik ide u resurse aplikacije poslije stilova Cer IT-a, pa ima prednost.
+$CerFluentTypes = @('Button', 'RepeatButton', 'ToggleButton', 'TextBox', 'PasswordBox', 'RichTextBox', 'CheckBox', 'RadioButton', 'ComboBox',
+                    'ComboBoxItem', 'ScrollBar', 'ScrollViewer', 'Slider', 'ProgressBar', 'ToolTip', 'ContextMenu', 'MenuItem', 'Menu', 'Separator',
+                    'TabControl', 'TabItem', 'ListBox', 'ListBoxItem', 'ListView', 'ListViewItem', 'Calendar', 'DatePicker', 'DatePickerTextBox',
+                    'Expander', 'GroupBox', 'TreeView', 'TreeViewItem', 'GridSplitter', 'Hyperlink', 'StatusBar', 'StatusBarItem')
+function Update-CerFluent {
+    $app = [System.Windows.Application]::Current
+    if ($null -eq $app -or -not $SharedStyles) { return }
+    $mds = $app.Resources.MergedDictionaries
+    if (-not $state.FluentWant) {
+        if ($null -ne $state.FluentRd) { [void]$mds.Remove($state.FluentRd); $state.FluentRd = $null }
+        $state.FluentKey = ''
+        return
+    }
+    $mode = $(if (Test-ThemeDark) { 'Dark' } else { 'Light' })
+    $acc = ''; try { $acc = [string]$ThemeAccents[$state.Accent].A } catch { $acc = '' }
+    $key = $mode + '|' + $acc
+    if ($state.FluentKey -eq $key) { return }
+    $state.FluentKey = $key                                                     # i poslije greske: ne pokusava za svaki prozor
+    try {
+        if ($PSVersionTable.PSEdition -ne 'Core') { throw 'Fluent stil postoji samo u PowerShellu 7.6 (.NET 10).' }
+        Add-Type -AssemblyName PresentationFramework.Fluent -ErrorAction Stop
+        $src = [System.Windows.ResourceDictionary]::new()
+        $src.Source = [System.Uri]::new("pack://application:,,,/PresentationFramework.Fluent;component/Themes/Fluent.$mode.xaml", [System.UriKind]::Absolute)
+        $rd = [System.Windows.ResourceDictionary]::new()
+        $n = 0
+        foreach ($k0 in @($src.Keys)) {
+            $k = $k0.psobject.BaseObject
+            if ($k -is [type] -and $CerFluentTypes -notcontains $k.Name) { continue }
+            $v = $src[$k]
+            if ($null -eq $v) { continue }
+            $rd[$k] = $v.psobject.BaseObject
+            $n++
+        }
+        if ($acc -match '^#[0-9A-Fa-f]{6}$') { Set-CerFluentAccent $rd $acc }
+        if ($null -ne $state.FluentRd) { [void]$mds.Remove($state.FluentRd) }
+        $mds.Add($rd)
+        $state.FluentRd = $rd; $state.FluentErr = ''; $state.FluentCount = $n
+    } catch {
+        $state.FluentErr = $_.Exception.Message
+        try { Write-AuditLog "FLUENT STIL: $($state.FluentErr)" } catch { }
+    }
+}
+# akcent Fluent-a = akcent Cer IT-a: cetke u boji akcenta Windowsa (SystemColors.AccentColor*) dobiju odgovarajucu nijansu akcenta Cer IT-a
+function Set-CerFluentAccent($rd, [string]$hex) {
+    $mix = [ordered]@{ AccentColor = @('#FFFFFF', 0.0); AccentColorLight1 = @('#FFFFFF', 0.22); AccentColorLight2 = @('#FFFFFF', 0.42); AccentColorLight3 = @('#FFFFFF', 0.62)
+                       AccentColorDark1 = @('#000000', 0.18); AccentColorDark2 = @('#000000', 0.34); AccentColorDark3 = @('#000000', 0.5) }
+    $map = @{}
+    foreach ($nm in $mix.Keys) {
+        try { $sc = [System.Windows.SystemColors]::$nm } catch { continue }
+        if ($null -eq $sc) { continue }
+        $c = [System.Windows.Media.ColorConverter]::ConvertFromString((Get-MixColor $hex $mix[$nm][0] $mix[$nm][1]))
+        $map['{0:X2}{1:X2}{2:X2}' -f $sc.R, $sc.G, $sc.B] = $c
+        $rd['System' + $nm] = $c                                                  # SystemAccentColor... (DynamicResource)
+    }
+    if ($map.Count -eq 0) { return }
+    $fix = { param($col) $m = $map['{0:X2}{1:X2}{2:X2}' -f $col.R, $col.G, $col.B]; if ($null -eq $m) { return $null }; return [System.Windows.Media.Color]::FromArgb($col.A, $m.R, $m.G, $m.B) }
+    foreach ($k0 in @($rd.Keys)) {
+        $k = $k0.psobject.BaseObject
+        $v = $rd[$k]
+        try {
+            if ($v -is [System.Windows.Media.SolidColorBrush]) {
+                $nc = & $fix $v.Color
+                if ($null -eq $nc) { continue }
+                if ($v.IsFrozen) { $b = $v.Clone(); $b.Color = $nc; $rd[$k] = $b } else { $v.Color = $nc }
+            } elseif ($v -is [System.Windows.Media.GradientBrush]) {
+                $hit = $false; foreach ($gs in $v.GradientStops) { if ($null -ne (& $fix $gs.Color)) { $hit = $true } }
+                if (-not $hit) { continue }
+                $g = $(if ($v.IsFrozen) { $v.Clone() } else { $v })
+                foreach ($gs in $g.GradientStops) { $nc = & $fix $gs.Color; if ($null -ne $nc) { $gs.Color = $nc } }
+                if ($v.IsFrozen) { $rd[$k] = $g }
+            }
+        } catch { }
+    }
+}
+
 # Cetke trenutne teme: osnova + boja (akcent)
 function Get-ThemePalette {
     $b = $ThemeBases[$state.Theme]; if ($null -eq $b) { $b = $ThemeBases['Tamna'] }
@@ -340,6 +420,7 @@ function Set-WindowCaption($win) {
 
 # Cetke, font i velicina prikaza trenutne teme u prozor (+ naslovna traka)
 function Set-WindowTheme($win) {
+    if ($state.FluentWant -or $null -ne $state.FluentRd) { Update-CerFluent }      # 4.0.0: Fluent stil prati temu i akcent
     $pal = Get-ThemePalette
     foreach ($k in $pal.Keys) {
         # [tip]::new, a ne New-Object: New-Object vraca PowerShell omotac (PSObject), pa bi WPF u resursima dobio

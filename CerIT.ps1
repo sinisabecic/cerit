@@ -5,13 +5,15 @@
     Prozori (xaml\), SQL upiti (sql\) i sablon config.ini (resursi\) se citaju iz zasebnih fajlova.
     config.ini se koristi iz ovog foldera (pored CerIT.ps1).
 
+    Od 4.0.0 Cer IT radi na PowerShellu 7.6+ (pwsh.exe, .NET 10). Pokrenut u Windows PowerShellu 5.1 sam se prebaci u pwsh.exe.
+
     Za korisnike se pravi JEDAN fajl, kao i do sada:
-        powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\alati\Build-CerIT.ps1     ->  dist\CerIT.ps1 (Build.bat: i CerIT.exe)
+        pwsh.exe -NoProfile -ExecutionPolicy Bypass -File .\alati\Build-CerIT.ps1     ->  dist\CerIT.ps1 (Build.bat: i CerIT.exe)
     Provjere prije izdanja:
-        powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\alati\Test-CerIT.ps1
+        pwsh.exe -STA -NoProfile -ExecutionPolicy Bypass -File .\alati\Test-CerIT.ps1
 
     Pokretanje iz izvornog koda:
-        powershell.exe -STA -NoProfile -ExecutionPolicy Bypass -File .\CerIT.ps1
+        pwsh.exe -STA -NoProfile -ExecutionPolicy Bypass -File .\CerIT.ps1
 #>
 $CerRoot   = $PSScriptRoot
 $CerAppDir = $PSScriptRoot

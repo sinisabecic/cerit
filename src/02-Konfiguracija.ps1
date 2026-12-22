@@ -2,9 +2,9 @@
 # =====================================================================
 #  CONFIG.INI
 # =====================================================================
-# Fajl stoji pored skripte (ili pored .exe-a ako je skripta kompajlirana, npr. sa ps2exe).
+# Fajl stoji pored skripte (ili pored CerIT.exe - pokretac 4.0.0 javi svoju putanju, $CerExe).
 # $CerAppDir postavlja CerIT.ps1 kad se aplikacija pokrece iz izvornog koda (moduli u src\)
-$AppDir  = if ($CerAppDir) { $CerAppDir } elseif ($PSScriptRoot) { $PSScriptRoot } else { Split-Path -Parent ([System.Diagnostics.Process]::GetCurrentProcess().MainModule.FileName) }
+$AppDir  = if ($CerAppDir) { $CerAppDir } elseif ($CerExe) { Split-Path -Parent $CerExe } elseif ($PSScriptRoot) { $PSScriptRoot } else { Split-Path -Parent ([System.Diagnostics.Process]::GetCurrentProcess().MainModule.FileName) }
 $IniFile = Join-Path $AppDir 'config.ini'
 # Razvoj: izvorni kod (CerIT.ps1 + src\) ili izdanje u dist\ projekta (iznad je alati\Build-CerIT.ps1). Tada je folder izdanja
 # poznat (dist\), pa se u config.ini upisuje sam, a objavljivanje verzija je ukljuceno. Kod ostalih korisnika je prazno.
@@ -318,6 +318,8 @@ $FxIni = @{ Anim = ConvertTo-Bool (Get-IniValue $ini 'Izgled' 'Animacije' '1') $
             Glow = ConvertTo-Bool (Get-IniValue $ini 'Izgled' 'SjajPolja' '1') $true; Lift = ConvertTo-Bool (Get-IniValue $ini 'Izgled' 'PodizanjeKartica' '1') $true
             Badge = (Get-IniValue $ini 'Izgled' 'Oznake' '').Trim().ToUpperInvariant(); Trans = (Get-IniValue $ini 'Izgled' 'PrelazStranica' '').Trim().ToUpperInvariant() }
 if (@('ULAZ', 'KLIZANJE', 'UVECANJE', 'PRETAPANJE', 'BEZ') -notcontains $FxIni.Trans) { $FxIni.Trans = 'ULAZ' }     # 3.74.0
+# 4.0.0: stil kontrola - [Izgled] Kontrole = FLUENT (Microsoftov Windows 11 Fluent, .NET 10); prazno = Cer IT
+$FxIni.Ctl = $(if ((Get-IniValue $ini 'Izgled' 'Kontrole' '').Trim().ToUpperInvariant() -eq 'FLUENT') { 'FLUENT' } else { '' })
 if (@('BRZE', 'NORMALNE', 'SPORIJE') -notcontains $FxIni.Speed) { $FxIni.Speed = 'NORMALNE' }
 if ($FxIni.Badge -ne 'TACKA') { $FxIni.Badge = 'BEDZ' }
 # 3.72.0: izgled tabela u Excelu i PDF-u (config.ini -> [Izvoz] TabelaTema, TabelaZaglavlje, TabelaRedovi, TabelaLinije, TabelaGustina (3.74.0);
@@ -339,7 +341,7 @@ if (@('Mica', 'Akril') -notcontains $StartGlass) { $StartGlass = '' }
 $StartLogo = [Environment]::ExpandEnvironmentVariables((Get-IniValue $ini 'Izgled' 'Logo' '').Trim())
 $StartIcon = [Environment]::ExpandEnvironmentVariables((Get-IniValue $ini 'Izgled' 'Ikona' '').Trim())   # .ico ('' = logotip / znak)
 # putanja same aplikacije (za precicu): izvorni kod -> CerIT.ps1, izdanje -> .ps1, kompajlirano -> .exe
-$AppScript = $(if ($CerAppDir) { Join-Path $CerAppDir 'CerIT.ps1' } elseif ($PSCommandPath) { $PSCommandPath } else { '' })
+$AppScript = $(if ($CerAppDir) { Join-Path $CerAppDir 'CerIT.ps1' } elseif ($CerExe) { '' } elseif ($PSCommandPath) { $PSCommandPath } else { '' })
 $auditFile = if ($auditRaw) { [Environment]::ExpandEnvironmentVariables($auditRaw) } else { Join-Path $cfgDir 'audit.log' }
 # Prvo pokretanje poslije preimenovanja u Cer IT: dosadasnji audit log se prenese u novu fasciklu (stari ostaje)
 if (-not $auditRaw -and -not (Test-Path -LiteralPath $auditFile)) {
@@ -555,6 +557,7 @@ $state = @{
         'Izgled/Animacije' = (Get-IniValue $ini 'Izgled' 'Animacije' '').Trim(); 'Izgled/BrzinaAnimacija' = (Get-IniValue $ini 'Izgled' 'BrzinaAnimacija' '').Trim()     # 3.72.0
         'Izgled/SjajPolja' = (Get-IniValue $ini 'Izgled' 'SjajPolja' '').Trim(); 'Izgled/PodizanjeKartica' = (Get-IniValue $ini 'Izgled' 'PodizanjeKartica' '').Trim()
         'Izgled/Oznake' = (Get-IniValue $ini 'Izgled' 'Oznake' '').Trim(); 'Izgled/PrelazStranica' = (Get-IniValue $ini 'Izgled' 'PrelazStranica' '').Trim()
+        'Izgled/Kontrole' = (Get-IniValue $ini 'Izgled' 'Kontrole' '').Trim()     # 4.0.0
         'Pocetna/Grad' = (Get-IniValue $ini 'Pocetna' 'Grad' '').Trim()
         'Azuriranje/FolderIzdanja' = (Get-IniValue $ini 'Azuriranje' 'FolderIzdanja' '').Trim()
         'Izgled/Logo' = (Get-IniValue $ini 'Izgled' 'Logo' '').Trim()

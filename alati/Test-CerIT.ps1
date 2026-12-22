@@ -2,7 +2,7 @@
     Cer IT - provjere izvornog koda prije izdanja (ne pokrece aplikaciju i ne dira bazu).
       0. imena fajlova: bez rezervisanih imena Windowsa (CON, PRN, AUX, NUL, COM1-9, LPT1-9 - i sa ekstenzijom)
       1. kodiranje: .ps1 fajlovi moraju biti UTF-8 sa BOM-om (inace Windows PowerShell 5.1 pogresno cita c, c, z, s, dj)
-      2. sintaksa svakog modula
+      2. sintaksa svakog modula; 2b. bez sintakse samo iz PowerShella 7 (?? ?. && || ?:) - 5.1 mora procitati fajl da pokaze poruku
       3. resursi: svaki Get-CerText / Get-CerBase64 fajl postoji; nema resursa koji se ne koristi
       4. XAML: ispravan XML, bez dvostrukih x:Name; StaticResource kljucevi postoje u stilovima
       4b. XAML se ucitava u WPF (svaki prozor sa stilovima, kao u aplikaciji) - samo na Windowsu
@@ -11,7 +11,7 @@
       7. pozvane funkcije (Glagol-Imenica) su definisane ili su ugradjene komande
       7e. DataTable se ne vraca kroz $( ) (razmota se u niz redova)
       8. sastavljanje u jedan fajl (u privremeni folder) i provjera sintakse
-    Pokretanje:  powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\alati\Test-CerIT.ps1
+    Pokretanje (PowerShell 7.6, od 4.0.0):  pwsh.exe -NoProfile -ExecutionPolicy Bypass -STA -File .\alati\Test-CerIT.ps1
 #>
 [CmdletBinding()]
 param()
@@ -64,6 +64,17 @@ foreach ($m in $mods) {
 }
 if (-not $nErr) { Write-Ok "$($mods.Count) modula (i bez tipografskih navodnika kao granica stringa)" }
 
+Write-Host '2b. Sintaksa citljiva i u Windows PowerShellu 5.1 (4.0.0)'
+# Cer IT radi na PowerShellu 7.6, ali pokrenut u 5.1 mora procitati cijeli fajl da bi se sam prebacio u pwsh.exe ili pokazao
+# poruku. Zato bez operatora koji postoje samo u PowerShellu 7: ?? ??= ?. ?[ && || i ternarnog ? :
+$ps7Kinds = @('QuestionQuestion', 'QuestionQuestionEquals', 'QuestionDot', 'QuestionLBracket', 'AndAnd', 'OrOr', 'QuestionMark')
+$n7 = 0
+foreach ($m in @($mods) + @(Get-Item -LiteralPath (Join-Path $root 'CerIT.ps1'))) {
+    $tk = $null; $e = $null; [void][System.Management.Automation.Language.Parser]::ParseInput((Read-Utf8 $m.FullName), [ref]$tk, [ref]$e)
+    foreach ($t in @($tk)) { if ($t -and $ps7Kinds -contains [string]$t.Kind) { Write-Err "$($m.Name) red $($t.Extent.StartLineNumber): '$($t.Text)' postoji samo u PowerShellu 7 (Windows PowerShell 5.1 ne bi procitao fajl)"; $n7++ } }
+}
+if (-not $n7) { Write-Ok 'bez sintakse samo iz PowerShella 7' }
+
 Write-Host '3. Resursi'
 $refs = @([regex]::Matches($code, "Get-Cer(?:Text|Base64) '([^']+)'") | ForEach-Object { $_.Groups[1].Value })
 $missing = @($refs | Where-Object { -not (Test-Path -LiteralPath (Join-Path $root $_)) })
@@ -102,7 +113,7 @@ if (-not $xamlErr) { Write-Ok "$(@(Get-ChildItem -LiteralPath (Join-Path $root '
 Write-Host '4b. XAML u WPF-u (ucitavanje prozora, bez prikaza)'
 # Pravi WPF parser: hvata pogresna svojstva, tipove i vrijednosti koje XML provjera ne vidi. Treba Windows i STA nit.
 if ($env:OS -ne 'Windows_NT') { Write-Host '  -     preskoceno (nije Windows)' -ForegroundColor DarkGray }
-elseif ([Threading.Thread]::CurrentThread.ApartmentState -ne 'STA') { Write-Warn 'preskoceno: PowerShell nije pokrenut u STA rezimu (powershell.exe -STA)' }
+elseif ([Threading.Thread]::CurrentThread.ApartmentState -ne 'STA') { Write-Warn 'preskoceno: PowerShell nije pokrenut u STA rezimu (pwsh.exe -STA)' }
 else {
     try {
         Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, System.Xaml

@@ -1,6 +1,6 @@
 ﻿# Cer IT - izvorni kod
 
-Cer IT je WPF aplikacija u PowerShellu (Windows PowerShell 5.1) za rad sa Pantheon ERP bazom (CEROVO).
+Cer IT je WPF aplikacija u PowerShellu (**PowerShell 7.6, pwsh.exe, .NET 10** - od 4.0.0; ranije Windows PowerShell 5.1) za rad sa Pantheon ERP bazom (CEROVO).
 Izvorni kod je podijeljen na module, a korisnicima se i dalje isporučuje **jedan fajl** (`CerIT.exe` ili `CerIT.ps1` + `config.ini`).
 
 ## Struktura
@@ -15,7 +15,8 @@ CerIT\
 ├─ resursi\                  šablon za config.ini, ikonica, font Inter (macOS izgled, SIL OFL), CerPdf.cs i CerGif.cs (C#),
 │                            ikonice-sektora.txt (biblioteka ikonica sektora; Lucide, ISC - Lucide-LICENSE.txt)
 ├─ alati\
-│  ├─ Build-CerIT.ps1        sastavljanje izdanja u jedan fajl -> dist\CerIT.ps1
+│  ├─ Build-CerIT.ps1        sastavljanje izdanja u jedan fajl -> dist\CerIT.ps1 (i dist\CerIT.exe)
+│  ├─ CerPokretac.cs         CerIT.exe: pokretac za PowerShell 7.6 (4.0.0)
 │  └─ Test-CerIT.ps1         provjere prije izdanja
 ├─ dist\                     sastavljena izdanja
 ├─ CHANGELOG.md              istorija verzija
@@ -26,12 +27,12 @@ CerIT\
 
 | Modul | Redova | Sadržaj |
 |---|---:|---|
-| `00-Zaglavlje.ps1` | 527 | Opis aplikacije i istorija verzija (samo komentar). |
-| `01-Osnova.ps1` | 485 | Podrazumijevane vrijednosti, Win32 (runas /netonly, naslovna traka), jedna instanca. |
-| `02-Konfiguracija.ps1` | 765 | config.ini (čitanje, šablon, upis), licenca i dozvole, nalog, lozinka (DPAPI), način prijave Windows / SQL (3.47.0), logotipi; Set-IniSection - zamjena cijele sekcije (3.53.0). |
+| `00-Zaglavlje.ps1` | 535 | Opis aplikacije i istorija verzija (samo komentar). |
+| `01-Osnova.ps1` | 653 | Podrazumijevane vrijednosti, Win32 (runas /netonly, naslovna traka), jedna instanca. |
+| `02-Konfiguracija.ps1` | 768 | config.ini (čitanje, šablon, upis), licenca i dozvole, nalog, lozinka (DPAPI), način prijave Windows / SQL (3.47.0), logotipi; Set-IniSection - zamjena cijele sekcije (3.53.0). |
 | `03-Stilovi.ps1` | 21 | Fluent stilovi svih prozora (xaml/styles.xaml). |
-| `04-Teme.ps1` | 523 | Teme: osnova × boja (Cer IT svijetla / tamna - novi izgled 3.69.0, macOS teme), font (SF Pro / ugrađeni Inter), veličina prikaza, stil prozora; primjena na prozore. |
-| `05-Zajednicko.ps1` | 631 | Zajedničke funkcije: prozori (moderna traka, dugmad prozora uz ivicu kao u Windowsu), poruke i obavještenja, audit log. |
+| `04-Teme.ps1` | 604 | Teme: osnova × boja (Cer IT svijetla / tamna - novi izgled 3.69.0, macOS teme), font (SF Pro / ugrađeni Inter), veličina prikaza, stil prozora; primjena na prozore. |
+| `05-Zajednicko.ps1` | 650 | Zajedničke funkcije: prozori (moderna traka, dugmad prozora uz ivicu kao u Windowsu), poruke i obavještenja, audit log. |
 | `06-Excel-i-email.ps1` | 5161 | Izvoz u Excel (.xlsx bez Excela, izbor izgleda i pregled tabele, slike artikala u ćelijama), standardni prozor Pošalji na e-mail (primaoci, CC, BCC iz Kontakata, izgled priloga sa pregledom), meniji (Popup), dugme Izvoz (Excel / PDF), oblik ispisa PDF-a, izbor kolona, SQL (netonly); desni klik kroz cijelu aplikaciju (tabele i polja za tekst); filter u zaglavlju kolone u svim tabelama (3.44.0); izvoz u više fajlova po koloni (3.45.0), pravilo za nazive fajlova, Slika artikla i više priloga u mejlu (3.46.0); Pošalji na e-mail - prilog PDF / Excel / oba, PDF istim C# motorom kao server (3.63.0). |
 | `07-Dijalozi.ps1` | 62 | Dijalog za potvrdu; obavještenje sa rezultatom (3.48.0). |
 | `08-Prijava.ps1` | 5 | Prozor za prijavu. |
@@ -56,14 +57,14 @@ CerIT\
 | `27-Cijene-i-akcije.ps1` | 1098 | Cijene i akcije: dokumenti (nivelacije + dokumenti Cer IT-a) sa stavkama, cijene po objektima, uvoz i uklanjanje akcijskih popusta, vraćanje po dokumentu. |
 | `28-Izvjestaji.ps1` | 6284 | Izvještaji komercijalistima: pravila, tipovi, slanje (server Posalji-Izvjestaje.ps1 1.38.0; izgled tabele u kartici Dokument u prilogu - gotovi stilovi, 27 boja, gustina - i zaglavlje firme, 19 tema kartica, 3.74.0; zarada bez nevažećih nabavnih cijena, 3.69.0; sektori u bazi i prozor Sektori, nosilac troška sa spiska u Obračunu, 3.68.0; sektor - obilježje izvještaja i kalendar tačnih datuma slanja, 3.67.0; zarada (RUC) i izgled kartica sa pregledom, 3.66.0; kolona Slika artikla, akcijske kolone, Marža %, više priloga u jednom mejlu); Zadnja slanja - dvoklik = Detalji slanja: mejl, prilog i podaci iz njega, greška, snimak pravila (3.54.0); tip Prati artikal - izbor artikala, šta se prati, PDF / Excel (3.58.0); prilog PDF / Excel za sve tipove, Prodaja - izbor artikala i kolone u dokumentu, dugme Ponovo mi pošalji izvještaj (Podešavanja slanja, Provjeri prijem) (3.60.0); Obračun - spisak artikala, Dokument u prilogu u kartici izgleda tabele i pregled PDF strane, prozor čekanja pokazuje šta server radi (3.61.0); kartica Dokument u prilogu kao Prati artikal, kolone po izboru u Obračunu, Bez prodaje i Vlastitom upitu (3.62.0); kartice u mejlu i animacije po izboru, faza servera dok se čeka (3.64.0). |
 | `29-Potpis-u-mejlovima.ps1` | 1087 | Potpis u mejlovima: lijepljenje (Outlook, Word, web), Outlook .htm, slike kao cid, pregled, probni mejl; logo na karticama analitike i baneri (promocije) - slajder (animirani GIF) ili jedan ispod drugog (3.63.0); bez reda linkova ispod slajdera (3.67.0); Preuzmi potpis... - ZIP za ručno podešavanje potpisa (3.68.0). |
-| `30-Podesavanja.ps1` | 685 | Podešavanja (config.ini) i izgled. |
+| `30-Podesavanja.ps1` | 708 | Podešavanja (config.ini) i izgled. |
 | `31-Sifarnici.ps1` | 355 | Šifarnici: Korisnici, Objekti, Kupci, Kontakt osobe, SQL prijave (pregled, kolone, izmjena označenih); telefoni u pretrazi u bilo kom zapisu (3.46.0). |
 | `32-Sifarnici-stavka.ps1` | 2782 | Prozor stavke šifarnika: pregled i izmjena sa provjerama; Korisnici: novi korisnik, aktiviraj / deaktiviraj, obriši (3.46.0); Kontakt osobe: nova kontakt osoba; SQL prijave: forma (3.47.0), izmjena naziva prijave (3.56.0), novo korisničko ime korisnika Pantheona (3.57.0); SQL prijave: uloge u bazi i na serveru kvačicama; Kupci: novi kupac, obriši; Kontakt osobe: obriši (3.48.0); Kupci: nova šifra kupca sa svim vezama (3.59.0). |
 | `33-Kompanija.ps1` | 871 | Kompanija: vlastita firma, zaglavlje ispisa, oblici ispisa, sva polja. |
 | `34-Podaci.ps1` | 784 | Problemi i Kontakti u bazi: konekcija, upis, uvoz (XML), Excel, PDF, meniji (Popup), šabloni, e-mail. |
 | `35-Problemi.ps1` | 434 | Problemi i rješenja (dbo._CerIT_Problemi): pretraga, dijalog, uvoz sa ključem, meniji. |
 | `36-Kontakti.ps1` | 550 | Kontakti (dbo._CerIT_Kontakti): pretraga, filteri, dijalog, uvoz sa ključem po broju, meniji. |
-| `37-Azuriranje.ps1` | 477 | Ažuriranje aplikacije iz baze (dbo._CerIT_Verzije): provjera, zamjena fajla, objava verzije. |
+| `37-Azuriranje.ps1` | 482 | Ažuriranje aplikacije iz baze (dbo._CerIT_Verzije): provjera, zamjena fajla, objava verzije. |
 | `38-Navigacija.ps1` | 2510 | Pretraga cijele aplikacije (polje u traci, Ctrl+K): vrste pretrage (čipovi, Tab), nedavne pretrage, pretraga u bazi dok se kuca (artikli, dokumenti i narudžbenice po broju; 3.56.0), prekidač SQL, gašenje na klik van polja; spisak ID-eva - formatiranje pri lijepljenju, polje u više redova, artikli redom kao u spisku (3.59.0); ident uz Dokumenti / Narudžbenice - svi dokumenti sa artiklom, naziv - prvo Pretraži artikle po nazivu (3.60.0); jedan prozor (stranice na istom mjestu, X = izlaz) i zajednički bočni meni sa Pretraži meni, kartice Početne (3.70.0); stranica modula kao child prozor Početne (3.71.0). |
 | `39-Kontekst-meni.ps1` | 241 | Desni klik: radnje modula za tabele (otvori, dokumenti / narudžbenice / akcije sa artiklom - bilo kad, dokumenti kupca, SQL prijave: promijeni naziv, odjavi, izmjene nad označenim, Artikli: Deaktiviraj / Ukloni sa Webshopa; Kupci: novi / promijeni šifru / obriši; Kontakt osobe: obriši); zajednički meni je u 06. |
 | `40-Logovi.ps1` | 1406 | Operacije - Logovi (3.55.0): ko je šta radio u Pantheonu - upit sastavljen prema tabelama i indeksima baze (LogMeta.sql: SysLog, Dnevnik događaja, ispisi, novi zapisi, `_Undo` istorija, obrisani ključevi; svaki izvor u TRY / CATCH), uzastopne izmjene = jedna radnja, rečenice, filteri (period, korisnik, dokument, ident), vrste radnji sa brojem, pretraga. |
@@ -84,34 +85,35 @@ Najlakše preko `.bat` fajlova u korijenu foldera (dvoklik):
 |---|---|
 | `Pokreni.bat` | pokreće aplikaciju iz izvornog koda (moduli iz `src\`), za probu izmjena |
 | `Testiraj.bat` | provjere izvornog koda (bez pokretanja aplikacije i bez baze) |
-| `Build.bat` | provjere, pa izdanje `dist\CerIT.ps1`; ako je instaliran ps2exe, i `dist\CerIT.exe` |
+| `Build.bat` | provjere, pa izdanje `dist\CerIT.ps1` i `dist\CerIT.exe` (pokretač za PowerShell 7.6) |
 
-Za `.exe` jednom treba instalirati ps2exe: `Install-Module ps2exe -Scope CurrentUser`. Ikona `.exe`-a je
-`resursi\CerIT.ico` (ako postoji). `config.ini` se uvijek koristi iz foldera u kome je `.ps1` ili `.exe`.
+Sva tri `.bat` fajla koriste **pwsh.exe 7.6** (PATH ili `%ProgramFiles%\PowerShell\7`). Za `.exe` ne treba ništa dodatno
+(csc iz .NET Frameworka 4.x je na svakom Windowsu). Ikona `.exe`-a je `%APPDATA%\CerIT\ikona.ico` ili `resursi\CerIT.ico`.
+`config.ini` se uvijek koristi iz foldera u kome je `.ps1` ili `.exe`.
 
 Isto, ručno iz PowerShella:
 
 **Pokretanje iz izvornog koda** (za razvoj; `config.ini` se koristi iz foldera `CerIT\`):
 
 ```
-powershell.exe -STA -NoProfile -ExecutionPolicy Bypass -File .\CerIT.ps1
+pwsh.exe -STA -NoProfile -ExecutionPolicy Bypass -File .\CerIT.ps1
 ```
 
 **Provjere** (sintaksa, kodiranje, resursi, XAML - i učitavanje svakog prozora u WPF-u, boje teme, imena elemenata, funkcije, sastavljanje):
 
 ```
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\alati\Test-CerIT.ps1
+pwsh.exe -STA -NoProfile -ExecutionPolicy Bypass -File .\alati\Test-CerIT.ps1
 ```
 
 **Izdanje** (jedan fajl, isti oblik kao do sada):
 
 ```
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\alati\Build-CerIT.ps1
+pwsh.exe -NoProfile -ExecutionPolicy Bypass -File .\alati\Build-CerIT.ps1 -Exe
 ```
 
 Od 3.68.0 izdanje je bez komentara (uklanjaju se preko PowerShell tokenizera; provjera da je niz tokena ostao isti) i sa
 **paketom resursa**: svi XAML, SQL, CSS, C# i slike idu u jedan sabijeni (Deflate) base64 blok na vrhu fajla, a `Get-CerPack`
-ih raspakuje pri pokretanju (oko 0,1 s). Fajl je oko trećine manji i ps2exe / antivirus ga brže pregledaju. Za čitljivo izdanje
+ih raspakuje pri pokretanju (oko 0,1 s). Fajl je oko trećine manji i antivirus ga brže pregleda. Za čitljivo izdanje
 (komentari i resursi kao ranije): `Build-CerIT.ps1 -Citljivo`.
 
 Rezultat je `dist\CerIT.ps1` (i `dist\CerIT.exe`). Verzija nije u nazivu fajla: čita se iz `$AppVersion` u `src\01-Osnova.ps1`, a .exe je ima i u svojstvima fajla.
@@ -127,7 +129,8 @@ Izdanje se instalira kao i ranije: zamijeni se `.ps1` pored `config.ini`.
 
 ## Pravila (konvencije)
 
-- **Kodiranje:** svi `.ps1` fajlovi su UTF-8 **sa BOM-om** (Windows PowerShell 5.1 bez BOM-a pogrešno čita č, ć, ž, š, đ).
+- **Kodiranje:** svi `.ps1` fajlovi su UTF-8 **sa BOM-om** (Windows PowerShell 5.1 bez BOM-a pogrešno čita č, ć, ž, š, đ; i od 4.0.0 ga mora pročitati da bi se prebacio u pwsh 7.6).
+- **PowerShell 7.6, sintaksa 5.1:** bez `??`, `?.`, `&&`, `||` i ternarnog `? :` (Test-CerIT 2b).
   `.xaml` i `.sql` se čitaju kao UTF-8 bez obzira na BOM. Prelom reda: CRLF.
 - **Imena fajlova:** bez rezervisanih imena Windowsa (`CON`, `PRN`, `AUX`, `NUL`, `COM1`-`COM9`, `LPT1`-`LPT9`), ni sa
   ekstenzijom (npr. `prn.xaml` ne može postojati na Windowsu). `Test-CerIT.ps1` to provjerava.
@@ -283,6 +286,40 @@ Sjaj polja: element `Glow` u šablonima TextBox, PasswordBox, SearchBox i ComboB
 Got/LostKeyboardFocus -> `Set-CerGlow`. `Add-CerLift` / `Set-CerLift` (kartice Početne), `Invoke-CerAppear` (stranica u
 `Show-CerPage`, Početna pri povratku, prognoza). Bedževi: `BadgeCell`, `AkcBadgeCell`, `LogBadgeCell` imaju `PillBg` sa
 `Opacity = BadgeFillOpacity` i `BadgePad` (resursi u styles.xaml, `Set-WindowTheme` ih postavi prema `BadgeMode`).
+
+## PowerShell 7.6 i pokretač CerIT.exe (4.0.0)
+
+Cer IT radi na **PowerShellu 7.6+** (pwsh.exe, .NET 10 LTS, podrška do novembra 2028). `01-Osnova.ps1` na početku provjeri verziju:
+u Windows PowerShellu 5.1 (ili starijem PowerShellu 7) potraži pwsh 7.6 (`Find-CerPwsh`: registar
+`HKLM\SOFTWARE\Microsoft\PowerShellCore\InstalledVersions`, Program Files, PATH, Microsoft Store) i pokrene isti fajl u njemu
+(`CERIT_RELAUNCH` sprječava petlju), inače poruka sa uputstvom (`winget install --id Microsoft.PowerShell --source winget`). Zato
+izvorni kod mora ostati čitljiv i za 5.1: `Test-CerIT` (2b) odbija `??`, `?.`, `&&`, `||` i ternarni `? :`.
+
+**CerIT.exe** (`alati\CerPokretac.cs`, C# 5) prevodi `Build-CerIT.ps1 -Exe` csc-om iz .NET Frameworka 4.x
+(`%WINDIR%\Microsoft.NET\Framework64\v4.0.30319\csc.exe`). `dist\CerIT.ps1` je ugrađen kao gzip resurs `CerIT.ps1.gz`, a verzija
+fajla je `$AppVersion` (objava je provjerava). Pri pokretanju se skripta raspakuje u `%LOCALAPPDATA%\CerIT\app\CerIT-<verzija>-<hash>.ps1`
+(SHA-256 pri svakom pokretanju, stare verzije se brišu). Zatim se pokrene
+`pwsh -NoLogo -NoProfile -NonInteractive -STA -ExecutionPolicy Bypass -WindowStyle Hidden -Command ". ([scriptblock]::Create(...))"` sa
+`CreateNoWindow`. Skripta se izvršava u globalnom opsegu, kao ranije u ps2exe-u, pa izvršna politika za fajlove ne smeta.
+`CERIT_EXE` je putanja `.exe`-a (`$CerExe`: `config.ini`, ažuriranje, prečica), a `CERIT_SCRIPT` raspakovana skripta. Greška u prvih
+20 s ide u `%LOCALAPPDATA%\CerIT\pokretac.log` i u poruku.
+
+Razlike prema 5.1 koje kod pokriva:
+
+- `NetCredContext` koristi `ImpersonateLoggedOnUser` / `RevertToSelf` (nema `WindowsImpersonationContext`).
+- `Add-CerType` sa referencama dodaje sklopove iz `$PSHOME\ref` (PowerShell 7 tada ne dodaje svoje). Ključ keša sadrži verziju
+  PowerShella i .NET-a.
+- `$PSDefaultParameterValues['ConvertFrom-Json:DateKind'] = 'String'` (datumi ostaju tekst).
+- Procesi (pomoćni program ažuriranja, ponovno pokretanje) idu preko `ProcessStartInfo` sa `CreateNoWindow`, bez konzole.
+
+Stil kontrola **Windows 11 Fluent** (`Update-CerFluent`, 04): iz `PresentationFramework.Fluent` (Themes/Fluent.Light ili .Dark,
+prema temi) u novi rječnik idu sve boje, četke i imenovani stilovi, a od podrazumijevanih stilova samo `$CerFluentTypes`. Bez
+Window, TextBlock, DataGrid i ostalih: zaglavlje kolone ima filter. Rječnik se doda u resurse aplikacije poslije `styles.xaml`, pa
+ima prednost. `Set-CerFluentAccent` četke u boji akcenta Windowsa (`SystemColors.AccentColor*`) prebaci na nijanse akcenta Cer IT-a.
+Prati temu i akcent (`Set-WindowTheme`); `[Izgled] Kontrole = FLUENT`.
+
+Server `Posalji-Izvjestaje.ps1` (1.39.0) radi u oba; posao SQL Server Agenta može ostati na `powershell.exe` ili preći na
+`"C:\Program Files\PowerShell\7\pwsh.exe" -NoProfile -ExecutionPolicy Bypass -File "C:\CEROVO\Izvjestaji\Posalji-Izvjestaje.ps1"`.
 
 ## Windows 11 ponašanje, gotovi stilovi tabela i zaglavlje firme (3.74.0)
 

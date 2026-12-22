@@ -3,11 +3,13 @@
     dist\CerIT.ps1 (i dist\CerIT.exe sa -Exe). Verzija nije u nazivu fajla: u aplikaciji je ($AppVersion), a .exe je ima i u
     svojstvima fajla (Detalji - Verzija fajla). Objava za ostale korisnike: Cer IT - Podesavanja - Verzija i azuriranje.
 
-    Pokretanje (Windows PowerShell 5.1 ili PowerShell 7), najlakse preko Build.bat:
-        powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\alati\Build-CerIT.ps1
-        powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\alati\Build-CerIT.ps1 -Exe
-        powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\alati\Build-CerIT.ps1 -Izlaz C:\CerIT\CerIT.ps1
-    -Exe: poslije .ps1 pravi i .exe pored njega (modul ps2exe: Install-Module ps2exe -Scope CurrentUser).
+    Pokretanje (PowerShell 7.6, od 4.0.0), najlakse preko Build.bat:
+        pwsh.exe -NoProfile -ExecutionPolicy Bypass -File .\alati\Build-CerIT.ps1
+        pwsh.exe -NoProfile -ExecutionPolicy Bypass -File .\alati\Build-CerIT.ps1 -Exe
+        pwsh.exe -NoProfile -ExecutionPolicy Bypass -File .\alati\Build-CerIT.ps1 -Izlaz C:\CerIT\CerIT.ps1
+    -Exe: poslije .ps1 pravi i CerIT.exe pored njega - pokretac (4.0.0, alati\CerPokretac.cs, csc iz .NET Frameworka 4.x koji
+          postoji na svakom Windowsu) sa ugradjenim CerIT.ps1; pokrece ga u PowerShellu 7.6 (pwsh.exe) bez konzole. ps2exe vise
+          ne treba (njegov .exe uvijek radi u Windows PowerShellu 5.1).
     3.68.0 (brze pokretanje): izdanje je bez komentara (ostaju u src\), a resursi (XAML, SQL, C#, fontovi...) su u jednom
           sabijenom paketu na pocetku fajla (Get-CerPack) - fajl i .exe su oko trecinu manji, pa ih PowerShell i antivirus brze
           citaju. -Citljivo: kao do 3.67 (resursi kao here-string, sa komentarima) - za trazenje greske u izdanju.
@@ -160,23 +162,46 @@ $hash = (Get-FileHash -LiteralPath $Izlaz -Algorithm SHA256).Hash.Substring(0, 1
 $verExe = $(if ($ver -match '^\d+\.\d+\.\d+$') { "$ver.0" } elseif ($ver -match '^\d+(\.\d+){3}$') { $ver } else { '0.0.0.0' })
 Write-Host ("Cer IT {0}: {1} modula, {2} resursa, {3:N0} redova, {4:N0} KB  ->  {5}  (SHA256 {6}...)" -f $ver, $mods.Count, $nRes, ($full.Split("`n").Count), (([IO.FileInfo]$Izlaz).Length / 1KB), $Izlaz, $hash) -ForegroundColor Green
 
-# -Exe: isti fajl kompajliran u .exe (ps2exe), bez konzole, STA (potrebno za WPF)
+# -Exe: CerIT.exe - pokretac za PowerShell 7.6 (4.0.0): alati\CerPokretac.cs (C# 5) preveden csc-om iz .NET Frameworka 4.x,
+# CerIT.ps1 ugradjen kao gzip resurs; verzija fajla = verzija aplikacije (objava je provjerava)
 if ($Exe) {
-    if (-not (Get-Command Invoke-ps2exe -ErrorAction SilentlyContinue)) { try { Import-Module ps2exe -ErrorAction Stop } catch { } }
-    if (-not (Get-Command Invoke-ps2exe -ErrorAction SilentlyContinue)) {
-        Write-Host 'ps2exe nije instaliran - napravljen je samo .ps1. Za .exe jednom pokreni: Install-Module ps2exe -Scope CurrentUser' -ForegroundColor Yellow
+    $csc = $null
+    foreach ($fw in @('Framework64', 'Framework')) {
+        if (-not $env:WINDIR) { break }
+        $c0 = Join-Path $env:WINDIR "Microsoft.NET\$fw\v4.0.30319\csc.exe"
+        if (Test-Path -LiteralPath $c0) { $csc = $c0; break }
+    }
+    if (-not $csc) {
+        Write-Host 'csc.exe (.NET Framework 4.x, %WINDIR%\Microsoft.NET) nije pronadjen - napravljen je samo .ps1.' -ForegroundColor Yellow
     } else {
         $exePath = [IO.Path]::ChangeExtension($Izlaz, '.exe')
-        $p = @{ inputFile = $Izlaz; outputFile = $exePath; noConsole = $true; STA = $true; title = 'Cer IT'; product = 'Cer IT'
-                company = 'CEROVO d.o.o.'; description = 'Cer IT - alati za Pantheon ERP'; version = $verExe }
-        # ikonica: izabrana u Podesavanjima (%APPDATA%\CerIT\ikona.ico), inace podrazumijevana (resursi\CerIT.ico)
-        $ico = $null
-        foreach ($cand in @($(if ($env:APPDATA) { Join-Path $env:APPDATA 'CerIT\ikona.ico' }), (Join-Path $root 'resursi\CerIT.ico'))) {
-            if ($cand -and (Test-Path -LiteralPath $cand)) { $ico = $cand; break }
-        }
-        if ($ico) { $p['iconFile'] = $ico; Write-Host "  ikonica .exe: $ico" }
-        Invoke-ps2exe @p
-        if (-not (Test-Path -LiteralPath $exePath)) { throw "ps2exe nije napravio $exePath." }
-        Write-Host ("Cer IT {0}: .exe -> {1} ({2:N0} KB)" -f $ver, $exePath, (([IO.FileInfo]$exePath).Length / 1KB)) -ForegroundColor Green
+        $tmpB = Join-Path ([IO.Path]::GetTempPath()) ('CerIT-build-' + [guid]::NewGuid().ToString('N'))
+        [void](New-Item -ItemType Directory -Path $tmpB -Force)
+        try {
+            $gzPath = Join-Path $tmpB 'CerIT.ps1.gz'
+            $rawPs = [IO.File]::ReadAllBytes($Izlaz)
+            $fsG = [IO.File]::Create($gzPath)
+            try { $gzS = New-Object System.IO.Compression.GZipStream($fsG, [System.IO.Compression.CompressionLevel]::Optimal); try { $gzS.Write($rawPs, 0, $rawPs.Length) } finally { $gzS.Dispose() } } finally { $fsG.Dispose() }
+            $csSrc = [IO.File]::ReadAllText((Join-Path $root 'alati\CerPokretac.cs'), [Text.Encoding]::UTF8).Replace('__VER4__', $verExe).Replace('__VER__', $ver)
+            $csPath = Join-Path $tmpB 'CerPokretac.cs'
+            [IO.File]::WriteAllText($csPath, $csSrc, $utf8Bom)
+            # ikonica: izabrana u Podesavanjima (%APPDATA%\CerIT\ikona.ico), inace podrazumijevana (resursi\CerIT.ico)
+            $ico = $null
+            foreach ($cand in @($(if ($env:APPDATA) { Join-Path $env:APPDATA 'CerIT\ikona.ico' }), (Join-Path $root 'resursi\CerIT.ico'))) {
+                if ($cand -and (Test-Path -LiteralPath $cand)) { $ico = $cand; break }
+            }
+            if ($ico) { Write-Host "  ikonica .exe: $ico" }
+            $rsp = @('/nologo', '/target:winexe', '/platform:anycpu', '/optimize+', '/langversion:5', ('/out:"' + $exePath + '"'), ('/resource:"' + $gzPath + '",CerIT.ps1.gz'))
+            if ($ico) { $rsp += ('/win32icon:"' + $ico + '"') }
+            $rsp += ('"' + $csPath + '"')
+            $rspPath = Join-Path $tmpB 'csc.rsp'
+            [IO.File]::WriteAllLines($rspPath, [string[]]$rsp, (New-Object System.Text.UTF8Encoding($false)))
+            if (Test-Path -LiteralPath $exePath) { Remove-Item -LiteralPath $exePath -Force }
+            $cscOut = & $csc ('@' + $rspPath) 2>&1
+            if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $exePath)) { throw ("csc nije napravio CerIT.exe:`n" + (@($cscOut) -join "`n")) }
+        } finally { Remove-Item -LiteralPath $tmpB -Recurse -Force -ErrorAction SilentlyContinue }
+        $fvB = [string]([Diagnostics.FileVersionInfo]::GetVersionInfo($exePath).FileVersion)
+        if ($fvB -ne $verExe) { throw "CerIT.exe ima verziju '$fvB', ocekivano $verExe." }
+        Write-Host ("Cer IT {0}: .exe (pokretac za PowerShell 7.6) -> {1} ({2:N0} KB)" -f $ver, $exePath, (([IO.FileInfo]$exePath).Length / 1KB)) -ForegroundColor Green
     }
 }

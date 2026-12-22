@@ -2,6 +2,20 @@
 
 Svaka verzija je opisana i u zaglavlju aplikacije (`src/00-Zaglavlje.ps1`). Najnovija je prva.
 
+## 4.0.0
+
+- **PowerShell 7.6 (pwsh.exe, .NET 10) umjesto Windows PowerShella 5.1.** Na svakom računaru jednom treba instalirati PowerShell 7.6 (LTS), kao administrator: `winget install --id Microsoft.PowerShell --source winget`, MSI paket ili GPO.
+  - Cer IT pokrenut u Windows PowerShellu 5.1 (stara prečica, `.bat`, ažuriranje sa 3.74) **sam se prebaci u pwsh 7.6**. Ako 7.6 nije instaliran, javi to porukom sa uputstvom i ne pokreće se.
+  - **Novi CerIT.exe**: mali pokretač (umjesto ps2exe, čiji `.exe` uvijek radi u 5.1). Ugrađen je CerIT.ps1, koji se raspakuje u `%LOCALAPPDATA%\CerIT\app` (provjera SHA-256 pri svakom pokretanju). Pokretač nađe pwsh 7.6 (MSI, Program Files, PATH, Microsoft Store) i pokrene ga **bez konzole**. Ako se Cer IT u prvih 20 s ugasi sa greškom, pokaže je (`%LOCALAPPDATA%\CerIT\pokretac.log`). `config.ini` ostaje pored `.exe`-a.
+  - Ažuriranje, pomoćni program za zamjenu verzije, prečica na radnoj površini i `.bat` fajlovi rade preko pwsh.exe, bez prozora konzole.
+- **Prijava na SQL drugim nalogom** (`/netonly`) radi preko `ImpersonateLoggedOnUser` / `RevertToSelf` (.NET 10 nema `WindowsIdentity.Impersonate`). Ponašanje je isto: impersonacija važi samo u niti koja izvršava upit.
+- **Stil kontrola** (*Podešavanja → Izgled*): **Cer IT** (podrazumijevano) ili **Windows 11 Fluent (Microsoft)**. Fluent je Microsoftov stil iz .NET 10 za obična polja, liste, dugmad, menije, kalendar i klizače, u boji akcenta Cer IT-a i tamnoj ili svijetloj temi. Prozori, tekst, tabele (filter u zaglavlju kolone) i posebna polja Cer IT-a ostaju svoji. Važi odmah (config.ini `[Izgled] Kontrole = FLUENT`).
+- C# dijelovi (PDF, prečice, Snap Layouts, oštrenje slika, GIF potpisa) se prevode za .NET 10; keš prevoda je odvojen po verziji PowerShella.
+- JSON datumi ostaju tekst (`ConvertFrom-Json -DateKind String`), kao u 5.1.
+- `Build.bat`, `Testiraj.bat` i `Pokreni.bat` koriste pwsh.exe 7.6. Za izdanje više ne treba ps2exe; CerIT.exe pravi `csc` iz .NET Frameworka 4.x, koji postoji na svakom Windowsu.
+- `Testiraj.bat` provjerava i da izvorni kod nema sintaksu koja postoji samo u PowerShellu 7, jer ga 5.1 mora pročitati da bi se prebacio u pwsh ili pokazao poruku.
+- **Server: Posalji-Izvjestaje.ps1 1.39.0** radi i u Windows PowerShellu 5.1 i u PowerShellu 7.6. Prelazak servera na 7.6 nije obavezan: u koraku posla SQL Server Agenta `powershell.exe` se zamijeni sa `"C:\Program Files\PowerShell\7\pwsh.exe"`.
+
 ## 3.74.0
 
 - **Animacije kao u Windowsu 11**:
