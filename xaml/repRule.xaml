@@ -101,6 +101,14 @@
               <TextBlock Text="Tip izvještaja" Style="{StaticResource Label}" Margin="0,12,0,4"/>
               <ComboBox x:Name="RuType" Style="{StaticResource EditCombo}" IsEditable="True" Height="36"/>
               <TextBlock Visibility="Collapsed" x:Name="RuTypeHint" Margin="2,6,0,0" FontSize="11" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"/>
+              <!-- 4.4.0: Fiskalizovan DA (acParametri.fiskalizovano; server 1.41.0) - Obracun, Prodaja po artiklu / korisniku, Prati artikal -->
+              <Border x:Name="RuFiskBox" Margin="0,12,0,0" Padding="12,9,12,10" CornerRadius="10" Background="{DynamicResource AccentSoftBrush}" Visibility="Collapsed">
+                <StackPanel>
+                  <CheckBox x:Name="RuFisk" FontWeight="SemiBold" Content="Fiskalizovan: DA (samo fiskalizovani računi)"/>
+                  <TextBlock x:Name="RuFiskInfo" Margin="26,4,0,0" FontSize="11" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"
+                             Text="Artikal je prodat samo ako je na fiskalizovanom računu (ima fiskalni broj). Isključeno: broje se i nefiskalizovani dokumenti."/>
+                </StackPanel>
+              </Border>
             </StackPanel>
           </Border>
           <Border Style="{StaticResource RuCard}">

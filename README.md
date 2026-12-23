@@ -10,8 +10,8 @@ CerIT\
 ├─ CerIT.ps1                 pokretanje iz izvornog koda (razvoj)
 ├─ Pokreni.bat, Testiraj.bat, Build.bat
 ├─ src\                      moduli (učitavaju se redom, po broju u nazivu)
-├─ xaml\                     izgled prozora (54 fajla, styles.xaml = zajednički stilovi)
-├─ sql\                      SQL upiti (105 fajlova; mogu se otvoriti i pokrenuti u SSMS-u)
+├─ xaml\                     izgled prozora (55 fajlova, styles.xaml = zajednički stilovi)
+├─ sql\                      SQL upiti (106 fajlova; mogu se otvoriti i pokrenuti u SSMS-u)
 ├─ resursi\                  šablon za config.ini, ikonica, font Inter (macOS izgled, SIL OFL), CerPdf.cs i CerGif.cs (C#),
 │                            ikonice-sektora.txt (biblioteka ikonica sektora; Lucide, ISC - Lucide-LICENSE.txt),
 │                            zanimljivosti.txt (Da li ste znali? na Početnoj, 4.1.0 / 4.2.0),
@@ -29,7 +29,7 @@ CerIT\
 
 | Modul | Redova | Sadržaj |
 |---|---:|---|
-| `00-Zaglavlje.ps1` | 557 | Opis aplikacije i istorija verzija (samo komentar). |
+| `00-Zaglavlje.ps1` | 562 | Opis aplikacije i istorija verzija (samo komentar). |
 | `01-Osnova.ps1` | 653 | Podrazumijevane vrijednosti, Win32 (runas /netonly, naslovna traka), jedna instanca. |
 | `02-Konfiguracija.ps1` | 826 | config.ini (čitanje, šablon, upis), licenca i dozvole, nalog, lozinka (DPAPI), način prijave Windows / SQL (3.47.0), logotipi; Set-IniSection - zamjena cijele sekcije (3.53.0). |
 | `03-Stilovi.ps1` | 21 | Fluent stilovi svih prozora (xaml/styles.xaml). |
@@ -57,12 +57,12 @@ CerIT\
 | `25-Operacije-UI.ps1` | 285 | Dugme X u poljima pretrage, spisak ID-eva (lijepljenje, dugme Proširi - prozor sa formaterom i provjerom u bazi) i ostalo zajedničko za Operacije. |
 | `26-Artikal-prozor.ps1` | 937 | Prozor artikla: osnovni podaci, opis, polja po želji, atributi, slika, zaliha, kalkulacija. |
 | `27-Cijene-i-akcije.ps1` | 1098 | Cijene i akcije: dokumenti (nivelacije + dokumenti Cer IT-a) sa stavkama, cijene po objektima, uvoz i uklanjanje akcijskih popusta, vraćanje po dokumentu. |
-| `28-Izvjestaji.ps1` | 6302 | Izvještaji komercijalistima: pravila, tipovi, slanje (server Posalji-Izvjestaje.ps1 1.40.0 - tema tabele i za grupe, 4.3.0; izgled tabele u kartici Dokument u prilogu - gotovi stilovi, 27 boja, gustina - i zaglavlje firme, 19 tema kartica, 3.74.0; zarada bez nevažećih nabavnih cijena, 3.69.0; sektori u bazi i prozor Sektori, nosilac troška sa spiska u Obračunu, 3.68.0; sektor - obilježje izvještaja i kalendar tačnih datuma slanja, 3.67.0; zarada (RUC) i izgled kartica sa pregledom, 3.66.0; kolona Slika artikla, akcijske kolone, Marža %, više priloga u jednom mejlu); Zadnja slanja - dvoklik = Detalji slanja: mejl, prilog i podaci iz njega, greška, snimak pravila (3.54.0); tip Prati artikal - izbor artikala, šta se prati, PDF / Excel (3.58.0); prilog PDF / Excel za sve tipove, Prodaja - izbor artikala i kolone u dokumentu, dugme Ponovo mi pošalji izvještaj (Podešavanja slanja, Provjeri prijem) (3.60.0); Obračun - spisak artikala, Dokument u prilogu u kartici izgleda tabele i pregled PDF strane, prozor čekanja pokazuje šta server radi (3.61.0); kartica Dokument u prilogu kao Prati artikal, kolone po izboru u Obračunu, Bez prodaje i Vlastitom upitu (3.62.0); kartice u mejlu i animacije po izboru, faza servera dok se čeka (3.64.0). |
+| `28-Izvjestaji.ps1` | 6337 | Izvještaji komercijalistima: pravila, tipovi, slanje (server Posalji-Izvjestaje.ps1 1.41.0 - Fiskalizovan DA, 4.4.0; tema tabele i za grupe, 4.3.0; izgled tabele u kartici Dokument u prilogu - gotovi stilovi, 27 boja, gustina - i zaglavlje firme, 19 tema kartica, 3.74.0; zarada bez nevažećih nabavnih cijena, 3.69.0; sektori u bazi i prozor Sektori, nosilac troška sa spiska u Obračunu, 3.68.0; sektor - obilježje izvještaja i kalendar tačnih datuma slanja, 3.67.0; zarada (RUC) i izgled kartica sa pregledom, 3.66.0; kolona Slika artikla, akcijske kolone, Marža %, više priloga u jednom mejlu); Zadnja slanja - dvoklik = Detalji slanja: mejl, prilog i podaci iz njega, greška, snimak pravila (3.54.0); tip Prati artikal - izbor artikala, šta se prati, PDF / Excel (3.58.0); prilog PDF / Excel za sve tipove, Prodaja - izbor artikala i kolone u dokumentu, dugme Ponovo mi pošalji izvještaj (Podešavanja slanja, Provjeri prijem) (3.60.0); Obračun - spisak artikala, Dokument u prilogu u kartici izgleda tabele i pregled PDF strane, prozor čekanja pokazuje šta server radi (3.61.0); kartica Dokument u prilogu kao Prati artikal, kolone po izboru u Obračunu, Bez prodaje i Vlastitom upitu (3.62.0); kartice u mejlu i animacije po izboru, faza servera dok se čeka (3.64.0). |
 | `29-Potpis-u-mejlovima.ps1` | 1087 | Potpis u mejlovima: lijepljenje (Outlook, Word, web), Outlook .htm, slike kao cid, pregled, probni mejl; logo na karticama analitike i baneri (promocije) - slajder (animirani GIF) ili jedan ispod drugog (3.63.0); bez reda linkova ispod slajdera (3.67.0); Preuzmi potpis... - ZIP za ručno podešavanje potpisa (3.68.0). |
 | `30-Podesavanja.ps1` | 924 | Podešavanja (config.ini) i izgled; vrh prozora i Da li ste znali? (4.2.0); zauzeće fajlova zanimljivosti i zaglavlje menija u boji vrha (4.3.0). |
 | `31-Sifarnici.ps1` | 355 | Šifarnici: Korisnici, Objekti, Kupci, Kontakt osobe, SQL prijave (pregled, kolone, izmjena označenih); telefoni u pretrazi u bilo kom zapisu (3.46.0). |
 | `32-Sifarnici-stavka.ps1` | 2782 | Prozor stavke šifarnika: pregled i izmjena sa provjerama; Korisnici: novi korisnik, aktiviraj / deaktiviraj, obriši (3.46.0); Kontakt osobe: nova kontakt osoba; SQL prijave: forma (3.47.0), izmjena naziva prijave (3.56.0), novo korisničko ime korisnika Pantheona (3.57.0); SQL prijave: uloge u bazi i na serveru kvačicama; Kupci: novi kupac, obriši; Kontakt osobe: obriši (3.48.0); Kupci: nova šifra kupca sa svim vezama (3.59.0). |
-| `33-Kompanija.ps1` | 871 | Kompanija: vlastita firma, zaglavlje ispisa, oblici ispisa, sva polja. |
+| `33-Kompanija.ps1` | 1870 | Kompanija: vlastita firma, zaglavlje ispisa, oblici ispisa, sva polja; oblici ispisa - pregled FastReport oblika, nacrti 2027, uređivač XML-a sa pregledom uživo, upis i kopija kao original (4.4.0). |
 | `34-Podaci.ps1` | 784 | Problemi i Kontakti u bazi: konekcija, upis, uvoz (XML), Excel, PDF, meniji (Popup), šabloni, e-mail. |
 | `35-Problemi.ps1` | 434 | Problemi i rješenja (dbo._CerIT_Problemi): pretraga, dijalog, uvoz sa ključem, meniji. |
 | `36-Kontakti.ps1` | 550 | Kontakti (dbo._CerIT_Kontakti): pretraga, filteri, dijalog, uvoz sa ključem po broju, meniji. |
@@ -324,7 +324,7 @@ stilove dobiju ga i imenovani stilovi Cer IT-a `AccentButton`, `BtnBase` (Defaul
 prednost); svaka greška ide u audit.log (`FLUENT STIL: ...`), a uspjeh sa brojem stilova (`FLUENT ucitan`) - i u napomenu
 u Podešavanjima (`Update-PCtlHint`).
 
-Server `Posalji-Izvjestaje.ps1` (1.40.0) radi u oba; posao SQL Server Agenta može ostati na `powershell.exe` ili preći na
+Server `Posalji-Izvjestaje.ps1` (1.41.0) radi u oba; posao SQL Server Agenta može ostati na `powershell.exe` ili preći na
 `"C:\Program Files\PowerShell\7\pwsh.exe" -NoProfile -ExecutionPolicy Bypass -File "C:\CEROVO\Izvjestaji\Posalji-Izvjestaje.ps1"`.
 
 ## Windows 11 ponašanje, gotovi stilovi tabela i zaglavlje firme (3.74.0)
@@ -398,6 +398,18 @@ Vrh prozora (04, 4.2.0): `Get-CerBarLook` (boja trake = mješavina boje trake te
 boljem kontrastu na oba kraja prelaza), `Set-CerBarRes` stavi četke (`AppBarBrush`, `TextBrush`, `MutedBrush`, `ControlBrush`...) u resurse
 elementa `TitleBar` svakog prozora, `Sync-CerPopupRes` vrati rezultatima pretrage boje prozora; `Set-WindowCaption` boji i naslovnu traku
 Windowsa. `Set-AppBar` upisuje `[Izgled] VrhBoja` / `VrhNijansa` / `VrhPrelaz`.
+
+Oblici ispisa (33, 4.4.0): `Get-FrDbReport` (`sql\FirmaRepOne.sql`) čita oblik, `ConvertFrom-FReportData` raspakuje, a
+`ConvertFrom-FrBytes` daje tekst (UTF-8 ili bajt po bajt ISO-8859-1; `ConvertTo-FrBytes` vraća iste bajtove). `Read-FrReport`
+čita TfrxReport XML (strane, trake, memo, linije, oblici, slike iz `Picture.PropData`; `get_Name()` jer PowerShell za XML
+element sa atributom Name vraća atribut). `Invoke-FrRenderPage` crta stranu kroz Px* (trake po položaju, trake sa podacima
+ponovljene, podnožje na dnu; izrazi `[x."polje"]` kao `‹polje›`). `Get-FrRoles` + `Convert-FrDesign` mijenjaju samo atribute
+(`Set-FrAttrs`: regex po `Name`, ostatak teksta netaknut; dvaput isti nacrt = isti kod). `Copy-FrDbReport`: kolone iz
+`sys.columns` (bez identity / izračunatih), `INSERT ... SELECT ... WHERE NOT EXISTS` za tPA_Reports, tPA_ReportDocType,
+tPA_ReportsUserSecurity i tPA_ReportsUserGroupSecurity, svaki korak za sebe (bez transakcije). Prozor: `xaml\oblik.xaml`.
+
+Fiskalizovan DA (28 i server, 4.4.0 / 1.41.0): `acParametri.fiskalizovano` (bez ključa = DA), `@fisk` u `$sqlSales`, `$sqlUnsold`,
+`$sqlObracun`, `$sqlWatch` i u provjerama (`RepSalesCheck.sql`, `RepUnsoldCheck.sql`, `RepObrCheck.sql`): `ISNULL(m.acFiskPrintNo, '') <> ''`.
 
 Nacrti izgleda dokumenata (23, 4.3.0): `Invoke-PrnPage` za `Opts.Design` različit od `KLASIK` pozove `Invoke-PrnPageX`
 (klasičan kod je netaknut; popis ostaje klasičan). Nacrti iz `resursi\nacrti-ispisa.xml` i `nacrti-ispisa.xml` pored config.ini

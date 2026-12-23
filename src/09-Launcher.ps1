@@ -760,7 +760,13 @@ function Reset-CerFactOrder([switch]$KeepCurrent) {
                 $pc = $cats[$l[$i - 1]]
                 if ($cats[$l[$i]] -ne $pc) { continue }
                 $e = [Math]::Min($l.Length, $i + 40)
-                for ($j = $i + 1; $j -lt $e; $j++) { if ($cats[$l[$j]] -ne $pc) { $t = $l[$i]; $l[$i] = $l[$j]; $l[$j] = $t; break } }
+                $pick = -1
+                for ($j = $i + 1; $j -lt $e; $j++) {                                # 4.4.0: zamjena koja ne pravi novi par iste teme
+                    if ($cats[$l[$j]] -eq $pc) { continue }
+                    if ($pick -lt 0) { $pick = $j }
+                    if (($j - 1 -eq $i -or $cats[$l[$j - 1]] -ne $pc) -and ($j + 1 -ge $l.Length -or $cats[$l[$j + 1]] -ne $pc)) { $pick = $j; break }
+                }
+                if ($pick -ge 0) { $t = $l[$i]; $l[$i] = $l[$pick]; $l[$pick] = $t }
             }
         }
         if ($l.Length -gt 0) { $ids.AddRange([int[]]$l) }

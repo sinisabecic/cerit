@@ -16,6 +16,7 @@ FROM dbo.tHE_Move m
     JOIN @vr vr ON vr.v = m.acDocType
     JOIN dbo.tHE_MoveItem mi ON mi.acKey = m.acKey
 WHERE m.adDate >= @od AND m.adDate < @do
+  AND (@fisk = 0 OR ISNULL(m.acFiskPrintNo, '') <> '')                    -- 4.4.0: Fiskalizovan DA (prodato = racun sa fiskalnim brojem)
   AND (@nobj = 0 OR m.acIssuer IN (SELECT o FROM @obj))
 OPTION (RECOMPILE);
 CREATE CLUSTERED INDEX IX_p ON #p (acIdent);

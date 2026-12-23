@@ -120,6 +120,9 @@
         "C:\Program Files\PowerShell\7\pwsh.exe" -NoProfile -ExecutionPolicy Bypass -File "C:\CEROVO\Izvjestaji\Posalji-Izvjestaje.ps1"
     1.40.0 (Cer IT 4.3.0): izgledTabele.grupe = true - tema tabele vazi i za grupe: u Excelu redovi i naslovi grupa u dvije nijanse
     teme (umjesto narandzasta / plava / zelena...), jezicci listova (kartice) u boji teme; u PDF-u trake grupa u boji teme.
+    1.41.0 (Cer IT 4.4.0): Fiskalizovan DA (acParametri.fiskalizovano; bez kljuca = DA) za Obracun izdatih racuna, Prodaju po artiklu
+    (i bez prodaje), Prodaju po korisniku i Prati artikal (dogadjaj Prodaja): broje se samo racuni sa fiskalnim brojem
+    (tHE_Move.acFiskPrintNo). Prati artikal: racun fiskalizovan poslije zadnjeg izvjestaja dolazi u sljedecem.
 
     Adresa SQL servera i baza su u fajlu Posalji-Izvjestaje.ini pored skripte (1.33.1 - nisu u kodu):
         Server = <server,port>     (kao u SSMS-u)
@@ -147,7 +150,7 @@ $ErrorActionPreference = 'Stop'
 $Here    = Split-Path -Parent $MyInvocation.MyCommand.Path
 $PwdFile = Join-Path $Here 'smtp.lozinka'
 $LogFile = Join-Path $Here 'izvjestaji.log'
-$Version = '1.40.0'
+$Version = '1.41.0'
 $DocOrg = 'IT sektor Podgorica'                         # 1.33.0: potpis u futeru PDF-a (umjesto naziva i verzije skripte)
 
 function Write-FileLog([string]$text) {
@@ -3047,6 +3050,7 @@ FROM dbo.tHE_Move m
     LEFT JOIN dbo.tHE_SetItem si ON si.acIdent = mi.acIdent
 __NABAPPLY__
 WHERE m.adDate >= @od AND m.adDate < @do
+  AND (@fisk = 0 OR ISNULL(m.acFiskPrintNo, '') <> '')                    -- 1.41.0: Fiskalizovan DA
   AND (@nobj = 0 OR m.acIssuer IN (SELECT o FROM @obj))
   AND (@ncl = 0
        OR si.acClassif IN (SELECT LTRIM(RTRIM(x.i.value('.', 'varchar(60)'))) FROM @cle.nodes('/r/i') x(i))
@@ -4287,6 +4291,18 @@ $SalesColDefault = @{
     'PROD_ARTIKAL' = @('Naziv', 'Klasifikacija', 'JM', 'Kolicina', 'Dokumenata', 'BezPDV', 'PDV', 'SaPDV', 'Udio')
     'OSTALI'       = @('Naziv', 'Dokumenata', 'BezPDV', 'PDV', 'SaPDV', 'Udio')
 }
+# 1.41.0 (Cer IT 4.4.0): Fiskalizovan DA - prodato = racun sa fiskalnim brojem (tHE_Move.acFiskPrintNo). acParametri.fiskalizovano
+# (bez kljuca = DA, i za pravila sacuvana ranije; false = i nefiskalizovani). Vazi za Obracun, Prodaju po artiklu / korisniku i Prati artikal.
+$FiskTypes = @('PROD_ARTIKAL', 'PROD_KORISNIK')
+function Get-RuleFisk($p) {
+    if ($null -eq $p) { return 1 }
+    $v = $null
+    if ($p -is [System.Collections.IDictionary]) { if ($p.Contains('fiskalizovano')) { $v = $p['fiskalizovano'] } }
+    elseif ($p.PSObject.Properties['fiskalizovano']) { $v = $p.fiskalizovano }
+    if ($null -eq $v) { return 1 }
+    if ($v -eq $false -or @('0', 'false', 'ne', 'no') -contains ([string]$v).Trim().ToLowerInvariant()) { return 0 }
+    return 1
+}
 function Get-SalesCols([string]$tip, $prm) {
     $all = $SalesColAllowed[$tip]
     $sel = @()
@@ -4343,7 +4359,8 @@ function Invoke-SalesReport($conn, $set, $rule, [string[]]$to, [string]$folder) 
         '@od' = @{ Type = [System.Data.SqlDbType]::DateTime; Value = $per[0] }; '@do' = @{ Type = [System.Data.SqlDbType]::DateTime; Value = $per[1] }
         '@objekti' = (ConvertTo-XmlList $objekti); '@vrste' = (ConvertTo-XmlList $vrste)
         '@ncl' = [int]$kc.Count; '@cle' = (ConvertTo-XmlList $kc.Exact); '@clp' = (ConvertTo-XmlList $kc.Pats)
-        '@nid' = [int]$ic.Count; '@ide' = (ConvertTo-XmlList $ic.Exact); '@idp' = (ConvertTo-XmlList $ic.Pats); '@top' = $sqlTop }
+        '@nid' = [int]$ic.Count; '@ide' = (ConvertTo-XmlList $ic.Exact); '@idp' = (ConvertTo-XmlList $ic.Pats); '@top' = $sqlTop
+        '@fisk' = $(if ($FiskTypes -contains $tip) { Get-RuleFisk $prm.Raw } else { 0 }) }
     $dt = $ds.Tables[0]; $tot = $ds.Tables[1].Rows[0]
     if ($dt.Rows.Count -eq 0) { return @{ Count = 0; Skipped = $true; File = $null; Msg = "nema prodaje za period i kriterijume ($($PeriodNames[$prm.Period])) - izvještaj nije poslat" } }
     $sets = @{}
@@ -4530,6 +4547,7 @@ FROM dbo.tHE_Move m
     JOIN @vr vr ON vr.v = m.acDocType
     JOIN dbo.tHE_MoveItem mi ON mi.acKey = m.acKey
 WHERE m.adDate >= @od AND m.adDate < @do
+  AND (@fisk = 0 OR ISNULL(m.acFiskPrintNo, '') <> '')                    -- 1.41.0: Fiskalizovan DA
   AND (@nobj = 0 OR m.acIssuer IN (SELECT o FROM @obj))
 OPTION (RECOMPILE);
 CREATE CLUSTERED INDEX IX_p ON #p (acIdent);
@@ -4580,6 +4598,7 @@ FROM dbo.tHE_Move m
     JOIN @vr vr ON vr.v = m.acDocType
     JOIN dbo.tHE_MoveItem mi ON mi.acKey = m.acKey
 WHERE m.adDate < @od
+  AND (@fisk = 0 OR ISNULL(m.acFiskPrintNo, '') <> '')                    -- 1.41.0: Fiskalizovan DA
   AND (@nobj = 0 OR m.acIssuer IN (SELECT o FROM @obj))
   AND EXISTS (SELECT 1 FROM #c c WHERE c.acIdent = mi.acIdent)
 GROUP BY mi.acIdent
@@ -4619,7 +4638,7 @@ function Invoke-UnsoldReport($conn, $set, $rule, [string[]]$to, [string]$folder,
         '@objekti' = (ConvertTo-XmlList @()); '@sklad' = (ConvertTo-XmlList $sklad); '@vrste' = (ConvertTo-XmlList $vrste)
         '@ncl' = [int]$kc.Count; '@cle' = (ConvertTo-XmlList $kc.Exact); '@clp' = (ConvertTo-XmlList $kc.Pats)
         '@nid' = [int]$ic.Count; '@ide' = (ConvertTo-XmlList $ic.Exact); '@idp' = (ConvertTo-XmlList $ic.Pats)
-        '@akt' = [int]$prm.UnAktivni; '@saZal' = [int]$prm.UnSaZalihom }
+        '@akt' = [int]$prm.UnAktivni; '@saZal' = [int]$prm.UnSaZalihom; '@fisk' = (Get-RuleFisk $prm.Raw) }
     if ($dt.Rows.Count -eq 0) { return @{ Count = 0; Skipped = $true; File = $null; Msg = "nema nijednog artikla bez prodaje za period i kriterijume ($($PeriodNames[$prm.Period])) - izvještaj nije poslat" } }
     $items = New-Object System.Collections.ArrayList
     foreach ($r in $dt.Rows) {
@@ -4778,6 +4797,7 @@ FROM dbo.tHE_Move m
     LEFT JOIN (SELECT x.anUserId, MIN(x.acSubject) AS acSubject, MIN(x.acUserId) AS acUserId FROM dbo.tPA_User x GROUP BY x.anUserId) u ON u.anUserId = m.anClerk
 __NABAPPLY__
 WHERE m.adDate >= @od AND m.adDate < @do
+  AND (@fisk = 0 OR ISNULL(m.acFiskPrintNo, '') <> '')                    -- 1.41.0: Fiskalizovan DA
   AND (@nit = 0 OR si.acSetOfItem IN (SELECT v FROM @it))
   AND (@ident = '' OR mi.acIdent LIKE @ident)
   AND (@nil = 0 OR mi.acIdent IN (SELECT i FROM @il))
@@ -4979,7 +4999,7 @@ function Invoke-ObracunReport($conn, $set, $rule, [string[]]$to, [string]$folder
         '@ncl' = [int]($exact.Count + $pats.Count); '@cle' = (ConvertTo-XmlList $exact); '@clp' = (ConvertTo-XmlList $pats)
         '@ident' = (& $txt 'ident'); '@naziv' = (& $txt 'naziv'); '@klas2' = (& $txt 'klas2'); '@kupac' = (& $txt 'kupac'); '@dob' = (& $txt 'dobavljac')
         '@odj' = (& $txt 'odjeljenje'); '@nos' = (& $txt 'nosilac'); '@odg' = (& $txt 'odgovorna'); '@np' = (& $txt 'nacinPlacanja'); '@pref' = $pref
-        '@idl' = (ConvertTo-XmlList (Get-ParamList $p 'identi')) }
+        '@idl' = (ConvertTo-XmlList (Get-ParamList $p 'identi')); '@fisk' = (Get-RuleFisk $p) }
     $dt = $ds.Tables[0]; $tot = $ds.Tables[1].Rows[0]
     $sets = @{}
     for ($i = 0; $i -lt $need.Count; $i++) { $sets[$need[$i]] = $ds.Tables[2 + $i] }
@@ -6588,7 +6608,8 @@ SELECT TOP (@top)
        CAST(mi.anPVVATBase AS decimal(19, 2)) AS BezPDV, mi.adTimeIns AS Vrijeme, ISNULL(u.n, N'') AS Korisnik, mi.anQId AS QId
 FROM dbo.tHE_MoveItem mi
     JOIN dbo.tHE_Move m ON m.acKey = mi.acKey
-    CROSS APPLY (SELECT CASE WHEN @evD = 1 AND m.acIssuer IN (SELECT w FROM @w) AND m.acDocType IN (SELECT v FROM @v) THEN 'PRODAJA'
+    CROSS APPLY (SELECT CASE WHEN @evD = 1 AND m.acIssuer IN (SELECT w FROM @w) AND m.acDocType IN (SELECT v FROM @v)
+                                  AND (@fisk = 0 OR ISNULL(m.acFiskPrintNo, '') <> '') THEN 'PRODAJA'
                              WHEN @evU = 1 AND m.acReceiver IN (SELECT w FROM @w) AND m.acDocType NOT IN (SELECT v FROM @v) THEN 'ULAZ'
                         END AS Ev) e
     CROSS APPLY (SELECT CASE WHEN e.Ev = 'PRODAJA' THEN m.acReceiver ELSE m.acIssuer END AS p) x
@@ -6598,7 +6619,10 @@ FROM dbo.tHE_MoveItem mi
 WHERE (@evD = 1 OR @evU = 1)
   AND mi.acIdent IN (SELECT i FROM @a)
   AND mi.anQId <= @mm
-  AND ((@mvq IS NOT NULL AND mi.anQId > @mvq) OR (@mvq IS NULL AND m.adDate >= @dan))
+  AND ((@mvq IS NOT NULL AND mi.anQId > @mvq) OR (@mvq IS NULL AND m.adDate >= @dan)
+       -- 1.41.0: Fiskalizovan DA - racun fiskalizovan poslije zadnjeg izvjestaja (stavka je od ranije, pa je oznaka vec prosla)
+       OR (@fisk = 1 AND e.Ev = 'PRODAJA' AND @mvq IS NOT NULL AND @prov IS NOT NULL AND mi.anQId <= @mvq
+           AND m.adDate >= DATEADD(day, -45, @prov) AND COALESCE(m.adTimeFiscal, m.adTimeChg) > @prov))
   AND e.Ev IS NOT NULL
 ORDER BY mi.anQId
 OPTION (RECOMPILE);
@@ -6755,7 +6779,7 @@ function Invoke-WatchReport($conn, $set, $rule, [string[]]$to, [string]$folder) 
         '@pr' = $ruleId; '@ids' = (ConvertTo-XmlList $wp.Identi); '@cle' = (ConvertTo-XmlList $exact); '@clp' = (ConvertTo-XmlList $pats)
         '@akt' = [int](Get-RuleFlag $rule 'anSamoAktivni'); '@web' = [int](Get-RuleFlag $rule 'anSamoWebshop')
         '@skl' = (ConvertTo-XmlList $objekti); '@vrs' = (ConvertTo-XmlList $vrste)
-        '@evD' = [int]$evD; '@evU' = [int]$evU; '@evN' = [int]$evN; '@maxArt' = $WatchMaxArt; '@top' = $WatchMaxRows }
+        '@evD' = [int]$evD; '@evU' = [int]$evU; '@evN' = [int]$evN; '@maxArt' = $WatchMaxArt; '@top' = $WatchMaxRows; '@fisk' = (Get-RuleFisk $wp.Raw) }
     $info = $ds.Tables[0].Rows[0]
     $nArt = [int]$info['Artikala']
     if ($nArt -gt $WatchMaxArt) { throw "U praćenju bi bilo $nArt artikala (najviše $WatchMaxArt) - suzi klasifikacije ili izaberi artikle." }

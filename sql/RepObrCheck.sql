@@ -18,6 +18,7 @@ FROM dbo.tHE_Move m
     LEFT JOIN dbo.tHE_SetSubj s ON s.acSubject = m.acReceiver
     LEFT JOIN (SELECT x.anUserId, MIN(x.acSubject) AS acSubject, MIN(x.acUserId) AS acUserId FROM dbo.tPA_User x GROUP BY x.anUserId) u ON u.anUserId = m.anClerk
 WHERE m.adDate >= @od AND m.adDate < @do
+  AND (@fisk = 0 OR ISNULL(m.acFiskPrintNo, '') <> '')                    -- 4.4.0: Fiskalizovan DA (prodato = racun sa fiskalnim brojem)
   AND (@nit = 0 OR si.acSetOfItem IN (SELECT v FROM @it))
   AND (@ident = '' OR mi.acIdent LIKE @ident)
   AND (@nil = 0 OR mi.acIdent IN (SELECT i FROM @il))

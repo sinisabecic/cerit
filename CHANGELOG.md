@@ -2,6 +2,19 @@
 
 Svaka verzija je opisana i u zaglavlju aplikacije (`src/00-Zaglavlje.ps1`). Najnovija je prva.
 
+## 4.4.0
+
+- **Kompanija → Oblici ispisa: pregled, nacrti i uređivanje Pantheonovih oblika (FastReport).**
+  - Desno od spiska je **pregled izabranog oblika** (prva strana dizajna). Polja su prikazana kao `‹naziv›` (podatke puni Pantheon pri štampi), a traka sa stavkama je ponovljena nekoliko puta.
+  - **Pregled i uređivanje...** (dugme ili dvoklik na red) otvara prozor sa **XML kodom lijevo i pregledom desno**. Pregled se osvježava dok kucaš, a greška u kodu se javlja sa redom i znakom. Tu su i traženje u kodu (Ctrl+F, Enter / Shift+Enter), izbor broja redova stavki i listanje strana oblika.
+  - **Nacrti 2027 na oblik** (Moderan, Minimalistički, Elegantan, Snažan, Svjež 2027, uz boju po izboru). Izabrani nacrt se prvo samo vidi u pregledu, a **Primijeni nacrt na kod** ga upisuje u kod. Mijenjaju se samo **fontovi, boje, linije i pozadine**, po ulozi polja: naslov, naziv firme, zaglavlje kolona, stavke, zbir, *za plaćanje*, okviri (npr. kupac) i linije. Polja, izrazi i položaji ostaju isti, a kvačicama se bira šta se mijenja.
+  - **Upiši u Pantheon**: mijenja taj oblik, uz rezervnu kopiju trenutnog (vraća se sa *Učitaj iz fajla u Pantheon*), provjeru dužine i zapis u dnevnik. Za zaštićene oblike (anCanEdit = 0) prozor savjetuje kopiju.
+  - **Kopiraj kao novi oblik...**: novi oblik sa slobodnom šifrom (predlog: isto prvo slovo), sa kodom iz prozora (i nacrtom) ili kao original. **Kao original**: kopiraju se i veze sa vrstama dokumenata i prava korisnika i grupa, a original ostaje podrazumijevani oblik. Nakon kopije prozor nastavlja sa uređivanjem novog oblika.
+  - Kod se čuva **bajt po bajt**: ispravan UTF-8 se uređuje kao tekst, a oblik sa bajtovima koji nisu UTF-8 (npr. skripta u Windows-1250) prikazuje se bajt po bajt. Nacrt mijenja samo atribute u postojećim oznakama i ne prepisuje cijeli XML.
+  - Komprimovani oblici imaju pregled i kopiju, ali upis odavde nije moguć (kao i do sada). Oblici za matrični štampač i Delphi binarni oblici nemaju pregled.
+- **Izvještaji - Fiskalizovan: DA** (kvačica ispod tipa, podrazumijevano uključena) za **Obračun izdatih računa, Prodaju po artiklu (i bez prodaje), Prodaju po korisniku i Prati artikal**: prodato je samo ono što je na računu sa fiskalnim brojem (kao kolona *Fiskal.* u Dokumentima). Važi i za ranije sačuvana pravila, a isključena kvačica broji i nefiskalizovane dokumente. Kod *Prati artikal* račun fiskalizovan poslije zadnjeg izvještaja dolazi u sljedećem. Provjera u pravilu broji isto. Pravi ga server **`Posalji-Izvjestaje.ps1` 1.41.0**.
+- *Da li ste znali?*: nasumičan redoslijed rjeđe stavlja dvije zanimljivosti iste teme jednu za drugom.
+
 ## 4.3.0
 
 - **Nacrti izgleda dokumenata za 2027.** (PDF i štampa iz prozora dokumenta - narudžbenice, računi, ponude, otpremnice). Podaci su isti, mijenja se samo oblik ispisa; **dosadašnji izgled ostaje kakav je bio** (*Klasičan*) i on je podrazumijevan dok sami ne izaberete drugi.

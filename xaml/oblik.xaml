@@ -1,0 +1,155 @@
+﻿<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Cer IT - Oblik ispisa" Width="1320" Height="880" MinWidth="900" MinHeight="560" ResizeMode="CanResize"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+        Background="{DynamicResource BgBrush}" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="13"
+        TextElement.Foreground="{DynamicResource TextBrush}" UseLayoutRounding="True" SnapsToDevicePixels="True">
+  <Window.Resources>__RES__</Window.Resources>
+  <!-- Cer IT 4.4.0: oblik ispisa (FastReport XML iz tPA_Reports): kod lijevo, pregled desno (osvjezava se dok kucas), nacrti
+       (fontovi, boje, linije), upis u Pantheon sa rezervnom kopijom i kopija oblika kao original. Kod: 33-Kompanija.ps1 (Show-FrEditor). -->
+  <Grid Margin="20,14,20,16">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto"/>
+      <RowDefinition Height="Auto"/>
+      <RowDefinition Height="*"/>
+      <RowDefinition Height="Auto"/>
+    </Grid.RowDefinitions>
+    <!-- naslov -->
+    <DockPanel>
+      <StackPanel>
+        <TextBlock x:Name="OkTitle" Text="Oblik ispisa" FontSize="20" FontWeight="Bold" TextTrimming="CharacterEllipsis"/>
+        <TextBox x:Name="OkInfo" Style="{StaticResource CopyText}" Margin="0,3,0,0" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"/>
+      </StackPanel>
+    </DockPanel>
+    <!-- nacrt -->
+    <Border Grid.Row="1" Margin="0,12,0,0" Padding="14,10,14,10" CornerRadius="10" Background="{DynamicResource CardBrush}"
+            BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1">
+      <WrapPanel VerticalAlignment="Center">
+        <TextBlock Text="Nacrt" VerticalAlignment="Center" FontWeight="SemiBold" Margin="0,0,10,0"/>
+        <ComboBox x:Name="OkDesign" Width="200" Height="34" Margin="0,2,16,2" VerticalAlignment="Center"/>
+        <TextBlock x:Name="OkAccLbl" Text="Boja" VerticalAlignment="Center" Margin="0,0,8,0" Foreground="{DynamicResource MutedBrush}"/>
+        <StackPanel x:Name="OkAccents" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,2,16,2"/>
+        <CheckBox x:Name="OkFonts" Content="Fontovi" IsChecked="True" VerticalAlignment="Center" Margin="0,2,14,2"
+                  ToolTip="Fontovi nacrta (Segoe UI, naslovi u fontu nacrta). Veličina slova ostaje ista."/>
+        <CheckBox x:Name="OkColors" Content="Boje i pozadine" IsChecked="True" VerticalAlignment="Center" Margin="0,2,14,2"/>
+        <CheckBox x:Name="OkLines" Content="Linije i okviri" IsChecked="True" VerticalAlignment="Center" Margin="0,2,18,2"/>
+        <Button x:Name="OkApply" Style="{StaticResource AccentButton}" Height="34" Padding="14,0" Margin="0,2,8,2" Content="Primijeni nacrt na kod"
+                ToolTip="Mijenja samo fontove, boje, linije i pozadine u kodu ispod (polja i položaji ostaju). Ništa se ne upisuje dok ne klikneš Upiši ili Kopiraj."/>
+        <Button x:Name="OkRevert" Height="34" Padding="14,0" Margin="0,2,0,2" Content="Vrati original" ToolTip="Kod kakav je u Pantheonu (sve izmjene u prozoru se poništavaju)"/>
+      </WrapPanel>
+    </Border>
+    <!-- kod | pregled -->
+    <Grid Grid.Row="2" Margin="0,12,0,0">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="*" MinWidth="320"/>
+        <ColumnDefinition Width="10"/>
+        <ColumnDefinition Width="470" MinWidth="300"/>
+      </Grid.ColumnDefinitions>
+      <DockPanel>
+        <Grid DockPanel.Dock="Top" Margin="0,0,0,6">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="Auto"/>
+          </Grid.ColumnDefinitions>
+          <TextBox x:Name="OkFind" Style="{StaticResource SearchBox}" ToolTip="Traži u kodu: Enter = sljedeće, Shift+Enter = prethodno"/>
+          <TextBlock x:Name="OkPos" Grid.Column="1" Margin="12,0,2,0" VerticalAlignment="Center" FontSize="11.5" Foreground="{DynamicResource MutedBrush}"/>
+        </Grid>
+        <TextBlock x:Name="OkCodeHint" DockPanel.Dock="Bottom" Margin="2,6,0,0" FontSize="11.5" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"/>
+        <TextBox x:Name="OkCode" Style="{StaticResource MultiLineBox}" AcceptsTab="True" TextWrapping="NoWrap"
+                 FontFamily="Cascadia Mono, Consolas, Courier New" FontSize="12.5" VerticalContentAlignment="Top"
+                 VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
+      </DockPanel>
+      <GridSplitter Grid.Column="1" Width="10" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" ResizeDirection="Columns"
+                    ResizeBehavior="PreviousAndNext" Background="Transparent" Cursor="SizeWE" Focusable="False"/>
+      <DockPanel Grid.Column="2">
+        <Grid DockPanel.Dock="Top" Margin="0,0,0,6">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="Auto"/>
+          </Grid.ColumnDefinitions>
+          <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+            <TextBlock Text="Pregled" FontWeight="SemiBold" VerticalAlignment="Center"/>
+            <TextBlock x:Name="OkPrevState" Margin="10,0,0,0" FontSize="11.5" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" MaxWidth="250"/>
+          </StackPanel>
+          <StackPanel Grid.Column="1" Orientation="Horizontal">
+            <TextBlock Text="Redova" VerticalAlignment="Center" Margin="0,0,6,0" FontSize="12" Foreground="{DynamicResource MutedBrush}"/>
+            <ComboBox x:Name="OkRows" Width="62" Height="30" Margin="0,0,10,0" ToolTip="Koliko puta se ponavlja traka sa podacima (stavke)"/>
+            <Button x:Name="OkPrevPage" Height="30" MinHeight="30" Width="34" Padding="0" Content="‹" ToolTip="Prethodna strana oblika"/>
+            <TextBlock x:Name="OkPage" Margin="8,0,8,0" VerticalAlignment="Center" FontSize="12"/>
+            <Button x:Name="OkNextPage" Height="30" MinHeight="30" Width="34" Padding="0" Content="›" ToolTip="Sljedeća strana oblika"/>
+          </StackPanel>
+        </Grid>
+        <TextBlock x:Name="OkPrevHint" DockPanel.Dock="Bottom" Margin="2,6,0,0" FontSize="11.5" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"
+                   Text="Dizajn oblika: polja su prikazana kao ‹naziv› (podatke puni Pantheon pri štampi), traka sa stavkama ponovljena. Fontovi kao na ovom računaru."/>
+        <Border CornerRadius="6" Background="#E9EBEE" BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1" ClipToBounds="True">
+          <Grid>
+            <Image x:Name="OkImg" Stretch="Uniform" Margin="12" RenderOptions.BitmapScalingMode="HighQuality"/>
+            <TextBlock x:Name="OkPrevWait" Text="Pripremam pregled..." HorizontalAlignment="Center" VerticalAlignment="Center" Margin="24"
+                       TextWrapping="Wrap" TextAlignment="Center" Foreground="#5F6670" FontSize="12.5"/>
+          </Grid>
+        </Border>
+      </DockPanel>
+    </Grid>
+    <!-- kopija, stanje, dugmad -->
+    <StackPanel Grid.Row="3">
+      <Border x:Name="OkCopyBox" Margin="0,12,0,0" Padding="14,10,14,12" CornerRadius="10" Background="{DynamicResource AccentSoftBrush}" Visibility="Collapsed">
+        <StackPanel>
+          <TextBlock Text="Kopija oblika kao novi oblik" FontWeight="SemiBold"/>
+          <TextBlock x:Name="OkCopyInfo" Margin="0,3,0,8" FontSize="11.5" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"/>
+          <WrapPanel>
+            <StackPanel Margin="0,0,14,0">
+              <TextBlock Text="Nova šifra" Style="{StaticResource Label}"/>
+              <TextBox x:Name="OkCopyCode" Width="90" MaxLength="3" CharacterCasing="Upper"/>
+            </StackPanel>
+            <StackPanel Margin="0,0,14,0">
+              <TextBlock Text="Naziv" Style="{StaticResource Label}"/>
+              <TextBox x:Name="OkCopyName" Width="360" MaxLength="100"/>
+            </StackPanel>
+            <StackPanel VerticalAlignment="Bottom" Margin="0,0,14,2">
+              <CheckBox x:Name="OkCopyLinks" IsChecked="True" Content="Kao original: iste vrste dokumenata i prava korisnika"/>
+              <CheckBox x:Name="OkCopyCode2" IsChecked="True" Margin="0,4,0,0" Content="Sa kodom iz prozora (i nacrtom ako je primijenjen)"/>
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Bottom">
+              <Button x:Name="OkCopyGo" Style="{StaticResource AccentButton}" Height="34" Padding="14,0" Margin="0,0,8,0" Content="Napravi kopiju u Pantheonu"/>
+              <Button x:Name="OkCopyCancel" Height="34" Padding="14,0" Content="Odustani"/>
+            </StackPanel>
+          </WrapPanel>
+        </StackPanel>
+      </Border>
+      <Grid Margin="0,12,0,0">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="*"/>
+          <ColumnDefinition Width="Auto"/>
+        </Grid.ColumnDefinitions>
+        <TextBlock x:Name="OkStatus" VerticalAlignment="Center" TextWrapping="Wrap" FontSize="12" Margin="0,0,12,0"/>
+        <StackPanel Grid.Column="1" Orientation="Horizontal">
+          <Button x:Name="OkSaveFile" Height="38" Padding="14,0" Margin="0,0,8,0" Content="Sačuvaj u fajl..."/>
+          <Button x:Name="OkCopy" Height="38" Padding="14,0" Margin="0,0,8,0" Content="Kopiraj kao novi oblik..."/>
+          <Button x:Name="OkWrite" Style="{StaticResource AccentButton}" Height="38" Padding="16,0" Margin="0,0,8,0" Content="Upiši u Pantheon"
+                  ToolTip="Mijenja ovaj oblik u Pantheonu (trenutni se prije upisa čuva u Rezervne kopije)"/>
+          <Button Height="38" Width="100" Content="Zatvori" IsCancel="True"/>
+        </StackPanel>
+      </Grid>
+    </StackPanel>
+    <!-- Indikator ucitavanja (dok upit traje u pozadini) -->
+    <Border x:Name="LoaderPanel" Grid.RowSpan="20" Grid.ColumnSpan="20" Margin="-20,-14,-20,-16" Background="#40000000"
+            Visibility="Collapsed" Panel.ZIndex="1000">
+      <Border HorizontalAlignment="Center" VerticalAlignment="Center" Padding="26,18" CornerRadius="12"
+              Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1">
+        <StackPanel Orientation="Horizontal">
+          <Grid Width="34" Height="34">
+            <Ellipse Stroke="{DynamicResource ControlStrokeBrush}" StrokeThickness="4"/>
+            <Path x:Name="LoaderArc" Width="34" Height="34" Stroke="{DynamicResource AccentBrush}" StrokeThickness="4"
+                  StrokeStartLineCap="Round" StrokeEndLineCap="Round" Data="M 17,2 A 15,15 0 0 1 32,17" RenderTransformOrigin="0.5,0.5">
+              <Path.RenderTransform>
+                <RotateTransform Angle="0"/>
+              </Path.RenderTransform>
+            </Path>
+          </Grid>
+          <TextBlock x:Name="LoaderText" Text="Učitavam..." Margin="16,0,0,0" VerticalAlignment="Center" FontSize="14"/>
+          <Button x:Name="LoaderCancel" Height="34" Padding="14,0" Margin="22,0,0,0" Content="Prekini" Visibility="Collapsed"/>
+        </StackPanel>
+      </Border>
+    </Border>
+  </Grid>
+</Window>

@@ -11,6 +11,7 @@ FROM dbo.tHE_Move m
     JOIN dbo.tHE_MoveItem mi ON mi.acKey = m.acKey
     LEFT JOIN dbo.tHE_SetItem si ON si.acIdent = mi.acIdent
 WHERE m.adDate >= @od AND m.adDate < @do
+  AND (@fisk = 0 OR ISNULL(m.acFiskPrintNo, '') <> '')                    -- 4.4.0: Fiskalizovan DA (prodato = racun sa fiskalnim brojem)
   AND (@nobj = 0 OR m.acIssuer IN (SELECT o FROM @obj))
   AND (@ncl = 0
        OR si.acClassif IN (SELECT LTRIM(RTRIM(x.i.value('.', 'varchar(60)'))) FROM @cle.nodes('/r/i') x(i))

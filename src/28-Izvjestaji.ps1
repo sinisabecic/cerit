@@ -1095,7 +1095,7 @@ function Update-ORepInfo {
     }
 }
 # verzija serverske skripte koja ide uz ovu verziju Cer IT-a (server\Posalji-Izvjestaje.ps1)
-$RepSrvBundled = [version]'1.40.0'
+$RepSrvBundled = [version]'1.41.0'
 
 # Pokreni job odmah (da se zahtjev ne ceka do sljedeceg kruga). $false + poruka ako ne moze.
 function Start-ORepJob($conn) {
@@ -1239,7 +1239,7 @@ function Show-ORepRule($row, [string]$newType = 'ZALIHE') {   # $row = DataRowVi
                      'RuIdenti', 'RuDtDef', 'RuDtAll', 'RuDtNone', 'RuDtSearch', 'RuDt', 'RuDtCount', 'RuAna', 'RuSumPanel', 'RuSum', 'RuSumDims',
                      'RuZSum', 'RuZSumDims', 'RuObrDates', 'TxtFromRuObr', 'TxtToRuObr',
                      'RuObjPanel', 'RuObjNote', 'RuAnaHint', 'RuObrAna', 'RuObrSum', 'RuObrSumDims', 'RuZAna',
-                     'RuArtCard', 'RuSqlCard', 'RuSql', 'RuSqlRun', 'RuSqlTpl', 'RuSqlInfo', 'RuSqlResTitle', 'RuSqlGrid', 'RuType', 'RuTypeHint', 'RuSqlPeriod',
+                     'RuArtCard', 'RuSqlCard', 'RuSql', 'RuSqlRun', 'RuSqlTpl', 'RuSqlInfo', 'RuSqlResTitle', 'RuSqlGrid', 'RuType', 'RuTypeHint', 'RuFiskBox', 'RuFisk', 'RuFiskInfo', 'RuSqlPeriod',
                      'RuSLayCard', 'RuSLayLayout', 'RuSLayGroupLbl', 'RuSLayGroup', 'RuSLayHint', 'RuSLayPreview', 'RuOLayCard', 'RuOLayLayout', 'RuOLayHint', 'RuOLayPreview',
                      'RuSqlDates', 'TxtFromRuSql', 'TxtToRuSql', 'RuSqlPeriodInfo', 'RuSqlLayout', 'RuSqlGroup', 'RuSqlVal', 'RuSqlTot', 'RuSqlAna', 'RuSqlSum',
                      'RuWatchCard', 'RuWCountBadge', 'RuWCount', 'RuWSearch', 'RuWFind', 'RuWListInfo', 'RuWRemove', 'RuWClear', 'RuWGrid', 'RuWEmpty', 'RuWKlas', 'RuWAkt', 'RuWWeb',
@@ -1327,6 +1327,7 @@ function Show-ORepRule($row, [string]$newType = 'ZALIHE') {   # $row = DataRowVi
     Show-Visible $r.RuZalPanel $zal; Show-Visible $r.RuColsCard $zal; Show-Visible $r.RuSalesCard $sales; Show-Visible $r.RuObrCard $obr
     Show-Visible $r.RuSqlCard $sqlT; Show-Visible $r.RuArtCard (-not $sqlT -and -not $watch); Show-Visible $r.RuWatchCard $watch
     Show-Visible $r.RuFmtCard $false                                          # 3.61.0: izbor formata je u kartici izgleda tabele (Move-ORepFmtPanel)
+    Initialize-ORepFisk $r $parJson                                            # 4.4.0: Fiskalizovan DA
     if (-not $watch) { Initialize-ORepFormat $r $parJson } else { Initialize-ORepTblPick $r $parJson -Watch }      # 3.74.0: izgled tabele i zaglavlje firme i za Prati artikal
     Initialize-ORepDates $r $parJson                                           # 3.67.0: tacni datumi u rasporedu
     if ($watch) {
@@ -1559,7 +1560,39 @@ function Set-ORepSalesType($r, [string]$key) {
     $r.RuSumDims.ToolTip = $(if ($art) { 'Za artikle bez prodaje važe samo osobine artikla (klasifikacija, grupa, podgrupa, brend, proizvođač, dobavljač).' } else { $null })
     Update-ORepSalesMode
     Update-ORepFileName
+    Update-ORepFiskUi $r                                                       # 4.4.0: kvacica vazi samo za neke tipove prodaje
 }
+
+# ---------- 4.4.0: Fiskalizovan DA (acParametri.fiskalizovano, Posalji-Izvjestaje.ps1 1.41.0) ----------
+# Prodato = racun sa fiskalnim brojem (tHE_Move.acFiskPrintNo, kao kolona Fiskal. u Dokumentima). Podrazumijevano ukljuceno i za
+# pravila sacuvana prije 4.4.0 (bez kljuca); iskljuceno = false u acParametri.
+$RepFiskTypes = @('OBRACUN', 'PROD_ARTIKAL', 'PROD_KORISNIK', 'PRATI')
+$RepFiskNeed = [version]'1.41.0'
+function Test-ORepFiskOn($pj) {
+    if ($null -eq $pj) { return $true }
+    $v = $null
+    if ($pj -is [System.Collections.IDictionary]) { if ($pj.Contains('fiskalizovano')) { $v = $pj['fiskalizovano'] } }
+    elseif ($pj.PSObject.Properties['fiskalizovano']) { $v = $pj.fiskalizovano }
+    if ($null -eq $v) { return $true }
+    return -not ($v -eq $false -or @('0', 'false', 'ne', 'no') -contains ([string]$v).Trim().ToLowerInvariant())
+}
+function Initialize-ORepFisk($r, [string]$parJson) {
+    if ($null -eq $r.RuFisk) { return }
+    $p = $null
+    if ($parJson) { try { $p = $parJson | ConvertFrom-Json } catch { $p = $null } }
+    $r.RuFisk.IsChecked = (Test-ORepFiskOn $p)
+    $r.RuFisk.Add_Click({ $rr = $state.RepDlg; if ($null -eq $rr) { return }; Update-ORepFiskUi $rr -Hint })
+    Update-ORepFiskUi $r
+}
+function Update-ORepFiskUi($r, [switch]$Hint) {
+    if ($null -eq $r -or $null -eq $r.RuFiskBox) { return }
+    Show-Visible $r.RuFiskBox ($RepFiskTypes -contains $r.Tip)
+    if ($Hint -and $r.RuFisk.IsChecked -eq $true -and $null -ne $state.RepSrvVer -and $state.RepSrvVer -lt $RepFiskNeed) {
+        Set-Msg $r.RuStatus "Fiskalizovan DA pravi Posalji-Izvjestaje.ps1 $RepFiskNeed - na serveru je $($state.RepSrvVer). Do zamjene skripte broje se i nefiskalizovani dokumenti." 'muted' -NoToast
+    }
+}
+# @fisk za upit u prozoru pravila (provjera): 1 = samo fiskalizovani
+function Get-ORepFiskArg($r) { if ($null -ne $r -and $RepFiskTypes -contains $r.Tip -and $null -ne $r.RuFisk -and $r.RuFisk.IsChecked -eq $true) { return 1 }; return 0 }
 
 # ---------- Izgled Excel tabele za prodaju (3.32.0 / Posalji-Izvjestaje.ps1 1.19.0) ----------
 # acParametri.izgled = GRUPE (svaka grupa svojom bojom, sa redom Ukupno grupe) ili KARTICE (svaka grupa na svom listu, uz list
@@ -1982,8 +2015,9 @@ function Invoke-ORepSalesCheck {
         '@od' = @{ Type = [System.Data.SqlDbType]::DateTime; Value = $per[0] }; '@do' = @{ Type = [System.Data.SqlDbType]::DateTime; Value = $per[1] }
         '@objekti' = (New-OXmlParam $sp.Objekti); '@vrste' = (New-OXmlParam @($sp.VrsteEff))
         '@ncl' = [int]($k.Exact.Count + $k.Pats.Count); '@cle' = (New-OXmlParam $k.Exact); '@clp' = (New-OXmlParam $k.Pats)
-        '@nid' = [int]($ik.Exact.Count + $ik.Pats.Count); '@ide' = (New-OXmlParam $ik.Exact); '@idp' = (New-OXmlParam $ik.Pats) }
-    $perTxt = "$($per[0].ToString('dd.MM.')) - $($per[1].AddDays(-1).ToString('dd.MM.yyyy'))"
+        '@nid' = [int]($ik.Exact.Count + $ik.Pats.Count); '@ide' = (New-OXmlParam $ik.Exact); '@idp' = (New-OXmlParam $ik.Pats)
+        '@fisk' = (Get-ORepFiskArg $r) }                                     # 4.4.0: Fiskalizovan DA (Prodaja po artiklu / korisniku)
+    $perTxt = "$($per[0].ToString('dd.MM.')) - $($per[1].AddDays(-1).ToString('dd.MM.yyyy'))" + $(if ($prm['@fisk'] -eq 1) { ' (fiskalizovani)' } else { '' })
     try {
         if ($sp.Unsold) {
             # zaliha: objekti za zalihu iz podesavanja slanja (kao na serveru); prodaja u bilo kojem objektu
@@ -2176,7 +2210,7 @@ function Invoke-ORepObrCheck {
             '@ncl' = [int]($k.Exact.Count + $k.Pats.Count); '@cle' = (New-OXmlParam $k.Exact); '@clp' = (New-OXmlParam $k.Pats)
             '@ident' = (& $txt 'ident'); '@naziv' = (& $txt 'naziv'); '@klas2' = (& $txt 'klas2'); '@kupac' = (& $txt 'kupac'); '@dob' = (& $txt 'dobavljac')
             '@odj' = (& $txt 'odjeljenje'); '@nos' = (& $txt 'nosilac'); '@odg' = (& $txt 'odgovorna'); '@np' = (& $txt 'nacinPlacanja'); '@pref' = [int]$o.prefiks
-            '@idl' = (New-OXmlParam @(if ($o.Contains('identi')) { $o['identi'] })) } 'table' 300
+            '@idl' = (New-OXmlParam @(if ($o.Contains('identi')) { $o['identi'] })); '@fisk' = (Get-ORepFiskArg $r) } 'table' 300
         $t = $state.ORes.Tables[0].Rows[0]
         $en = [System.Globalization.CultureInfo]::GetCultureInfo('en-US')
         Set-Msg $r.RuCheckInfo ("$($per[0].ToString('dd.MM.')) - $($per[1].AddDays(-1).ToString('dd.MM.yyyy')): dokumenata $(([int]$t['Dokumenata']).ToString('N0', $en)), " +
@@ -4146,6 +4180,7 @@ function Save-ORepRule([switch]$KeepOpen) {      # -KeepOpen: prozor ostaje otvo
     $dts = Get-ORepDateList $r                                                # 3.67.0: tacni datumi (server 1.33.0)
     if ($dts.Bad.Count -gt 0) { Set-Msg $r.RuStatus ('Vrijeme za datum ' + ($dts.Bad -join ', ') + ' mora biti u obliku 07:30 (više vremena odvojenih zarezom).') 'err'; return }
     if ($dts.Items.Count -gt 0) { $pj['datumi'] = $dts.Items }
+    if ($RepFiskTypes -contains $r.Tip -and $null -ne $r.RuFisk) { $pj['fiskalizovano'] = ($r.RuFisk.IsChecked -eq $true) }      # 4.4.0 (server 1.41.0)
     $paramJson = $(if ($pj.Count -gt 0) { $pj | ConvertTo-Json -Compress } else { '' })
     if ($to.Bad.Count -gt 0) { Set-Msg $r.RuStatus ('Neispravne adrese: ' + ($to.Bad -join ', ')) 'err'; [void]$r.To.Input.Focus(); return }
     if ($to.Ok.Count -eq 0) { Set-Msg $r.RuStatus 'Upiši bar jednu adresu primaoca.' 'err'; [void]$r.To.Input.Focus(); return }
