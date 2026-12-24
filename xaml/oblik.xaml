@@ -6,7 +6,8 @@
         TextElement.Foreground="{DynamicResource TextBrush}" UseLayoutRounding="True" SnapsToDevicePixels="True">
   <Window.Resources>__RES__</Window.Resources>
   <!-- Cer IT 4.4.0: oblik ispisa (FastReport XML iz tPA_Reports): kod lijevo, pregled desno (osvjezava se dok kucas), nacrti
-       (fontovi, boje, linije), upis u Pantheon sa rezervnom kopijom i kopija oblika kao original. Kod: 33-Kompanija.ps1 (Show-FrEditor). -->
+       (fontovi, boje, linije), upis u Pantheon sa rezervnom kopijom i kopija oblika kao original. Kod: 33-Kompanija.ps1 (Show-FrEditor).
+       4.5.0: lijevo Kod | Kolone i polja (kvacice, redoslijed, prostor, zbijanje stavke); klik na pregled oznaci polje i njegov tag u kodu. -->
   <Grid Margin="20,14,20,16">
     <Grid.RowDefinitions>
       <RowDefinition Height="Auto"/>
@@ -46,18 +47,75 @@
         <ColumnDefinition Width="470" MinWidth="300"/>
       </Grid.ColumnDefinitions>
       <DockPanel>
-        <Grid DockPanel.Dock="Top" Margin="0,0,0,6">
+        <Grid DockPanel.Dock="Top" Margin="0,0,0,8">
           <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="*"/>
             <ColumnDefinition Width="Auto"/>
+            <ColumnDefinition Width="*"/>
           </Grid.ColumnDefinitions>
-          <TextBox x:Name="OkFind" Style="{StaticResource SearchBox}" ToolTip="Traži u kodu: Enter = sljedeće, Shift+Enter = prethodno"/>
-          <TextBlock x:Name="OkPos" Grid.Column="1" Margin="12,0,2,0" VerticalAlignment="Center" FontSize="11.5" Foreground="{DynamicResource MutedBrush}"/>
+          <Border Style="{StaticResource SegTrack}">
+            <StackPanel Orientation="Horizontal">
+              <RadioButton x:Name="OkTabCode" GroupName="OkTab" Style="{StaticResource SegRadio}" IsChecked="True" Content="Kod (XML)" MinWidth="110"/>
+              <RadioButton x:Name="OkTabCols" GroupName="OkTab" Style="{StaticResource SegRadio}" Content="Kolone i polja" MinWidth="130"
+                           ToolTip="Biraj koje kolone i polja se štampaju, redoslijed kolona i ko dobija oslobođeni prostor - bez kucanja koda"/>
+            </StackPanel>
+          </Border>
+          <TextBlock x:Name="OkTabNote" Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center" FontSize="11.5" TextTrimming="CharacterEllipsis"
+                     Foreground="{DynamicResource MutedBrush}" Text="Klik na polje u pregledu pokazuje njegov tag u kodu."/>
         </Grid>
-        <TextBlock x:Name="OkCodeHint" DockPanel.Dock="Bottom" Margin="2,6,0,0" FontSize="11.5" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"/>
-        <TextBox x:Name="OkCode" Style="{StaticResource MultiLineBox}" AcceptsTab="True" TextWrapping="NoWrap"
-                 FontFamily="Cascadia Mono, Consolas, Courier New" FontSize="12.5" VerticalContentAlignment="Top"
-                 VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
+        <Grid>
+          <DockPanel x:Name="OkCodePanel">
+            <Grid DockPanel.Dock="Top" Margin="0,0,0,6">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+              </Grid.ColumnDefinitions>
+              <TextBox x:Name="OkFind" Style="{StaticResource SearchBox}" ToolTip="Traži u kodu: Enter = sljedeće, Shift+Enter = prethodno"/>
+              <TextBlock x:Name="OkPos" Grid.Column="1" Margin="12,0,2,0" VerticalAlignment="Center" FontSize="11.5" Foreground="{DynamicResource MutedBrush}"/>
+            </Grid>
+            <TextBlock x:Name="OkCodeHint" DockPanel.Dock="Bottom" Margin="2,6,0,0" FontSize="11.5" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"/>
+            <TextBox x:Name="OkCode" Style="{StaticResource MultiLineBox}" AcceptsTab="True" TextWrapping="NoWrap"
+                     FontFamily="Cascadia Mono, Consolas, Courier New" FontSize="12.5" VerticalContentAlignment="Top"
+                     VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
+          </DockPanel>
+          <DockPanel x:Name="OkColsPanel" Visibility="Collapsed">
+            <Border DockPanel.Dock="Top" Padding="12,10" CornerRadius="8" Background="{DynamicResource CardBrush}"
+                    BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1">
+              <StackPanel>
+                <Grid>
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                  </Grid.ColumnDefinitions>
+                  <TextBlock Text="Tabela" VerticalAlignment="Center" FontWeight="SemiBold" Margin="0,0,10,0"/>
+                  <ComboBox x:Name="OkTable" Grid.Column="1" Height="32"
+                            ToolTip="Traka sa podacima čije kolone biraš (stavke dokumenta su obično prve). Druga tabela: prvo Primijeni u kod ili Poništi izbor."/>
+                </Grid>
+                <WrapPanel Margin="0,8,0,0">
+                  <TextBlock Text="Oslobođeni prostor dobija" VerticalAlignment="Center" Margin="0,0,8,0" Foreground="{DynamicResource MutedBrush}"/>
+                  <ComboBox x:Name="OkGive" Width="220" Height="32" Margin="0,2,14,2"
+                            ToolTip="Kad sakriješ kolonu, ova kolona postaje šira za njenu širinu (kolone između se pomjere). Ili ostaje prazan prostor."/>
+                  <CheckBox x:Name="OkSqueeze" IsChecked="True" VerticalAlignment="Center" Margin="0,2,0,2" Content="Zatvori prazan prostor u stavci"
+                            ToolTip="Kad sakriješ red ispod stavke (npr. opis ili sliku): ono ispod se podigne i stavka postane niža"/>
+                </WrapPanel>
+              </StackPanel>
+            </Border>
+            <Grid DockPanel.Dock="Bottom" Margin="0,8,0,0">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+              </Grid.ColumnDefinitions>
+              <TextBlock x:Name="OkColsState" VerticalAlignment="Center" TextWrapping="Wrap" FontSize="11.5" Margin="0,0,10,0" Foreground="{DynamicResource MutedBrush}"/>
+              <StackPanel Grid.Column="1" Orientation="Horizontal">
+                <Button x:Name="OkColsReset" Height="34" Padding="12,0" Margin="0,0,8,0" Content="Poništi izbor"/>
+                <Button x:Name="OkColsApply" Style="{StaticResource AccentButton}" Height="34" Padding="14,0" Content="Primijeni u kod"
+                        ToolTip="Upisuje izbor u kod (Visible, Left, Width, Top, Height). U Pantheonu ništa dok ne klikneš Upiši ili Kopiraj."/>
+              </StackPanel>
+            </Grid>
+            <ScrollViewer x:Name="OkColsScroll" Margin="0,8,0,0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+              <StackPanel x:Name="OkColsList" Margin="0,0,6,0"/>
+            </ScrollViewer>
+          </DockPanel>
+        </Grid>
       </DockPanel>
       <GridSplitter Grid.Column="1" Width="10" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" ResizeDirection="Columns"
                     ResizeBehavior="PreviousAndNext" Background="Transparent" Cursor="SizeWE" Focusable="False"/>
@@ -80,10 +138,15 @@
           </StackPanel>
         </Grid>
         <TextBlock x:Name="OkPrevHint" DockPanel.Dock="Bottom" Margin="2,6,0,0" FontSize="11.5" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"
-                   Text="Dizajn oblika: polja su prikazana kao ‹naziv› (podatke puni Pantheon pri štampi), traka sa stavkama ponovljena. Fontovi kao na ovom računaru."/>
+                   Text="Dizajn oblika: polja su prikazana kao ‹naziv› (podatke puni Pantheon pri štampi), traka sa stavkama ponovljena. Klik na polje = tag u kodu."/>
         <Border CornerRadius="6" Background="#E9EBEE" BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1" ClipToBounds="True">
           <Grid>
-            <Image x:Name="OkImg" Stretch="Uniform" Margin="12" RenderOptions.BitmapScalingMode="HighQuality"/>
+            <Grid x:Name="OkImgHost" Margin="12" HorizontalAlignment="Center" VerticalAlignment="Center">
+              <Image x:Name="OkImg" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" Cursor="Hand"
+                     ToolTip="Klik na polje: ime, traka, podatak i tag u kodu"/>
+              <Border x:Name="OkHit" HorizontalAlignment="Left" VerticalAlignment="Top" BorderThickness="2" CornerRadius="2" IsHitTestVisible="False"
+                      BorderBrush="{DynamicResource AccentBrush}" Background="#22F7931D" Visibility="Collapsed"/>
+            </Grid>
             <TextBlock x:Name="OkPrevWait" Text="Pripremam pregled..." HorizontalAlignment="Center" VerticalAlignment="Center" Margin="24"
                        TextWrapping="Wrap" TextAlignment="Center" Foreground="#5F6670" FontSize="12.5"/>
           </Grid>

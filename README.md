@@ -62,7 +62,7 @@ CerIT\
 | `30-Podesavanja.ps1` | 924 | Podešavanja (config.ini) i izgled; vrh prozora i Da li ste znali? (4.2.0); zauzeće fajlova zanimljivosti i zaglavlje menija u boji vrha (4.3.0). |
 | `31-Sifarnici.ps1` | 355 | Šifarnici: Korisnici, Objekti, Kupci, Kontakt osobe, SQL prijave (pregled, kolone, izmjena označenih); telefoni u pretrazi u bilo kom zapisu (3.46.0). |
 | `32-Sifarnici-stavka.ps1` | 2782 | Prozor stavke šifarnika: pregled i izmjena sa provjerama; Korisnici: novi korisnik, aktiviraj / deaktiviraj, obriši (3.46.0); Kontakt osobe: nova kontakt osoba; SQL prijave: forma (3.47.0), izmjena naziva prijave (3.56.0), novo korisničko ime korisnika Pantheona (3.57.0); SQL prijave: uloge u bazi i na serveru kvačicama; Kupci: novi kupac, obriši; Kontakt osobe: obriši (3.48.0); Kupci: nova šifra kupca sa svim vezama (3.59.0). |
-| `33-Kompanija.ps1` | 1870 | Kompanija: vlastita firma, zaglavlje ispisa, oblici ispisa, sva polja; oblici ispisa - pregled FastReport oblika, nacrti 2027, uređivač XML-a sa pregledom uživo, upis i kopija kao original (4.4.0). |
+| `33-Kompanija.ps1` | 2535 | Kompanija: vlastita firma, zaglavlje ispisa, oblici ispisa, sva polja; oblici ispisa - pregled FastReport oblika, nacrti 2027, uređivač XML-a sa pregledom uživo, upis i kopija kao original (4.4.0); kartica Kolone i polja (kolone, redovi i trake ispod stavke, redoslijed, prostor, niža stavka) i klik na pregled = tag u kodu (4.5.0). |
 | `34-Podaci.ps1` | 784 | Problemi i Kontakti u bazi: konekcija, upis, uvoz (XML), Excel, PDF, meniji (Popup), šabloni, e-mail. |
 | `35-Problemi.ps1` | 434 | Problemi i rješenja (dbo._CerIT_Problemi): pretraga, dijalog, uvoz sa ključem, meniji. |
 | `36-Kontakti.ps1` | 550 | Kontakti (dbo._CerIT_Kontakti): pretraga, filteri, dijalog, uvoz sa ključem po broju, meniji. |
@@ -407,6 +407,15 @@ ponovljene, podnožje na dnu; izrazi `[x."polje"]` kao `‹polje›`). `Get-FrRo
 (`Set-FrAttrs`: regex po `Name`, ostatak teksta netaknut; dvaput isti nacrt = isti kod). `Copy-FrDbReport`: kolone iz
 `sys.columns` (bez identity / izračunatih), `INSERT ... SELECT ... WHERE NOT EXISTS` za tPA_Reports, tPA_ReportDocType,
 tPA_ReportsUserSecurity i tPA_ReportsUserGroupSecurity, svaki korak za sebe (bez transakcije). Prozor: `xaml\oblik.xaml`.
+
+Kolone i polja (33, 4.5.0): `Get-FrTables` - za svaku traku sa podacima zaglavlje (najbliža TfrxHeader iznad, inače najveća grupa
+natpisa u traci iznad), podnožje (TfrxFooter ispod); kolona = objekti prvog reda trake (preklapanje > 50 %) + natpisi i zbirovi koji
+je pokrivaju (>= 40 %), okomite linije uz desnu ivicu ili unutar kolone; redovi ispod stavke = ostali objekti trake; trake ispod
+stavke = Child lanac. `Convert-FrColumns` (izbor `@{ Hide; Order; Give; Squeeze }`): kolone se slažu od lijeve ivice tabele sa
+svojim širinama i razmacima (bez izbora = isti tekst), sakrivene u ovoj sesiji ispadaju iz reda i njihova širina ide koloni `Give`,
+zadnja kolona doseže do desne ivice; zbijanje briše pojaseve trake koje su zauzimali samo upravo sakriveni redovi (`Merge-FrSpans`).
+Sve kroz `Set-FrAttrs`. Klik: `Write-FrObject` puni `$p.Hits` (stoti dio inca), `Find-FrHit` bira najmanji objekat pod tačkom,
+`Get-FrTagRange` nalazi oznaku po `Name`. `Get-FrSqlField` čita `sqlexp('select polje from tabela ...')`.
 
 Fiskalizovan DA (28 i server, 4.4.0 / 1.41.0): `acParametri.fiskalizovano` (bez ključa = DA), `@fisk` u `$sqlSales`, `$sqlUnsold`,
 `$sqlObracun`, `$sqlWatch` i u provjerama (`RepSalesCheck.sql`, `RepUnsoldCheck.sql`, `RepObrCheck.sql`): `ISNULL(m.acFiskPrintNo, '') <> ''`.

@@ -2,6 +2,18 @@
 
 Svaka verzija je opisana i u zaglavlju aplikacije (`src/00-Zaglavlje.ps1`). Najnovija je prva.
 
+## 4.5.0
+
+- **Oblici ispisa → Pregled i uređivanje: kartica *Kolone i polja*** (lijevo, pored *Kod (XML)*): biraš šta se štampa bez kucanja koda.
+  - **Kolone tabele** (lijevo → desno): kvačica za svaku kolonu. Kolona je natpis u zaglavlju tabele, podatak u stavci i zbir ispod, ako postoji. Uz svaku kolonu piše polje (npr. `‹acCode›` = dobavljačeva šifra), tagovi i širina. **Strelice** mijenjaju redoslijed.
+  - **Oslobođeni prostor dobija**: kad sakriješ kolonu, izabrana kolona (podrazumijevano najšira, obično *Naziv*) postaje šira za njenu širinu, a kolone između se pomjere. Zaglavlje tabele ostaje bez rupe, a desna ivica tabele ostaje na mjestu. Može i *niko* (ostaje prazan prostor).
+  - **Redovi ispod stavke**: polja u istoj traci ispod prvog reda (npr. **opis artikla**, dobavljač, slika artikla). **Zatvori prazan prostor u stavci**: kad ih sakriješ, ono ispod se podigne i stavka postane niža.
+  - **Trake ispod stavke** (npr. napomena, tehnološki postupak, serijski broj): sakriva se traka i polja u njoj. Ako traku uključi Pantheon ili skripta oblika, polja ostaju sakrivena.
+  - Pregled desno prikazuje izbor odmah, a **Primijeni u kod** ga upisuje u kod. Mijenjaju se samo atributi `Visible`, `Left`, `Width`, `Top` i `Height`, a ostatak koda ostaje bajt po bajt. Sakriveno ostaje u kodu kao `Visible="False"`: skripta oblika i Pantheon i dalje nalaze polje po imenu, a kvačica ga vraća. **Poništi izbor** briše izbor koji još nije u kodu.
+- **Klik na pregled pokazuje tag**: izabrano polje dobija okvir, ispod piše ime, vrsta, podatak (npr. *Memo21 · ‹acdescr› = opis artikla (SQL iz tHE_SetItem) · traka Detail (stavke) · kod: red 61*), a tag je označen u kodu. Dugme `</>` u spisku kolona prebacuje na kod sa označenim tagom.
+- **Pregled - tačni nazivi polja**: `sqlexp('select acDescr from tHE_SetItem ...')` se prikazuje kao `‹acDescr›` (do sada kao `‹acIdent›`, zadnje polje u izrazu), a izraz sa više polja kao npr. `‹PZAPLACILO/anQty›`. Natpisi sa *AutoWidth* se ne skraćuju, a RTF polje pokazuje svoj podatak (npr. `‹acNote›`).
+- **Upiši u Pantheon** i **Kopiraj** prvo traže da izabrani nacrt i izbor kolona budu u kodu. Do sada se upisivao kod bez nacrta koji je bio samo u pregledu. Zatvaranje prozora pita i za izbor kolona koji nije primijenjen.
+
 ## 4.4.1
 
 - **Oblici ispisa - Kopiraj kao novi oblik**: kopija se nije pravila nego je javljala *Failed to convert parameter value from a Object[] to a Byte[]* (definicija oblika se predavala bazi kao lista, a ne kao niz bajtova). Ispravljeno. U Pantheonu tada **ništa nije upisano**: greška nastaje prije upisa. Test sada provjerava baš tu vrstu podatka.

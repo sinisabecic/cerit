@@ -1,6 +1,6 @@
 ﻿<#
     Cer IT - alati za Pantheon ERP (CEROVO): Pokreni SSMS, Sesije i odjava, Negativne zalihe, Operacije, Sifarnici,
-    Podesavanja   -   WPF / macOS izgled   -   4.4.1
+    Podesavanja   -   WPF / macOS izgled   -   4.5.0
 
     - Sva podesavanja su u config.ini pored skripte (ili pored .exe-a): licenca, nalog, lozinka,
       server/baza, putanja SSMS-a, kolone i boje tabele Sesije, putanja audit loga.
@@ -43,6 +43,12 @@
     Pokrenut u Windows PowerShellu 5.1 sam se ponovo pokrene u pwsh.exe 7.6 (ako je instaliran), inace poruka sa uputstvom.
 
     Istorija:
+    4.5.0  - Oblici ispisa - uredjivac: kartica Kolone i polja (kvacice za kolone tabele, redove ispod stavke i trake ispod
+             stavke; redoslijed kolona strelicama; oslobodjeni prostor dobija izabrana kolona, npr. Naziv; Zatvori prazan prostor
+             = niza stavka) sa pregledom odmah i Primijeni u kod (Visible / Left / Width / Top / Height, ostatak koda bajt po bajt).
+             Klik na pregled oznaci polje, kaze ime, traku i podatak i oznaci njegov tag u kodu. Pregled: sqlexp('select acDescr
+             ...') i izrazi sa vise polja kao <acDescr> / <x/y> (ranije <acIdent>), AutoWidth natpisi cijeli, RTF sa poljem.
+             Upis i kopija traze da nacrt / izbor kolona prvo budu u kodu.
     4.4.1  - Oblici ispisa: Kopiraj kao novi oblik javljao "Failed to convert parameter value from a Object[] to a Byte[]" i nije
              pravio kopiju (niz bajtova je prolazio kroz $(...)); funkcije sa bajtovima vracaju byte[] (brze, i za slike u pregledu).
     4.4.0  - Kompanija - Oblici ispisa: pregled izabranog FastReport oblika (dizajn prve strane), prozor Pregled i uredjivanje sa
