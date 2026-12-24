@@ -891,14 +891,14 @@ function ConvertFrom-FrBytes([byte[]]$b) {
 function ConvertTo-FrBytes([string]$t, $enc) {
     if ($enc.Mode -eq 'LATIN1') {
         foreach ($ch in $t.ToCharArray()) { if ([int]$ch -gt 255) { return $null } }
-        return [System.Text.Encoding]::GetEncoding(28591).GetBytes($t)
+        return , [System.Text.Encoding]::GetEncoding(28591).GetBytes($t)      # zarez: niz bajtova ostaje byte[] (ne Object[])
     }
     $u = (New-Object System.Text.UTF8Encoding($false)).GetBytes($t)
-    if (-not $enc.Bom) { return $u }
+    if (-not $enc.Bom) { return , $u }
     $o = New-Object byte[] ($u.Length + 3)
     $o[0] = 0xEF; $o[1] = 0xBB; $o[2] = 0xBF
     [Array]::Copy($u, 0, $o, 3, $u.Length)
-    return $o
+    return , $o
 }
 function ConvertFrom-FrAttrText([string]$v, [bool]$utf8, [string]$mode) {
     $hi = $false
@@ -980,7 +980,7 @@ function Get-FrPicture([string]$hex) {
                ($b[$i] -eq 0x42 -and $b[$i + 1] -eq 0x4D -and $i + 14 -lt $b.Length -and $b[$i + 6] -eq 0 -and $b[$i + 7] -eq 0) -or
                ($b[$i] -eq 0xD7 -and $b[$i + 1] -eq 0xCD -and $b[$i + 2] -eq 0xC6 -and $b[$i + 3] -eq 0x9A) -or
                ($b[$i] -eq 0x01 -and $b[$i + 1] -eq 0 -and $b[$i + 2] -eq 0 -and $b[$i + 3] -eq 0 -and $i + 44 -lt $b.Length -and $b[$i + 40] -eq 0x20 -and $b[$i + 41] -eq 0x45 -and $b[$i + 42] -eq 0x4D -and $b[$i + 43] -eq 0x46))
-        if ($ok) { $o = New-Object byte[] ($b.Length - $i); [Array]::Copy($b, $i, $o, 0, $o.Length); return $o }
+        if ($ok) { $o = New-Object byte[] ($b.Length - $i); [Array]::Copy($b, $i, $o, 0, $o.Length); return , $o }
     }
     return $null
 }
@@ -1470,8 +1470,10 @@ function Copy-FrDbReport($conn, [string]$src, [string]$new, [string]$name, $byte
     $m = @{ acReport = '@new'; acName = '@name'; anDefault = '0' }
     foreach ($k in $who.Keys) { $m[$k] = $who[$k] }
     if ($null -ne $bytes) { $m['acReportData'] = '@data' }
+    $dataVal = $null                                                           # 4.4.1: dodjela, ne $(...) - inace niz bajtova postane Object[]
+    if ($null -ne $bytes) { $dataVal = [byte[]]$bytes }
     $prm = @{ '@src' = (New-OVarchar $src 3); '@new' = (New-OVarchar $new 3); '@name' = (New-OVarchar $name 100)
-              '@data' = @{ Type = [System.Data.SqlDbType]::VarBinary; Size = -1; Value = $(if ($null -ne $bytes) { [byte[]]$bytes } else { $null }) } }
+              '@data' = @{ Type = [System.Data.SqlDbType]::VarBinary; Size = -1; Value = $dataVal } }
     try {
         Invoke-OSql $conn ('SET NOCOUNT ON; ' + $uid + (& $build 'tPA_Reports' $m 'r.acReport = @src' 'z.acReport = @new')) $prm 'scalar' 120
         Invoke-OSql $conn 'SET NOCOUNT ON; SELECT anQId FROM dbo.tPA_Reports WHERE acReport = @new;' @{ '@new' = (New-OVarchar $new 3) } 'scalar' 60

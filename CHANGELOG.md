@@ -2,6 +2,11 @@
 
 Svaka verzija je opisana i u zaglavlju aplikacije (`src/00-Zaglavlje.ps1`). Najnovija je prva.
 
+## 4.4.1
+
+- **Oblici ispisa - Kopiraj kao novi oblik**: kopija se nije pravila nego je javljala *Failed to convert parameter value from a Object[] to a Byte[]* (definicija oblika se predavala bazi kao lista, a ne kao niz bajtova). Ispravljeno. U Pantheonu tada **ništa nije upisano**: greška nastaje prije upisa. Test sada provjerava baš tu vrstu podatka.
+- Kod oblika i slike u pregledu idu kao niz bajtova bez usputnog pretvaranja, pa su pregled, upis i čuvanje u fajl malo brži.
+
 ## 4.4.0
 
 - **Kompanija → Oblici ispisa: pregled, nacrti i uređivanje Pantheonovih oblika (FastReport).**
