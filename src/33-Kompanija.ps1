@@ -1975,14 +1975,21 @@ function Get-FrFitBase($o, [int]$nl) {
     }
     return $r
 }
-# koliko piksela vise treba donjem redu (stari -> novi font / velicina) i cime se to daje:
+# koliko piksela vise treba donjem redu (stari -> novi font / velicina) i cime se to daje. 4.8.1: racuna se prema donjoj ivici polja
+# (H - GapY): polje kojem novi font jos staje se ne dira (vece slovo u dovoljno visokom polju ostaje na sredini, u ravni sa susjedima);
+# ako i staro slovo vec prelazi ivicu, novo ne smije preci vise od starog.
 #   rastezanje (visinu racuna FastReport: redova x (slovo + LineSpacing)) i vaBottom - razmak redova; vaCenter, jedan red - razmak redova
 #   (tekst se podigne); inace visina polja (vaCenter: na obje strane). Traka raste ako polje izadje iz nje. $null = nista ne treba.
 function Get-FrFitFix($o, $b, $f0, $f1) {
-    $E0 = $f0.E; $E1 = $f1.E; $n = [int]$f0.NL
-    if ($f1.Stretch -or $f1.VA -eq 'vaBottom') { $dl = ($f1.C - 1) * $E1 - ($f0.C - 1) * $E0 }
-    elseif ($f1.VA -eq 'vaCenter') { $dl = ($n - 2) / 2.0 * ($E1 - $E0) + $f1.C * $E1 - $f0.C * $E0 }
-    else { $dl = ($n - 1) * ($E1 - $E0) + $f1.C * $E1 - $f0.C * $E0 }
+    $E1 = $f1.E; $n = [int]$f0.NL
+    $over = {                                                                   # koliko celija zadnjeg reda prelazi donju ivicu (> 0 = sijece se)
+        param($f)
+        $P = $f.E + $f.LS
+        if ($f.Stretch) { return $f.C * $f.E - $P }                             # rastezanje: visina = redova x (slovo + razmak) + 2 x GapY
+        $y0 = $(switch ($f.VA) { 'vaCenter' { ($o.H - $n * $P) / 2 } 'vaBottom' { $o.H - $f.GY - $n * $P } default { $f.GY } })
+        return $y0 + ($n - 1) * $P + $f.C * $f.E - ($o.H - $f.GY)
+    }
+    $dl = (& $over $f1) - [Math]::Max(0.0, (& $over $f0))
     if ($dl -le 0.3) { return $null }
     $d = [Math]::Ceiling($dl * 4) / 4
     $fmt = { param([double]$v) ([Math]::Round($v, 2)).ToString('0.##', $FrInv) }

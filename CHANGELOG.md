@@ -2,6 +2,10 @@
 
 Svaka verzija je opisana i u zaglavlju aplikacije (`src/00-Zaglavlje.ps1`). Najnovija je prva.
 
+## 4.8.1
+
+- **Tekst se ne siječe** (zamjena fonta, Stil polja, nacrt): 4.8.0 je polju davala prostor za svaku razliku između starog i novog fonta, pa je i natpis kojem je veličina samo povećana (npr. *Datum*, *PDV broj* sa 6 na 8 pt u polju od 14–15 px) dobijao veći razmak redova - tekst se podigao i više nije bio u ravni sa svojom vrijednošću. Sada se računa prema donjoj ivici polja: polje kojem novi font ili veličina još staje se ne dira; ako ne staje, dobija tačno onoliko koliko prelazi (a ako je i staro slovo prelazilo ivicu, novo ne smije preći više od starog).
+
 ## 4.8.0
 
 - **Oblici ispisa → uređivač → kartica Stil polja**: izgled izabranih polja bez kucanja koda - font, veličina (poeni), podebljano / obično, kurziv, podvlačenje, boja slova, pozadina (ili bez pozadine), vodoravno i okomito poravnanje, okvir (bez, oko polja, linija dolje / gore, gore i dolje, lijevo i desno), boja i debljina okvira i linije, format broja (cijeli, 2 / 3 / 4 decimale, bez tačke) i datuma, prikaz nule, prikaži / sakrij. Polja se biraju u spisku: **kolone tabele** (svi natpisi, sve stavke, sav zbir, pa svaka kolona; *Dio kolone* bira natpis, stavku ili zbir), **redovi i trake ispod stavke** i **sva polja po trakama** (sva polja trake ili jedno). Pretraga po tekstu, imenu i fontu (bez obzira na č / ć / š / ž / đ). Klik na polje u pregledu ga izabere, Ctrl + klik dodaje ili makne. *Trenutno* pokazuje stil izabranih polja, *Primijeni* upisuje samo stvarne promjene, *Vrati prethodno* vraća kod od prije zadnjeg stila (do 20 koraka). Polje sa fontom trake dobija svoj font; simbol i barkod fontovi se ne diraju.
