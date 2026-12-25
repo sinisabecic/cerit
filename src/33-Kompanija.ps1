@@ -1661,7 +1661,8 @@ function Convert-FrDesign([string]$text, $rep, [string]$designId, [string]$accen
             if ($opt.Lines -and $null -ne $u.Typ) { & $frame $n ([int]$u.Typ) $(if ($u.FC) { & $mapc $u.FC } else { '#000000' }) $(if ($u.FW -gt 0) { $u.FW } else { 1 }) }
         }
         $res = Set-FrAttrs $text $ed
-        return @{ Text = $res.Text; Count = $res.Count; Stats = $stats }
+        $fx = $(if ($opt.Fonts -and $res.Count -gt 0) { Repair-FrTextFit $text $res.Text $rep.Mode $rep } else { @{ Text = $res.Text; Count = 0 } })     # 4.8.0
+        return @{ Text = $fx.Text; Count = $res.Count; Stats = $stats; Fit = $fx.Count }
     }
     foreach ($n in $roles.Keys) {
         $o = $byName[$n]; if ($null -eq $o) { continue }
@@ -1736,7 +1737,8 @@ function Convert-FrDesign([string]$text, $rep, [string]$designId, [string]$accen
         }
     }
     $res = Set-FrAttrs $text $ed
-    return @{ Text = $res.Text; Count = $res.Count; Stats = $stats }
+    $fx = $(if ($opt.Fonts -and $res.Count -gt 0) { Repair-FrTextFit $text $res.Text $rep.Mode $rep } else { @{ Text = $res.Text; Count = 0 } })         # 4.8.0: tekst se ne sijece
+    return @{ Text = $fx.Text; Count = $res.Count; Stats = $stats; Fit = $fx.Count }
 }
 # ---------- 4.7.0: nacrt iz koda oblika (fontovi, boje i linije po ulozi polja) ----------
 $FrDesignRoles = @('TITLE', 'NAME', 'HEAD', 'DATA', 'TOTAL', 'GRAND', 'BOX', 'OTHER')
@@ -1895,8 +1897,8 @@ function Get-FrFontUse([string]$text) {
     return @(@($c.Keys | Sort-Object @{ Expression = { $c[$_] }; Descending = $true }, @{ Expression = { $_ } }) | ForEach-Object { @{ Name = $nm[$_]; Count = $c[$_]; Skip = ($nm[$_] -match $FrFontSkipRx) } })
 }
 # zamjena fonta: $from = ime fonta ili '*' (svi fontovi teksta, bez simbola i barkoda); velicina i debljina ostaju.
-# Vraca @{ Text; Count; Rtf } (Rtf = RTF polja: njihov font je u samom RTF-u i ne mijenja se)
-function Convert-FrFontSwap([string]$text, [string]$from, [string]$to) {
+# Vraca @{ Text; Count; Rtf; Fit; FitBands } (Rtf = RTF polja: njihov font je u samom RTF-u i ne mijenja se; Fit = polja kojima je data visina, 4.8.0)
+function Convert-FrFontSwap([string]$text, [string]$from, [string]$to, [bool]$fit = $false, [string]$mode = 'UTF8') {
     $cnt = @{ N = 0 }
     $toX = [System.Security.SecurityElement]::Escape($to.Trim())
     $out = [regex]::Replace($text, '(\sFont\.Name\s*=\s*")([^"]*)(")', [System.Text.RegularExpressions.MatchEvaluator] {
@@ -1907,7 +1909,293 @@ function Convert-FrFontSwap([string]$text, [string]$from, [string]$to) {
         $cnt.N++
         return $m.Groups[1].Value + $toX + $m.Groups[3].Value
     })
-    return @{ Text = $out; Count = $cnt.N; Rtf = ([regex]::Matches($text, '<TfrxRichView\s')).Count }
+    $res = @{ Text = $out; Count = $cnt.N; Rtf = ([regex]::Matches($text, '<TfrxRichView\s')).Count; Fit = 0; FitBands = 0 }
+    if ($fit -and $cnt.N -gt 0) { $fx = Repair-FrTextFit $text $out $mode; $res.Text = $fx.Text; $res.Fit = $fx.Count; $res.FitBands = $fx.Bands }   # 4.8.0
+    return $res
+}
+# ---------- 4.8.0: tekst se ne sijece kad se promijeni font ili velicina ----------
+# FastReport (VCL) razmice redove za visinu slova + LineSpacing (isto za svaki font), a slova crta od vrha reda punom celijom fonta
+# (winAscent + winDescent). Font sa visom celijom (Segoe UI 1,33 visine slova, Tahoma 1,21, Arial 1,12) zato spusti tekst i odsijece donji
+# dio zadnjeg reda (g, j, p, y). Popravka je relativna: polje dobija onoliko prostora koliko novi font / velicina trazi vise od starog.
+# Celija fonta: na Windowsu iz samog fonta (GDI+), inace iz tabele (winAscent, winDescent, jedinica po slovu).
+$FrFontCells = @{ 'segoe ui' = @(2210, 514, 2048); 'tahoma' = @(2049, 423, 2048); 'arial' = @(1854, 434, 2048); 'verdana' = @(2059, 430, 2048)
+                  'calibri' = @(1950, 550, 2048); 'times new roman' = @(1825, 443, 2048); 'georgia' = @(1878, 449, 2048); 'trebuchet ms' = @(1923, 455, 2048)
+                  'courier new' = @(1705, 615, 2048); 'microsoft sans serif' = @(1888, 430, 2048) }
+$FrCellCache = @{}
+function Get-FrFontCell([string]$name) {
+    $k = $name.Trim().ToLowerInvariant(); if (-not $k) { $k = 'arial' }
+    if ($FrCellCache.ContainsKey($k)) { return $FrCellCache[$k] }
+    $r = $null
+    try {
+        $ff = New-Object System.Drawing.FontFamily($name.Trim())
+        try {
+            $fs = [System.Drawing.FontStyle]::Regular; if (-not $ff.IsStyleAvailable($fs)) { $fs = [System.Drawing.FontStyle]::Bold }
+            $em = [double]$ff.GetEmHeight($fs); $a = [double]$ff.GetCellAscent($fs); $d = [double]$ff.GetCellDescent($fs)
+            if ($em -gt 0 -and $a -gt 0) { $r = @{ A = $a / $em; C = ($a + $d) / $em; Src = 'font' } }
+        } finally { $ff.Dispose() }
+    } catch { $r = $null }
+    if ($null -eq $r) {
+        $t = $k -replace '\s+(semibold|semilight|light|bold|black|condensed|narrow)$', ''
+        $v = $(if ($FrFontCells.ContainsKey($k)) { $FrFontCells[$k] } elseif ($FrFontCells.ContainsKey($t)) { $FrFontCells[$t] } else { $null })
+        $r = $(if ($null -ne $v) { @{ A = $v[0] / $v[2]; C = ($v[0] + $v[1]) / $v[2]; Src = 'tabela' } } else { @{ A = 0.95; C = 1.2; Src = 'procjena' } })
+    }
+    $FrCellCache[$k] = $r
+    return $r
+}
+# visina slova u pikselima kako je stampa FastReport: Font.Height (px) -> cijeli tipografski poeni (MulDiv) -> px
+function Get-FrEmPx([double]$h) {
+    $pt = [Math]::Round([Math]::Abs($h) * 0.75, [MidpointRounding]::AwayFromZero); if ($pt -lt 1) { $pt = 1 }
+    return $pt * 4.0 / 3.0
+}
+# font objekta kako je zapisan (ime, Font.Height, Font.Style, Font.Color); bez Font.* - font trake / strane. Src = element sa fontom
+function Get-FrFontRaw($el) {
+    $src = $el
+    while ($null -ne $src -and $src -is [System.Xml.XmlElement] -and -not $src.HasAttribute('Font.Name') -and -not $src.HasAttribute('Font.Height')) { $src = $src.ParentNode }
+    if ($null -eq $src -or $src -isnot [System.Xml.XmlElement]) { $src = $el }
+    $n = $src.GetAttribute('Font.Name'); if (-not $n) { $n = 'Arial' }
+    $sv = $src.GetAttribute('Font.Style'); $s = 0
+    if (-not [int]::TryParse($sv, [ref]$s)) { $s = 0; if ($sv -match 'fsBold') { $s += 1 }; if ($sv -match 'fsItalic') { $s += 2 }; if ($sv -match 'fsUnderline') { $s += 4 }; if ($sv -match 'fsStrikeOut') { $s += 8 } }
+    return @{ Name = $n; H = (Get-FrNum $src 'Font.Height' -13); Style = $s; Color = $src.GetAttribute('Font.Color'); Charset = $src.GetAttribute('Font.Charset'); Src = $src }
+}
+# osnova za racun visine: font, visina slova, celija, razmak redova, poravnanje, rastezanje i broj redova (NL; 0 = procijeni iz polja)
+function Get-FrFitBase($o, [int]$nl) {
+    $el = $o.El; $f = Get-FrFontRaw $el; $cell = Get-FrFontCell $f.Name
+    $E = Get-FrEmPx $f.H
+    $ls = Get-FrNum $el 'LineSpacing' 2; $gy = Get-FrNum $el 'GapY' 1
+    $va = $el.GetAttribute('VAlign'); if (-not $va) { $va = 'vaTop' }
+    $r = @{ Name = $f.Name; E = $E; A = $cell.A; C = $cell.C; LS = $ls; GY = $gy; VA = $va; Stretch = ($el.GetAttribute('StretchMode') -eq 'smActualHeight'); NL = $nl }
+    if ($nl -le 0) {
+        $cap = [Math]::Max(1, [int][Math]::Floor(($o.H - 2 * $gy + $ls) / ($E + $ls) + 0.1))
+        $t = [string]$o.Text
+        if ($t.Trim() -and $t -notmatch '\[') {
+            $avail = [Math]::Max(4.0, $o.W - 2 * (Get-FrNum $el 'GapX' 2)); $n = 0
+            foreach ($ln in ($t -split "`r`n|`n|`r")) { $w = $ln.Length * 0.55 * $E; $n += $(if ($o.Wrap -and $w -gt $avail) { [int][Math]::Ceiling($w / $avail) } else { 1 }) }
+            $r.NL = [Math]::Min($cap, [Math]::Max(1, $n))
+        } elseif ($va -eq 'vaTop') { $r.NL = $cap } else { $r.NL = 1 }
+    }
+    return $r
+}
+# koliko piksela vise treba donjem redu (stari -> novi font / velicina) i cime se to daje:
+#   rastezanje (visinu racuna FastReport: redova x (slovo + LineSpacing)) i vaBottom - razmak redova; vaCenter, jedan red - razmak redova
+#   (tekst se podigne); inace visina polja (vaCenter: na obje strane). Traka raste ako polje izadje iz nje. $null = nista ne treba.
+function Get-FrFitFix($o, $b, $f0, $f1) {
+    $E0 = $f0.E; $E1 = $f1.E; $n = [int]$f0.NL
+    if ($f1.Stretch -or $f1.VA -eq 'vaBottom') { $dl = ($f1.C - 1) * $E1 - ($f0.C - 1) * $E0 }
+    elseif ($f1.VA -eq 'vaCenter') { $dl = ($n - 2) / 2.0 * ($E1 - $E0) + $f1.C * $E1 - $f0.C * $E0 }
+    else { $dl = ($n - 1) * ($E1 - $E0) + $f1.C * $E1 - $f0.C * $E0 }
+    if ($dl -le 0.3) { return $null }
+    $d = [Math]::Ceiling($dl * 4) / 4
+    $fmt = { param([double]$v) ([Math]::Round($v, 2)).ToString('0.##', $FrInv) }
+    $a = [ordered]@{}; $bandH = 0.0; $kind = 'H'
+    if ($f1.Stretch -or $f1.VA -eq 'vaBottom') { $a['LineSpacing'] = & $fmt ($f1.LS + $d); $kind = 'LS' }
+    elseif ($f1.VA -eq 'vaCenter') {
+        $ls2 = $f1.LS + 2 * $d
+        $y0 = ($o.H - $E1 - $ls2) / 2
+        if ($n -eq 1 -and $y0 + ($f1.A - 0.75) * $E1 -ge -0.25) { $a['LineSpacing'] = & $fmt $ls2; $kind = 'LS' }
+        else {
+            $t = $o.T - $d; $h = $o.H + 2 * $d
+            if ($t -lt 0) { $t = 0.0 }
+            $a['Top'] = & $fmt $t; $a['Height'] = & $fmt $h
+            if ($t + $h -gt $b.Height + 0.01) { $bandH = $t + $h }
+        }
+    } else {
+        $h = $o.H + $d; $a['Height'] = & $fmt $h
+        if ($o.T + $h -gt $b.Height + 0.01) { $bandH = $o.T + $h }
+    }
+    return @{ Attrs = $a; Band = $bandH; Kind = $kind; D = $d }
+}
+# poslije promjene fonta / velicine: polja kojima je promijenjen font dobiju prostor koji im treba. @{ Text; Count; Bands; Names }
+function Repair-FrTextFit([string]$oldText, [string]$newText, [string]$mode = 'UTF8', $oldRep = $null) {
+    $none = @{ Text = $newText; Count = 0; Bands = 0; Names = @() }
+    $r0 = $(if ($null -ne $oldRep -and $oldRep.Ok) { $oldRep } else { Read-FrReport $oldText $mode })
+    if (-not $r0.Ok) { return $none }
+    $r1 = Read-FrReport $newText $mode
+    if (-not $r1.Ok) { return $none }
+    $old = @{}
+    foreach ($pg in $r0.Pages) { foreach ($b in $pg.Bands) { foreach ($o in $b.Objs) { if ($o.Kind -eq 'MEMO' -and $o.Name) { $old[$o.Name] = $o } } } }
+    $ed = @{}; $names = New-Object System.Collections.ArrayList; $bands = @{}
+    foreach ($pg in $r1.Pages) {
+        foreach ($b in $pg.Bands) {
+            foreach ($o in $b.Objs) {
+                if ($o.Kind -ne 'MEMO' -or -not $o.Name -or -not $old.ContainsKey($o.Name) -or $o.Rot -ne 0) { continue }
+                $f0 = Get-FrFitBase $old[$o.Name] 0
+                $f1 = Get-FrFitBase $o $f0.NL
+                if ($f0.Name -ieq $f1.Name -and [Math]::Abs($f0.E - $f1.E) -lt 0.01) { continue }
+                if ($f1.Name -match $FrFontSkipRx) { continue }
+                $fx = Get-FrFitFix $o $b $f0 $f1
+                if ($null -eq $fx) { continue }
+                $ed[$o.Name] = $fx.Attrs; [void]$names.Add($o.Name)
+                if ($fx.Band -gt 0 -and $b.Name) { $bh = [Math]::Ceiling($fx.Band * 4) / 4; if (-not $bands.ContainsKey($b.Name) -or $bands[$b.Name] -lt $bh) { $bands[$b.Name] = $bh } }
+            }
+        }
+    }
+    foreach ($bn in @($bands.Keys)) { $ed[$bn] = [ordered]@{ Height = ([Math]::Round($bands[$bn], 2)).ToString('0.##', $FrInv) } }
+    if ($ed.Count -eq 0) { return $none }
+    $res = Set-FrAttrs $newText $ed
+    return @{ Text = $res.Text; Count = $names.Count; Bands = $bands.Count; Names = @($names) }
+}
+
+# ---------- 4.8.0: stil polja (kolone, redovi ispod stavke i sva ostala polja) ----------
+# $st: Font; Size (poeni, 0 = bez promjene); Bold / Italic / Under ($null = bez promjene, $true, $false); Color / Fill / FrameColor ('#RRGGBB',
+# '' = bez promjene; Fill 'none' = bez pozadine); HA (haLeft...); VA (vaTop...); Frame (none, all, bottom, top, tb, lr); FrameW (0 = bez promjene);
+# Format (text, int, n2, n3, n4, f2, date, datetime); Zeros ($true = nula se ne prikazuje); Visible. Mijenjaju se samo atributi izabranih polja.
+$FrStyleFormats = [ordered]@{ text = @('fkText', ''); int = @('fkNumeric', '#,##0'); n2 = @('fkNumeric', '#,##0.00'); n3 = @('fkNumeric', '#,##0.000')
+                              n4 = @('fkNumeric', '#,##0.0000'); f2 = @('fkNumeric', '0.00'); date = @('fkDateTime', 'dd.mm.yyyy'); datetime = @('fkDateTime', 'dd.mm.yyyy hh:nn') }
+$FrFrameTyps = @{ none = 0; all = 15; bottom = 8; top = 4; tb = 12; lr = 3 }
+function Convert-FrStyle([string]$text, $names, $st, [bool]$fit = $true, [string]$mode = 'UTF8') {
+    $rep = Read-FrReport $text $mode
+    if (-not $rep.Ok) { return @{ Ok = $false; Err = $rep.Err; Text = $text; Count = 0; Skip = 0; Fit = 0; FitBands = 0 } }
+    $want = @{}; foreach ($n in @($names)) { if ($n) { $want[[string]$n] = $true } }
+    $ed = @{}; $skip = 0; $curEl = $null
+    $set = {                                                                    # samo stvarna promjena (ista vrijednost se ne broji)
+        param($n, $a, $v)
+        if ($null -ne $curEl -and $curEl.HasAttribute($a) -and $curEl.GetAttribute($a) -ceq [string]$v) { return }
+        if (-not $ed.ContainsKey($n)) { $ed[$n] = [ordered]@{} }; $ed[$n][$a] = [string]$v
+    }
+    $fmt = { param([double]$v) ([Math]::Round($v, 2)).ToString('0.##', $FrInv) }
+    $fillOk = ($text.Contains('Fill.BackColor='))
+    $fontChg = ($st.Font -or $st.Size -gt 0 -or $null -ne $st.Bold -or $null -ne $st.Italic -or $null -ne $st.Under -or $st.Color)
+    foreach ($pg in $rep.Pages) {
+        foreach ($b in $pg.Bands) {
+            foreach ($o in $b.Objs) {
+                if (-not $o.Name -or -not $want.ContainsKey($o.Name)) { continue }
+                $n = $o.Name; $el = $o.El; $curEl = $el
+                $isText = ($o.Kind -eq 'MEMO' -or ($o.Kind -eq 'OTHER' -and $el.HasAttribute('Font.Name')))
+                if ($isText -and $fontChg) {
+                    $fr = Get-FrFontRaw $el
+                    $sym = ($fr.Name -match $FrFontSkipRx)
+                    if ($sym -and ($st.Font -or $st.Size -gt 0)) { $skip++ }
+                    if ($el.GetAttribute('ParentFont') -ne 'False') {           # font trake: objekat dobija svoj font (inace se izmjena ne vidi)
+                        & $set $n 'ParentFont' 'False'
+                        foreach ($fa in @('Font.Charset', 'Font.Color', 'Font.Height', 'Font.Name', 'Font.Style')) { if (-not $el.HasAttribute($fa) -and $fr.Src.HasAttribute($fa)) { & $set $n $fa $fr.Src.GetAttribute($fa) } }
+                    }
+                    if ($st.Font -and -not $sym) { & $set $n 'Font.Name' $st.Font }
+                    if ($st.Size -gt 0 -and -not $sym) { & $set $n 'Font.Height' ([string](-[int][Math]::Round($st.Size * 96.0 / 72.0, [MidpointRounding]::AwayFromZero))) }
+                    if ($null -ne $st.Bold -or $null -ne $st.Italic -or $null -ne $st.Under) {
+                        $s = [int]$fr.Style
+                        foreach ($p in @(@($st.Bold, 1), @($st.Italic, 2), @($st.Under, 4))) { if ($null -ne $p[0]) { if ($p[0]) { $s = $s -bor $p[1] } else { $s = $s -band (-bnot $p[1]) } } }
+                        & $set $n 'Font.Style' $s
+                    }
+                    if ($st.Color) { & $set $n 'Font.Color' (ConvertTo-FrColor $st.Color) }
+                }
+                if ($isText) {
+                    if ($st.HA) { & $set $n 'HAlign' $st.HA }
+                    if ($st.VA) { & $set $n 'VAlign' $st.VA }
+                    if ($st.Format -and $FrStyleFormats.Contains([string]$st.Format)) {
+                        $f = $FrStyleFormats[[string]$st.Format]
+                        & $set $n 'DisplayFormat.Kind' $f[0]; & $set $n 'DisplayFormat.FormatStr' $f[1]
+                        if ($f[0] -eq 'fkNumeric') { & $set $n 'DisplayFormat.DecimalSeparator' ',' }
+                    }
+                    if ($null -ne $st.Zeros) { & $set $n 'HideZeros' $(if ($st.Zeros) { 'True' } else { 'False' }) }
+                }
+                if ($st.Fill -and $o.Kind -ne 'LINE') {
+                    $v = $(if ($st.Fill -eq 'none') { '536870911' } else { ConvertTo-FrColor $st.Fill })
+                    if ($o.Kind -eq 'SHAPE' -or $fillOk) { & $set $n 'Fill.BackColor' $v }
+                    if ($o.Kind -ne 'SHAPE') { & $set $n 'Color' $v }
+                }
+                if ($st.Frame -and $FrFrameTyps.ContainsKey([string]$st.Frame) -and @('MEMO', 'OTHER', 'PIC', 'BAR') -contains $o.Kind) { & $set $n 'Frame.Typ' ([string]$FrFrameTyps[[string]$st.Frame]) }
+                if ($st.FrameColor) { & $set $n 'Frame.Color' (ConvertTo-FrColor $st.FrameColor) }
+                if ($st.FrameW -gt 0) { & $set $n 'Frame.Width' (& $fmt $st.FrameW) }
+                if ($null -ne $st.Visible) { & $set $n 'Visible' $(if ($st.Visible) { 'True' } else { 'False' }) }
+            }
+        }
+    }
+    if ($ed.Count -eq 0) { return @{ Ok = $true; Text = $text; Count = 0; Skip = $skip; Fit = 0; FitBands = 0 } }
+    $res = Set-FrAttrs $text $ed
+    $out = @{ Ok = $true; Text = $res.Text; Count = $ed.Count; Skip = $skip; Fit = 0; FitBands = 0 }
+    if ($fit -and ($st.Font -or $st.Size -gt 0)) { $fx = Repair-FrTextFit $text $res.Text $mode $rep; $out.Text = $fx.Text; $out.Fit = $fx.Count; $out.FitBands = $fx.Bands }
+    return $out
+}
+# trenutni stil izabranih polja (za natpis "Trenutno: ..."): ista vrijednost ili "razlicito"
+function Get-FrStyleNow($rep, $names) {
+    $want = @{}; foreach ($n in @($names)) { if ($n) { $want[[string]$n] = $true } }
+    $v = @{ F = @(); S = @(); B = @(); C = @(); Fi = @(); HA = @(); VA = @(); Fr = @(); Fm = @() }; $k = @{ T = 0; L = 0; O = 0 }
+    foreach ($pg in $rep.Pages) {
+        foreach ($b in $pg.Bands) {
+            foreach ($o in $b.Objs) {
+                if (-not $o.Name -or -not $want.ContainsKey($o.Name)) { continue }
+                if ($o.Kind -ne 'MEMO') { if ($o.Kind -eq 'LINE') { $k.L++ } else { $k.O++ }; continue }
+                $k.T++
+                $fr = Get-FrFontRaw $o.El
+                $v.F += $fr.Name; $v.S += [string][Math]::Round([Math]::Abs($fr.H) * 0.75, [MidpointRounding]::AwayFromZero)
+                $v.B += $(if ($fr.Style -band 1) { 'podebljano' } else { 'obično' })
+                $c = ConvertFrom-FrColor $fr.Color '#000000'; $v.C += $(if ($c) { $c } else { '#000000' })
+                $v.Fi += $(if ($o.Fill) { $o.Fill } else { 'bez pozadine' })
+                $v.HA += @{ haLeft = 'lijevo'; haCenter = 'centar'; haRight = 'desno'; haBlock = 'obostrano'; '' = 'lijevo' }[[string]$o.HA]
+                $v.VA += @{ vaTop = 'gore'; vaCenter = 'sredina'; vaBottom = 'dolje'; '' = 'gore' }[[string]$o.VA]
+                $v.Fr += $(switch ([int]$o.Typ) { 0 { 'bez okvira' } 15 { 'okvir' } 8 { 'linija dolje' } 4 { 'linija gore' } 12 { 'gore i dolje' } default { "okvir $($o.Typ)" } })
+                $fs = $o.El.GetAttribute('DisplayFormat.FormatStr'); $v.Fm += $(if ($fs) { "format $fs" } else { 'bez formata' })
+            }
+        }
+    }
+    $bits = @()
+    if ($k.T -gt 0) {
+        $one = { param($list, [string]$pre, [string]$suf, [string]$dif) $u = @($list | Select-Object -Unique); if ($u.Count -eq 1) { return $pre + [string]$u[0] + $suf }; return "$dif ($($u.Count))" }
+        $bits += (& $one $v.F '' '' 'font različit'); $bits += (& $one $v.S '' ' pt' 'veličina različita'); $bits += (& $one $v.B '' '' 'debljina različita')
+        $bits += (& $one $v.C 'boja ' '' 'boja različita'); $bits += ((& $one $v.Fi '' '' 'pozadina različita') -replace '^#', 'pozadina #')
+        $bits += (& $one $v.HA '' '' 'vodoravno različito'); $bits += (& $one $v.VA '' '' 'okomito različito')
+        $bits += (& $one $v.Fr '' '' 'okvir različit'); $bits += (& $one $v.Fm '' '' 'format različit')
+    }
+    $cnt = @(); if ($k.T) { $cnt += "teksta $($k.T)" }; if ($k.L) { $cnt += "linija $($k.L)" }; if ($k.O) { $cnt += "ostalo $($k.O)" }
+    return @{ Count = $k.T + $k.L + $k.O; Kinds = ($cnt -join ', '); Text = ($bits -join ' · ') }
+}
+function Get-FrBandKind([string]$type) {
+    switch -Wildcard ($type) {
+        'TfrxMasterData' { return 'stavke' } 'TfrxDetailData' { return 'podstavke' } 'TfrxHeader' { return 'zaglavlje tabele' } 'TfrxPageHeader' { return 'vrh strane' }
+        'TfrxPageFooter' { return 'dno strane' } 'TfrxReportTitle' { return 'naslov' } 'TfrxReportSummary' { return 'zbir na kraju' } 'TfrxChild' { return 'traka ispod' }
+        'TfrxFooter' { return 'podnožje tabele' } 'TfrxGroupHeader' { return 'zaglavlje grupe' } 'TfrxGroupFooter' { return 'podnožje grupe' }
+        default { return ($type -replace '^Tfrx', '') }
+    }
+}
+# sta se moze izabrati za stil: kolone tabele (svi natpisi / stavke / zbir, pa svaka kolona), redovi i trake ispod stavke, pa sva polja po trakama.
+# @( @{ Title; Hint; Items = @( @{ Key; Title; Sub; Names; H; D; F } ) } )
+function Get-FrStyleTargets($rep, $tab) {
+    $secs = New-Object System.Collections.ArrayList
+    $script = [string]$rep.Script
+    $nm = { param($objs) return @($objs | Where-Object { $_.Name } | ForEach-Object { [string]$_.Name }) }
+    if ($null -ne $tab) {
+        $it = New-Object System.Collections.ArrayList
+        $aH = @(); $aD = @(); $aF = @()
+        foreach ($c in $tab.Cols) { $aH += @(& $nm $c.Heads); $aD += @(& $nm $c.Data); $aF += @(& $nm $c.Foot) }
+        if ($aH.Count) { [void]$it.Add(@{ Key = 'g:H'; Title = 'Natpisi svih kolona'; Sub = "zaglavlje tabele · $($aH.Count) polja"; Names = $aH }) }
+        if ($aD.Count) { [void]$it.Add(@{ Key = 'g:D'; Title = 'Stavke - sve kolone'; Sub = "prvi red stavke · $($aD.Count) polja"; Names = $aD }) }
+        if ($aF.Count) { [void]$it.Add(@{ Key = 'g:F'; Title = 'Zbir ispod svih kolona'; Sub = "podnožje tabele · $($aF.Count) polja"; Names = $aF }) }
+        foreach ($c in $tab.Cols) {
+            $h = @(& $nm $c.Heads); $d = @(& $nm $c.Data); $f = @(& $nm $c.Foot)
+            $sub = @(); if ($h.Count) { $sub += "natpis $($h -join ', ')" }; if ($d.Count) { $sub += "stavka $($d -join ', ')" }; if ($f.Count) { $sub += "zbir $($f -join ', ')" }
+            [void]$it.Add(@{ Key = 'c:' + $c.Id; Title = "Kolona: $($c.Title)"; Sub = ($sub -join ' · '); Names = @($h + $d + $f); H = $h; D = $d; F = $f })
+        }
+        [void]$secs.Add(@{ Title = 'Kolone tabele'; Hint = 'Natpis u zaglavlju, podatak u stavci i zbir ispod. "Dio kolone" bira šta od toga dobija stil.'; Items = $it })
+        $it2 = New-Object System.Collections.ArrayList
+        foreach ($r in $tab.Rows) {
+            $ttl = $(if ($r.Desc) { $r.Desc } else { $r.Label })
+            [void]$it2.Add(@{ Key = 'r:' + $r.Id; Title = $ttl; Sub = "red ispod stavke · $($r.Id)"; Names = @([string]$r.Id) })
+        }
+        foreach ($k in $tab.Kids) {
+            $kn = @(& $nm @($k.B.Objs | Where-Object { $_.Kind -ne 'LINE' }))
+            if ($kn.Count -eq 0) { continue }
+            [void]$it2.Add(@{ Key = 'k:' + $k.Id; Title = "Traka $($k.Id)"; Sub = "$($k.Label) · $($kn.Count) polja"; Names = $kn })
+        }
+        if ($it2.Count) { [void]$secs.Add(@{ Title = 'Redovi ispod stavke'; Hint = 'Polja ispod prvog reda stavke i trake koje se štampaju poslije svake stavke.'; Items = $it2 }) }
+    }
+    foreach ($pg in $rep.Pages) {
+        foreach ($b in @($pg.Bands | Sort-Object { $_.Top })) {
+            $objs = @($b.Objs | Where-Object { $_.Name })
+            if ($objs.Count -eq 0) { continue }
+            $it = New-Object System.Collections.ArrayList
+            [void]$it.Add(@{ Key = 'b:' + $b.Name; Title = 'Sva polja u traci'; Sub = "$($objs.Count) objekata"; Names = @(& $nm $objs) })
+            foreach ($o in @($objs | Sort-Object { $_.T }, { $_.L })) {
+                $fi = Get-FrFieldInfo $o $script
+                $ttl = $(if ($fi.Desc) { "$($fi.Label) = $($fi.Desc)" } else { $fi.Label })
+                $sub = $o.Name
+                if ($o.Kind -eq 'MEMO') { $fr = Get-FrFontRaw $o.El; $sub += " · $($fr.Name) $([Math]::Round([Math]::Abs($fr.H) * 0.75, [MidpointRounding]::AwayFromZero)) pt$(if ($fr.Style -band 1) { ' podebljano' })" }
+                if (-not $o.Visible) { $sub += ' · sakriveno' }
+                [void]$it.Add(@{ Key = 'o:' + $o.Name; Title = $ttl; Sub = $sub; Names = @([string]$o.Name) })
+            }
+            [void]$secs.Add(@{ Title = "Traka $($b.Name) · $(Get-FrBandKind $b.Type)$(if (-not $b.Visible) { ' · sakrivena' })"; Hint = ''; Items = $it; Band = $true })
+        }
+    }
+    return , $secs
 }
 # atributi u oznakama po imenu: $ed = @{ Ime = ordered @{ Atribut = vrijednost } }; ostatak teksta ostaje bajt po bajt
 function Set-FrAttrs([string]$text, $ed) {
@@ -2598,11 +2886,15 @@ function Show-FrEditor([string]$code) {
                      'OkColsScroll', 'OkColsList', 'OkImgHost', 'OkHit', 'OkFontLbl', 'OkFont',
                      'OkTabAna', 'OkAnaPanel', 'OkAnaScore', 'OkAnaLevel', 'OkAnaSum', 'OkAnaMetrics', 'OkAnaNote', 'OkAnaScroll', 'OkAnaList',
                      'OkSaveDesign', 'OkDelDesign', 'OkFontFrom', 'OkFontTo', 'OkFontSwap', 'OkFontNote', 'OkFindLayer', 'OkFindMark', 'OkPrevErr',
-                     'OkDesignBox', 'OkDesignInfo', 'OkDesignName', 'OkDesignGo', 'OkDesignCancel', 'OkRename')) { $e[$n] = $w.FindName($n) }
+                     'OkDesignBox', 'OkDesignInfo', 'OkDesignName', 'OkDesignGo', 'OkDesignCancel', 'OkRename',
+                     'OkFontFit', 'OkTabStyle', 'OkStylePanel', 'OkStFont', 'OkStSize', 'OkStBold', 'OkStItalic', 'OkStUnder', 'OkStColor', 'OkStFill', 'OkStHA', 'OkStVA',
+                     'OkStVis', 'OkStFrame', 'OkStFrameColor', 'OkStFrameW', 'OkStFormat', 'OkStZeros', 'OkStFit', 'OkStNow', 'OkStState', 'OkStReset', 'OkStUndo',
+                     'OkStApply', 'OkStFind', 'OkStPart', 'OkStNone', 'OkStScroll', 'OkStList')) { $e[$n] = $w.FindName($n) }
     $state.FrEd = $e
     Reset-FrCols $e                                                             # 4.5.0: Kolone i polja
     $e.Model = $null; $e.TabKey = ''; $e.ColRows = @{}; $e.HitName = ''; $e.Hits = $null; $e.Filling = $false; $e.AnaText = $null; $e.Ana = $null
     $e.FindHit = $null; $e.FontText = $null; $e.NewDesign = $null                  # 4.7.0
+    $e.StSel = $null; $e.StUndo = New-Object System.Collections.ArrayList; $e.StBuilt = $null; $e.StRows = @{}; $e.StChecks = @{}; $e.StItems = @{}; $e.StObjKey = @{}; $e.StMark = $null   # 4.8.0
     Update-FrEdHeader $e
     $e.OkCode.IsInactiveSelectionHighlightEnabled = $true
     try {                                                                       # 4.7.0: oznaka se vidi i kad je fokus u polju za pretragu
@@ -2634,6 +2926,7 @@ function Show-FrEditor([string]$code) {
     foreach ($fn in (Get-PrnFontList $true)) { [void]$e.OkFontTo.Items.Add($fn) }    # 4.7.0: zamjena fonta u kodu
     $e.OkFontTo.Text = 'Segoe UI'
     Update-FrFontList $e
+    Initialize-FrStyleUi $e; $e.StSel = @{}                                     # 4.8.0: Stil polja
     foreach ($k in @(1, 3, 5, 10)) { [void]$e.OkRows.Items.Add([string]$k) }
     $e.OkRows.SelectedIndex = 1
     Update-FrEdDesignUi $e
@@ -2666,6 +2959,7 @@ function Show-FrEditor([string]$code) {
         $x = $state.FrEd
         if ($x.OkCode.Text -ne $x.Orig -and -not (Show-Confirm $x.Win 'Vrati original' 'Vratiti kod kakav je u Pantheonu? Izmjene u prozoru se poništavaju.' 'Vrati' $true)) { return }
         $x.OkDesign.SelectedIndex = 0; $x.Pending = $false; Reset-FrCols $x; $x.OkCode.Text = $x.Orig; Update-FrColsPending $x
+        $x.StUndo.Clear(); $x.OkStUndo.IsEnabled = $false
         Set-Msg $x.OkStatus 'Vraćen kod kakav je u Pantheonu.' 'muted' -NoToast
     })
     $e.OkFind.Add_KeyDown({
@@ -2699,6 +2993,7 @@ function Show-FrEditor([string]$code) {
     $e.OkTabCode.Add_Checked({
         $x = $state.FrEd; if ($null -eq $x) { return }
         Show-FrEdTab $x 'code'
+        if (-not $x.ColsPending) { $x.OkTabNote.Text = 'Klik na polje u pregledu pokazuje njegov tag u kodu.' }      # 4.8.0: natpis Stila polja ne ostaje
         if ($x.HitName) { Invoke-Later $x.Win { $y = $state.FrEd; if ($null -ne $y -and $y.HitName) { [void](Show-FrEdTag $y $y.HitName $false) } } }
     })
     $e.OkTabCols.Add_Checked({
@@ -2707,6 +3002,19 @@ function Show-FrEditor([string]$code) {
         Update-FrColsModel $x; Build-FrColsList $x; Update-FrColsPending $x
     })
     $e.OkTabAna.Add_Checked({ $x = $state.FrEd; if ($null -eq $x) { return }; Show-FrEdTab $x 'ana'; Update-FrAna $x })   # 4.6.0
+    # 4.8.0: Stil polja
+    $e.OkTabStyle.Add_Checked({ $x = $state.FrEd; if ($null -eq $x) { return }; Show-FrEdTab $x 'style'; Update-FrStyleTab $x })
+    foreach ($cb in @($e.OkStFont, $e.OkStSize, $e.OkStBold, $e.OkStItalic, $e.OkStUnder, $e.OkStColor, $e.OkStFill, $e.OkStHA, $e.OkStVA, $e.OkStVis,
+                      $e.OkStFrame, $e.OkStFrameColor, $e.OkStFrameW, $e.OkStFormat, $e.OkStZeros)) {
+        $cb.Add_SelectionChanged({ $x = $state.FrEd; if ($null -ne $x) { Update-FrStState $x } })
+        if ($cb.IsEditable) { $cb.AddHandler([System.Windows.Controls.Primitives.TextBoxBase]::TextChangedEvent, [System.Windows.Controls.TextChangedEventHandler] { param($s, $ev) $x = $state.FrEd; if ($null -ne $x) { Update-FrStState $x } }) }
+    }
+    $e.OkStPart.Add_SelectionChanged({ $x = $state.FrEd; if ($null -ne $x -and $null -ne $x.StSel) { Update-FrStSel $x } })
+    $e.OkStFind.Add_TextChanged({ $x = $state.FrEd; if ($null -ne $x) { Update-FrStFilter $x } })
+    $e.OkStNone.Add_Click({ Clear-FrStPick $state.FrEd })
+    $e.OkStReset.Add_Click({ Reset-FrStOpts $state.FrEd })
+    $e.OkStApply.Add_Click({ Invoke-FrStyleApply $state.FrEd })
+    $e.OkStUndo.Add_Click({ Undo-FrStyle $state.FrEd })
     $e.OkTable.Add_SelectionChanged({
         $x = $state.FrEd; if ($null -eq $x -or $x.Filling -or $null -eq $x.Model -or $x.OkTable.SelectedIndex -lt 0) { return }
         $x.TabKey = $x.Model.Tabs[$x.OkTable.SelectedIndex].Key
@@ -2882,7 +3190,7 @@ function Invoke-FrEdApply($e) {
     $st = (@($cv.Stats.Keys | Sort-Object | ForEach-Object {
         $lbl = @{ TITLE = 'naslov'; NAME = 'naziv'; HEAD = 'zaglavlje kolona'; DATA = 'stavke'; TOTAL = 'zbir'; GRAND = 'za plaćanje'; BOX = 'okviri'; OTHER = 'ostali tekst'; LINE = 'linije i oblici' }[$_]
         "$lbl $($cv.Stats[$_])" }) -join ', ')
-    Set-Msg $e.OkStatus "Nacrt $((Get-PrnDesigns)[$e.Design].Naziv) je u kodu: izmijenjeno $($cv.Count) objekata ($st). U Pantheonu ništa nije promijenjeno dok ne klikneš Upiši ili Kopiraj." 'ok' -NoToast
+    Set-Msg $e.OkStatus "Nacrt $((Get-PrnDesigns)[$e.Design].Naziv) je u kodu: izmijenjeno $($cv.Count) objekata ($st)$(if ($cv.Fit) { "; tekst se ne siječe - prilagođeno $($cv.Fit) polja" }). U Pantheonu ništa nije promijenjeno dok ne klikneš Upiši ili Kopiraj." 'ok' -NoToast
     Request-FrEdPreview $e 10
 }
 function Find-FrEdText($e, [bool]$back) {
@@ -2974,7 +3282,7 @@ function Invoke-FrFontSwap($e) {
     $from = $(if ($e.OkFontFrom.SelectedIndex -ge 0) { [string]$e.FontFromIds[$e.OkFontFrom.SelectedIndex] } else { '*' })
     $rep = Read-FrReport $e.OkCode.Text $e.Db.Enc.Mode
     if (-not $rep.Ok) { Set-Msg $e.OkStatus "Font se ne može zamijeniti dok kod nije ispravan: $($rep.Err)" 'err'; return }
-    $cv = Convert-FrFontSwap $e.OkCode.Text $from $to
+    $cv = Convert-FrFontSwap $e.OkCode.Text $from $to ($e.OkFontFit.IsChecked -eq $true) $e.Db.Enc.Mode
     if ($cv.Count -eq 0) { Set-Msg $e.OkStatus "Nema šta da se zamijeni: $(if ($from -eq '*') { 'svi fontovi teksta su već' } else { "font $from nije u kodu ili je već" }) $to." 'muted' -NoToast; return }
     $e.Busy = $true
     try { $e.OkCode.Text = $cv.Text } finally { $e.Busy = $false }
@@ -2982,6 +3290,7 @@ function Invoke-FrFontSwap($e) {
     $inst = $true
     try { $ic = New-Object System.Drawing.Text.InstalledFontCollection; $inst = (@($ic.Families | Where-Object { $_.Name -ieq $to }).Count -gt 0); $ic.Dispose() } catch { $inst = $true }
     Set-Msg $e.OkStatus ("Font u kodu: $(if ($from -eq '*') { 'svi fontovi teksta' } else { $from }) -> $to u $($cv.Count) $(if ($cv.Count -eq 1) { 'polju' } else { 'polja' })." +
+        $(if ($cv.Fit) { " Tekst se ne siječe: visina ili razmak redova prilagođeni kod $($cv.Fit) polja$(if ($cv.FitBands) { " (trake više: $($cv.FitBands))" })." } else { '' }) +
         $(if ($cv.Rtf) { " RTF polja ($($cv.Rtf)) zadržavaju svoj font (on je u samom RTF tekstu)." } else { '' }) +
         $(if (-not $inst) { " Font $to nije instaliran na ovom računaru - pregled i Pantheon ga zamjenjuju drugim." } else { '' }) +
         ' U Pantheonu ništa nije promijenjeno dok ne klikneš Upiši ili Kopiraj.') $(if ($inst) { 'ok' } else { 'err' }) -NoToast
@@ -3033,6 +3342,7 @@ function Remove-FrEdOwnDesign($e) {
 # ---------- 4.6.0: kartica Analiza u uredjivacu ----------
 function Show-FrEdTab($e, [string]$which) {
     Show-Visible $e.OkCodePanel ($which -eq 'code'); Show-Visible $e.OkColsPanel ($which -eq 'cols'); Show-Visible $e.OkAnaPanel ($which -eq 'ana')
+    Show-Visible $e.OkStylePanel ($which -eq 'style')                           # 4.8.0
 }
 function Update-FrAna($e, [bool]$force = $false) {
     if ($null -eq $e) { return }
@@ -3380,6 +3690,7 @@ function Select-FrEdObject($e, [string]$name, [bool]$fromPreview) {
     Update-FrEdHit $e
     if (-not $name) { Set-FrColRowMark $e ''; Set-Msg $e.OkStatus 'Na tom mjestu pregleda nema polja.' 'muted' -NoToast; return }
     Set-FrColRowMark $e $name
+    if ($e.OkTabStyle.IsChecked -eq $true) { Select-FrStObject $e $name ($fromPreview -and [bool]([System.Windows.Input.Keyboard]::Modifiers -band [System.Windows.Input.ModifierKeys]::Control)) }   # 4.8.0
     $rep = $(if ($null -ne $e.HitRep) { $e.HitRep } else { Read-FrReport $e.OkCode.Text $e.Db.Enc.Mode })
     $info = $(if ($rep.Ok) { Get-FrObjByName $rep $name } else { $null })
     $r = Show-FrEdTag $e $name $false
@@ -3391,8 +3702,7 @@ function Select-FrEdObject($e, [string]$name, [bool]$fromPreview) {
             $d = $fi.Label; if ($fi.Desc -and $fi.Desc -ne $fi.Label) { $d += " = $($fi.Desc)" }; if ($fi.Src -like 'SQL*') { $d += " ($($fi.Src))" }
             $bits += $d
         }
-        $bk = $(switch -Wildcard ($info.B.Type) { 'TfrxMasterData' { 'stavke' } 'TfrxDetailData' { 'podstavke' } 'TfrxHeader' { 'zaglavlje tabele' } 'TfrxPageHeader' { 'vrh strane' } 'TfrxPageFooter' { 'dno strane' }
-                                                 'TfrxReportTitle' { 'naslov' } 'TfrxReportSummary' { 'zbir na kraju' } 'TfrxChild' { 'traka ispod' } 'TfrxFooter' { 'podnožje tabele' } default { $info.B.Type -replace '^Tfrx', '' } })
+        $bk = Get-FrBandKind $info.B.Type
         if ($null -ne $info.O) { $bits += "traka $($info.B.Name) ($bk)" }
     }
     if ($null -ne $r) { $bits += "kod: red $($r.Line)" }
@@ -3411,6 +3721,267 @@ function Update-FrEdHit($e) {
     $e.OkHit.Margin = New-Object System.Windows.Thickness($l, $t, 0, 0)
     $e.OkHit.Width = [Math]::Max(6, [Math]::Min($aw - $l, $h.W * $f + 4)); $e.OkHit.Height = [Math]::Max(6, [Math]::Min($ah - $t, $h.H * $f + 4))
     $e.OkHit.Visibility = 'Visible'
+}
+# ---------- 4.8.0: kartica Stil polja (izbor polja + izgled koji dobijaju) ----------
+$FrStNo = '(bez promjene)'
+$FrStHA = @('', 'haLeft', 'haCenter', 'haRight', 'haBlock'); $FrStVA = @('', 'vaTop', 'vaCenter', 'vaBottom')
+$FrStFrames = @('', 'none', 'all', 'bottom', 'top', 'tb', 'lr'); $FrStFmts = @('', 'text', 'int', 'n2', 'n3', 'n4', 'f2', 'date', 'datetime')
+# boje koje oblik vec koristi (najcesce prve; bez crne, bijele i providne)
+function Get-FrDocColors([string]$text, [int]$max = 6) {
+    $c = @{}
+    foreach ($m in [regex]::Matches($text, '\s(?:Font\.Color|Fill\.BackColor|Frame\.Color|Color)\s*=\s*"([^"]*)"')) {
+        $hx = ConvertFrom-FrColor $m.Groups[1].Value ''
+        if (-not $hx -or $hx -eq '#000000' -or $hx -eq '#FFFFFF') { continue }
+        $c[$hx] = 1 + [int]$c[$hx]
+    }
+    return @(@($c.Keys | Sort-Object @{ Expression = { $c[$_] }; Descending = $true }, @{ Expression = { $_ } }) | Select-Object -First $max)
+}
+function Initialize-FrStyleUi($e) {
+    $fill = { param($cb, $items) $cb.Items.Clear(); foreach ($i in $items) { [void]$cb.Items.Add([string]$i) }; $cb.SelectedIndex = 0 }
+    $doc = @(Get-FrDocColors $e.Orig | ForEach-Object { "Iz oblika $_" })
+    $acc = @($PrnAccents.Keys | ForEach-Object { "$($PrnAccents[$_]) $_" })
+    $base = @('Crna #000000', 'Tamna #1F2328', 'Siva #6B7280', 'Svijetlo siva #C9CED6', 'Bijela #FFFFFF')
+    & $fill $e.OkStFont (@($FrStNo) + (Get-PrnFontList $true))
+    & $fill $e.OkStSize @($FrStNo, '6', '7', '8', '9', '10', '11', '12', '14', '16', '18', '20', '24')
+    & $fill $e.OkStBold @('Debljina - bez promjene', 'Podebljano', 'Obično')
+    & $fill $e.OkStItalic @('Kurziv - bez promjene', 'Kurziv', 'Uspravno')
+    & $fill $e.OkStUnder @('Podvlačenje - bez promjene', 'Podvučeno', 'Bez podvlačenja')
+    & $fill $e.OkStColor (@($FrStNo) + $base + $doc + $acc)
+    & $fill $e.OkStFill (@($FrStNo, 'Bez pozadine', 'Svijetla kartica #F4F5F7', 'Svijetlo siva #EEF0F3') + $doc + $acc + @('Bijela #FFFFFF'))
+    & $fill $e.OkStHA @('Vodoravno - bez promjene', 'Lijevo', 'Centar', 'Desno', 'Obostrano')
+    & $fill $e.OkStVA @('Okomito - bez promjene', 'Gore', 'Sredina', 'Dolje')
+    & $fill $e.OkStVis @($FrStNo, 'Prikaži', 'Sakrij')
+    & $fill $e.OkStFrame @('Okvir - bez promjene', 'Bez okvira', 'Okvir oko polja', 'Linija dolje', 'Linija gore', 'Gore i dolje', 'Lijevo i desno')
+    & $fill $e.OkStFrameColor (@($FrStNo) + $base + $doc + $acc)
+    & $fill $e.OkStFrameW @($FrStNo, '0.5', '1', '1.5', '2', '3')
+    & $fill $e.OkStFormat @('Format - bez promjene', 'Bez formata (kako dođe)', 'Cijeli broj 1.234', '2 decimale 1.234,56', '3 decimale 1.234,567', '4 decimale 1.234,5678',
+                            '2 decimale bez tačke 1234,56', 'Datum 31.12.2026', 'Datum i vrijeme 31.12.2026 14:05')
+    & $fill $e.OkStZeros @('Nula - bez promjene', 'Nula se ne prikazuje', 'Nula se prikazuje')
+    & $fill $e.OkStPart @('Cijela kolona', 'Samo natpis (zaglavlje)', 'Samo stavka', 'Samo zbir')
+}
+# podesavanja iz kontrola: @{ St; Err; Any; Sum } (Sum = sta ce se promijeniti, za natpis)
+function Get-FrStOpts($e) {
+    $st = @{ Font = ''; Size = 0; Bold = $null; Italic = $null; Under = $null; Color = ''; Fill = ''; HA = ''; VA = ''; Frame = ''; FrameColor = ''; FrameW = 0; Format = ''; Zeros = $null; Visible = $null }
+    $err = @(); $sum = @()
+    $txt = { param($cb) $t = ([string]$cb.Text).Trim(); if ($t -eq $FrStNo) { return '' }; return $t }
+    $tri = { param($cb) if ($cb.SelectedIndex -eq 1) { return $true }; if ($cb.SelectedIndex -eq 2) { return $false }; return $null }
+    $col = {
+        param($cb, [bool]$isFill)
+        $t = & $txt $cb; if (-not $t) { return '' }
+        if ($isFill -and $t -like 'Bez pozadine*') { return 'none' }
+        $m = [regex]::Match($t, '#?\b([0-9A-Fa-f]{6})\b'); if ($m.Success) { return '#' + $m.Groups[1].Value.ToUpperInvariant() }
+        return '?'
+    }
+    $ft = & $txt $e.OkStFont
+    if ($ft) { if ($ft.Length -gt 60 -or $ft -match '[<>"&]') { $err += 'ime fonta' } else { $st.Font = $ft; $sum += $ft } }
+    $sz = (& $txt $e.OkStSize) -replace '\s*pt$', '' -replace ',', '.'
+    if ($sz) { $v = 0.0; if ([double]::TryParse($sz, [System.Globalization.NumberStyles]::Float, $FrInv, [ref]$v) -and $v -ge 4 -and $v -le 72) { $st.Size = $v; $sum += "$v pt" } else { $err += 'veličina (4 do 72 pt)' } }
+    $st.Bold = & $tri $e.OkStBold; if ($null -ne $st.Bold) { $sum += $(if ($st.Bold) { 'podebljano' } else { 'obično' }) }
+    $st.Italic = & $tri $e.OkStItalic; if ($null -ne $st.Italic) { $sum += $(if ($st.Italic) { 'kurziv' } else { 'uspravno' }) }
+    $st.Under = & $tri $e.OkStUnder; if ($null -ne $st.Under) { $sum += $(if ($st.Under) { 'podvučeno' } else { 'bez podvlačenja' }) }
+    $st.Color = & $col $e.OkStColor $false; if ($st.Color -eq '?') { $err += 'boja slova (#RRGGBB)'; $st.Color = '' } elseif ($st.Color) { $sum += "boja $($st.Color)" }
+    $st.Fill = & $col $e.OkStFill $true; if ($st.Fill -eq '?') { $err += 'pozadina (#RRGGBB ili Bez pozadine)'; $st.Fill = '' } elseif ($st.Fill) { $sum += $(if ($st.Fill -eq 'none') { 'bez pozadine' } else { "pozadina $($st.Fill)" }) }
+    $st.HA = $FrStHA[[Math]::Max(0, $e.OkStHA.SelectedIndex)]; if ($st.HA) { $sum += ([string]$e.OkStHA.SelectedItem).ToLower() }
+    $st.VA = $FrStVA[[Math]::Max(0, $e.OkStVA.SelectedIndex)]; if ($st.VA) { $sum += ([string]$e.OkStVA.SelectedItem).ToLower() }
+    $st.Frame = $FrStFrames[[Math]::Max(0, $e.OkStFrame.SelectedIndex)]; if ($st.Frame) { $sum += ([string]$e.OkStFrame.SelectedItem).ToLower() }
+    $st.FrameColor = & $col $e.OkStFrameColor $false; if ($st.FrameColor -eq '?') { $err += 'boja okvira (#RRGGBB)'; $st.FrameColor = '' } elseif ($st.FrameColor) { $sum += "okvir $($st.FrameColor)" }
+    $fw = (& $txt $e.OkStFrameW) -replace ',', '.'
+    if ($fw) { $v = 0.0; if ([double]::TryParse($fw, [System.Globalization.NumberStyles]::Float, $FrInv, [ref]$v) -and $v -gt 0 -and $v -le 10) { $st.FrameW = $v; $sum += "debljina okvira $v" } else { $err += 'debljina okvira (do 10)' } }
+    $st.Format = $FrStFmts[[Math]::Max(0, $e.OkStFormat.SelectedIndex)]; if ($st.Format) { $sum += ([string]$e.OkStFormat.SelectedItem).ToLower() }
+    $st.Zeros = & $tri $e.OkStZeros; if ($null -ne $st.Zeros) { $sum += ([string]$e.OkStZeros.SelectedItem).ToLower() }
+    $st.Visible = & $tri $e.OkStVis; if ($null -ne $st.Visible) { $sum += $(if ($st.Visible) { 'prikazano' } else { 'sakriveno' }) }
+    return @{ St = $st; Err = ($err -join ', '); Any = ($sum.Count -gt 0); Sum = ($sum -join ', ') }
+}
+function Reset-FrStOpts($e) {
+    foreach ($cb in @($e.OkStFont, $e.OkStSize, $e.OkStBold, $e.OkStItalic, $e.OkStUnder, $e.OkStColor, $e.OkStFill, $e.OkStHA, $e.OkStVA, $e.OkStVis,
+                      $e.OkStFrame, $e.OkStFrameColor, $e.OkStFrameW, $e.OkStFormat, $e.OkStZeros)) { $cb.SelectedIndex = 0; if ($cb.IsEditable) { $cb.Text = [string]$cb.Items[0] } }
+    Update-FrStState $e
+}
+function Add-FrStHead($e, [string]$text, [string]$hint) {
+    $t = New-Object System.Windows.Controls.TextBlock
+    $t.Text = $text; $t.FontWeight = 'SemiBold'; $t.FontSize = 13.5; $t.TextTrimming = 'CharacterEllipsis'
+    $t.Margin = New-Object System.Windows.Thickness(2, $(if ($e.OkStList.Children.Count) { 12 } else { 2 }), 0, 2)
+    [void]$e.OkStList.Children.Add($t)
+    if ($hint) {
+        $h = New-Object System.Windows.Controls.TextBlock
+        $h.Text = $hint; $h.FontSize = 11.5; $h.TextWrapping = 'Wrap'; $h.Margin = New-Object System.Windows.Thickness(2, 0, 0, 4)
+        $h.SetResourceReference([System.Windows.Controls.TextBlock]::ForegroundProperty, 'MutedBrush')
+        [void]$e.OkStList.Children.Add($h)
+    }
+}
+function New-FrStRow($e, $it) {
+    $bd = New-Object System.Windows.Controls.Border
+    $bd.Padding = New-Object System.Windows.Thickness(8, 4, 4, 4); $bd.CornerRadius = New-Object System.Windows.CornerRadius(6)
+    $bd.Margin = New-Object System.Windows.Thickness(0, 0, 0, 2); $bd.Background = [System.Windows.Media.Brushes]::Transparent
+    $g = New-Object System.Windows.Controls.Grid
+    foreach ($wd in @('Auto', '*', 'Auto')) {
+        $cd = New-Object System.Windows.Controls.ColumnDefinition
+        $cd.Width = $(if ($wd -eq '*') { New-Object System.Windows.GridLength(1, [System.Windows.GridUnitType]::Star) } else { [System.Windows.GridLength]::Auto })
+        [void]$g.ColumnDefinitions.Add($cd)
+    }
+    $cb = New-Object System.Windows.Controls.CheckBox
+    $cb.IsChecked = $e.StSel.ContainsKey($it.Key); $cb.VerticalAlignment = 'Center'; $cb.Margin = New-Object System.Windows.Thickness(0, 0, 10, 0); $cb.Tag = $it.Key
+    $cb.Add_Click({ param($s, $ev) $x = $state.FrEd; if ($null -eq $x) { return }; Set-FrStPick $x ([string]$s.Tag) ($s.IsChecked -eq $true) })
+    [void]$g.Children.Add($cb)
+    $sp = New-Object System.Windows.Controls.StackPanel
+    $sp.VerticalAlignment = 'Center'
+    [System.Windows.Controls.Grid]::SetColumn($sp, 1)
+    $t1 = New-Object System.Windows.Controls.TextBlock
+    $t1.Text = [string]$it.Title; $t1.TextTrimming = 'CharacterEllipsis'
+    if ($it.Key -notlike 'o:*') { $t1.FontWeight = 'SemiBold' }
+    [void]$sp.Children.Add($t1)
+    if ($it.Sub) {
+        $t2 = New-Object System.Windows.Controls.TextBlock
+        $t2.Text = [string]$it.Sub; $t2.FontSize = 11.5; $t2.TextTrimming = 'CharacterEllipsis'
+        $t2.SetResourceReference([System.Windows.Controls.TextBlock]::ForegroundProperty, 'MutedBrush')
+        [void]$sp.Children.Add($t2)
+    }
+    [void]$g.Children.Add($sp)
+    $tag = $(if ($it.Key -like 'b:*' -or $it.Key -like 'k:*') { $it.Key.Substring(2) } elseif (@($it.Names).Count) { [string]@($it.Names)[0] } else { '' })
+    if ($tag) {
+        $b = New-Object System.Windows.Controls.Button
+        $b.Style = $e.Win.FindResource('IconButton'); $b.Content = [string][char]0xE943; $b.FontSize = 12; $b.ToolTip = "Prikaži tag u kodu ($tag)"; $b.Tag = $tag
+        $b.VerticalAlignment = 'Center'
+        $b.Add_Click({ param($s, $ev) Show-FrEdTag $state.FrEd ([string]$s.Tag) $true | Out-Null })
+        [System.Windows.Controls.Grid]::SetColumn($b, 2)
+        [void]$g.Children.Add($b)
+    }
+    $bd.Child = $g; $bd.Tag = $it.Key
+    $bd.Add_MouseLeftButtonUp({
+        param($s, $ev)
+        $src = $ev.OriginalSource                                               # tekst ili prazan dio reda (kvacica i dugme rade sami)
+        if (-not ($src -is [System.Windows.Controls.TextBlock] -or $src -is [System.Windows.Controls.StackPanel] -or $src -is [System.Windows.Controls.Grid] -or [object]::ReferenceEquals($src, $s))) { return }
+        $x = $state.FrEd; if ($null -eq $x) { return }
+        $k = [string]$s.Tag
+        Set-FrStPick $x $k (-not $x.StSel.ContainsKey($k))
+        $it2 = $x.StItems[$k]
+        if ($null -ne $it2 -and @($it2.Names).Count) { $x.HitName = [string]@($it2.Names)[0]; Update-FrEdHit $x }
+    })
+    $e.StRows[$it.Key] = $bd; $e.StChecks[$it.Key] = $cb
+    return $bd
+}
+function Build-FrStyleList($e) {
+    $off = $e.OkStScroll.VerticalOffset
+    $e.OkStList.Children.Clear(); $e.StRows = @{}; $e.StChecks = @{}; $e.StItems = @{}; $e.StObjKey = @{}; $e.StMark = $null
+    if ($null -eq $e.Model) { return }
+    $e.StBuilt = $e.Model.Text
+    if (-not $e.Model.Ok) { Add-FrStHead $e 'Kod nije ispravan' $e.Model.Err; Update-FrStSel $e; return }
+    $tab = Get-FrEdTab $e
+    if ($null -eq $tab -and $e.Model.Tabs.Count -gt 0) { $tab = $e.Model.Tabs[0] }
+    foreach ($s in (Get-FrStyleTargets $e.Model.Rep $tab)) {
+        Add-FrStHead $e $s.Title $s.Hint
+        foreach ($it in $s.Items) {
+            $e.StItems[$it.Key] = $it
+            if ($it.Key -like 'o:*') { $e.StObjKey[[string]@($it.Names)[0]] = $it.Key }
+            [void]$e.OkStList.Children.Add((New-FrStRow $e $it))
+        }
+    }
+    foreach ($k in @($e.StSel.Keys)) { if (-not $e.StItems.ContainsKey($k)) { [void]$e.StSel.Remove($k) } }
+    foreach ($k in @($e.StSel.Keys)) { $e.StChecks[$k].IsChecked = $true }
+    Update-FrStFilter $e
+    $e.OkStScroll.ScrollToVerticalOffset($off)
+    Update-FrStSel $e
+}
+# pretraga bez obzira na nasa slova (kolicina = Količina)
+function Get-FrFold([string]$s) { return ($s.ToLowerInvariant() -replace '[čć]', 'c' -replace 'š', 's' -replace 'ž', 'z' -replace 'đ', 'dj') }
+function Update-FrStFilter($e) {
+    $q = Get-FrFold ([string]$e.OkStFind.Text).Trim()
+    foreach ($k in @($e.StRows.Keys)) {
+        $it = $e.StItems[$k]
+        $hit = (-not $q -or (Get-FrFold ([string]$it.Title + ' ' + [string]$it.Sub)).Contains($q))
+        $e.StRows[$k].Visibility = $(if ($hit) { 'Visible' } else { 'Collapsed' })
+    }
+}
+function Set-FrStPick($e, [string]$key, [bool]$on) {
+    if ($on) { $e.StSel[$key] = $true } else { [void]$e.StSel.Remove($key) }
+    if ($e.StChecks.ContainsKey($key)) { $e.StChecks[$key].IsChecked = $on }
+    Update-FrStSel $e
+}
+function Clear-FrStPick($e) {
+    foreach ($k in @($e.StSel.Keys)) { if ($e.StChecks.ContainsKey($k)) { $e.StChecks[$k].IsChecked = $false } }
+    $e.StSel.Clear()
+    Update-FrStSel $e
+}
+# polja izabrana u spisku (kolone: samo izabrani dio), bez ponavljanja
+function Get-FrStNames($e) {
+    $part = [int]$e.OkStPart.SelectedIndex
+    $out = New-Object System.Collections.ArrayList; $seen = @{}
+    foreach ($k in @($e.StSel.Keys | Sort-Object)) {
+        $it = $e.StItems[$k]; if ($null -eq $it) { continue }
+        $src = $it.Names
+        if ($k -like 'c:*' -and $part -gt 0) { $src = $(switch ($part) { 1 { $it.H } 2 { $it.D } default { $it.F } }) }
+        foreach ($n in @($src)) { if ($n -and -not $seen.ContainsKey([string]$n)) { $seen[[string]$n] = 1; [void]$out.Add([string]$n) } }
+    }
+    return , $out
+}
+function Update-FrStSel($e) {
+    $names = Get-FrStNames $e
+    if ($names.Count -eq 0 -or $null -eq $e.Model -or -not $e.Model.Ok) { $e.OkStNow.Text = 'Izaberi polja ispod (kvačica ili klik na red) ili klikni polje u pregledu; Ctrl + klik u pregledu dodaje polje izboru.' }
+    else { $now = Get-FrStyleNow $e.Model.Rep $names; $e.OkStNow.Text = "Izabrano: $($now.Count) ($($now.Kinds))." + $(if ($now.Text) { " Trenutno: $($now.Text)." } else { '' }) }
+    Update-FrStState $e
+}
+function Update-FrStState($e) {
+    if ($null -eq $e.StSel) { return }
+    $n = (Get-FrStNames $e).Count
+    $o = Get-FrStOpts $e
+    $e.OkStApply.IsEnabled = ($n -gt 0 -and $o.Any -and -not $o.Err)
+    $e.OkStApply.Content = $(if ($n -gt 0) { "Primijeni na $n $(if ($n -eq 1) { 'polje' } else { 'polja' })" } else { 'Primijeni' })
+    $br = 'MutedBrush'
+    if ($o.Err) { $e.OkStState.Text = "Provjeri: $($o.Err)."; $br = 'WarnBrush' }
+    elseif ($n -eq 0) { $e.OkStState.Text = 'Nijedno polje nije izabrano.' }
+    elseif (-not $o.Any) { $e.OkStState.Text = 'Izaberi šta se mijenja (font, veličina, boja...). Ostalo ostaje kakvo jeste.' }
+    else { $e.OkStState.Text = "Promjena: $($o.Sum)." }
+    $e.OkStState.SetResourceReference([System.Windows.Controls.TextBlock]::ForegroundProperty, $br)
+}
+function Update-FrStyleTab($e) {
+    Update-FrColsModel $e
+    if ($null -ne $e.Model -and $e.StBuilt -cne $e.Model.Text) { Build-FrStyleList $e } else { Update-FrStSel $e }
+    $e.OkTabNote.Text = 'Klik na polje u pregledu ga izabere; Ctrl + klik dodaje izboru.'
+}
+# klik na pregled dok je otvorena kartica Stil polja: polje u izbor (Ctrl = dodaj / makni, inace samo ono)
+function Select-FrStObject($e, [string]$name, [bool]$add) {
+    if ($null -eq $e.StObjKey -or -not $e.StObjKey.ContainsKey($name)) { return }
+    $k = $e.StObjKey[$name]
+    if ($add) { Set-FrStPick $e $k (-not $e.StSel.ContainsKey($k)) }
+    else { foreach ($x in @($e.StSel.Keys)) { if ($e.StChecks.ContainsKey($x)) { $e.StChecks[$x].IsChecked = $false } }; $e.StSel.Clear(); Set-FrStPick $e $k $true }
+    $row = $e.StRows[$k]
+    if ($row.Visibility -ne 'Visible') { $e.OkStFind.Text = '' }
+    if ($null -ne $e.StMark) { $e.StMark.Background = [System.Windows.Media.Brushes]::Transparent }
+    $row.SetResourceReference([System.Windows.Controls.Border]::BackgroundProperty, 'RowSelectedBrush'); $e.StMark = $row
+    try { $row.BringIntoView() } catch { }
+}
+function Invoke-FrStyleApply($e) {
+    $names = Get-FrStNames $e
+    if ($names.Count -eq 0) { return }
+    $o = Get-FrStOpts $e
+    if ($o.Err) { Set-Msg $e.OkStatus "Provjeri: $($o.Err)." 'err' -NoToast; return }
+    if (-not $o.Any) { return }
+    $before = $e.OkCode.Text
+    $cv = Convert-FrStyle $before $names $o.St ($e.OkStFit.IsChecked -eq $true) $e.Db.Enc.Mode
+    if (-not $cv.Ok) { Set-Msg $e.OkStatus "Stil se ne može primijeniti dok kod nije ispravan: $($cv.Err)" 'err'; return }
+    if ($cv.Count -eq 0) { Set-Msg $e.OkStatus 'Stil ne mijenja kod (izabrana polja to nemaju ili već tako izgledaju).' 'muted' -NoToast; return }
+    $e.Busy = $true
+    try { $e.OkCode.Text = $cv.Text } finally { $e.Busy = $false }
+    [void]$e.StUndo.Add(@{ Before = $before; After = $cv.Text })
+    while ($e.StUndo.Count -gt 20) { $e.StUndo.RemoveAt(0) }
+    $e.OkStUndo.IsEnabled = $true
+    Update-FrColsModel $e; Build-FrStyleList $e; Update-FrEdDirty $e
+    Set-Msg $e.OkStatus ("Stil je u kodu ($($o.Sum)): izmijenjeno $($cv.Count) $(if ($cv.Count -eq 1) { 'polje' } else { 'polja' })" +
+        $(if ($cv.Fit) { ", tekst se ne siječe - visina ili razmak redova prilagođeni kod $($cv.Fit)$(if ($cv.FitBands) { ", trake više: $($cv.FitBands)" })" } else { '' }) +
+        $(if ($cv.Skip) { "; simbol i barkod fontovi ($($cv.Skip)) nisu dirani" } else { '' }) + '. U Pantheonu ništa dok ne klikneš Upiši ili Kopiraj.') 'ok' -NoToast
+    Request-FrEdPreview $e 10
+}
+function Undo-FrStyle($e) {
+    if ($null -eq $e -or $e.StUndo.Count -eq 0) { return }
+    $u = $e.StUndo[$e.StUndo.Count - 1]
+    if ($e.OkCode.Text -cne $u.After -and -not (Show-Confirm $e.Win 'Vrati prethodno' 'Kod je mijenjan i poslije zadnjeg stila. Vratiti kod kakav je bio prije tog stila? I kasnije izmjene se gube.' 'Vrati' $true)) { return }
+    $e.StUndo.RemoveAt($e.StUndo.Count - 1)
+    $e.Busy = $true
+    try { $e.OkCode.Text = $u.Before } finally { $e.Busy = $false }
+    $e.OkStUndo.IsEnabled = ($e.StUndo.Count -gt 0)
+    Update-FrColsModel $e; Build-FrStyleList $e; Update-FrEdDirty $e
+    Set-Msg $e.OkStatus 'Vraćen kod od prije zadnjeg stila.' 'muted' -NoToast
+    Request-FrEdPreview $e 10
 }
 function Get-FrEdBytes($e) {
     $b = ConvertTo-FrBytes $e.OkCode.Text $e.Db.Enc

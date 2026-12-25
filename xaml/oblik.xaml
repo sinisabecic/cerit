@@ -10,7 +10,9 @@
        4.5.0: lijevo Kod | Kolone i polja (kvacice, redoslijed, prostor, zbijanje stavke); klik na pregled oznaci polje i njegov tag u kodu.
        4.6.0: kartica Analiza (performanse za PDF i Excel), font po izboru (samo Windows fontovi).
        4.7.0: sacuvaj nacrt iz koda (i obrisi svoj), zamjena fonta u kodu, pretraga u kodu se vidi i kad je fokus u polju za pretragu,
-       preimenovanje oblika, greska pregleda u polju iz kojeg se moze kopirati. -->
+       preimenovanje oblika, greska pregleda u polju iz kojeg se moze kopirati.
+       4.8.0: kartica Stil polja (font, velicina, slova, boje, poravnanje, okvir, format broja za kolone, redove ispod stavke i sva polja;
+       klik na pregled bira polje), zamjena fonta i nacrt daju polju visinu koju novi font trazi (tekst se ne sijece). -->
   <Grid Margin="20,14,20,16">
     <Grid.RowDefinitions>
       <RowDefinition Height="Auto"/>
@@ -57,7 +59,9 @@
         <ComboBox x:Name="OkFontTo" Width="210" Height="32" Margin="0,2,8,2" VerticalAlignment="Center" IsEditable="True"
                   ToolTip="Novi font - izaberi ili upiši ime fonta instaliranog na računaru (Pantheon štampa Windows fontom)"/>
         <Button x:Name="OkFontSwap" Height="32" Padding="14,0" Margin="0,2,12,2" Content="Zamijeni font"
-                ToolTip="Mijenja samo ime fonta u kodu ispod (veličina, debljina i boja ostaju). Ništa se ne upisuje dok ne klikneš Upiši ili Kopiraj."/>
+                ToolTip="Mijenja ime fonta u kodu ispod (veličina, debljina i boja ostaju). Ništa se ne upisuje dok ne klikneš Upiši ili Kopiraj."/>
+        <CheckBox x:Name="OkFontFit" IsChecked="True" VerticalAlignment="Center" Margin="0,2,12,2" Content="Tekst se ne siječe"
+                  ToolTip="Font sa višim slovima (npr. Segoe UI umjesto Tahome) bi odsjekao donji dio teksta (g, j, p, y). Polje dobija tačno onoliko prostora koliko novi font traži više (visina, razmak redova)."/>
         <TextBlock x:Name="OkFontNote" VerticalAlignment="Center" FontSize="11.5" TextWrapping="Wrap" MaxWidth="460" Foreground="{DynamicResource MutedBrush}"/>
       </WrapPanel>
       </StackPanel>
@@ -80,6 +84,8 @@
               <RadioButton x:Name="OkTabCode" GroupName="OkTab" Style="{StaticResource SegRadio}" IsChecked="True" Content="Kod (XML)" MinWidth="110"/>
               <RadioButton x:Name="OkTabCols" GroupName="OkTab" Style="{StaticResource SegRadio}" Content="Kolone i polja" MinWidth="130"
                            ToolTip="Biraj koje kolone i polja se štampaju, redoslijed kolona i ko dobija oslobođeni prostor - bez kucanja koda"/>
+              <RadioButton x:Name="OkTabStyle" GroupName="OkTab" Style="{StaticResource SegRadio}" Content="Stil polja" MinWidth="110"
+                           ToolTip="Font, veličina, debljina, boja, pozadina, poravnanje, okvir i format broja za kolone, redove ispod stavke i sva ostala polja"/>
               <RadioButton x:Name="OkTabAna" GroupName="OkTab" Style="{StaticResource SegRadio}" Content="Analiza" MinWidth="100"
                            ToolTip="Koliko posla oblik daje FastReportu za PDF i Excel: upiti, slike, RTF, skripte, dva prolaza, kolone u Excelu - sa prijedlozima"/>
             </StackPanel>
@@ -132,6 +138,78 @@
                        Text="Analiza čita samo kod oblika (procjena iz onoga što FastReport radi za svaku stavku). Stvarno vrijeme zavisi i od Pantheona, baze, mreže i broja stavki."/>
             <ScrollViewer x:Name="OkAnaScroll" Margin="0,8,0,0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
               <StackPanel x:Name="OkAnaList" Margin="0,0,6,0"/>
+            </ScrollViewer>
+          </DockPanel>
+          <!-- 4.8.0: stil polja - izbor polja (kolone, redovi ispod stavke, sva polja po trakama) i izgled koji im se daje -->
+          <DockPanel x:Name="OkStylePanel" Visibility="Collapsed">
+            <Border DockPanel.Dock="Top" Padding="12,8,12,10" CornerRadius="8" Background="{DynamicResource CardBrush}"
+                    BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1">
+              <StackPanel>
+                <WrapPanel>
+                  <TextBlock Text="Font" VerticalAlignment="Center" Margin="0,0,6,0" Foreground="{DynamicResource MutedBrush}"/>
+                  <ComboBox x:Name="OkStFont" Width="170" Height="30" Margin="0,2,10,2" IsEditable="True" ToolTip="Izaberi ili upiši font instaliran na računaru"/>
+                  <TextBlock Text="Veličina" VerticalAlignment="Center" Margin="0,0,6,0" Foreground="{DynamicResource MutedBrush}"/>
+                  <ComboBox x:Name="OkStSize" Width="78" Height="30" Margin="0,2,10,2" IsEditable="True"
+                            ToolTip="Tipografski poeni. Pantheon (FastReport) štampa cijele poene: 7,5 se štampa kao 8."/>
+                  <ComboBox x:Name="OkStBold" Width="124" Height="30" Margin="0,2,6,2"/>
+                  <ComboBox x:Name="OkStItalic" Width="112" Height="30" Margin="0,2,6,2"/>
+                  <ComboBox x:Name="OkStUnder" Width="132" Height="30" Margin="0,2,0,2"/>
+                </WrapPanel>
+                <WrapPanel>
+                  <TextBlock Text="Boja slova" VerticalAlignment="Center" Margin="0,0,6,0" Foreground="{DynamicResource MutedBrush}"/>
+                  <ComboBox x:Name="OkStColor" Width="168" Height="30" Margin="0,2,10,2" IsEditable="True" ToolTip="Izaberi ili upiši boju kao #RRGGBB"/>
+                  <TextBlock Text="Pozadina" VerticalAlignment="Center" Margin="0,0,6,0" Foreground="{DynamicResource MutedBrush}"/>
+                  <ComboBox x:Name="OkStFill" Width="168" Height="30" Margin="0,2,0,2" IsEditable="True" ToolTip="Izaberi, upiši #RRGGBB ili Bez pozadine"/>
+                </WrapPanel>
+                <WrapPanel>
+                  <TextBlock Text="Poravnanje" VerticalAlignment="Center" Margin="0,0,6,0" Foreground="{DynamicResource MutedBrush}"/>
+                  <ComboBox x:Name="OkStHA" Width="124" Height="30" Margin="0,2,6,2"/>
+                  <ComboBox x:Name="OkStVA" Width="128" Height="30" Margin="0,2,10,2"/>
+                  <TextBlock Text="Prikaz" VerticalAlignment="Center" Margin="0,0,6,0" Foreground="{DynamicResource MutedBrush}"/>
+                  <ComboBox x:Name="OkStVis" Width="120" Height="30" Margin="0,2,0,2" ToolTip="Sakriveno polje ostaje u kodu (Visible=&quot;False&quot;) - skripta oblika i Pantheon ga i dalje nalaze"/>
+                </WrapPanel>
+                <WrapPanel>
+                  <TextBlock Text="Okvir" VerticalAlignment="Center" Margin="0,0,6,0" Foreground="{DynamicResource MutedBrush}"/>
+                  <ComboBox x:Name="OkStFrame" Width="150" Height="30" Margin="0,2,6,2"/>
+                  <ComboBox x:Name="OkStFrameColor" Width="150" Height="30" Margin="0,2,6,2" IsEditable="True" ToolTip="Boja okvira i linije (#RRGGBB)"/>
+                  <ComboBox x:Name="OkStFrameW" Width="96" Height="30" Margin="0,2,0,2" IsEditable="True" ToolTip="Debljina okvira i linije (piksela)"/>
+                </WrapPanel>
+                <WrapPanel>
+                  <TextBlock Text="Format" VerticalAlignment="Center" Margin="0,0,6,0" Foreground="{DynamicResource MutedBrush}"/>
+                  <ComboBox x:Name="OkStFormat" Width="236" Height="30" Margin="0,2,6,2"
+                            ToolTip="Format broja ili datuma. Djeluje kad polje dobija broj ili datum iz baze; tekst koji Pantheon već formatira ostaje kakav jeste."/>
+                  <ComboBox x:Name="OkStZeros" Width="176" Height="30" Margin="0,2,10,2"/>
+                  <CheckBox x:Name="OkStFit" IsChecked="True" VerticalAlignment="Center" Margin="0,2,0,2" Content="Tekst se ne siječe"
+                            ToolTip="Kad se mijenja font ili veličina: polje dobija onoliko visine (ili razmaka redova) koliko novi font traži"/>
+                </WrapPanel>
+                <TextBlock x:Name="OkStNow" Margin="2,6,0,0" FontSize="11.5" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"/>
+              </StackPanel>
+            </Border>
+            <Grid DockPanel.Dock="Bottom" Margin="0,8,0,0">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+              </Grid.ColumnDefinitions>
+              <TextBlock x:Name="OkStState" VerticalAlignment="Center" TextWrapping="Wrap" FontSize="11.5" Margin="0,0,10,0" Foreground="{DynamicResource MutedBrush}"/>
+              <StackPanel Grid.Column="1" Orientation="Horizontal">
+                <Button x:Name="OkStReset" Height="34" Padding="12,0" Margin="0,0,8,0" Content="Bez promjena" ToolTip="Sva podešavanja iznad nazad na (bez promjene)"/>
+                <Button x:Name="OkStUndo" Height="34" Padding="12,0" Margin="0,0,8,0" Content="Vrati prethodno" IsEnabled="False" ToolTip="Kod kakav je bio prije zadnjeg Primijeni"/>
+                <Button x:Name="OkStApply" Style="{StaticResource AccentButton}" Height="34" Padding="14,0" Content="Primijeni" IsEnabled="False"
+                        ToolTip="Upisuje stil izabranih polja u kod. U Pantheonu ništa dok ne klikneš Upiši ili Kopiraj."/>
+              </StackPanel>
+            </Grid>
+            <Grid DockPanel.Dock="Top" Margin="0,8,0,0">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="Auto"/>
+              </Grid.ColumnDefinitions>
+              <TextBox x:Name="OkStFind" Style="{StaticResource SearchBox}" ToolTip="Traži polje po tekstu, imenu ili fontu"/>
+              <ComboBox x:Name="OkStPart" Grid.Column="1" Width="190" Height="32" Margin="8,0,0,0" ToolTip="Dio kolone koji dobija stil (kod izabranih kolona)"/>
+              <Button x:Name="OkStNone" Grid.Column="2" Height="32" Padding="12,0" Margin="8,0,0,0" Content="Poništi izbor"/>
+            </Grid>
+            <ScrollViewer x:Name="OkStScroll" Margin="0,8,0,0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+              <StackPanel x:Name="OkStList" Margin="0,0,6,0"/>
             </ScrollViewer>
           </DockPanel>
           <DockPanel x:Name="OkColsPanel" Visibility="Collapsed">

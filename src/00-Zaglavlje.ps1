@@ -1,6 +1,6 @@
 ﻿<#
     Cer IT - alati za Pantheon ERP (CEROVO): Pokreni SSMS, Sesije i odjava, Negativne zalihe, Operacije, Sifarnici,
-    Podesavanja   -   WPF / macOS izgled   -   4.7.0
+    Podesavanja   -   WPF / macOS izgled   -   4.8.0
 
     - Sva podesavanja su u config.ini pored skripte (ili pored .exe-a): licenca, nalog, lozinka,
       server/baza, putanja SSMS-a, kolone i boje tabele Sesije, putanja audit loga.
@@ -43,6 +43,11 @@
     Pokrenut u Windows PowerShellu 5.1 sam se ponovo pokrene u pwsh.exe 7.6 (ako je instaliran), inace poruka sa uputstvom.
 
     Istorija:
+    4.8.0  - Oblici ispisa, uredjivac: kartica Stil polja - font, velicina, debljina, kurziv, podvlacenje, boja slova, pozadina,
+             poravnanje, okvir (vrsta, boja, debljina), format broja i datuma, nula, prikaz; za kolone tabele (natpis / stavka / zbir),
+             redove i trake ispod stavke i sva ostala polja po trakama; klik na pregled bira polje (Ctrl + klik dodaje), Vrati prethodno.
+             Tekst se ne sijece: zamjena fonta, nacrt i stil daju polju visinu ili razmak redova koje novi font / velicina traze
+             (FastReport razmice redove za visinu slova, a slova crta punom celijom fonta - Segoe UI je visa od Tahome i Ariala).
     4.7.0  - Oblici ispisa: brisanje i zasticenih (anCanDelete = 0) uz posebnu kvacicu u potvrdi (podrazumijevani i oblici iz
              Pantheonovog menija i dalje ne); Preimenuj (naziv oblika, u spisku i u uredjivacu). Uredjivac: Sacuvaj kao nacrt
              (fontovi, boje, pozadine i linije po ulozi polja iz koda oblika -> svoj nacrt u nacrti-ispisa.xml pored config.ini,

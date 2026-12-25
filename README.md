@@ -62,7 +62,7 @@ CerIT\
 | `30-Podesavanja.ps1` | 924 | Podešavanja (config.ini) i izgled; vrh prozora i Da li ste znali? (4.2.0); zauzeće fajlova zanimljivosti i zaglavlje menija u boji vrha (4.3.0). |
 | `31-Sifarnici.ps1` | 355 | Šifarnici: Korisnici, Objekti, Kupci, Kontakt osobe, SQL prijave (pregled, kolone, izmjena označenih); telefoni u pretrazi u bilo kom zapisu (3.46.0). |
 | `32-Sifarnici-stavka.ps1` | 2782 | Prozor stavke šifarnika: pregled i izmjena sa provjerama; Korisnici: novi korisnik, aktiviraj / deaktiviraj, obriši (3.46.0); Kontakt osobe: nova kontakt osoba; SQL prijave: forma (3.47.0), izmjena naziva prijave (3.56.0), novo korisničko ime korisnika Pantheona (3.57.0); SQL prijave: uloge u bazi i na serveru kvačicama; Kupci: novi kupac, obriši; Kontakt osobe: obriši (3.48.0); Kupci: nova šifra kupca sa svim vezama (3.59.0). |
-| `33-Kompanija.ps1` | 3538 | Kompanija: vlastita firma, zaglavlje ispisa, oblici ispisa, sva polja; oblici ispisa - pregled FastReport oblika, nacrti 2027, uređivač XML-a sa pregledom uživo, upis i kopija kao original (4.4.0); kartica Kolone i polja (kolone, redovi i trake ispod stavke, redoslijed, prostor, niža stavka) i klik na pregled = tag u kodu (4.5.0); brisanje oblika sa rezervnom kopijom i vraćanjem, kartica Analiza (performanse za PDF i Excel, Poravnaj u kodu), font po izboru (4.6.0); brisanje zaštićenih uz kvačicu, preimenovanje, nacrt iz koda, zamjena fonta u kodu, vidljiva pretraga, pregled bez pada na jednom polju (4.7.0). |
+| `33-Kompanija.ps1` | 4108 | Kompanija: vlastita firma, zaglavlje ispisa, oblici ispisa, sva polja; oblici ispisa - pregled FastReport oblika, nacrti 2027, uređivač XML-a sa pregledom uživo, upis i kopija kao original (4.4.0); kartica Kolone i polja (kolone, redovi i trake ispod stavke, redoslijed, prostor, niža stavka) i klik na pregled = tag u kodu (4.5.0); brisanje oblika sa rezervnom kopijom i vraćanjem, kartica Analiza (performanse za PDF i Excel, Poravnaj u kodu), font po izboru (4.6.0); brisanje zaštićenih uz kvačicu, preimenovanje, nacrt iz koda, zamjena fonta u kodu, vidljiva pretraga, pregled bez pada na jednom polju (4.7.0); kartica Stil polja, tekst se ne siječe pri promjeni fonta i veličine (4.8.0). |
 | `34-Podaci.ps1` | 784 | Problemi i Kontakti u bazi: konekcija, upis, uvoz (XML), Excel, PDF, meniji (Popup), šabloni, e-mail. |
 | `35-Problemi.ps1` | 434 | Problemi i rješenja (dbo._CerIT_Problemi): pretraga, dijalog, uvoz sa ključem, meniji. |
 | `36-Kontakti.ps1` | 550 | Kontakti (dbo._CerIT_Kontakti): pretraga, filteri, dijalog, uvoz sa ključem po broju, meniji. |
@@ -422,6 +422,13 @@ okvir (`Get-FrMode`), linije i oblici; boja nacrta = najčešća zasićena boja 
 uloge, `Convert-FrDesign` ih primjenjuje kad postoje. `Get-FrFontUse` + `Convert-FrFontSwap` (samo `\sFont.Name="..."`, bez simbola i
 barkoda za "sve"). Pretraga: `Find-FrEdText` + `Update-FrFindMark` (Canvas iznad TextBox-a, `GetRectFromCharacterIndex`). Pregled:
 `Write-FrObjectSafe` (greška polja -> crveni okvir, `$p.Errs`), `New-FrPageBitmap` najviše 14000 px visine.
+
+Stil polja i visina teksta (33, 4.8.0): `Get-FrStyleTargets` (kolone iz `Get-FrTables`, redovi i trake ispod stavke, sva polja po trakama),
+`Convert-FrStyle` (samo atributi izabranih polja, samo stvarne promjene; `ParentFont="False"` uz font trake), `Get-FrStyleNow`, `Get-FrDocColors`.
+Kartica: `Initialize-FrStyleUi`, `Get-FrStOpts`, `Build-FrStyleList`, `Select-FrStObject` (klik na pregled), `Invoke-FrStyleApply`, `Undo-FrStyle`.
+`Repair-FrTextFit` (stari i novi kod): za polja sa promijenjenim fontom / veličinom `Get-FrFitBase` (visina slova u cijelim poenima,
+ćelija fonta iz `Get-FrFontCell` - GDI+ ili tabela, razmak redova, poravnanje, rastezanje, broj redova) i `Get-FrFitFix` (koliko više treba
+zadnjem redu i čime: LineSpacing, Height / Top, visina trake). Zovu ga `Convert-FrFontSwap`, `Convert-FrStyle` i `Convert-FrDesign`.
 
 Analiza (33, 4.6.0): `Get-FrPerf` - trake po stavci (`Get-FrRowBands`: trake sa podacima + Child lanac), `sqlexp` po stavci
 (`Get-FrSqlField`, isti red više puta; 4.6.1: i u procedurama skripte koje te trake / polja pozivaju - `Get-FrScriptProc`), slike, RTF, ugnježdene trake sa podacima, skripte (prazne procedure iz `ScriptText`),
