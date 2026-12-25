@@ -7,7 +7,8 @@
   <Window.Resources>__RES__</Window.Resources>
   <!-- Cer IT 4.4.0: oblik ispisa (FastReport XML iz tPA_Reports): kod lijevo, pregled desno (osvjezava se dok kucas), nacrti
        (fontovi, boje, linije), upis u Pantheon sa rezervnom kopijom i kopija oblika kao original. Kod: 33-Kompanija.ps1 (Show-FrEditor).
-       4.5.0: lijevo Kod | Kolone i polja (kvacice, redoslijed, prostor, zbijanje stavke); klik na pregled oznaci polje i njegov tag u kodu. -->
+       4.5.0: lijevo Kod | Kolone i polja (kvacice, redoslijed, prostor, zbijanje stavke); klik na pregled oznaci polje i njegov tag u kodu.
+       4.6.0: kartica Analiza (performanse za PDF i Excel), font po izboru (samo Windows fontovi). -->
   <Grid Margin="20,14,20,16">
     <Grid.RowDefinitions>
       <RowDefinition Height="Auto"/>
@@ -29,7 +30,10 @@
         <TextBlock Text="Nacrt" VerticalAlignment="Center" FontWeight="SemiBold" Margin="0,0,10,0"/>
         <ComboBox x:Name="OkDesign" Width="200" Height="34" Margin="0,2,16,2" VerticalAlignment="Center"/>
         <TextBlock x:Name="OkAccLbl" Text="Boja" VerticalAlignment="Center" Margin="0,0,8,0" Foreground="{DynamicResource MutedBrush}"/>
-        <StackPanel x:Name="OkAccents" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,2,16,2"/>
+        <WrapPanel x:Name="OkAccents" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,2,16,2" MaxWidth="420"/>
+        <TextBlock x:Name="OkFontLbl" Text="Font" VerticalAlignment="Center" Margin="0,0,8,0" Foreground="{DynamicResource MutedBrush}"/>
+        <ComboBox x:Name="OkFont" Width="190" Height="34" Margin="0,2,16,2" VerticalAlignment="Center"
+                  ToolTip="Font teksta i naslova u obliku. Samo Windows fontovi: Pantheon štampa fontom instaliranim na računaru (Figtree i Inter su samo za PDF iz Cer IT-a - u obliku ih zamjenjuje Segoe UI)."/>
         <CheckBox x:Name="OkFonts" Content="Fontovi" IsChecked="True" VerticalAlignment="Center" Margin="0,2,14,2"
                   ToolTip="Fontovi nacrta (Segoe UI, naslovi u fontu nacrta). Veličina slova ostaje ista."/>
         <CheckBox x:Name="OkColors" Content="Boje i pozadine" IsChecked="True" VerticalAlignment="Center" Margin="0,2,14,2"/>
@@ -57,6 +61,8 @@
               <RadioButton x:Name="OkTabCode" GroupName="OkTab" Style="{StaticResource SegRadio}" IsChecked="True" Content="Kod (XML)" MinWidth="110"/>
               <RadioButton x:Name="OkTabCols" GroupName="OkTab" Style="{StaticResource SegRadio}" Content="Kolone i polja" MinWidth="130"
                            ToolTip="Biraj koje kolone i polja se štampaju, redoslijed kolona i ko dobija oslobođeni prostor - bez kucanja koda"/>
+              <RadioButton x:Name="OkTabAna" GroupName="OkTab" Style="{StaticResource SegRadio}" Content="Analiza" MinWidth="100"
+                           ToolTip="Koliko posla oblik daje FastReportu za PDF i Excel: upiti, slike, RTF, skripte, dva prolaza, kolone u Excelu - sa prijedlozima"/>
             </StackPanel>
           </Border>
           <TextBlock x:Name="OkTabNote" Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center" FontSize="11.5" TextTrimming="CharacterEllipsis"
@@ -76,6 +82,32 @@
             <TextBox x:Name="OkCode" Style="{StaticResource MultiLineBox}" AcceptsTab="True" TextWrapping="NoWrap"
                      FontFamily="Cascadia Mono, Consolas, Courier New" FontSize="12.5" VerticalContentAlignment="Top"
                      VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
+          </DockPanel>
+          <!-- 4.6.0: analiza performansi (samo citanje koda) -->
+          <DockPanel x:Name="OkAnaPanel" Visibility="Collapsed">
+            <Border DockPanel.Dock="Top" Padding="14,10" CornerRadius="8" Background="{DynamicResource CardBrush}"
+                    BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1">
+              <Grid>
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="Auto"/>
+                  <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,16,0">
+                  <TextBlock x:Name="OkAnaScore" FontSize="30" FontWeight="Bold" VerticalAlignment="Bottom"/>
+                  <TextBlock Text="/100" FontSize="13" Margin="2,0,0,5" VerticalAlignment="Bottom" Foreground="{DynamicResource MutedBrush}"/>
+                </StackPanel>
+                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                  <TextBlock x:Name="OkAnaLevel" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                  <TextBlock x:Name="OkAnaSum" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                  <TextBlock x:Name="OkAnaMetrics" FontSize="11.5" TextWrapping="Wrap" Margin="0,4,0,0" Foreground="{DynamicResource MutedBrush}"/>
+                </StackPanel>
+              </Grid>
+            </Border>
+            <TextBlock x:Name="OkAnaNote" DockPanel.Dock="Bottom" Margin="2,8,0,0" FontSize="11.5" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"
+                       Text="Analiza čita samo kod oblika (procjena iz onoga što FastReport radi za svaku stavku). Stvarno vrijeme zavisi i od Pantheona, baze, mreže i broja stavki."/>
+            <ScrollViewer x:Name="OkAnaScroll" Margin="0,8,0,0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+              <StackPanel x:Name="OkAnaList" Margin="0,0,6,0"/>
+            </ScrollViewer>
           </DockPanel>
           <DockPanel x:Name="OkColsPanel" Visibility="Collapsed">
             <Border DockPanel.Dock="Top" Padding="12,10" CornerRadius="8" Background="{DynamicResource CardBrush}"

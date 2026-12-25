@@ -3,11 +3,12 @@
   Cer IT 4.3.0: nacrti izgleda dokumenata (PDF i stampa iz prozora dokumenta - narudzbenice, racuni, ponude, otpremnice).
   Podaci su isti, mijenja se samo oblik ispisa. Klasican (dosadasnji) izgled nije ovdje i ostaje kakav je bio.
 
+  4.6.0: jos 13 ozbiljnih nacrta (fontovi Figtree i Inter su ugradjeni u Cer IT; u Pantheonovom obliku ih zamjenjuje Segoe UI).
   Svoje nacrte: fajl nacrti-ispisa.xml pored config.ini, u istom obliku. Nacrt sa istim id-om zamijeni ugradjeni, novi id se doda.
   Atributi (nepoznata vrijednost = podrazumijevana):
     id          kljuc nacrta (slova A-Z, cifre, _; 2-20 znakova) - pamti se u config.ini [Ispis] Nacrti
     naziv, opis tekst u prozoru za stampu
-    font        font teksta (instaliran na racunaru; ako ga nema - Segoe UI)
+    font        font teksta (ugradjeni Figtree / Inter ili instaliran na racunaru; ako ga nema - Segoe UI)
     fontNaslov  font naslova i naziva firme;  naslovStil: "" / B (podebljano) / I (kurziv) / BI
     velicina    velicina teksta u tackama, 6.5 - 9 (podrazumijevano 7.6)
     akcent      boja (#RRGGBB) - moze se promijeniti u prozoru za stampu;  akcent2: druga boja (ukrasi), prazno = akcent
@@ -34,4 +35,44 @@
   <nacrt id="SVJEZ" naziv="Svjež 2027" opis="Traka u boji uz ivicu, moderan font Bahnschrift, podaci u zaobljenim oznakama."
          font="Segoe UI" fontNaslov="Bahnschrift" naslovStil="B" velicina="7.6" akcent="#0F9D8A"
          zaglavlje="STRIPE" tabela="PILL" zbir="KARTICA" uglovi="10"/>
+  <!-- 4.6.0: ozbiljni nacrti -->
+  <nacrt id="KORPORAT" naziv="Korporativni" opis="Figtree i teget: smiren poslovni izgled, kupac u kartici, tanke linije i jasan zbir."
+         font="Figtree" fontNaslov="Figtree SemiBold" velicina="7.6" akcent="#13294B"
+         zaglavlje="KARTICA" tabela="LINIJE" zbir="LINIJE" uglovi="4"/>
+  <nacrt id="POSLOVNI" naziv="Poslovni" opis="Calibri i Cambria kao u Office dokumentima, tanke linije, bez ukrasa."
+         font="Calibri" fontNaslov="Cambria" naslovStil="B" velicina="7.9" akcent="#1E3A5F"
+         zaglavlje="MINIMAL" tabela="LINIJE" zbir="LINIJE" uglovi="0"/>
+  <nacrt id="BANKARSKI" naziv="Bankarski" opis="Centrirano zaglavlje, naslovi u fontu Georgia, teget sa bronzanim detaljima i dupla linija."
+         font="Segoe UI" fontNaslov="Georgia" velicina="7.5" akcent="#13294B" akcent2="#9A7B4F"
+         zaglavlje="CENTAR" tabela="DUPLA" zbir="LINIJE" uglovi="0"/>
+  <nacrt id="FORMALNI" naziv="Formalni" opis="Palatino, crno-bijelo i centrirano - kao službeni dopis ili ugovor."
+         font="Palatino Linotype" fontNaslov="Palatino Linotype" naslovStil="B" velicina="7.6" akcent="#111827"
+         zaglavlje="CENTAR" tabela="DUPLA" zbir="LINIJE" uglovi="0"/>
+  <nacrt id="IZVRSNI" naziv="Izvršni" opis="Figtree za tekst, Georgia za naslove; tamnoplava sa zlatnim detaljem i karticama."
+         font="Figtree" fontNaslov="Georgia" velicina="7.6" akcent="#1E3A5F" akcent2="#8A6D3B"
+         zaglavlje="KARTICA" tabela="DUPLA" zbir="KARTICA" uglovi="4"/>
+  <nacrt id="TEGET" naziv="Teget traka" opis="Tamna teget traka preko vrha i tamno zaglavlje tabele - upečatljivo, a ozbiljno (Figtree)."
+         font="Figtree" fontNaslov="Figtree SemiBold" velicina="7.6" akcent="#13294B"
+         zaglavlje="TRAKA" tabela="TAMNA" zbir="TRAKA" uglovi="2"/>
+  <nacrt id="FIGMIN" naziv="Figtree minimal" opis="Figtree, veliki lagani naslov, crno-bijelo i puno bijelog prostora."
+         font="Figtree" fontNaslov="Figtree Light" velicina="7.6" akcent="#111827"
+         zaglavlje="MINIMAL" tabela="LINIJE" zbir="LINIJE" uglovi="0"/>
+  <nacrt id="ANTRACIT" naziv="Antracit" opis="Inter u antracit sivoj: kupac i zbir u karticama, blago osjenčeni redovi."
+         font="Inter" fontNaslov="Inter" naslovStil="B" velicina="7.5" akcent="#2B2F36"
+         zaglavlje="KARTICA" tabela="ZEBRA" zbir="KARTICA" uglovi="6"/>
+  <nacrt id="REVIZOR" naziv="Revizorski" opis="Gust i pregledan: grafit, tanke linije i manja slova - više stavki na strani."
+         font="Segoe UI" fontNaslov="Segoe UI Semibold" velicina="7.1" akcent="#334155"
+         zaglavlje="MINIMAL" tabela="LINIJE" zbir="LINIJE" uglovi="0"/>
+  <nacrt id="TEHNICKI" naziv="Tehnički" opis="Bahnschrift i čelično plava traka - jasne kolone za šifre, količine i mjere."
+         font="Bahnschrift" fontNaslov="Bahnschrift" naslovStil="B" velicina="7.6" akcent="#3D5A80"
+         zaglavlje="TRAKA" tabela="LINIJE" zbir="TRAKA" uglovi="0"/>
+  <nacrt id="SERIF" naziv="Klasični serif" opis="Constantia, šumsko zelena, centrirano zaglavlje i mirni serifni naslovi."
+         font="Constantia" fontNaslov="Constantia" naslovStil="B" velicina="7.6" akcent="#1F4D3A"
+         zaglavlje="CENTAR" tabela="LINIJE" zbir="LINIJE" uglovi="0"/>
+  <nacrt id="PETROLEJ" naziv="Petrolej" opis="Uska traka uz ivicu u boji petroleja, tanke linije i zbir u kartici."
+         font="Segoe UI" fontNaslov="Segoe UI Semibold" velicina="7.6" akcent="#0E4D5C"
+         zaglavlje="STRIPE" tabela="LINIJE" zbir="KARTICA" uglovi="4"/>
+  <nacrt id="ADMIN" naziv="Administrativni" opis="Tahoma kao Pantheonovi obrasci, ali pregledniji: kartice, tanke linije, grafit."
+         font="Tahoma" fontNaslov="Tahoma" naslovStil="B" velicina="7.3" akcent="#334155"
+         zaglavlje="KARTICA" tabela="LINIJE" zbir="LINIJE" uglovi="3"/>
 </nacrti>

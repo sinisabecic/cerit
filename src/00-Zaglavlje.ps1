@@ -1,6 +1,6 @@
 ﻿<#
     Cer IT - alati za Pantheon ERP (CEROVO): Pokreni SSMS, Sesije i odjava, Negativne zalihe, Operacije, Sifarnici,
-    Podesavanja   -   WPF / macOS izgled   -   4.5.0
+    Podesavanja   -   WPF / macOS izgled   -   4.6.0
 
     - Sva podesavanja su u config.ini pored skripte (ili pored .exe-a): licenca, nalog, lozinka,
       server/baza, putanja SSMS-a, kolone i boje tabele Sesije, putanja audit loga.
@@ -43,6 +43,13 @@
     Pokrenut u Windows PowerShellu 5.1 sam se ponovo pokrene u pwsh.exe 7.6 (ako je instaliran), inace poruka sa uputstvom.
 
     Istorija:
+    4.6.0  - Oblici ispisa: Obrisi (samo sto Pantheon dozvoljava: anCanDelete, nije podrazumijevani, nije u Pantheonovom meniju,
+             bez drugih referenci; prije brisanja rezervna kopija reda, veza i prava - Ucitaj iz fajla u Pantheon je vraca cijelu;
+             bez transakcije, red oblika zadnji, ako ne uspije veze i prava se vracaju). Uredjivac: kartica Analiza (sqlexp, slike,
+             RTF i skripte po stavci, podtabele, dva prolaza, Excel kolone od ivica - Poravnaj u kodu) i font po izboru (Windows).
+             Nacrti: 13 novih ozbiljnih (Korporativni, Poslovni, Bankarski, Formalni, Izvrsni, Teget traka, Figtree minimal,
+             Antracit, Revizorski, Tehnicki, Klasicni serif, Petrolej, Administrativni), 7 novih boja, font po izboru u PDF i
+             stampa (pamti se po vrsti); Figtree 2.001 (SIL OFL) ugradjen samo za PDF iz Cer IT-a, u Pantheonu Segoe UI.
     4.5.0  - Oblici ispisa - uredjivac: kartica Kolone i polja (kvacice za kolone tabele, redove ispod stavke i trake ispod
              stavke; redoslijed kolona strelicama; oslobodjeni prostor dobija izabrana kolona, npr. Naziv; Zatvori prazan prostor
              = niza stavka) sa pregledom odmah i Primijeni u kod (Visible / Left / Width / Top / Height, ostatak koda bajt po bajt).

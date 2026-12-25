@@ -11,11 +11,11 @@ CerIT\
 ├─ Pokreni.bat, Testiraj.bat, Build.bat
 ├─ src\                      moduli (učitavaju se redom, po broju u nazivu)
 ├─ xaml\                     izgled prozora (55 fajlova, styles.xaml = zajednički stilovi)
-├─ sql\                      SQL upiti (106 fajlova; mogu se otvoriti i pokrenuti u SSMS-u)
-├─ resursi\                  šablon za config.ini, ikonica, font Inter (macOS izgled, SIL OFL), CerPdf.cs i CerGif.cs (C#),
+├─ sql\                      SQL upiti (110 fajlova; mogu se otvoriti i pokrenuti u SSMS-u)
+├─ resursi\                  šablon za config.ini, ikonica, fontovi Inter (macOS izgled) i Figtree (PDF iz Cer IT-a, 4.6.0) - SIL OFL, CerPdf.cs i CerGif.cs (C#),
 │                            ikonice-sektora.txt (biblioteka ikonica sektora; Lucide, ISC - Lucide-LICENSE.txt),
 │                            zanimljivosti.txt (Da li ste znali? na Početnoj, 4.1.0 / 4.2.0),
-│                            nacrti-ispisa.xml (nacrti izgleda dokumenata za PDF i štampu, 4.3.0)
+│                            nacrti-ispisa.xml (nacrti izgleda dokumenata za PDF i štampu, 4.3.0; 18 nacrta od 4.6.0)
 ├─ alati\
 │  ├─ Build-CerIT.ps1        sastavljanje izdanja u jedan fajl -> dist\CerIT.ps1 (i dist\CerIT.exe)
 │  ├─ CerPokretac.cs         CerIT.exe: pokretac za PowerShell 7.6 (4.0.0)
@@ -52,7 +52,7 @@ CerIT\
 | `20-Dokumenti.ps1` | 555 | Dokumenti (tHE_Move): pretraga, identi, vrste, kolone, nosilac troška, kupac. |
 | `21-Narudzbe.ps1` | 204 | Narudžbenice (tHE_Order): period kao u Dokumentima, identi artikala (3.56.0); kalendar u poljima datuma. |
 | `22-Dokument-izgled.ps1` | 6 | Prozori dokumenta i PDF / štampe (XAML). |
-| `23-PDF-i-stampa.ps1` | 1533 | PDF i štampa: predračun / račun, popis, iznos slovima, zaglavlje iz Pantheona; nacrti izgleda (4.3.0: Klasičan + 5 novih, pregled prve strane u prozoru, izbor po vrsti dokumenta). |
+| `23-PDF-i-stampa.ps1` | 1637 | PDF i štampa: predračun / račun, popis, iznos slovima, zaglavlje iz Pantheona; nacrti izgleda (4.3.0: Klasičan + 5 novih, pregled prve strane u prozoru, izbor po vrsti dokumenta; 4.6.0: 18 nacrta, 16 boja, font po izboru, ugrađeni Figtree i Inter). |
 | `24-Dokument-prozor.ps1` | 496 | Prozor dokumenta: nivelacija, popis, stavke, nosilac troška, kupac. |
 | `25-Operacije-UI.ps1` | 285 | Dugme X u poljima pretrage, spisak ID-eva (lijepljenje, dugme Proširi - prozor sa formaterom i provjerom u bazi) i ostalo zajedničko za Operacije. |
 | `26-Artikal-prozor.ps1` | 937 | Prozor artikla: osnovni podaci, opis, polja po želji, atributi, slika, zaliha, kalkulacija. |
@@ -62,7 +62,7 @@ CerIT\
 | `30-Podesavanja.ps1` | 924 | Podešavanja (config.ini) i izgled; vrh prozora i Da li ste znali? (4.2.0); zauzeće fajlova zanimljivosti i zaglavlje menija u boji vrha (4.3.0). |
 | `31-Sifarnici.ps1` | 355 | Šifarnici: Korisnici, Objekti, Kupci, Kontakt osobe, SQL prijave (pregled, kolone, izmjena označenih); telefoni u pretrazi u bilo kom zapisu (3.46.0). |
 | `32-Sifarnici-stavka.ps1` | 2782 | Prozor stavke šifarnika: pregled i izmjena sa provjerama; Korisnici: novi korisnik, aktiviraj / deaktiviraj, obriši (3.46.0); Kontakt osobe: nova kontakt osoba; SQL prijave: forma (3.47.0), izmjena naziva prijave (3.56.0), novo korisničko ime korisnika Pantheona (3.57.0); SQL prijave: uloge u bazi i na serveru kvačicama; Kupci: novi kupac, obriši; Kontakt osobe: obriši (3.48.0); Kupci: nova šifra kupca sa svim vezama (3.59.0). |
-| `33-Kompanija.ps1` | 2535 | Kompanija: vlastita firma, zaglavlje ispisa, oblici ispisa, sva polja; oblici ispisa - pregled FastReport oblika, nacrti 2027, uređivač XML-a sa pregledom uživo, upis i kopija kao original (4.4.0); kartica Kolone i polja (kolone, redovi i trake ispod stavke, redoslijed, prostor, niža stavka) i klik na pregled = tag u kodu (4.5.0). |
+| `33-Kompanija.ps1` | 3083 | Kompanija: vlastita firma, zaglavlje ispisa, oblici ispisa, sva polja; oblici ispisa - pregled FastReport oblika, nacrti 2027, uređivač XML-a sa pregledom uživo, upis i kopija kao original (4.4.0); kartica Kolone i polja (kolone, redovi i trake ispod stavke, redoslijed, prostor, niža stavka) i klik na pregled = tag u kodu (4.5.0); brisanje oblika sa rezervnom kopijom i vraćanjem, kartica Analiza (performanse za PDF i Excel, Poravnaj u kodu), font po izboru (4.6.0). |
 | `34-Podaci.ps1` | 784 | Problemi i Kontakti u bazi: konekcija, upis, uvoz (XML), Excel, PDF, meniji (Popup), šabloni, e-mail. |
 | `35-Problemi.ps1` | 434 | Problemi i rješenja (dbo._CerIT_Problemi): pretraga, dijalog, uvoz sa ključem, meniji. |
 | `36-Kontakti.ps1` | 550 | Kontakti (dbo._CerIT_Kontakti): pretraga, filteri, dijalog, uvoz sa ključem po broju, meniji. |
@@ -407,6 +407,22 @@ ponovljene, podnožje na dnu; izrazi `[x."polje"]` kao `‹polje›`). `Get-FrRo
 (`Set-FrAttrs`: regex po `Name`, ostatak teksta netaknut; dvaput isti nacrt = isti kod). `Copy-FrDbReport`: kolone iz
 `sys.columns` (bez identity / izračunatih), `INSERT ... SELECT ... WHERE NOT EXISTS` za tPA_Reports, tPA_ReportDocType,
 tPA_ReportsUserSecurity i tPA_ReportsUserGroupSecurity, svaki korak za sebe (bez transakcije). Prozor: `xaml\oblik.xaml`.
+
+Brisanje oblika (33, 4.6.0): `Get-FRepDeletePlan` (`sql\FirmaRepDelCheck.sql`: anCanDelete, anDefault, veze, prava, meni `tPA_SysReport*`,
+ostale reference iz `tPA_SysRef` i stranih ključeva dinamički; `sql\FirmaRepDelLog.sql` broj štampi sa `NOLOCK`, 25 s), `Save-FRepDeleteBackup`
+(`sql\FirmaRepBackup.sql` -> DataSet `CerITObrisaniOblik` sa šemom, čitanje nazad), `sql\FirmaRepDelete.sql` (bez transakcije: prava,
+veze, red; uslovi ponovo u WHERE), `Restore-FRepLinks` / `Restore-FRepDeleted` (`Add-FRepRows`: kolone = presjek kopije i tabele bez
+identity / izračunatih, tip parametra iz `sys.columns`, `NOT EXISTS`, po 40 redova). `Import-FRepFiles` prepoznaje korijen kopije.
+
+Analiza (33, 4.6.0): `Get-FrPerf` - trake po stavci (`Get-FrRowBands`: trake sa podacima + Child lanac), `sqlexp` po stavci
+(`Get-FrSqlField`, isti red više puta), slike, RTF, ugnježdene trake sa podacima, skripte (prazne procedure iz `ScriptText`),
+`[TotalPages#]`, Excel mreža (`Get-FrGridStat`: različite x-ivice vs grupe na 3 px), fontovi, nekorišteni dataseti; ocjena 100 - 25 / 10 / 3
+po nalazu. `Get-FrAlignPlan` + `Convert-FrAlign`: polja kolone dobiju Left / Width natpisa iz zaglavlja (razlika do 6 px).
+
+Fontovi nacrta (23, 4.6.0): `$PrnFonts` (H / HS = font i stil naslova, Own = ugrađen, Off = Office), `Initialize-PrnFonts`
+(Figtree iz paketa u `%LOCALAPPDATA%\CerIT\Fontovi\Figtree-2.001`, Inter iz `Initialize-AppFont`; `PrivateFontCollection`),
+`Get-PxFont` uzima ugrađeni font (stil kojeg nema -> bez kurziva / običan), `Get-PrnWinFont` (`$PrnWinSub`) za Pantheonov oblik,
+`Get-PrnFontList` (instalirani Windows fontovi + ugrađeni osim za Pantheon). `Opts.Font` u rendereru; mapa po vrsti `vrsta:NACRT:boja:font`.
 
 Kolone i polja (33, 4.5.0): `Get-FrTables` - za svaku traku sa podacima zaglavlje (najbliža TfrxHeader iznad, inače najveća grupa
 natpisa u traci iznad), podnožje (TfrxFooter ispod); kolona = objekti prvog reda trake (preklapanje > 50 %) + natpisi i zbirovi koji

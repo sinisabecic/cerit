@@ -2,6 +2,33 @@
 
 Svaka verzija je opisana i u zaglavlju aplikacije (`src/00-Zaglavlje.ps1`). Najnovija je prva.
 
+## 4.6.0
+
+- **Kompanija → Oblici ispisa → Obriši...**: briše označene oblike (ili izabrani red), najviše 200 odjednom.
+  - Briše se **samo ono što Pantheon dozvoljava**: oblik ima `anCanDelete = 1`, nije podrazumijevani, nije u Pantheonovom meniju izvještaja (`tPA_SysReport`, `tPA_SysReportObject`, `tPA_SysReportOrg`) i nijedna druga tabela ga ne koristi (Pantheonov registar veza `tPA_SysRef` i strani ključevi). Za ostale potvrda kaže zašto se ne brišu.
+  - Potvrda za svaki oblik pokazuje veze sa vrstama dokumenata, prava korisnika i grupa, koliko je puta štampan i kada zadnji put. Ako je dnevnik štampe prevelik da se pročita za 25 s, potvrda ide bez toga.
+  - Prije brisanja se pravi **rezervna kopija** u *Rezervne kopije*: cijeli red oblika, veze sa vrstama i prava, kao `..._obrisan_oblik_A63_....xml`. Kopija se čita nazad i provjerava, i bez ispravne kopije nema brisanja.
+  - Bez transakcije, korak po korak: prvo prava korisnika i grupa, pa veze sa vrstama, pa red oblika, uz iste uslove u `WHERE`. Ako red oblika ne bude obrisan, veze i prava se odmah vraćaju iz kopije. Dnevnik štampe (`tPA_ReportLog`) ostaje. Svako brisanje ide u dnevnik izmjena.
+  - **Vraćanje**: *Učitaj iz fajla u Pantheon* prepoznaje rezervnu kopiju obrisanog oblika i vraća cijeli oblik (red, veze i prava). Ako je šifra u međuvremenu zauzeta, oblik dobija slobodnu šifru i potvrda to kaže.
+- **Uređivač oblika - kartica *Analiza*** (pored *Kod (XML)* i *Kolone i polja*): koliko posla oblik daje FastReportu za PDF i Excel.
+  - **Ocjena** od 0 do 100, uz *lagan / umjeren / težak*, i šta to znači za 100 stavki (npr. *300 SQL upita, 100 slika...*).
+  - **Nalazi** po važnosti, svaki sa objašnjenjem i prijedlogom:
+    - polja sa `sqlexp` u stavkama: upit po stavci, uz isti red koji se čita više puta i upozorenje za šifru sa apostrofom
+    - slike po stavci i velike slike ugrađene u oblik
+    - RTF polja po stavci
+    - podtabele koje se prolaze za svaku stavku
+    - skripte po stavci, prazne procedure i trake visine 0
+    - *Strana x / y* (`[TotalPages#]`), koja traži dva prolaza
+    - Excel: kolone od svih ivica polja; ivice koje se razilaze za 0,5-3 px daju uske pomoćne kolone
+    - broj fontova, nestandardni fontovi i skupovi podataka koji se ne koriste
+  - **Pokaži** označi polje na pregledu i njegov tag u kodu (sljedeći klik prelazi na sljedeće polje), a **U kodu** prebacuje na kod. **Poravnaj u kodu** stavkama i zbirovima tabele daje ivice natpisa iz zaglavlja (samo `Left` / `Width`), pa je tabela u Excelu čista.
+  - Analiza samo čita kod i prati izmjene. Stvarno vrijeme zavisi i od Pantheona, baze i broja stavki.
+- **Nacrti: 13 novih ozbiljnih tema**: Korporativni, Poslovni, Bankarski, Formalni, Izvršni, Teget traka, Figtree minimal, Antracit, Revizorski, Tehnički, Klasični serif, Petrolej i Administrativni. Ukupno ih je 18, uz Klasičan.
+  - **7 novih ozbiljnih boja**: teget, čelično plava, petrolej, šumska zelena, maslinasta, kestenjasta i antracit.
+  - **Font po izboru** u prozoru *PDF i štampa* (*Iz nacrta* ili jedan od ozbiljnih fontova) i u uređivaču oblika. Font se pamti uz nacrt po vrsti dokumenta (`[Ispis] Nacrti = vrsta:NACRT:boja:font`). Officeovi fontovi (Book Antiqua, Garamond, Century Gothic) nude se samo ako su instalirani.
+  - **Figtree** (2.001, SIL Open Font License) i **Inter** su ugrađeni u Cer IT, **samo za PDF i štampu iz Cer IT-a**. Ne instaliraju se u Windows: raspakuju se u `%LOCALAPPDATA%\CerIT\Fontovi`. U Pantheonovom obliku nacrt sa Figtree ili Inter dobija **Segoe UI**, jer Pantheon štampa fontom instaliranim na računaru. Uređivač nudi samo Windows fontove.
+  - Kartice nacrta u prozoru *PDF i štampa* su u polju sa klizačem, a izabrana se sama prikaže.
+
 ## 4.5.0
 
 - **Oblici ispisa → Pregled i uređivanje: kartica *Kolone i polja*** (lijevo, pored *Kod (XML)*): biraš šta se štampa bez kucanja koda.

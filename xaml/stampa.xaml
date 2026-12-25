@@ -33,10 +33,19 @@
       <!-- 4.3.0: nacrti izgleda (resursi\nacrti-ispisa.xml); Klasican = dosadasnji izgled -->
       <StackPanel x:Name="PrnDesignPanel" Margin="0,12,0,0">
         <TextBlock Text="Izgled dokumenta" Style="{StaticResource Label}"/>
-        <UniformGrid x:Name="PrnDesigns" Columns="3" Margin="0,2,-8,0"/>
-        <StackPanel x:Name="PrnAccentRow" Orientation="Horizontal" Margin="0,2,0,0">
+        <ScrollViewer x:Name="PrnDesignsScroll" MaxHeight="236" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Margin="0,2,0,0">
+          <UniformGrid x:Name="PrnDesigns" Columns="3" Margin="0,0,-8,0"/>
+        </ScrollViewer>
+        <StackPanel x:Name="PrnAccentRow" Orientation="Horizontal" Margin="0,6,0,0">
           <TextBlock Text="Boja" VerticalAlignment="Center" Margin="0,0,10,0" FontSize="12" Foreground="{DynamicResource MutedBrush}"/>
-          <StackPanel x:Name="PrnAccents" Orientation="Horizontal"/>
+          <WrapPanel x:Name="PrnAccents" Orientation="Horizontal" MaxWidth="560"/>
+        </StackPanel>
+        <!-- 4.6.0: font po izboru (Figtree i Inter su ugradjeni u Cer IT - samo za PDF i stampu odavde) -->
+        <StackPanel x:Name="PrnFontRow" Orientation="Horizontal" Margin="0,8,0,0">
+          <TextBlock Text="Font" VerticalAlignment="Center" Margin="0,0,10,0" FontSize="12" Foreground="{DynamicResource MutedBrush}"/>
+          <ComboBox x:Name="PrnFont" Width="250" Height="32"
+                    ToolTip="Font teksta i naslova. Iz nacrta = font izabranog nacrta. Figtree i Inter su ugrađeni u Cer IT (ne moraju biti instalirani u Windows)."/>
+          <TextBlock x:Name="PrnFontNote" VerticalAlignment="Center" Margin="10,0,0,0" FontSize="11.5" Foreground="{DynamicResource MutedBrush}"/>
         </StackPanel>
         <TextBlock x:Name="PrnDesignInfo" Margin="0,8,0,0" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"/>
         <CheckBox x:Name="PrnRemember" Margin="0,8,0,0" FontSize="12.5"

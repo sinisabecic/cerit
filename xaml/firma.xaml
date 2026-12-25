@@ -170,7 +170,9 @@
                         ToolTip="Izabrani oblik: pregled, nacrti 2027, XML kod sa pregledom uživo, upis u Pantheon i kopija (dvoklik na red)"/>
                 <Button x:Name="BtnRepAnalyzeF" Height="36" Padding="14,0" Margin="0,0,8,0" Content="Analiziraj" ToolTip="Označeni oblici (ili do 80 prikazanih)"/>
                 <Button x:Name="BtnRepExportF" Height="36" Padding="14,0" Content="Sačuvaj u fajl..." ToolTip="Jedan oblik: izbor fajla. Više označenih: izbor foldera, svaki oblik u svoj fajl (XML) + _spisak.csv"/>
-                <Button x:Name="BtnRepImportF" Height="36" Padding="14,0" Margin="8,0,0,0" Content="Učitaj iz fajla u Pantheon..." ToolTip="Ispravljeni oblik (ili rezervnu kopiju) upisuje u Pantheon. Šifra oblika iz naziva fajla (oblik_A63_...). Trenutni oblik se prije upisa čuva u Rezervne kopije."/>
+                <Button x:Name="BtnRepImportF" Height="36" Padding="14,0" Margin="8,0,0,0" Content="Učitaj iz fajla u Pantheon..." ToolTip="Ispravljeni oblik (ili rezervnu kopiju) upisuje u Pantheon. Šifra oblika iz naziva fajla (oblik_A63_...). Trenutni oblik se prije upisa čuva u Rezervne kopije. Rezervnu kopiju obrisanog oblika (..._obrisan_oblik_...) vraća cijelu: red, veze i prava."/>
+                <Button x:Name="BtnRepDeleteF" Style="{StaticResource DangerButton}" Height="36" Padding="14,0" Margin="8,0,0,0" Content="Obriši..."
+                        ToolTip="Briše označene oblike (ili izabrani red) - samo one koje Pantheon dozvoljava brisati, nisu podrazumijevani i nisu u Pantheonovom meniju. Prije brisanja: rezervna kopija (vraća se sa Učitaj iz fajla u Pantheon)."/>
               </StackPanel>
             </Grid>
           </StackPanel>

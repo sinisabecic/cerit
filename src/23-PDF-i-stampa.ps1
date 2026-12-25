@@ -554,7 +554,83 @@ function Get-PrnCompanyDb($conn) {
 #  Crtanje ide kroz male funkcije Px* (System.Drawing; $p.Rec = snimak koraka umjesto crtanja - provjera bez Windowsa).
 # =====================================================================
 $PrnAccents = [ordered]@{ '#E8830C' = 'Narandžasta (CEROVO)'; '#2563EB' = 'Plava'; '#0F7B8A' = 'Tirkizna'; '#059669' = 'Zelena'; '#7C3AED' = 'Ljubičasta'
-                          '#9F1239' = 'Bordo'; '#1E3A5F' = 'Tamnoplava'; '#334155' = 'Grafit'; '#111827' = 'Crna' }
+                          '#9F1239' = 'Bordo'; '#1E3A5F' = 'Tamnoplava'; '#334155' = 'Grafit'; '#111827' = 'Crna'
+                          '#13294B' = 'Teget'; '#3D5A80' = 'Čelično plava'; '#0E4D5C' = 'Petrolej'; '#1F4D3A' = 'Šumska zelena'; '#4F5D2F' = 'Maslinasta'
+                          '#6E2C1F' = 'Kestenjasta'; '#2B2F36' = 'Antracit' }    # 4.6.0: ozbiljnije boje
+# 4.6.0: fontovi nacrta. Own = ugradjen u Cer IT (SIL Open Font License; samo PDF / stampa iz Cer IT-a, ne instalira se u Windows - u
+# Pantheonov oblik ide Windows zamjena iz $PrnWinSub). H / HS = font i stil naslova uz taj font. Off = Officeov font (nije na svakom
+# racunaru - nudi se samo ako je instaliran).
+$PrnFonts = [ordered]@{
+    'Figtree' = @{ H = 'Figtree SemiBold'; HS = ''; Own = $true; Opis = 'Figtree (ugrađen u Cer IT)' }
+    'Inter' = @{ H = 'Inter'; HS = 'B'; Own = $true; Opis = 'Inter (ugrađen u Cer IT)' }
+    'Segoe UI' = @{ H = 'Segoe UI Semibold'; HS = '' }; 'Calibri' = @{ H = 'Calibri'; HS = 'B' }; 'Cambria' = @{ H = 'Cambria'; HS = 'B' }
+    'Georgia' = @{ H = 'Georgia'; HS = 'B' }; 'Palatino Linotype' = @{ H = 'Palatino Linotype'; HS = 'B' }; 'Constantia' = @{ H = 'Constantia'; HS = 'B' }
+    'Corbel' = @{ H = 'Corbel'; HS = 'B' }; 'Bahnschrift' = @{ H = 'Bahnschrift'; HS = 'B' }; 'Franklin Gothic Medium' = @{ H = 'Franklin Gothic Medium'; HS = '' }
+    'Sitka Text' = @{ H = 'Sitka Heading'; HS = 'B' }; 'Arial' = @{ H = 'Arial'; HS = 'B' }; 'Tahoma' = @{ H = 'Tahoma'; HS = 'B' }
+    'Verdana' = @{ H = 'Verdana'; HS = 'B' }; 'Times New Roman' = @{ H = 'Times New Roman'; HS = 'B' }
+    'Book Antiqua' = @{ H = 'Book Antiqua'; HS = 'B'; Off = $true }; 'Garamond' = @{ H = 'Garamond'; HS = 'B'; Off = $true }
+    'Century Gothic' = @{ H = 'Century Gothic'; HS = 'B'; Off = $true }
+}
+$PrnWinSub = @{ 'Figtree' = 'Segoe UI'; 'Figtree SemiBold' = 'Segoe UI Semibold'; 'Figtree Light' = 'Segoe UI Light'; 'Inter' = 'Segoe UI' }
+# ugradjeni fontovi: jednom raspakovani u %LOCALAPPDATA%\CerIT\Fontovi\Figtree-2.001 (Inter iz fonta aplikacije), PrivateFontCollection
+function Initialize-PrnFonts {
+    if ($state.PrnFontTried) { return }
+    $state.PrnFontTried = $true
+    $state.PrnFontFams = @{}
+    try {
+        $base = $env:LOCALAPPDATA; if (-not $base) { $base = [IO.Path]::GetTempPath() }
+        $dir = Join-Path $base 'CerIT\Fontovi\Figtree-2.001'
+        if (-not (Test-Path -LiteralPath $dir)) { [void](New-Item -ItemType Directory -Path $dir -Force) }
+        $files = [ordered]@{
+            'Figtree-Regular.ttf'    = { Get-CerBase64 'resursi\Figtree-Regular.ttf' }
+            'Figtree-Italic.ttf'     = { Get-CerBase64 'resursi\Figtree-Italic.ttf' }
+            'Figtree-Bold.ttf'       = { Get-CerBase64 'resursi\Figtree-Bold.ttf' }
+            'Figtree-BoldItalic.ttf' = { Get-CerBase64 'resursi\Figtree-BoldItalic.ttf' }
+            'Figtree-SemiBold.ttf'   = { Get-CerBase64 'resursi\Figtree-SemiBold.ttf' }
+            'Figtree-Light.ttf'      = { Get-CerBase64 'resursi\Figtree-Light.ttf' }
+        }
+        $paths = New-Object System.Collections.ArrayList
+        foreach ($n in $files.Keys) {
+            $p = Join-Path $dir $n
+            try {
+                $bytes = [Convert]::FromBase64String([string](& $files[$n]))
+                $cur = $(if (Test-Path -LiteralPath $p) { (Get-Item -LiteralPath $p).Length } else { -1 })
+                if ($cur -ne $bytes.Length) { $tmp = $p + '.tmp'; [IO.File]::WriteAllBytes($tmp, $bytes); Move-Item -LiteralPath $tmp -Destination $p -Force }
+            } catch { }                                                         # fajl zakljucan (drugi prozor ga vec koristi)
+            if (Test-Path -LiteralPath $p) { [void]$paths.Add($p) }
+        }
+        $lic = Join-Path $dir 'OFL.txt'
+        if (-not (Test-Path -LiteralPath $lic)) { try { [IO.File]::WriteAllText($lic, (Get-CerText 'resursi\Figtree-OFL.txt'), [Text.Encoding]::UTF8) } catch { } }
+        $idir = Initialize-AppFont
+        if ($idir) { foreach ($n in @('Inter-Regular.ttf', 'Inter-Bold.ttf')) { $p = Join-Path $idir $n; if (Test-Path -LiteralPath $p) { [void]$paths.Add($p) } } }
+        $coll = New-Object System.Drawing.Text.PrivateFontCollection
+        foreach ($p in $paths) { try { $coll.AddFontFile($p) } catch { } }
+        foreach ($ff in $coll.Families) { $state.PrnFontFams[$ff.Name] = $ff }
+        $state.PrnFontColl = $coll
+    } catch { }
+}
+function Get-PrnOwnFamily([string]$fam) {
+    if ($fam -notlike 'Figtree*' -and $fam -ne 'Inter') { return $null }
+    Initialize-PrnFonts
+    if ($state.PrnFontFams.ContainsKey($fam)) { return $state.PrnFontFams[$fam] }
+    return $null
+}
+# font za Pantheonov oblik: ugradjeni Cer IT font -> Windows zamjena (Pantheon ga ne bi nasao na racunaru koji stampa)
+function Get-PrnWinFont([string]$fam) { if ($PrnWinSub.ContainsKey($fam)) { return $PrnWinSub[$fam] }; return $fam }
+# fontovi za izbor: ugradjeni (osim za Pantheon) + Windows fontovi; Officeovi samo ako su instalirani
+function Get-PrnFontList([bool]$pantheon) {
+    $inst = $null
+    try { $ic = New-Object System.Drawing.Text.InstalledFontCollection; $inst = @{}; foreach ($ff in $ic.Families) { $inst[$ff.Name] = $true }; $ic.Dispose() } catch { $inst = $null }
+    $out = New-Object System.Collections.ArrayList
+    foreach ($k in $PrnFonts.Keys) {
+        $v = $PrnFonts[$k]
+        if ($v.Own) { if (-not $pantheon) { [void]$out.Add($k) }; continue }
+        if ($null -ne $inst -and -not $inst.ContainsKey($k)) { continue }
+        if ($null -eq $inst -and $v.Off) { continue }
+        [void]$out.Add($k)
+    }
+    return , $out
+}
 $PrnZag = @('KARTICA', 'MINIMAL', 'CENTAR', 'TRAKA', 'STRIPE')
 $PrnTab = @('ZEBRA', 'LINIJE', 'TAMNA', 'PILL', 'DUPLA')
 $PrnZbir = @('KARTICA', 'LINIJE', 'TRAKA')
@@ -595,23 +671,24 @@ function Get-PrnDesigns([switch]$Reload) {
     $state.PrnDesigns = $list
     return $list
 }
-# Zapamceni nacrti po vrsti dokumenta (config.ini [Ispis] Nacrti): @{ '3000' = @{ Id; Akcent } }
+# Zapamceni nacrti po vrsti dokumenta (config.ini [Ispis] Nacrti = vrsta:NACRT:boja[:font];...): @{ '3000' = @{ Id; Akcent; Font } }
 function Get-PrnDesignMap {
     $m = @{}
     foreach ($part in ([string]$state.IniSaved['Ispis/Nacrti']).Split(';')) {
         $a = $part.Trim().Split(':')
         if ($a.Count -lt 2 -or -not $a[0].Trim()) { continue }
         $hx = $(if ($a.Count -ge 3 -and ('#' + $a[2].Trim()) -match $PrnHexRx) { '#' + $a[2].Trim().ToUpperInvariant() } else { '' })
-        $m[$a[0].Trim()] = @{ Id = $a[1].Trim().ToUpperInvariant(); Akcent = $hx }
+        $fo = $(if ($a.Count -ge 4 -and $PrnFonts.Contains($a[3].Trim())) { $a[3].Trim() } else { '' })
+        $m[$a[0].Trim()] = @{ Id = $a[1].Trim().ToUpperInvariant(); Akcent = $hx; Font = $fo }
     }
     return $m
 }
-function Set-PrnDesignFor([string]$vrsta, [string]$id, [string]$accent) {
+function Set-PrnDesignFor([string]$vrsta, [string]$id, [string]$accent, [string]$font = '') {
     $vrsta = $vrsta.Trim()
     if (-not $vrsta) { return $false }
     $m = Get-PrnDesignMap
-    if (-not $id -or $id -eq 'KLASIK') { $m.Remove($vrsta) } else { $m[$vrsta] = @{ Id = $id; Akcent = $accent } }
-    $txt = (@($m.Keys | Sort-Object | ForEach-Object { "$($_):$($m[$_].Id)$(if ($m[$_].Akcent) { ':' + $m[$_].Akcent.TrimStart('#') })" }) -join ';')
+    if (-not $id -or $id -eq 'KLASIK') { $m.Remove($vrsta) } else { $m[$vrsta] = @{ Id = $id; Akcent = $accent; Font = $font } }
+    $txt = (@($m.Keys | Sort-Object | ForEach-Object { "$($_):$($m[$_].Id)$(if ($m[$_].Akcent -or $m[$_].Font) { ':' + ([string]$m[$_].Akcent).TrimStart('#') })$(if ($m[$_].Font) { ':' + $m[$_].Font })" }) -join ';')
     if (Update-IniFile $IniFile ([ordered]@{ 'Ispis/Nacrti' = $txt })) { $state.IniSaved['Ispis/Nacrti'] = $txt; return $true }
     return $false
 }
@@ -641,11 +718,17 @@ function Get-PxFont($p, [string]$fam, [double]$size, [string]$style = '') {
         if ($style.Contains('B')) { $st = $st -bor [System.Drawing.FontStyle]::Bold }
         if ($style.Contains('I')) { $st = $st -bor [System.Drawing.FontStyle]::Italic }
         $f = $null
-        try { $f = New-Object System.Drawing.Font($fam, [single]$size, $st) } catch { $f = $null }
-        if ($null -eq $f -or $f.Name -ne $fam) {                       # font nije instaliran - Segoe UI iste velicine
-            if ($null -ne $f) { $f.Dispose() }
-            $f = New-Object System.Drawing.Font('Segoe UI', [single]$size, $st)
+        $own = Get-PrnOwnFamily $fam                                    # 4.6.0: ugradjeni font (Figtree, Inter)
+        if ($null -ne $own) {
+            $s2 = $st
+            if (-not $own.IsStyleAvailable($s2)) { $s2 = $s2 -band (-bnot [System.Drawing.FontStyle]::Italic) }
+            if (-not $own.IsStyleAvailable($s2)) { $s2 = [System.Drawing.FontStyle]::Regular }
+            try { $f = New-Object System.Drawing.Font($own, [single]$size, $s2) } catch { $f = $null }
+        } else {
+            try { $f = New-Object System.Drawing.Font($fam, [single]$size, $st) } catch { $f = $null }
+            if ($null -ne $f -and $f.Name -ne $fam) { $f.Dispose(); $f = $null }
         }
+        if ($null -eq $f) { $f = New-Object System.Drawing.Font('Segoe UI', [single]$size, $st) }   # font nije instaliran - Segoe UI iste velicine
     }
     $p.Fonts[$k] = $f
     return $f
@@ -765,7 +848,10 @@ function Initialize-PxDesign($p) {
     $acc = $(if ([string]$p.Opts.Accent -match $PrnHexRx) { ([string]$p.Opts.Accent).ToUpperInvariant() } else { $d.Akcent })
     $s = [double]$d.Size
     $fb = $d.Font; $fh = $d.FontH; $sh = [string]$d.StilH
+    $fo = [string]$p.Opts.Font
+    if ($fo -and $PrnFonts.Contains($fo)) { $fb = $fo; $fh = [string]$PrnFonts[$fo].H; $sh = [string]$PrnFonts[$fo].HS }   # 4.6.0: font po izboru
     $Z = @{
+        FH = $fh
         D = $d; Zag = $d.Zag; Tab = $d.Tab; Zbir = $d.Zbir; R = [double]$d.R
         Acc = $acc; Acc2 = $(if ($d.Akcent2) { $d.Akcent2 } else { $acc })
         AccDeep = (Get-TblMix $acc '#000000' 0.32); AccSoft = (Get-TblMix $acc '#FFFFFF' 0.88); AccSoft2 = (Get-TblMix $acc '#FFFFFF' 0.95)
@@ -916,7 +1002,7 @@ function Write-PxTopCentar($p, [double]$PW) {
     Write-PxText $p "br. $($Z.Num)" $Z.FNum $L $y $W 'C' $Z.Acc2
     $y += (Get-PxH $p $Z.FNum) + 22
     $mid = $L + $W / 2
-    $fi = Get-PxFont $p $Z.D.FontH ($Z.D.Size + 1.2) 'I'
+    $fi = Get-PxFont $p $Z.FH ($Z.D.Size + 1.2) 'I'
     Write-PxText $p 'Kupac' $fi $L $y ($W / 2 - 20) 'L' $Z.Acc2
     $y1 = $y + (Get-PxH $p $fi) + 3
     $y1 += Write-PxCust $p $L $y1 ($W / 2 - 24)
@@ -1275,9 +1361,10 @@ function Show-PrnDialog {
     $w = New-WpfWindow $prnXaml
     Add-Chrome $w
     $w.Owner = (Get-CerOwner $d.Win)
-    $x = @{ Win = $w; Data = $data; Design = 'KLASIK'; Accent = ''; Big = @{}; MiniDone = @{}; Cards = @{}; AccBtns = @{} }
+    $x = @{ Win = $w; Data = $data; Design = 'KLASIK'; Accent = ''; Font = ''; Big = @{}; MiniDone = @{}; Cards = @{}; AccBtns = @{}; FontIds = @(''); Filling = $false }
     foreach ($n in @('PrnTitle', 'PrnNote', 'PrnDesc', 'PrnLogo', 'PrnOpen', 'PrnInfo', 'PrnStatus', 'PrnPreview', 'PrnPrint', 'PrnPdf', 'PrnCompHint',
-                     'PrnDesignPanel', 'PrnDesigns', 'PrnAccentRow', 'PrnAccents', 'PrnDesignInfo', 'PrnRemember', 'PrnPrevCol', 'PrnPrevBd', 'PrnPrevImg', 'PrnPrevWait', 'PrnPrevCap')) { $x[$n] = $w.FindName($n) }
+                     'PrnDesignPanel', 'PrnDesigns', 'PrnAccentRow', 'PrnAccents', 'PrnDesignInfo', 'PrnRemember', 'PrnPrevCol', 'PrnPrevBd', 'PrnPrevImg', 'PrnPrevWait', 'PrnPrevCap',
+                     'PrnDesignsScroll', 'PrnFontRow', 'PrnFont', 'PrnFontNote')) { $x[$n] = $w.FindName($n) }
     $state.PrnDlg = $x
     $x.PrnTitle.Text = $data.Title
     $x.PrnNote.Text = ([string]$data.H['Napomena']).Trim()
@@ -1299,7 +1386,7 @@ function Show-PrnDialog {
         $all = Get-PrnDesigns -Reload                                          # i svoji nacrti pored config.ini (izmjena bez ponovnog pokretanja)
         $vr = ([string]$data.H['Vrsta']).Trim()
         $map = Get-PrnDesignMap
-        if ($map.ContainsKey($vr) -and $all.Contains($map[$vr].Id)) { $x.Design = $map[$vr].Id; $x.Accent = $map[$vr].Akcent }
+        if ($map.ContainsKey($vr) -and $all.Contains($map[$vr].Id)) { $x.Design = $map[$vr].Id; $x.Accent = $map[$vr].Akcent; $x.Font = [string]$map[$vr].Font }
         Initialize-PrnDesignUi $x
         $x.PrnPrevBd.Add_MouseLeftButtonUp({ Invoke-PrnAction 'preview' })
         $redo = { $xx = $state.PrnDlg; if ($null -eq $xx) { return }; $xx.Big = @{}; Update-PrnPreviewBig $xx }
@@ -1363,6 +1450,19 @@ function Initialize-PrnDesignUi($x) {
         $x.AccBtns[$hx] = $ring
         [void]$x.PrnAccents.Children.Add($ring)
     }
+    # 4.6.0: font po izboru
+    $x.Filling = $true
+    $x.PrnFont.Items.Clear(); $x.FontIds = @('')
+    [void]$x.PrnFont.Items.Add('Iz nacrta')
+    foreach ($fn in (Get-PrnFontList $false)) { [void]$x.PrnFont.Items.Add($(if ($PrnFonts[$fn].Opis) { [string]$PrnFonts[$fn].Opis } else { $fn })); $x.FontIds += $fn }
+    $x.PrnFont.SelectedIndex = [Math]::Max(0, [Array]::IndexOf([string[]]$x.FontIds, [string]$x.Font))
+    if ($x.PrnFont.SelectedIndex -eq 0) { $x.Font = '' }
+    $x.Filling = $false
+    $x.PrnFont.Add_SelectionChanged({
+        $xx = $state.PrnDlg; if ($null -eq $xx -or $xx.Filling -or $xx.PrnFont.SelectedIndex -lt 0) { return }
+        $xx.Font = [string]$xx.FontIds[$xx.PrnFont.SelectedIndex]
+        Update-PrnDesignUi $xx; Update-PrnPreviewBig $xx
+    })
     $x.PrnRemember.Add_Click({ Save-PrnRemember $state.PrnDlg })
     Update-PrnDesignUi $x
 }
@@ -1381,7 +1481,9 @@ function Update-PrnDesignUi($x) {
         $b.SetResourceReference([System.Windows.Controls.Border]::BackgroundProperty, $(if ($on) { 'AccentSoftBrush' } else { 'CardBrush' }))
     }
     $cur = Get-PrnCurAccent $x
-    Show-Visible $x.PrnAccentRow ($x.Design -ne 'KLASIK')
+    Show-Visible $x.PrnAccentRow ($x.Design -ne 'KLASIK'); Show-Visible $x.PrnFontRow ($x.Design -ne 'KLASIK')
+    $x.PrnFontNote.Text = $(if ($x.Design -eq 'KLASIK') { '' } elseif ($x.Font) { '' } else { "nacrt: $([string]$all[$x.Design].Font)" })
+    if ($x.Cards.ContainsKey($x.Design)) { try { $x.Cards[$x.Design].Bd.BringIntoView() } catch { } }
     foreach ($hx in $x.AccBtns.Keys) {
         $r = $x.AccBtns[$hx]
         if ($hx -eq $cur) { $r.SetResourceReference([System.Windows.Controls.Border]::BorderBrushProperty, 'TextBrush') } else { $r.BorderBrush = [System.Windows.Media.Brushes]::Transparent }
@@ -1397,7 +1499,7 @@ function Update-PrnDesignUi($x) {
         $x.PrnRemember.IsEnabled = $map.ContainsKey($vr)                    # Klasican je podrazumijevan - samo vracanje sa zapamcenog
     } else {
         $x.PrnRemember.IsEnabled = $true
-        $x.PrnRemember.IsChecked = ($map.ContainsKey($vr) -and $map[$vr].Id -eq $x.Design -and ((-not $map[$vr].Akcent) -or $map[$vr].Akcent -eq $cur))
+        $x.PrnRemember.IsChecked = ($map.ContainsKey($vr) -and $map[$vr].Id -eq $x.Design -and ((-not $map[$vr].Akcent) -or $map[$vr].Akcent -eq $cur) -and [string]$map[$vr].Font -eq [string]$x.Font)
     }
 }
 function Select-PrnDesign($x, [string]$id) {
@@ -1419,20 +1521,20 @@ function Save-PrnRemember($x) {
     $vr = ([string]$x.Data.H['Vrsta']).Trim()
     $on = ($x.PrnRemember.IsChecked -eq $true)
     $d = (Get-PrnDesigns)[$x.Design]
-    $ok = $(if ($on -and $x.Design -ne 'KLASIK') { Set-PrnDesignFor $vr $x.Design (Get-PrnCurAccent $x) } else { Set-PrnDesignFor $vr '' '' })
+    $ok = $(if ($on -and $x.Design -ne 'KLASIK') { Set-PrnDesignFor $vr $x.Design (Get-PrnCurAccent $x) ([string]$x.Font) } else { Set-PrnDesignFor $vr '' '' })
     if (-not $ok) { Set-Msg $x.PrnStatus 'Izbor se ne može upisati u config.ini.' 'err'; Update-PrnDesignUi $x; return }
-    Set-Msg $x.PrnStatus $(if ($on -and $x.Design -ne 'KLASIK') { "Vrsta $vr ubuduće se otvara u izgledu $($d.Naziv)." } else { "Vrsta $vr se ubuduće ispisuje u klasičnom (dosadašnjem) izgledu." }) 'ok'
+    Set-Msg $x.PrnStatus $(if ($on -and $x.Design -ne 'KLASIK') { "Vrsta $vr ubuduće se otvara u izgledu $($d.Naziv)$(if ($x.Font) { ', font ' + $x.Font })." } else { "Vrsta $vr se ubuduće ispisuje u klasičnom (dosadašnjem) izgledu." }) 'ok'
     Update-PrnDesignUi $x
 }
 # velika slika prve strane izabranog nacrta (kes po nacrtu i boji) i mala slicica u kartici
 function Update-PrnPreviewBig($x) {
     if ($null -eq $x -or $null -eq $x.PrnPrevImg) { return }
-    $id = $x.Design; $acc = Get-PrnCurAccent $x; $k = "$id|$acc"
+    $id = $x.Design; $acc = Get-PrnCurAccent $x; $k = "$id|$acc|$($x.Font)"
     if (-not $x.Big.ContainsKey($k)) {
         $x.PrnPrevWait.Text = 'Pripremam pregled...'; $x.PrnPrevWait.Visibility = 'Visible'; $x.PrnPrevImg.Opacity = 0.35
         Flush-UI $x.Win
         try {
-            $o = Get-PrnOpts; $o.Design = $id; $o.Accent = $acc
+            $o = Get-PrnOpts; $o.Design = $id; $o.Accent = $acc; $o.Font = [string]$x.Font
             $bmp = New-PrnPageBitmap $x.Data $o 660
             try { $x.Big[$k] = ConvertTo-PrnImageSource $bmp; if ($x.Cards.ContainsKey($id)) { $x.Cards[$id].Img.Source = ConvertTo-PrnImageSource $bmp 96; $x.MiniDone[$id] = $true } }
             finally { $bmp.Dispose() }
@@ -1451,7 +1553,7 @@ function Update-PrnPreviewAll($x) {
         Flush-UI $x.Win
         if ($null -eq $state.PrnDlg) { return }                                # prozor zatvoren u medjuvremenu
         try {
-            $o = Get-PrnOpts; $o.Design = $id; $o.Accent = ''
+            $o = Get-PrnOpts; $o.Design = $id; $o.Accent = ''; $o.Font = ''
             $bmp = New-PrnPageBitmap $x.Data $o 200
             try { $x.Cards[$id].Img.Source = ConvertTo-PrnImageSource $bmp 96 } finally { $bmp.Dispose() }
         } catch { }
@@ -1463,9 +1565,9 @@ function Get-PrnOpts {
     $dsg = $(if ($x.Data.Kind -eq 'P' -or -not $x.Design) { 'KLASIK' } else { [string]$x.Design })
     return @{ Title = $(if ($x.PrnTitle.Text.Trim()) { $x.PrnTitle.Text.Trim() } else { $x.Data.Title }); Note = $x.PrnNote.Text
               Opis = ($x.PrnDesc.IsChecked -eq $true); Logo = ($x.PrnLogo.IsChecked -eq $true); Diff = ($x.PrnDesc.IsChecked -eq $true)
-              Design = $dsg; Accent = (Get-PrnCurAccent $x) }
+              Design = $dsg; Accent = (Get-PrnCurAccent $x); Font = $(if ($dsg -eq 'KLASIK') { '' } else { [string]$x.Font }) }
 }
-function Get-PrnDesignNote($opts) { if (-not $opts.Design -or $opts.Design -eq 'KLASIK') { return '' }; $d = (Get-PrnDesigns)[$opts.Design]; return ", nacrt $(if ($d) { $d.Naziv } else { $opts.Design })" }
+function Get-PrnDesignNote($opts) { if (-not $opts.Design -or $opts.Design -eq 'KLASIK') { return '' }; $d = (Get-PrnDesigns)[$opts.Design]; return ", nacrt $(if ($d) { $d.Naziv } else { $opts.Design })$(if ($opts.Font) { ', font ' + $opts.Font })" }
 function Invoke-PrnAction([string]$mode) {
     $x = $state.PrnDlg
     $opts = Get-PrnOpts
