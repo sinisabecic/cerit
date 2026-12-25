@@ -2001,6 +2001,15 @@ function Get-FrGridStat($objs, [double]$tol = 3) {
     foreach ($v in $xs) { if ($v - $last -gt $tol) { $groups++ }; $last = $v }
     return @{ Edges = $xs.Count; Groups = $groups }
 }
+# tijelo procedure / funkcije iz ScriptText (do sljedece procedure ili glavnog begin ... end.); '' ako je nema
+function Get-FrScriptProc([string]$script, [string]$name) {
+    if (-not $script -or -not $name) { return '' }
+    $m = [regex]::Match($script, '(?im)^[ \t]*(procedure|function)\s+' + [regex]::Escape($name) + '\b')
+    if (-not $m.Success) { return '' }
+    $rest = $script.Substring($m.Index + $m.Length)
+    $n = [regex]::Match($rest, '(?im)^[ \t]*(procedure|function)\s+\w+|^[ \t]*begin[ \t]*\r?$(?![\s\S]*^[ \t]*begin[ \t]*\r?$)')
+    return $(if ($n.Success) { $script.Substring($m.Index, $m.Length + $n.Index) } else { $script.Substring($m.Index) })
+}
 # analiza: @{ Score; Level; Sum; Metrics; Items = @( @{ Sev; For; Title; Text; Fix; Tags; Act } ) }
 function Get-FrPerf([string]$text, $rep, [int]$bytes) {
     $items = New-Object System.Collections.ArrayList
@@ -2023,20 +2032,35 @@ function Get-FrPerf([string]$text, $rep, [int]$bytes) {
         }
     }
     $hasMaster = (@($rep.Pages | ForEach-Object { $_.Bands } | Where-Object { $_.Type -eq 'TfrxMasterData' }).Count -gt 0)
-    # 1) sqlexp
+    # 1) sqlexp - u poljima traka po stavci i (4.6.1) u skripti koju te trake i polja pozivaju za svaku stavku
     $sqRow = @($rowObjs | Where-Object { [string]$_.Text -match '(?i)sqlexp\s*\(' })
     $sqAll = @($vis | Where-Object { [string]$_.Text -match '(?i)sqlexp\s*\(' })
     $sqOther = $sqAll.Count - $sqRow.Count
-    if ($sqRow.Count -gt 0) {
+    $hRow = [ordered]@{}
+    foreach ($b in $rowBands) { foreach ($at in @('OnBeforePrint', 'OnAfterPrint', 'OnAfterCalcHeight')) { $hn = $b.El.GetAttribute($at); if ($hn -and -not $hRow.Contains($hn)) { $hRow[$hn] = $b.Name } } }
+    foreach ($o in $rowObjs) { foreach ($at in @('OnBeforePrint', 'OnAfterPrint', 'OnAfterData')) { $hn = $o.El.GetAttribute($at); if ($hn -and -not $hRow.Contains($hn)) { $hRow[$hn] = $o.Name } } }
+    $sqScr = New-Object System.Collections.ArrayList
+    foreach ($hn in $hRow.Keys) {
+        $body = [regex]::Replace((Get-FrScriptProc $script $hn), '//[^\r\n]*', '')
+        $k = ([regex]::Matches($body, '(?i)\bsqlexp\s*\(')).Count
+        if ($k) { [void]$sqScr.Add(@{ Proc = $hn; N = $k; Tag = $hRow[$hn]; Body = $body }) }
+    }
+    $nScr = 0; foreach ($x in $sqScr) { $nScr += $x.N }
+    if ($sqRow.Count -gt 0 -or $nScr -gt 0) {
         $byT = @{}
         foreach ($o in $sqRow) { $f = Get-FrSqlField ([regex]::Match([string]$o.Text, '\[([^\[\]]+)\]').Groups[1].Value); $t = $(if ($f) { $f.Table } else { '?' }); if (-not $byT.ContainsKey($t)) { $byT[$t] = New-Object System.Collections.ArrayList }; [void]$byT[$t].Add($(if ($f) { $f.Field } else { $o.Name })) }
         $same = @($byT.Keys | Where-Object { $byT[$_].Count -ge 2 } | ForEach-Object { "$($byT[$_].Count) puta $_ ($($byT[$_] -join ', '))" })
-        $n = $sqRow.Count
-        $txt = "Svako polje sa sqlexp šalje poseban upit bazi kad se ispisuje, a ova su u traci sa stavkama: $n upita po stavci, za 100 stavki $($n * 100) upita (gruba procjena $([Math]::Round($n * 100 * 2 / 1000.0, 1))-$([Math]::Round($n * 100 * 5 / 1000.0, 1)) s samo na upite, na lokalnoj mreži)."
+        $n = $sqRow.Count + $nScr
+        $where = @()
+        if ($sqRow.Count) { $where += "$($sqRow.Count) u poljima" }
+        if ($nScr) { $where += "$nScr u skripti ($(@($sqScr | ForEach-Object { $_.Proc }) -join ', '))" }
+        $txt = "Svaki sqlexp šalje poseban upit bazi kad se ispisuje, a ovi se izvršavaju za svaku stavku ($($where -join ', ')): $n $(if ($n -eq 1) { 'upit' } else { 'upita' }) po stavci, za 100 stavki $($n * 100) (gruba procjena $([Math]::Round($n * 100 * 2 / 1000.0, 1))-$([Math]::Round($n * 100 * 5 / 1000.0, 1)) s samo na upite, na lokalnoj mreži)."
         if ($same.Count) { $txt += " Isti red se čita više puta: $($same -join '; ')." }
-        if (@($sqRow | Where-Object { [string]$_.Text -match "'''\s*\+" }).Count) { $txt += " Usput: šifra se lijepi u tekst upita, pa bi šifra sa apostrofom (') oborila upit." }
-        & $add $(if ($n -ge 2) { 'H' } else { 'M' }) 'PDF i Excel' "$n SQL upita (sqlexp) za svaku stavku" $txt `
-            'Najveća ušteda: spoji upite u jedan (jedan sqlexp koji vrati sve što treba) ili traži da Pantheonov upit oblika već donese ta polja; podatak koji ne treba - sakrij (Kolone i polja).' @($sqRow | ForEach-Object { $_.Name }) ''
+        $glue = @($sqRow | Where-Object { [string]$_.Text -match "'''\s*\+" }).Count + @($sqScr | Where-Object { $_.Body -match "'''\s*\+" -and $_.Body -notmatch 'CerSqlStr' }).Count
+        if ($glue) { $txt += " Usput: šifra se lijepi u tekst upita, pa bi šifra sa apostrofom (') oborila upit." }
+        $fx = $(if ($n -ge 2) { 'Najveća ušteda: spoji upite u jedan (jedan sqlexp koji vrati sve što treba) ili traži da Pantheonov upit oblika već donese ta polja; podatak koji ne treba - sakrij (Kolone i polja).' }
+                else { 'Jedan upit po stavci je najmanje što se može sa sqlexp; bez njega samo ako Pantheonov upit oblika već donese ta polja.' })
+        & $add $(if ($n -ge 2) { 'H' } else { 'M' }) 'PDF i Excel' "$n $(if ($n -eq 1) { 'SQL upit' } else { 'SQL upita' }) (sqlexp) za svaku stavku" $txt $fx (@($sqRow | ForEach-Object { $_.Name }) + @($sqScr | ForEach-Object { $_.Tag })) ''
     } else { & $add 'OK' 'PDF i Excel' 'Nema SQL upita (sqlexp) po stavci' 'Podaci stavki dolaze iz Pantheonovog skupa podataka - bez dodatnih upita za svaku stavku.' '' @() '' }
     if ($sqOther -gt 0) {
         & $add 'L' 'PDF i Excel' "$sqOther SQL upita van stavki" 'Polja sa sqlexp u zaglavlju, podnožju ili zbiru: upit ide jednom po strani ili dokumentu - jeftino.' '' @($sqAll | Where-Object { $sqRow -notcontains $_ } | ForEach-Object { $_.Name }) ''
@@ -2118,7 +2142,7 @@ function Get-FrPerf([string]$text, $rep, [int]$bytes) {
     $score = [Math]::Max(5, $score)
     $lvl = $(if ($score -ge 80) { 'lagan' } elseif ($score -ge 50) { 'umjeren' } else { 'težak' })      # koliko posla po stavci, ne vrijeme
     $per = @()
-    if ($sqRow.Count) { $per += "$($sqRow.Count * 100) SQL upita" }
+    if ($sqRow.Count + $nScr) { $per += "$(($sqRow.Count + $nScr) * 100) SQL upita" }
     if ($picRow.Count) { $per += "$($picRow.Count * 100) slika" }
     if ($rtf.Count) { $per += "$($rtf.Count * 100) RTF polja" }
     if ($hasMaster -and $nested.Count) { $per += "$($nested.Count * 100) prolaza kroz podtabele" }

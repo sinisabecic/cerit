@@ -2,6 +2,10 @@
 
 Svaka verzija je opisana i u zaglavlju aplikacije (`src/00-Zaglavlje.ps1`). Najnovija je prva.
 
+## 4.6.1
+
+- **Analiza oblika** broji `sqlexp` i u **skripti** koju trake i polja po stavci pozivaju (`OnBeforePrint` i sl.), ne samo u poljima. Do sada je takav upit bio nevidljiv: oblik koji tri upita po stavci spoji u jedan, u skripti trake, dobijao je *Nema SQL upita po stavci*. Sada nalaz kaže gdje su upiti (npr. *1 u skripti (DetailOnBeforePrint)*). Kad je ostao jedan upit po stavci, prijedlog kaže da je to najmanje što se može sa `sqlexp`. Upozorenje za šifru sa apostrofom važi i za skriptu.
+
 ## 4.6.0
 
 - **Kompanija → Oblici ispisa → Obriši...**: briše označene oblike (ili izabrani red), najviše 200 odjednom.

@@ -415,7 +415,7 @@ veze, red; uslovi ponovo u WHERE), `Restore-FRepLinks` / `Restore-FRepDeleted` (
 identity / izračunatih, tip parametra iz `sys.columns`, `NOT EXISTS`, po 40 redova). `Import-FRepFiles` prepoznaje korijen kopije.
 
 Analiza (33, 4.6.0): `Get-FrPerf` - trake po stavci (`Get-FrRowBands`: trake sa podacima + Child lanac), `sqlexp` po stavci
-(`Get-FrSqlField`, isti red više puta), slike, RTF, ugnježdene trake sa podacima, skripte (prazne procedure iz `ScriptText`),
+(`Get-FrSqlField`, isti red više puta; 4.6.1: i u procedurama skripte koje te trake / polja pozivaju - `Get-FrScriptProc`), slike, RTF, ugnježdene trake sa podacima, skripte (prazne procedure iz `ScriptText`),
 `[TotalPages#]`, Excel mreža (`Get-FrGridStat`: različite x-ivice vs grupe na 3 px), fontovi, nekorišteni dataseti; ocjena 100 - 25 / 10 / 3
 po nalazu. `Get-FrAlignPlan` + `Convert-FrAlign`: polja kolone dobiju Left / Width natpisa iz zaglavlja (razlika do 6 px).
 

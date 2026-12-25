@@ -1,6 +1,6 @@
 ﻿<#
     Cer IT - alati za Pantheon ERP (CEROVO): Pokreni SSMS, Sesije i odjava, Negativne zalihe, Operacije, Sifarnici,
-    Podesavanja   -   WPF / macOS izgled   -   4.6.0
+    Podesavanja   -   WPF / macOS izgled   -   4.6.1
 
     - Sva podesavanja su u config.ini pored skripte (ili pored .exe-a): licenca, nalog, lozinka,
       server/baza, putanja SSMS-a, kolone i boje tabele Sesije, putanja audit loga.
@@ -43,6 +43,8 @@
     Pokrenut u Windows PowerShellu 5.1 sam se ponovo pokrene u pwsh.exe 7.6 (ako je instaliran), inace poruka sa uputstvom.
 
     Istorija:
+    4.6.1  - Analiza oblika broji i sqlexp u skripti koju trake i polja po stavci pozivaju (OnBeforePrint...); ranije je takav
+             upit bio nevidljiv (ispravljeni oblik sa jednim upitom u skripti je dobijao "Nema SQL upita po stavci").
     4.6.0  - Oblici ispisa: Obrisi (samo sto Pantheon dozvoljava: anCanDelete, nije podrazumijevani, nije u Pantheonovom meniju,
              bez drugih referenci; prije brisanja rezervna kopija reda, veza i prava - Ucitaj iz fajla u Pantheon je vraca cijelu;
              bez transakcije, red oblika zadnji, ako ne uspije veze i prava se vracaju). Uredjivac: kartica Analiza (sqlexp, slike,
