@@ -135,7 +135,10 @@ function Show-CerDlg($d) {
     $dlg.Add_Loaded({
         param($s, $e)
         $x = $s.Tag
-        try { $f = $(if ($x.No.Visibility -eq 'Visible') { $x.No } else { $x.Yes }); [void]$f.Focus() } catch { }
+        try {
+            $f = $(if ($null -ne $x.FocusEl) { $x.FocusEl } elseif ($x.No.Visibility -eq 'Visible') { $x.No } else { $x.Yes }); [void]$f.Focus()
+            if ($x.FocusEl -is [System.Windows.Controls.TextBox]) { $x.FocusEl.SelectAll() }                  # 4.7.0: unos teksta (Show-CerPrompt)
+        } catch { }
         if (-not (Test-CerAnimOn)) { return }
         try {
             $x.Scrim.BeginAnimation([System.Windows.UIElement]::OpacityProperty, (New-CerAnim 0.0 1.0 200))
@@ -165,6 +168,21 @@ function Show-ConfirmCheck($owner, [string]$title, [string]$body, [string]$yesTe
     [void]$d.Extra.Children.Add($cb)
     Show-CerDlg $d
     return @{ Ok = [bool]$state.DlgResult; Checked = ($cb.IsChecked -eq $true) }
+}
+# 4.7.0: unos jednog teksta (npr. novi naziv oblika); Enter = potvrdi, Esc = otkazi. Vraca @{ Ok; Text }
+function Show-CerPrompt($owner, [string]$title, [string]$body, [string]$label, [string]$value, [int]$maxLen, [string]$yesText) {
+    $d = New-CerDlg $owner 'confirm' $title $body $yesText
+    $lb = New-Object System.Windows.Controls.TextBlock
+    $lb.Text = $label; $lb.Margin = New-Object System.Windows.Thickness(0, 14, 0, 4)
+    $lb.SetResourceReference([System.Windows.Controls.TextBlock]::ForegroundProperty, 'MutedBrush')
+    $tb = New-Object System.Windows.Controls.TextBox
+    $tb.Text = $value; $tb.MinWidth = 380; $tb.Height = 34; $tb.VerticalContentAlignment = 'Center'
+    if ($maxLen -gt 0) { $tb.MaxLength = $maxLen }
+    [void]$d.Extra.Children.Add($lb); [void]$d.Extra.Children.Add($tb)
+    $d.No.IsDefault = $false; $d.Yes.IsDefault = $true
+    $d.FocusEl = $tb
+    Show-CerDlg $d
+    return @{ Ok = [bool]$state.DlgResult; Text = [string]$tb.Text }
 }
 # 3.48.0: obavjestenje sa jednim dugmetom (rezultat koraka); $err = greska (crvena ikonica)
 function Show-CerInfo($owner, [string]$title, [string]$body, [bool]$err = $false) {

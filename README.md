@@ -15,7 +15,7 @@ CerIT\
 ├─ resursi\                  šablon za config.ini, ikonica, fontovi Inter (macOS izgled) i Figtree (PDF iz Cer IT-a, 4.6.0) - SIL OFL, CerPdf.cs i CerGif.cs (C#),
 │                            ikonice-sektora.txt (biblioteka ikonica sektora; Lucide, ISC - Lucide-LICENSE.txt),
 │                            zanimljivosti.txt (Da li ste znali? na Početnoj, 4.1.0 / 4.2.0),
-│                            nacrti-ispisa.xml (nacrti izgleda dokumenata za PDF i štampu, 4.3.0; 18 nacrta od 4.6.0)
+│                            nacrti-ispisa.xml (nacrti izgleda dokumenata za PDF i štampu, 4.3.0; 18 nacrta od 4.6.0; svoji pored config.ini, 4.7.0 i iz koda oblika)
 ├─ alati\
 │  ├─ Build-CerIT.ps1        sastavljanje izdanja u jedan fajl -> dist\CerIT.ps1 (i dist\CerIT.exe)
 │  ├─ CerPokretac.cs         CerIT.exe: pokretac za PowerShell 7.6 (4.0.0)
@@ -36,7 +36,7 @@ CerIT\
 | `04-Teme.ps1` | 862 | Teme: osnova × boja (Cer IT svijetla / tamna - novi izgled 3.69.0, macOS teme, 27 osnova u 4.2.0), font (SF Pro / ugrađeni Inter), veličina prikaza, stil prozora, zasebna boja vrha prozora (4.2.0); primjena na prozore. |
 | `05-Zajednicko.ps1` | 624 | Zajedničke funkcije: prozori (moderna traka, dugmad prozora uz ivicu kao u Windowsu), poruke i obavještenja, audit log. |
 | `06-Excel-i-email.ps1` | 5180 | Izvoz u Excel (.xlsx bez Excela, izbor izgleda i pregled tabele, slike artikala u ćelijama), standardni prozor Pošalji na e-mail (primaoci, CC, BCC iz Kontakata, izgled priloga sa pregledom), meniji (Popup), dugme Izvoz (Excel / PDF), oblik ispisa PDF-a, izbor kolona, SQL (netonly); desni klik kroz cijelu aplikaciju (tabele i polja za tekst); filter u zaglavlju kolone u svim tabelama (3.44.0); izvoz u više fajlova po koloni (3.45.0), pravilo za nazive fajlova, Slika artikla i više priloga u mejlu (3.46.0); Pošalji na e-mail - prilog PDF / Excel / oba, PDF istim C# motorom kao server (3.63.0). |
-| `07-Dijalozi.ps1` | 176 | Prozor za potvrdu i obavještenje (4.2.0: kartica na zatamnjenom prozoru, ikonica vrste radnje); obavještenje sa rezultatom (3.48.0). |
+| `07-Dijalozi.ps1` | 194 | Prozor za potvrdu i obavještenje (4.2.0: kartica na zatamnjenom prozoru, ikonica vrste radnje); obavještenje sa rezultatom (3.48.0); unos jednog teksta (4.7.0). |
 | `08-Prijava.ps1` | 5 | Prozor za prijavu. |
 | `09-Launcher.ps1` | 1354 | Početna stranica: glavne radnje, kartice u grupama bočnog menija i Stanje prema licenci (3.70.0); vremenska prognoza (Open-Meteo, 3.71.0); Da li ste znali? - zanimljivosti (4.1.0; 4.2.0: red sa prognozom, vidjene, dopuna sa interneta); prijava Windows / SQL Server autentifikacija (3.47.0). |
 | `10-Sesije.ps1` | 651 | Sesije i odjava (KILL). |
@@ -52,7 +52,7 @@ CerIT\
 | `20-Dokumenti.ps1` | 555 | Dokumenti (tHE_Move): pretraga, identi, vrste, kolone, nosilac troška, kupac. |
 | `21-Narudzbe.ps1` | 204 | Narudžbenice (tHE_Order): period kao u Dokumentima, identi artikala (3.56.0); kalendar u poljima datuma. |
 | `22-Dokument-izgled.ps1` | 6 | Prozori dokumenta i PDF / štampe (XAML). |
-| `23-PDF-i-stampa.ps1` | 1637 | PDF i štampa: predračun / račun, popis, iznos slovima, zaglavlje iz Pantheona; nacrti izgleda (4.3.0: Klasičan + 5 novih, pregled prve strane u prozoru, izbor po vrsti dokumenta; 4.6.0: 18 nacrta, 16 boja, font po izboru, ugrađeni Figtree i Inter). |
+| `23-PDF-i-stampa.ps1` | 1660 | PDF i štampa: predračun / račun, popis, iznos slovima, zaglavlje iz Pantheona; nacrti izgleda (4.3.0: Klasičan + 5 novih, pregled prve strane u prozoru, izbor po vrsti dokumenta; 4.6.0: 18 nacrta, 16 boja, font po izboru, ugrađeni Figtree i Inter; 4.7.0: stil po ulozi polja u svom nacrtu). |
 | `24-Dokument-prozor.ps1` | 496 | Prozor dokumenta: nivelacija, popis, stavke, nosilac troška, kupac. |
 | `25-Operacije-UI.ps1` | 285 | Dugme X u poljima pretrage, spisak ID-eva (lijepljenje, dugme Proširi - prozor sa formaterom i provjerom u bazi) i ostalo zajedničko za Operacije. |
 | `26-Artikal-prozor.ps1` | 937 | Prozor artikla: osnovni podaci, opis, polja po želji, atributi, slika, zaliha, kalkulacija. |
@@ -62,7 +62,7 @@ CerIT\
 | `30-Podesavanja.ps1` | 924 | Podešavanja (config.ini) i izgled; vrh prozora i Da li ste znali? (4.2.0); zauzeće fajlova zanimljivosti i zaglavlje menija u boji vrha (4.3.0). |
 | `31-Sifarnici.ps1` | 355 | Šifarnici: Korisnici, Objekti, Kupci, Kontakt osobe, SQL prijave (pregled, kolone, izmjena označenih); telefoni u pretrazi u bilo kom zapisu (3.46.0). |
 | `32-Sifarnici-stavka.ps1` | 2782 | Prozor stavke šifarnika: pregled i izmjena sa provjerama; Korisnici: novi korisnik, aktiviraj / deaktiviraj, obriši (3.46.0); Kontakt osobe: nova kontakt osoba; SQL prijave: forma (3.47.0), izmjena naziva prijave (3.56.0), novo korisničko ime korisnika Pantheona (3.57.0); SQL prijave: uloge u bazi i na serveru kvačicama; Kupci: novi kupac, obriši; Kontakt osobe: obriši (3.48.0); Kupci: nova šifra kupca sa svim vezama (3.59.0). |
-| `33-Kompanija.ps1` | 3083 | Kompanija: vlastita firma, zaglavlje ispisa, oblici ispisa, sva polja; oblici ispisa - pregled FastReport oblika, nacrti 2027, uređivač XML-a sa pregledom uživo, upis i kopija kao original (4.4.0); kartica Kolone i polja (kolone, redovi i trake ispod stavke, redoslijed, prostor, niža stavka) i klik na pregled = tag u kodu (4.5.0); brisanje oblika sa rezervnom kopijom i vraćanjem, kartica Analiza (performanse za PDF i Excel, Poravnaj u kodu), font po izboru (4.6.0). |
+| `33-Kompanija.ps1` | 3538 | Kompanija: vlastita firma, zaglavlje ispisa, oblici ispisa, sva polja; oblici ispisa - pregled FastReport oblika, nacrti 2027, uređivač XML-a sa pregledom uživo, upis i kopija kao original (4.4.0); kartica Kolone i polja (kolone, redovi i trake ispod stavke, redoslijed, prostor, niža stavka) i klik na pregled = tag u kodu (4.5.0); brisanje oblika sa rezervnom kopijom i vraćanjem, kartica Analiza (performanse za PDF i Excel, Poravnaj u kodu), font po izboru (4.6.0); brisanje zaštićenih uz kvačicu, preimenovanje, nacrt iz koda, zamjena fonta u kodu, vidljiva pretraga, pregled bez pada na jednom polju (4.7.0). |
 | `34-Podaci.ps1` | 784 | Problemi i Kontakti u bazi: konekcija, upis, uvoz (XML), Excel, PDF, meniji (Popup), šabloni, e-mail. |
 | `35-Problemi.ps1` | 434 | Problemi i rješenja (dbo._CerIT_Problemi): pretraga, dijalog, uvoz sa ključem, meniji. |
 | `36-Kontakti.ps1` | 550 | Kontakti (dbo._CerIT_Kontakti): pretraga, filteri, dijalog, uvoz sa ključem po broju, meniji. |
@@ -413,6 +413,15 @@ ostale reference iz `tPA_SysRef` i stranih ključeva dinamički; `sql\FirmaRepDe
 (`sql\FirmaRepBackup.sql` -> DataSet `CerITObrisaniOblik` sa šemom, čitanje nazad), `sql\FirmaRepDelete.sql` (bez transakcije: prava,
 veze, red; uslovi ponovo u WHERE), `Restore-FRepLinks` / `Restore-FRepDeleted` (`Add-FRepRows`: kolone = presjek kopije i tabele bez
 identity / izračunatih, tip parametra iz `sys.columns`, `NOT EXISTS`, po 40 redova). `Import-FRepFiles` prepoznaje korijen kopije.
+4.7.0: zaštićen (anCanDelete = 0) nije prepreka nego oznaka `Prot` u planu; briše se samo uz kvačicu (`Show-ConfirmCheck`), `@f = 1`
+u `FirmaRepDelete.sql`. `Rename-FRep` (`Show-CerPrompt` iz 07): `UPDATE tPA_Reports SET acName, adTimeChg, anUserChg`.
+
+Nacrt iz koda i fontovi (33, 4.7.0): `Get-FrDesignFromCode` - za svaku ulogu iz `Get-FrRoles` najčešći font, debljina, boja, pozadina i
+okvir (`Get-FrMode`), linije i oblici; boja nacrta = najčešća zasićena boja (`Get-FrHexInfo`), raspored za PDF najbliži ugrađenim.
+`Save-FrDesignToFile` / `Remove-FrDesignFromFile` (`nacrti-ispisa.xml` pored `config.ini`, element `uloga`), `Get-PrnDesignRoles` (23) čita
+uloge, `Convert-FrDesign` ih primjenjuje kad postoje. `Get-FrFontUse` + `Convert-FrFontSwap` (samo `\sFont.Name="..."`, bez simbola i
+barkoda za "sve"). Pretraga: `Find-FrEdText` + `Update-FrFindMark` (Canvas iznad TextBox-a, `GetRectFromCharacterIndex`). Pregled:
+`Write-FrObjectSafe` (greška polja -> crveni okvir, `$p.Errs`), `New-FrPageBitmap` najviše 14000 px visine.
 
 Analiza (33, 4.6.0): `Get-FrPerf` - trake po stavci (`Get-FrRowBands`: trake sa podacima + Child lanac), `sqlexp` po stavci
 (`Get-FrSqlField`, isti red više puta; 4.6.1: i u procedurama skripte koje te trake / polja pozivaju - `Get-FrScriptProc`), slike, RTF, ugnježdene trake sa podacima, skripte (prazne procedure iz `ScriptText`),

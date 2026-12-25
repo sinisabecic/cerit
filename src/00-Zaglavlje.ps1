@@ -1,6 +1,6 @@
 ﻿<#
     Cer IT - alati za Pantheon ERP (CEROVO): Pokreni SSMS, Sesije i odjava, Negativne zalihe, Operacije, Sifarnici,
-    Podesavanja   -   WPF / macOS izgled   -   4.6.1
+    Podesavanja   -   WPF / macOS izgled   -   4.7.0
 
     - Sva podesavanja su u config.ini pored skripte (ili pored .exe-a): licenca, nalog, lozinka,
       server/baza, putanja SSMS-a, kolone i boje tabele Sesije, putanja audit loga.
@@ -43,6 +43,13 @@
     Pokrenut u Windows PowerShellu 5.1 sam se ponovo pokrene u pwsh.exe 7.6 (ako je instaliran), inace poruka sa uputstvom.
 
     Istorija:
+    4.7.0  - Oblici ispisa: brisanje i zasticenih (anCanDelete = 0) uz posebnu kvacicu u potvrdi (podrazumijevani i oblici iz
+             Pantheonovog menija i dalje ne); Preimenuj (naziv oblika, u spisku i u uredjivacu). Uredjivac: Sacuvaj kao nacrt
+             (fontovi, boje, pozadine i linije po ulozi polja iz koda oblika -> svoj nacrt u nacrti-ispisa.xml pored config.ini,
+             nudi se i kod drugih oblika i u prozoru za stampu; Obrisi nacrt), Font u kodu (zamjena fonta: jedan ili svi
+             fontovi teksta, bez simbola i barkoda), pretraga u kodu se vidi (oznaka preko koda, pogodak i od n, F3, vodoravno
+             pomjeranje do pogotka). Pregled: polje koje se ne moze nacrtati dobija crveni okvir umjesto da obori cijeli
+             pregled, cijela greska u polju iz kojeg se kopira, dugacka strana (traka za kasu) bez pada.
     4.6.1  - Analiza oblika broji i sqlexp u skripti koju trake i polja po stavci pozivaju (OnBeforePrint...); ranije je takav
              upit bio nevidljiv (ispravljeni oblik sa jednim upitom u skripti je dobijao "Nema SQL upita po stavci").
     4.6.0  - Oblici ispisa: Obrisi (samo sto Pantheon dozvoljava: anCanDelete, nije podrazumijevani, nije u Pantheonovom meniju,

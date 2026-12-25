@@ -637,6 +637,26 @@ $PrnZbir = @('KARTICA', 'LINIJE', 'TRAKA')
 $PrnHexRx = '^#[0-9A-Fa-f]{6}$'
 
 # Nacrti: Klasican + ugradjeni iz XML-a + svoji pored config.ini (kes; -Reload procita ponovo)
+# 4.7.0: stil po ulozi polja (nacrt sacuvan iz koda oblika): <uloga ime="HEAD" font=".." podebljano="1" boja="#.." pozadina="#.." okvir="8" bojaOkvira="#.." debljinaOkvira="1"/>
+# Atribut kojeg nema = ne mijenja se; pozadina="" = bez pozadine. Vraca @{ ULOGA = @{ Font; B; Color; Fill; Typ; FC; FW } } ili $null
+function Get-PrnDesignRoles($n) {
+    $out = @{}
+    foreach ($u in @($n.SelectNodes('uloga'))) {
+        $rn = ([string]$u.GetAttribute('ime')).Trim().ToUpperInvariant()
+        if ($rn -notmatch '^(TITLE|NAME|HEAD|DATA|TOTAL|GRAND|BOX|OTHER|LINE)$') { continue }
+        $hx = { param($k) $v = ([string]$u.GetAttribute($k)).Trim(); if ($v -match $PrnHexRx) { return $v.ToUpperInvariant() }; return '' }
+        $r = @{ Font = ''; B = ''; Color = (& $hx 'boja'); Fill = $null; Typ = $null; FC = (& $hx 'bojaOkvira'); FW = 0.0 }
+        $fn = ([string]$u.GetAttribute('font')).Trim(); if ($fn.Length -le 60 -and $fn -notmatch '[<>"]') { $r.Font = $fn }
+        $b = ([string]$u.GetAttribute('podebljano')).Trim(); if ($b -eq '0' -or $b -eq '1') { $r.B = $b }
+        if ($u.HasAttribute('pozadina')) { $r.Fill = (& $hx 'pozadina') }
+        $t = 0; if ([int]::TryParse(([string]$u.GetAttribute('okvir')).Trim(), [ref]$t) -and $t -ge 0 -and $t -le 15) { $r.Typ = $t }
+        $w = 0.0
+        foreach ($k in @('debljinaOkvira', 'debljina')) { if ([double]::TryParse(([string]$u.GetAttribute($k)).Trim(), [Globalization.NumberStyles]::Float, $PrnEn, [ref]$w) -and $w -gt 0 -and $w -le 10) { $r.FW = $w; break } }
+        $out[$rn] = $r
+    }
+    if ($out.Count -eq 0) { return $null }
+    return $out
+}
 function Get-PrnDesigns([switch]$Reload) {
     if ($null -ne $state.PrnDesigns -and -not $Reload) { return $state.PrnDesigns }
     $list = [ordered]@{}
@@ -665,6 +685,7 @@ function Get-PrnDesigns([switch]$Reload) {
                 Font = $font; FontH = (& $at 'fontNaslov' $font); StilH = (& $at 'naslovStil' '').ToUpperInvariant(); Size = (& $num 'velicina' 7.6 6.5 9)
                 Akcent = $ak.ToUpperInvariant(); Akcent2 = $ak2.ToUpperInvariant()
                 Zag = (& $pick 'zaglavlje' $PrnZag); Tab = (& $pick 'tabela' $PrnTab); Zbir = (& $pick 'zbir' $PrnZbir); R = (& $num 'uglovi' 6 0 16)
+                Uloge = (Get-PrnDesignRoles $n); Izvor = (& $at 'izvor' '')
             }
         }
     }
@@ -767,6 +788,7 @@ function Write-PxText($p, [string]$s, $f, [double]$x, [double]$y, [double]$w, [s
 function New-PxRound([double]$x, [double]$y, [double]$w, [double]$h, [double]$r) {
     $gp = New-Object System.Drawing.Drawing2D.GraphicsPath
     $d = [Math]::Min(2 * $r, [Math]::Min($w, $h))
+    if ($d -lt 0.5) { $gp.AddRectangle((New-Object System.Drawing.RectangleF([single]$x, [single]$y, [single][Math]::Max(0.1, $w), [single][Math]::Max(0.1, $h)))); return $gp }   # 4.7.0
     $gp.AddArc([single]$x, [single]$y, [single]$d, [single]$d, 180, 90)
     $gp.AddArc([single]($x + $w - $d), [single]$y, [single]$d, [single]$d, 270, 90)
     $gp.AddArc([single]($x + $w - $d), [single]($y + $h - $d), [single]$d, [single]$d, 0, 90)
@@ -781,6 +803,7 @@ function Add-PxFill($p, [double]$x, [double]$y, [double]$w, [double]$h, [string]
     else { $p.G.FillRectangle((Get-PxBrush $p $c), [single]$x, [single]$y, [single]$w, [single]$h) }
 }
 function Add-PxBox($p, [double]$x, [double]$y, [double]$w, [double]$h, [string]$c, [double]$lw = 0.8, [double]$r = 0) {
+    if ($w -lt 0) { $x += $w; $w = -$w }; if ($h -lt 0) { $y += $h; $h = -$h }            # 4.7.0: obrnute mjere iz oblika
     if ($p.Rec) { [void]$p.G.Add(@{ Op = 'B'; X = $x; Y = $y; W = $w; H = $h; C = $c; LW = $lw; R = $r }); return }
     if ($r -gt 0.5) { $gp = New-PxRound $x $y $w $h $r; $p.G.DrawPath((Get-PxPen $p $c $lw), $gp); $gp.Dispose() }
     else { $p.G.DrawRectangle((Get-PxPen $p $c $lw), [single]$x, [single]$y, [single]$w, [single]$h) }

@@ -8,7 +8,9 @@
   <!-- Cer IT 4.4.0: oblik ispisa (FastReport XML iz tPA_Reports): kod lijevo, pregled desno (osvjezava se dok kucas), nacrti
        (fontovi, boje, linije), upis u Pantheon sa rezervnom kopijom i kopija oblika kao original. Kod: 33-Kompanija.ps1 (Show-FrEditor).
        4.5.0: lijevo Kod | Kolone i polja (kvacice, redoslijed, prostor, zbijanje stavke); klik na pregled oznaci polje i njegov tag u kodu.
-       4.6.0: kartica Analiza (performanse za PDF i Excel), font po izboru (samo Windows fontovi). -->
+       4.6.0: kartica Analiza (performanse za PDF i Excel), font po izboru (samo Windows fontovi).
+       4.7.0: sacuvaj nacrt iz koda (i obrisi svoj), zamjena fonta u kodu, pretraga u kodu se vidi i kad je fokus u polju za pretragu,
+       preimenovanje oblika, greska pregleda u polju iz kojeg se moze kopirati. -->
   <Grid Margin="20,14,20,16">
     <Grid.RowDefinitions>
       <RowDefinition Height="Auto"/>
@@ -26,6 +28,7 @@
     <!-- nacrt -->
     <Border Grid.Row="1" Margin="0,12,0,0" Padding="14,10,14,10" CornerRadius="10" Background="{DynamicResource CardBrush}"
             BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1">
+      <StackPanel>
       <WrapPanel VerticalAlignment="Center">
         <TextBlock Text="Nacrt" VerticalAlignment="Center" FontWeight="SemiBold" Margin="0,0,10,0"/>
         <ComboBox x:Name="OkDesign" Width="200" Height="34" Margin="0,2,16,2" VerticalAlignment="Center"/>
@@ -40,8 +43,24 @@
         <CheckBox x:Name="OkLines" Content="Linije i okviri" IsChecked="True" VerticalAlignment="Center" Margin="0,2,18,2"/>
         <Button x:Name="OkApply" Style="{StaticResource AccentButton}" Height="34" Padding="14,0" Margin="0,2,8,2" Content="Primijeni nacrt na kod"
                 ToolTip="Mijenja samo fontove, boje, linije i pozadine u kodu ispod (polja i položaji ostaju). Ništa se ne upisuje dok ne klikneš Upiši ili Kopiraj."/>
-        <Button x:Name="OkRevert" Height="34" Padding="14,0" Margin="0,2,0,2" Content="Vrati original" ToolTip="Kod kakav je u Pantheonu (sve izmjene u prozoru se poništavaju)"/>
+        <Button x:Name="OkRevert" Height="34" Padding="14,0" Margin="0,2,8,2" Content="Vrati original" ToolTip="Kod kakav je u Pantheonu (sve izmjene u prozoru se poništavaju)"/>
+        <Button x:Name="OkSaveDesign" Height="34" Padding="14,0" Margin="0,2,8,2" Content="Sačuvaj kao nacrt..."
+                ToolTip="Fontovi, boje, pozadine i linije ovog oblika (po ulozi polja: naslov, zaglavlje kolona, stavke, zbir...) postaju nacrt koji biraš i kod drugih oblika i u prozoru za štampu"/>
+        <Button x:Name="OkDelDesign" Height="34" Padding="14,0" Margin="0,2,0,2" Content="Obriši nacrt" Visibility="Collapsed" ToolTip="Briše izabrani svoj nacrt (ugrađeni se ne brišu)"/>
       </WrapPanel>
+      <!-- 4.7.0: zamjena fonta u postojecem kodu -->
+      <WrapPanel Margin="0,8,0,0" VerticalAlignment="Center">
+        <TextBlock Text="Font u kodu" VerticalAlignment="Center" FontWeight="SemiBold" Margin="0,0,10,0"/>
+        <ComboBox x:Name="OkFontFrom" Width="250" Height="32" Margin="0,2,8,2" VerticalAlignment="Center"
+                  ToolTip="Font koji se mijenja (broj = koliko polja ga koristi). Svi fontovi teksta: osim simbola (Wingdings...) i barkod fontova."/>
+        <TextBlock Text="→" VerticalAlignment="Center" FontSize="15" Margin="0,0,8,0" Foreground="{DynamicResource MutedBrush}"/>
+        <ComboBox x:Name="OkFontTo" Width="210" Height="32" Margin="0,2,8,2" VerticalAlignment="Center" IsEditable="True"
+                  ToolTip="Novi font - izaberi ili upiši ime fonta instaliranog na računaru (Pantheon štampa Windows fontom)"/>
+        <Button x:Name="OkFontSwap" Height="32" Padding="14,0" Margin="0,2,12,2" Content="Zamijeni font"
+                ToolTip="Mijenja samo ime fonta u kodu ispod (veličina, debljina i boja ostaju). Ništa se ne upisuje dok ne klikneš Upiši ili Kopiraj."/>
+        <TextBlock x:Name="OkFontNote" VerticalAlignment="Center" FontSize="11.5" TextWrapping="Wrap" MaxWidth="460" Foreground="{DynamicResource MutedBrush}"/>
+      </WrapPanel>
+      </StackPanel>
     </Border>
     <!-- kod | pregled -->
     <Grid Grid.Row="2" Margin="0,12,0,0">
@@ -79,9 +98,15 @@
               <TextBlock x:Name="OkPos" Grid.Column="1" Margin="12,0,2,0" VerticalAlignment="Center" FontSize="11.5" Foreground="{DynamicResource MutedBrush}"/>
             </Grid>
             <TextBlock x:Name="OkCodeHint" DockPanel.Dock="Bottom" Margin="2,6,0,0" FontSize="11.5" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"/>
-            <TextBox x:Name="OkCode" Style="{StaticResource MultiLineBox}" AcceptsTab="True" TextWrapping="NoWrap"
-                     FontFamily="Cascadia Mono, Consolas, Courier New" FontSize="12.5" VerticalContentAlignment="Top"
-                     VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
+            <Grid>
+              <TextBox x:Name="OkCode" Style="{StaticResource MultiLineBox}" AcceptsTab="True" TextWrapping="NoWrap"
+                       FontFamily="Cascadia Mono, Consolas, Courier New" FontSize="12.5" VerticalContentAlignment="Top"
+                       VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
+              <!-- 4.7.0: oznaka pronadjenog teksta (vidi se i kad je fokus u polju za pretragu) -->
+              <Canvas x:Name="OkFindLayer" IsHitTestVisible="False" ClipToBounds="True">
+                <Border x:Name="OkFindMark" Visibility="Collapsed" CornerRadius="2" Background="#55F7931D" BorderBrush="#F7931D" BorderThickness="1.5"/>
+              </Canvas>
+            </Grid>
           </DockPanel>
           <!-- 4.6.0: analiza performansi (samo citanje koda) -->
           <DockPanel x:Name="OkAnaPanel" Visibility="Collapsed">
@@ -181,12 +206,33 @@
             </Grid>
             <TextBlock x:Name="OkPrevWait" Text="Pripremam pregled..." HorizontalAlignment="Center" VerticalAlignment="Center" Margin="24"
                        TextWrapping="Wrap" TextAlignment="Center" Foreground="#5F6670" FontSize="12.5"/>
+            <!-- 4.7.0: greska pregleda - cijeli tekst, moze se oznaciti i kopirati -->
+            <TextBox x:Name="OkPrevErr" Style="{StaticResource CopyText}" Visibility="Collapsed" VerticalAlignment="Bottom" Margin="10"
+                     Padding="10,8" TextWrapping="Wrap" FontSize="11.5" Background="#FFF6F6" Foreground="#9B1C1C" MaxHeight="190"
+                     VerticalScrollBarVisibility="Auto"/>
           </Grid>
         </Border>
       </DockPanel>
     </Grid>
     <!-- kopija, stanje, dugmad -->
     <StackPanel Grid.Row="3">
+      <!-- 4.7.0: novi nacrt iz koda ovog oblika -->
+      <Border x:Name="OkDesignBox" Margin="0,12,0,0" Padding="14,10,14,12" CornerRadius="10" Background="{DynamicResource AccentSoftBrush}" Visibility="Collapsed">
+        <StackPanel>
+          <TextBlock Text="Novi nacrt iz ovog oblika" FontWeight="SemiBold"/>
+          <TextBlock x:Name="OkDesignInfo" Margin="0,3,0,8" FontSize="11.5" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"/>
+          <WrapPanel>
+            <StackPanel Margin="0,0,14,0">
+              <TextBlock Text="Naziv nacrta" Style="{StaticResource Label}"/>
+              <TextBox x:Name="OkDesignName" Width="320" MaxLength="40"/>
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Bottom">
+              <Button x:Name="OkDesignGo" Style="{StaticResource AccentButton}" Height="34" Padding="14,0" Margin="0,0,8,0" Content="Sačuvaj nacrt"/>
+              <Button x:Name="OkDesignCancel" Height="34" Padding="14,0" Content="Odustani"/>
+            </StackPanel>
+          </WrapPanel>
+        </StackPanel>
+      </Border>
       <Border x:Name="OkCopyBox" Margin="0,12,0,0" Padding="14,10,14,12" CornerRadius="10" Background="{DynamicResource AccentSoftBrush}" Visibility="Collapsed">
         <StackPanel>
           <TextBlock Text="Kopija oblika kao novi oblik" FontWeight="SemiBold"/>
@@ -219,6 +265,7 @@
         <TextBlock x:Name="OkStatus" VerticalAlignment="Center" TextWrapping="Wrap" FontSize="12" Margin="0,0,12,0"/>
         <StackPanel Grid.Column="1" Orientation="Horizontal">
           <Button x:Name="OkSaveFile" Height="38" Padding="14,0" Margin="0,0,8,0" Content="Sačuvaj u fajl..."/>
+          <Button x:Name="OkRename" Height="38" Padding="14,0" Margin="0,0,8,0" Content="Preimenuj..." ToolTip="Novi naziv ovog oblika u Pantheonu (kod, vrste dokumenata i prava ostaju)"/>
           <Button x:Name="OkCopy" Height="38" Padding="14,0" Margin="0,0,8,0" Content="Kopiraj kao novi oblik..."/>
           <Button x:Name="OkWrite" Style="{StaticResource AccentButton}" Height="38" Padding="16,0" Margin="0,0,8,0" Content="Upiši u Pantheon"
                   ToolTip="Mijenja ovaj oblik u Pantheonu (trenutni se prije upisa čuva u Rezervne kopije)"/>

@@ -5,6 +5,10 @@
 
   4.6.0: jos 13 ozbiljnih nacrta (fontovi Figtree i Inter su ugradjeni u Cer IT; u Pantheonovom obliku ih zamjenjuje Segoe UI).
   Svoje nacrte: fajl nacrti-ispisa.xml pored config.ini, u istom obliku. Nacrt sa istim id-om zamijeni ugradjeni, novi id se doda.
+  4.7.0: Oblici ispisa -> Sacuvaj kao nacrt pravi svoj nacrt iz koda oblika, sa elementima
+    <uloga ime="HEAD" font="Tahoma" podebljano="1" boja="#1F2328" pozadina="#EEF0F3" okvir="0" bojaOkvira="#.." debljinaOkvira="1"/>
+  (ime: TITLE, NAME, HEAD, DATA, TOTAL, GRAND, BOX, OTHER, LINE; atribut kojeg nema se ne mijenja, pozadina="" = bez pozadine).
+  Uloge koristi samo primjena nacrta na Pantheonov oblik; PDF iz Cer IT-a koristi font, akcent i raspored.
   Atributi (nepoznata vrijednost = podrazumijevana):
     id          kljuc nacrta (slova A-Z, cifre, _; 2-20 znakova) - pamti se u config.ini [Ispis] Nacrti
     naziv, opis tekst u prozoru za stampu

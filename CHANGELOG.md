@@ -2,6 +2,15 @@
 
 Svaka verzija je opisana i u zaglavlju aplikacije (`src/00-Zaglavlje.ps1`). Najnovija je prva.
 
+## 4.7.0
+
+- **Kompanija → Oblici ispisa → Obriši...** briše i **zaštićene** oblike (`anCanDelete = 0`), ali samo uz posebnu kvačicu u potvrdi (*Obriši i zaštićene oblike (n)*). Potvrda ih navodi odvojeno i upozorava da su to obično Pantheonovi originalni oblici koje nadogradnja može ponovo dodati. Podrazumijevani oblici, oblici iz Pantheonovog menija izvještaja i oni koje koristi neka druga tabela i dalje se ne brišu. Rezervna kopija prije brisanja i vraćanje rade kao i do sada; u dnevnik ide oznaka *zaštićen*. `sql\FirmaRepDelete.sql` dobija `@f` (bez transakcije, uslov ponovo u `WHERE`).
+- **Preimenuj...**: novi naziv oblika (`tPA_Reports.acName`, do 100 znakova) - u spisku oblika (ispod pregleda) i u uređivaču. Šifra, kod, vrste dokumenata i prava ostaju; za zaštićen oblik (`anCanEdit = 0`) napomena da nadogradnja može vratiti stari naziv.
+- **Uređivač oblika → Sačuvaj kao nacrt...**: iz koda oblika se izvuku font, debljina, boja slova, pozadina i okvir za svaku ulogu polja (naslov, naziv firme, zaglavlje kolona, stavke, zbir, za plaćanje, okviri, ostali tekst, linije i oblici) i sačuvaju kao **svoj nacrt** u `nacrti-ispisa.xml` pored `config.ini` (element `uloga`). Nacrt se nudi u listi *Nacrt* kod drugih oblika (stil iste uloge, položaji ostaju; druga boja zamjenjuje boju nacrta) i u prozoru za štampu (PDF iz Cer IT-a: font, boja i najbliži raspored). Svoj nacrt se briše dugmetom *Obriši nacrt*.
+- **Font u kodu**: zamjena fonta u postojećem kodu - jedan font (lista sa brojem polja) ili *svi fontovi teksta* (bez simbola i barkod fontova) -> izabrani ili upisani font. Mijenja se samo `Font.Name`; veličina, debljina i boja ostaju; RTF polja zadržavaju svoj font (prijavljeno).
+- **Pretraga u kodu (Ctrl+F)** se vidi: narandžasta oznaka preko koda i kad je fokus u polju za pretragu, *pogodak i od n*, pogodak se dovodi u vidno polje i vodoravno (dugi redovi XML-a), F3 / Shift+F3 sljedeći / prethodni, Esc vraća u kod, označen tekst ide u pretragu.
+- **Pregled oblika**: polje koje se ne može nacrtati više ne obara cijeli pregled - dobija crveni okvir, a ostatak strane se crta. Greška (i za cijeli pregled) je u polju ispod slike iz kojeg se može kopirati, sa imenom polja i trakom. Dugačka strana (npr. traka za kasu) prikazuje početak umjesto da pregled padne; zaobljeni okviri nulte veličine i obrnute mjere ne obaraju crtanje.
+
 ## 4.6.1
 
 - **Analiza oblika** broji `sqlexp` i u **skripti** koju trake i polja po stavci pozivaju (`OnBeforePrint` i sl.), ne samo u poljima. Do sada je takav upit bio nevidljiv: oblik koji tri upita po stavci spoji u jedan, u skripti trake, dobijao je *Nema SQL upita po stavci*. Sada nalaz kaže gdje su upiti (npr. *1 u skripti (DetailOnBeforePrint)*). Kad je ostao jedan upit po stavci, prijedlog kaže da je to najmanje što se može sa `sqlexp`. Upozorenje za šifru sa apostrofom važi i za skriptu.
