@@ -2108,7 +2108,8 @@ function Add-CerSearchBox($win, $themeBtn) {
 # imaju podstavke (njihove sekcije) koje se vide na njihovoj stranici; unutrasnji meni i tu se sklanja (Ctrl+1..5 rade i dalje).
 # Bocni meni se pravi kad se stranica prvi put prikaze (Initialize-CerSide) - jedan XamlReader po prozoru, bez sporog
 # pravljenja dugme po dugme. Polje "Pretrazi meni" suzava stavke (i podstavke svih modula).
-$CerSideW = 236
+$CerSideW = 236                                                              # pocetna sirina (dizajn); 4.8.2: trenutna je $state.SideW
+$CerSideMin = 180.0; $CerSideMax = 420.0; $CerSideIco = 56.0                  # 4.8.2: granice prevlacenja i sirina skupljenog menija (samo ikone)
 $sideXamlTpl = Get-CerText 'xaml\rail.xaml'
 # stavke ListBox-a (unutrasnji meni): tekst i ikonica iz sadrzaja stavke
 function Get-CerNavItems($lb) {
@@ -2196,6 +2197,74 @@ function Get-CerSideXaml {
     }
     $state.SideXaml = $sideXamlTpl.Replace('<!-- ITEMS -->', $sbI.ToString()).Replace('<!-- BOTTOM -->', $sbB.ToString())
     return $state.SideXaml
+}
+# ---------- 4.8.2: bocni meni - skupi na ikone (dugme, Ctrl+B) i sirina (prevlacenje desne ivice) ----------
+# Vazi za sve prozore koji imaju meni i pamti se u config.ini [Izgled] MeniSirina / MeniSkupljen. Skupljen meni: ikone, naziv je u
+# opisu (tooltip), grupe odvojene crtom, podstavke bez uvlacenja, odjava ispod inicijala; polja Pretrazi meni nema.
+function Get-CerSideMaxW {
+    $w = 0.0; try { $w = [double]$lnWin.ActualWidth } catch { }
+    if ($w -le 0) { return $CerSideMax }
+    return [Math]::Max($CerSideMin, [Math]::Min($CerSideMax, [Math]::Floor($w * 0.4)))
+}
+function Set-CerSideLook($sb) {
+    if ($null -eq $sb -or $null -eq $sb.Root) { return }
+    $col = [bool]$state.SideCol; $r = $sb.Root
+    $w = $(if ($col) { $CerSideIco } else { [Math]::Min([double]$state.SideW, (Get-CerSideMaxW)) })
+    $r.Width = $w
+    if ($sb.LookCol -ne $col) {                                               # izgled se mijenja samo kad se meni skupi / prosiri (ne pri prevlacenju)
+        $sb.LookCol = $col
+        if ($col -and $sb.Find.Text) { $sb.Find.Text = '' }
+        Show-Visible $r.FindName('SbFindBox') (-not $col)
+        $r.FindName('SbCaption').Visibility = $(if ($col) { [System.Windows.Visibility]::Hidden } else { [System.Windows.Visibility]::Visible })   # visina zaglavlja ostaje
+        $r.FindName('SbFindRow').Margin = $(if ($col) { [System.Windows.Thickness]::new(0, 0, 0, 10) } else { [System.Windows.Thickness]::new(12, 0, 8, 10) })
+        $tg = $r.FindName('SbToggle')
+        $tg.Margin = $(if ($col) { [System.Windows.Thickness]::new(0) } else { [System.Windows.Thickness]::new(4, 0, 0, 0) })
+        [System.Windows.Controls.Grid]::SetColumn($tg, $(if ($col) { 0 } else { 1 })); [System.Windows.Controls.Grid]::SetColumnSpan($tg, $(if ($col) { 2 } else { 1 }))
+        $tg.HorizontalAlignment = $(if ($col) { [System.Windows.HorizontalAlignment]::Center } else { [System.Windows.HorizontalAlignment]::Right })
+        $tg.ToolTip = $(if ($col) { 'Proširi meni (Ctrl+B)' } else { 'Skupi meni na ikone (Ctrl+B)' })
+        # korisnik: ime i licenca se sklone, odjava ide ispod inicijala
+        Show-Visible $r.FindName('SbUserTxt') (-not $col)
+        $r.FindName('SbUserRow').Margin = $(if ($col) { [System.Windows.Thickness]::new(0, 8, 0, 0) } else { [System.Windows.Thickness]::new(6, 8, 0, 0) })
+        $av = $r.FindName('SbAvatar'); $lo = $r.FindName('SbLogout')
+        [System.Windows.Controls.Grid]::SetColumnSpan($av, $(if ($col) { 3 } else { 1 }))
+        [System.Windows.Controls.Grid]::SetRow($lo, $(if ($col) { 1 } else { 0 })); [System.Windows.Controls.Grid]::SetColumn($lo, $(if ($col) { 0 } else { 2 }))
+        [System.Windows.Controls.Grid]::SetColumnSpan($lo, $(if ($col) { 3 } else { 1 }))
+        $lo.Margin = $(if ($col) { [System.Windows.Thickness]::new(0, 6, 0, 0) } else { [System.Windows.Thickness]::new(0) })
+        $av.ToolTip = $(if ($col) { "$($r.FindName('SbUser').Text)`r`n$($r.FindName('SbRole').Text)" } else { $null })
+        foreach ($it in $CerSideItems) {
+            if ($it.Kind -eq 'hdr') {                                         # naziv grupe -> tanka crta
+                $h = $sb.Hdr[$it.N]; if ($null -eq $h) { continue }
+                if ($col) { $h.Text = ''; $h.Height = 1; $h.Margin = [System.Windows.Thickness]::new(6, 8, 6, 8); $h.SetResourceReference([System.Windows.Controls.TextBlock]::BackgroundProperty, 'CardStrokeBrush') }
+                else { $h.Text = ([string]$it.T).ToUpper(); $h.ClearValue([System.Windows.FrameworkElement]::HeightProperty); $h.Margin = [System.Windows.Thickness]::new(10, 14, 0, 6); $h.ClearValue([System.Windows.Controls.TextBlock]::BackgroundProperty) }
+                continue
+            }
+            $b = $sb.Btn[$it.N]; if ($null -eq $b) { continue }
+            if (-not $sb.Tips.ContainsKey($it.N)) { $sb.Tips[$it.N] = $b.ToolTip }
+            $b.ToolTip = $(if ($col) { $d = $(if ($it.D) { $it.D } else { [string]$it.Tip }); [string]$it.T + $(if ($d) { "`r`n$d" } else { '' }) } else { $sb.Tips[$it.N] })
+            if ($it.Kind -eq 'sub') { if ($col) { $b.Margin = [System.Windows.Thickness]::new(0, 0, 0, 1) } else { $b.ClearValue([System.Windows.FrameworkElement]::MarginProperty) } }
+        }
+        try { Update-CerSideBrand $sb } catch { }
+    }
+    # najmanja sirina prozora prati meni (stranica zadrzava svoju)
+    try { $sb.Win.MinWidth = [Math]::Max(400.0, [Math]::Min($CerMinW - $CerSideW + $w, [System.Windows.SystemParameters]::WorkArea.Width - 16)) } catch { }
+}
+# $w = nova sirina ($null = ista), $col = skupljen ($null = isto); -Save upisuje u config.ini (samo promjenu)
+function Set-CerSide($w = $null, $col = $null, [switch]$Save) {
+    if ($null -ne $w) { $state.SideW = [Math]::Round([Math]::Max($CerSideMin, [Math]::Min([double]$w, (Get-CerSideMaxW)))) }
+    if ($null -ne $col) { $state.SideCol = [bool]$col }
+    foreach ($sb in @($state.Side.Values)) { Set-CerSideLook $sb }
+    if ($Save) {
+        $kv = [ordered]@{ 'Izgled/MeniSirina' = $(if ([int]$state.SideW -eq $CerSideW) { '' } else { [string][int]$state.SideW }); 'Izgled/MeniSkupljen' = $(if ($state.SideCol) { '1' } else { '' }) }
+        $chg = [ordered]@{}
+        foreach ($k in $kv.Keys) { if ([string]$state.IniSaved[$k] -cne [string]$kv[$k]) { $chg[$k] = $kv[$k] } }
+        if ($chg.Count -gt 0 -and (Update-IniFile $IniFile $chg)) { foreach ($k in $chg.Keys) { $state.IniSaved[$k] = [string]$chg[$k] } }
+    }
+}
+# prevlacenje desne ivice: sirina prati mis; ispod 140 px meni se skupi, a iz skupljenog se prosiri povlacenjem udesno
+function Move-CerSideGrip($sb, [double]$dx) {
+    $want = [double]$sb.Root.ActualWidth + $dx
+    if ($want -lt 140) { if (-not $state.SideCol) { Set-CerSide $null $true } }
+    else { Set-CerSide $want $false }
 }
 # licenca i skrivene stavke unutrasnjeg menija
 function Test-CerSideOn($it) {
@@ -2306,7 +2375,7 @@ function Initialize-CerSide($win) {
     if ($state.Side.ContainsKey($id)) { return $state.Side[$id] }
     $root = [System.Windows.Markup.XamlReader]::Parse((Get-CerSideXaml))
     $sb = @{ Win = $win; Root = $root; Find = $root.FindName('SbFind'); Ph = $root.FindName('SbFindPh'); Clr = $root.FindName('SbFindClr')
-             Empty = $root.FindName('SbEmpty'); Btn = @{}; Hdr = @{}; BrandBd = $root.FindName('SbBrandBd'); Brand = $root.FindName('SbBrand') }
+             Empty = $root.FindName('SbEmpty'); LookCol = $false; Tips = @{}; Btn = @{}; Hdr = @{}; BrandBd = $root.FindName('SbBrandBd'); Brand = $root.FindName('SbBrand') }
     foreach ($it in $CerSideItems) {
         $el = $root.FindName($it.Name)
         if ($null -eq $el) { continue }
@@ -2319,6 +2388,12 @@ function Initialize-CerSide($win) {
     $sb.Find.AddHandler([System.Windows.UIElement]::PreviewKeyDownEvent, [System.Windows.Input.KeyEventHandler]{ param($s, $e) Invoke-CerSideKey $s $e }, $true)
     $sb.Clr.Add_MouseLeftButtonUp({ param($s, $e) $e.Handled = $true; $x = Get-CerSideOf $s; if ($null -ne $x) { $x.Find.Text = ''; [void]$x.Find.Focus() } })
     $root.FindName('SbLogout').Add_Click({ Invoke-Logout })
+    $root.FindName('SbToggle').Add_Click({ Set-CerSide $null (-not $state.SideCol) -Save })      # 4.8.2
+    $gr = $root.FindName('SbGrip')
+    # poslije dvoklika ivica se pomjeri ispod misa: pomjeranje istog pritiska se ne racuna (inace bi sirina odmah skocila nazad)
+    $gr.Add_DragDelta({ param($s, $e) if ([Environment]::TickCount64 -lt [long]$state.SideGripT) { return }; $x = Get-CerSideOf $s; if ($null -ne $x) { Move-CerSideGrip $x $e.HorizontalChange } })
+    $gr.Add_DragCompleted({ $state.SideGripT = 0; Set-CerSide -Save })
+    $gr.Add_MouseDoubleClick({ param($s, $e) $state.SideGripT = [Environment]::TickCount64 + 1500; $e.Handled = $true; Set-CerSide $CerSideW $false -Save })
     $root.FindName('SbBrand').Add_MouseLeftButtonDown({ param($s, $e) if ($state.WinStyle -eq 'macOS') { Invoke-MacDrag $s $e } })
     Set-CerSideUser $sb
     $inner = 0.0
@@ -2329,6 +2404,7 @@ function Initialize-CerSide($win) {
     if (-not [double]::IsNaN($win.Width)) { $win.Width = $win.Width + $CerSideW - $inner }
     if ([object]::ReferenceEquals($win, $lnWin)) { $state.CerDesign = @($win.Width, $win.Height) }      # osnovna velicina jednog prozora
     $win.MinWidth = $CerMinW; $win.MinHeight = $CerMinH
+    try { Set-CerSideLook $sb } catch { Write-AuditLog "NAVIGACIJA bocni meni: $($_.Exception.Message)" }      # 4.8.2: sacuvana sirina / skupljen meni
     $win.WindowStartupLocation = [System.Windows.WindowStartupLocation]::Manual
     $state.Side[$id] = $sb
     try { Update-CerSideBrand $sb } catch { }                                # 4.3.0: zaglavlje menija u boji vrha prozora
@@ -2409,6 +2485,7 @@ function Set-CerSideUser($sb) {
         $sb.Root.FindName('SbUser').Text = [string]$LoginUser + $(if ($state.AuthMode -eq 'SQL') { '  (SQL)' } else { '' })
         $sb.Root.FindName('SbInit').Text = ((@(([string]$LoginName -split '[\.\s_\-@]+') | Where-Object { $_ } | Select-Object -First 2 | ForEach-Object { $_.Substring(0, 1).ToUpper() })) -join '')
         $sb.Root.FindName('SbRole').Text = "Licenca: $RoleName"
+        if ($state.SideCol) { $sb.Root.FindName('SbAvatar').ToolTip = "$($sb.Root.FindName('SbUser').Text)`r`nLicenca: $RoleName" }      # 4.8.2: skupljen meni
     } catch { }
 }
 function Update-CerSideUser { foreach ($sb in @($state.Side.Values)) { Set-CerSideUser $sb } }
@@ -2509,6 +2586,13 @@ if ('CerKeys' -as [type]) {
             $c = Get-CerActiveGsCtx
             if ($null -eq $c) { return $false }
             Enter-CerSearch $c
+            return $true
+        }
+        [CerKeys]::CtrlB = [Func[bool]]{                                    # 4.8.2: skupi / prosiri bocni meni (u editoru teksta Ctrl+B ostaje podebljano)
+            if ([System.Windows.Input.Keyboard]::FocusedElement -is [System.Windows.Controls.RichTextBox]) { return $false }
+            $act = $null; foreach ($x in $CerMainWins) { if ($x.IsVisible -and $x.IsActive) { $act = $x; break } }
+            if ($null -eq $act -or $null -eq $state.Side[(Get-CerId $act)]) { return $false }
+            Set-CerSide $null (-not $state.SideCol) -Save
             return $true
         }
         [CerKeys]::Install()

@@ -158,23 +158,27 @@
         <!-- 4. Oblici ispisa -->
         <DockPanel x:Name="PgRepF" Visibility="Collapsed">
           <StackPanel DockPanel.Dock="Top" Margin="0,0,0,10">
+            <!-- 4.8.2: pretraga u svom redu (vise sifara odjednom), radnje ispod (prelamaju se u uskom prozoru) -->
             <Grid>
               <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*"/>
                 <ColumnDefinition Width="Auto"/>
               </Grid.ColumnDefinitions>
-              <TextBox x:Name="TxtRepSearchF" Style="{StaticResource SearchBox}"/>
-              <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="10,0,0,0">
-                <Button x:Name="BtnRepFindF" Style="{StaticResource AccentButton}" Height="36" Width="100" Margin="0,0,8,0" Content="Traži"/>
-                <Button x:Name="BtnRepEditF" Height="36" Padding="14,0" Margin="0,0,8,0" Content="Pregled i uređivanje..."
-                        ToolTip="Izabrani oblik: pregled, nacrti 2027, XML kod sa pregledom uživo, upis u Pantheon i kopija (dvoklik na red)"/>
-                <Button x:Name="BtnRepAnalyzeF" Height="36" Padding="14,0" Margin="0,0,8,0" Content="Analiziraj" ToolTip="Označeni oblici (ili do 80 prikazanih)"/>
-                <Button x:Name="BtnRepExportF" Height="36" Padding="14,0" Content="Sačuvaj u fajl..." ToolTip="Jedan oblik: izbor fajla. Više označenih: izbor foldera, svaki oblik u svoj fajl (XML) + _spisak.csv"/>
-                <Button x:Name="BtnRepImportF" Height="36" Padding="14,0" Margin="8,0,0,0" Content="Učitaj iz fajla u Pantheon..." ToolTip="Ispravljeni oblik (ili rezervnu kopiju) upisuje u Pantheon. Šifra oblika iz naziva fajla (oblik_A63_...). Trenutni oblik se prije upisa čuva u Rezervne kopije. Rezervnu kopiju obrisanog oblika (..._obrisan_oblik_...) vraća cijelu: red, veze i prava."/>
-                <Button x:Name="BtnRepDeleteF" Style="{StaticResource DangerButton}" Height="36" Padding="14,0" Margin="8,0,0,0" Content="Obriši..."
-                        ToolTip="Briše označene oblike (ili izabrani red) koji nisu podrazumijevani i nisu u Pantheonovom meniju. Zaštićene (anCanDelete = 0) samo uz posebnu kvačicu u potvrdi. Prije brisanja: rezervna kopija (vraća se sa Učitaj iz fajla u Pantheon)."/>
-              </StackPanel>
+              <TextBox x:Name="TxtRepSearchF" Style="{StaticResource SearchBox}"
+                       ToolTip="Jedan pojam: šifra, naziv, forma ili vrsta dokumenta. Više odjednom: šifre odvojene zarezom ili razmakom (A5K, A6E, 2IT), ili kolona šifara iz Excela. Dva znaka = početak šifre (A5), duži tekst = dio naziva."/>
+              <TextBlock x:Name="TxtRepSearchPhF" Text="Šifra, naziv, forma ili vrsta — više šifara: A5K, A6E, 2IT" FontSize="12.5" Margin="33,0,0,1" VerticalAlignment="Center"
+                         HorizontalAlignment="Left" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource MutedBrush}" IsHitTestVisible="False"/>
+              <Button x:Name="BtnRepFindF" Grid.Column="1" Style="{StaticResource AccentButton}" Height="36" Width="100" Margin="10,0,0,0" Content="Traži"/>
             </Grid>
+            <WrapPanel Margin="0,8,0,0">
+                <Button x:Name="BtnRepEditF" Height="36" Padding="14,0" Margin="0,0,8,6" Content="Pregled i uređivanje..."
+                        ToolTip="Izabrani oblik: pregled, nacrti 2027, XML kod sa pregledom uživo, upis u Pantheon i kopija (dvoklik na red)"/>
+                <Button x:Name="BtnRepAnalyzeF" Height="36" Padding="14,0" Margin="0,0,8,6" Content="Analiziraj" ToolTip="Ocjena za štampu (0-100), format, logo i slike. Označeni oblici (ili do 80 prikazanih). Nalazi izabranog oblika su ispod pregleda, a cijela analiza u Pregled i uređivanje - Analiza."/>
+                <Button x:Name="BtnRepExportF" Height="36" Padding="14,0" Margin="0,0,8,6" Content="Sačuvaj u fajl..." ToolTip="Jedan oblik: izbor fajla. Više označenih: izbor foldera, svaki oblik u svoj fajl (XML) + _spisak.csv. I komprimovani oblici (PKZ#900Z) se čuvaju kao XML."/>
+                <Button x:Name="BtnRepImportF" Height="36" Padding="14,0" Margin="0,0,8,6" Content="Učitaj iz fajla u Pantheon..." ToolTip="Ispravljeni oblik (ili rezervnu kopiju) upisuje u Pantheon. Šifra oblika iz naziva fajla (oblik_A63_...). Potvrda pokazuje ocjenu za štampu. Oblik koji je u bazi komprimovan (PKZ#900Z) se sam pakuje nazad. Trenutni oblik se prije upisa čuva u Rezervne kopije (.xml, komprimovani .bin). Rezervnu kopiju obrisanog oblika (..._obrisan_oblik_...) vraća cijelu: red, veze i prava."/>
+                <Button x:Name="BtnRepDeleteF" Style="{StaticResource DangerButton}" Height="36" Padding="14,0" Margin="0,0,0,6" Content="Obriši..."
+                        ToolTip="Briše označene oblike (ili izabrani red) koji nisu podrazumijevani i nisu u Pantheonovom meniju. Zaštićene (anCanDelete = 0) samo uz posebnu kvačicu u potvrdi. Prije brisanja: rezervna kopija (vraća se sa Učitaj iz fajla u Pantheon)."/>
+            </WrapPanel>
           </StackPanel>
           <TextBlock x:Name="TxtRepInfoF" DockPanel.Dock="Bottom" Margin="2,8,0,0" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"/>
           <Grid>
@@ -192,6 +196,8 @@
                 <StackPanel DockPanel.Dock="Bottom" Margin="0,10,0,0">
                   <TextBlock x:Name="RepPrevInfoF" FontSize="11.5" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"
                              Text="Izaberi oblik u spisku da vidiš kako izgleda."/>
+                  <!-- 4.8.2: ocjena i nalazi za stampu (poslije Analiziraj) -->
+                  <TextBlock x:Name="RepPrintInfoF" FontSize="11.5" TextWrapping="Wrap" Margin="0,8,0,0" MaxHeight="150" TextTrimming="CharacterEllipsis" Visibility="Collapsed"/>
                   <Button x:Name="BtnRepPrevEditF" Style="{StaticResource AccentButton}" Height="34" Margin="0,10,0,0" Content="Pregled i uređivanje..."/>
                   <Button x:Name="BtnRepRenameF" Height="34" Margin="0,8,0,0" Content="Preimenuj..." ToolTip="Novi naziv izabranog oblika u Pantheonu (šifra, kod, vrste dokumenata i prava ostaju)"/>
                 </StackPanel>

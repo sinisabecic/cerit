@@ -3,7 +3,7 @@ $CerStartWatch = [Diagnostics.Stopwatch]::StartNew()      # trajanje pokretanja 
 
 # ---------- Podrazumijevane vrijednosti (koriste se ako ih nema u config.ini) ----------
 $DefaultLogin = ''                       # nalog se upisuje samo u config.ini ([Prijava] Nalog = DOMEN\korisnik)
-$AppVersion   = '4.8.1'
+$AppVersion   = '4.8.2'
 $DefaultPath  = 'C:\Program Files\Microsoft SQL Server Management Studio 22\Release\Common7\IDE\SSMS.exe'
 # 3.49.0: korisnik Pantheona za evidenciju izmjena (anUserIns / anUserChg) u upitima Cer IT-a: povezani korisnik prijave
 # (Sifarnici - SQL prijave, dbo._CerIT_Prijave; Cer IT ga postavlja u SESSION_CONTEXT svake konekcije) ili prijava
@@ -397,7 +397,7 @@ public static class WinChrome
 }
 "@
 
-# CerKeys (3.36.3): Ctrl+K na nivou niti, prije WPF-a - poruka WM_KEYDOWN se presretne u petlji poruka (ComponentDispatcher),
+# CerKeys (3.36.3; 4.8.2: i Ctrl+B - bocni meni): Ctrl+K na nivou niti, prije WPF-a - poruka WM_KEYDOWN se presretne u petlji poruka (ComponentDispatcher),
 # pa precica radi bez obzira gdje je fokus u prozoru (i kad ga nema). PowerShell se poziva samo za Ctrl+K (ne za svaku poruku).
 # Ako se ne prevede, ostaje Ctrl+K preko PreviewKeyDown prozora.
 try {
@@ -410,6 +410,7 @@ public static class CerKeys
 {
     [DllImport("user32.dll")] static extern short GetKeyState(int vk);
     public static Func<bool> CtrlK;                     // vraca true kad je precica iskoristena (taster ne ide dalje)
+    public static Func<bool> CtrlB;                     // 4.8.2: skupi / prosiri bocni meni
     static bool _on;
     public static void Install()
     {
@@ -420,9 +421,11 @@ public static class CerKeys
     static bool Down(int vk) { return (GetKeyState(vk) & 0x8000) != 0; }
     static void OnMessage(ref MSG msg, ref bool handled)
     {
-        if (handled || msg.message != 0x0100 || msg.wParam.ToInt64() != 0x4B) return;      // WM_KEYDOWN, taster K
+        if (handled || msg.message != 0x0100) return;                                       // WM_KEYDOWN
+        long k = msg.wParam.ToInt64();
+        if (k != 0x4B && k != 0x42) return;                                                 // tasteri K i B
         if (!Down(0x11) || Down(0x12) || Down(0x10) || Down(0x5B) || Down(0x5C)) return;    // samo Ctrl (ne AltGr, Shift, Win)
-        Func<bool> h = CtrlK;
+        Func<bool> h = (k == 0x4B) ? CtrlK : CtrlB;
         if (h == null) return;
         try { if (h()) handled = true; } catch { }
     }

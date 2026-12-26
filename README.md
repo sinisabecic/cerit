@@ -29,16 +29,16 @@ CerIT\
 
 | Modul | Redova | Sadržaj |
 |---|---:|---|
-| `00-Zaglavlje.ps1` | 562 | Opis aplikacije i istorija verzija (samo komentar). |
-| `01-Osnova.ps1` | 653 | Podrazumijevane vrijednosti, Win32 (runas /netonly, naslovna traka), jedna instanca. |
-| `02-Konfiguracija.ps1` | 826 | config.ini (čitanje, šablon, upis), licenca i dozvole, nalog, lozinka (DPAPI), način prijave Windows / SQL (3.47.0), logotipi; Set-IniSection - zamjena cijele sekcije (3.53.0). |
+| `00-Zaglavlje.ps1` | 600 | Opis aplikacije i istorija verzija (samo komentar). |
+| `01-Osnova.ps1` | 656 | Podrazumijevane vrijednosti, Win32 (runas /netonly, naslovna traka), jedna instanca. |
+| `02-Konfiguracija.ps1` | 833 | config.ini (čitanje, šablon, upis), licenca i dozvole, nalog, lozinka (DPAPI), način prijave Windows / SQL (3.47.0), logotipi; Set-IniSection - zamjena cijele sekcije (3.53.0). |
 | `03-Stilovi.ps1` | 21 | Fluent stilovi svih prozora (xaml/styles.xaml). |
 | `04-Teme.ps1` | 862 | Teme: osnova × boja (Cer IT svijetla / tamna - novi izgled 3.69.0, macOS teme, 27 osnova u 4.2.0), font (SF Pro / ugrađeni Inter), veličina prikaza, stil prozora, zasebna boja vrha prozora (4.2.0); primjena na prozore. |
 | `05-Zajednicko.ps1` | 624 | Zajedničke funkcije: prozori (moderna traka, dugmad prozora uz ivicu kao u Windowsu), poruke i obavještenja, audit log. |
 | `06-Excel-i-email.ps1` | 5180 | Izvoz u Excel (.xlsx bez Excela, izbor izgleda i pregled tabele, slike artikala u ćelijama), standardni prozor Pošalji na e-mail (primaoci, CC, BCC iz Kontakata, izgled priloga sa pregledom), meniji (Popup), dugme Izvoz (Excel / PDF), oblik ispisa PDF-a, izbor kolona, SQL (netonly); desni klik kroz cijelu aplikaciju (tabele i polja za tekst); filter u zaglavlju kolone u svim tabelama (3.44.0); izvoz u više fajlova po koloni (3.45.0), pravilo za nazive fajlova, Slika artikla i više priloga u mejlu (3.46.0); Pošalji na e-mail - prilog PDF / Excel / oba, PDF istim C# motorom kao server (3.63.0). |
 | `07-Dijalozi.ps1` | 194 | Prozor za potvrdu i obavještenje (4.2.0: kartica na zatamnjenom prozoru, ikonica vrste radnje); obavještenje sa rezultatom (3.48.0); unos jednog teksta (4.7.0). |
 | `08-Prijava.ps1` | 5 | Prozor za prijavu. |
-| `09-Launcher.ps1` | 1354 | Početna stranica: glavne radnje, kartice u grupama bočnog menija i Stanje prema licenci (3.70.0); vremenska prognoza (Open-Meteo, 3.71.0); Da li ste znali? - zanimljivosti (4.1.0; 4.2.0: red sa prognozom, vidjene, dopuna sa interneta); prijava Windows / SQL Server autentifikacija (3.47.0). |
+| `09-Launcher.ps1` | 1360 | Početna stranica: glavne radnje, kartice u grupama bočnog menija i Stanje prema licenci (3.70.0); vremenska prognoza (Open-Meteo, 3.71.0); Da li ste znali? - zanimljivosti (4.1.0; 4.2.0: red sa prognozom, vidjene, dopuna sa interneta); prijava Windows / SQL Server autentifikacija (3.47.0). |
 | `10-Sesije.ps1` | 651 | Sesije i odjava (KILL). |
 | `11-Automatska-odjava.ps1` | 509 | Serverska automatska odjava (panel i kolona). |
 | `12-Negativne-zalihe.ps1` | 452 | Negativne zalihe po skladištima. |
@@ -62,12 +62,12 @@ CerIT\
 | `30-Podesavanja.ps1` | 924 | Podešavanja (config.ini) i izgled; vrh prozora i Da li ste znali? (4.2.0); zauzeće fajlova zanimljivosti i zaglavlje menija u boji vrha (4.3.0). |
 | `31-Sifarnici.ps1` | 355 | Šifarnici: Korisnici, Objekti, Kupci, Kontakt osobe, SQL prijave (pregled, kolone, izmjena označenih); telefoni u pretrazi u bilo kom zapisu (3.46.0). |
 | `32-Sifarnici-stavka.ps1` | 2782 | Prozor stavke šifarnika: pregled i izmjena sa provjerama; Korisnici: novi korisnik, aktiviraj / deaktiviraj, obriši (3.46.0); Kontakt osobe: nova kontakt osoba; SQL prijave: forma (3.47.0), izmjena naziva prijave (3.56.0), novo korisničko ime korisnika Pantheona (3.57.0); SQL prijave: uloge u bazi i na serveru kvačicama; Kupci: novi kupac, obriši; Kontakt osobe: obriši (3.48.0); Kupci: nova šifra kupca sa svim vezama (3.59.0). |
-| `33-Kompanija.ps1` | 4108 | Kompanija: vlastita firma, zaglavlje ispisa, oblici ispisa, sva polja; oblici ispisa - pregled FastReport oblika, nacrti 2027, uređivač XML-a sa pregledom uživo, upis i kopija kao original (4.4.0); kartica Kolone i polja (kolone, redovi i trake ispod stavke, redoslijed, prostor, niža stavka) i klik na pregled = tag u kodu (4.5.0); brisanje oblika sa rezervnom kopijom i vraćanjem, kartica Analiza (performanse za PDF i Excel, Poravnaj u kodu), font po izboru (4.6.0); brisanje zaštićenih uz kvačicu, preimenovanje, nacrt iz koda, zamjena fonta u kodu, vidljiva pretraga, pregled bez pada na jednom polju (4.7.0); kartica Stil polja, tekst se ne siječe pri promjeni fonta i veličine (4.8.0). |
+| `33-Kompanija.ps1` | 4712 | Kompanija: vlastita firma, zaglavlje ispisa, oblici ispisa, sva polja; oblici ispisa - pregled FastReport oblika, nacrti 2027, uređivač XML-a sa pregledom uživo, upis i kopija kao original (4.4.0); kartica Kolone i polja (kolone, redovi i trake ispod stavke, redoslijed, prostor, niža stavka) i klik na pregled = tag u kodu (4.5.0); brisanje oblika sa rezervnom kopijom i vraćanjem, kartica Analiza (performanse za PDF i Excel, Poravnaj u kodu), font po izboru (4.6.0); brisanje zaštićenih uz kvačicu, preimenovanje, nacrt iz koda, zamjena fonta u kodu, vidljiva pretraga, pregled bez pada na jednom polju (4.7.0); kartica Stil polja, tekst se ne siječe pri promjeni fonta i veličine (4.8.0). |
 | `34-Podaci.ps1` | 784 | Problemi i Kontakti u bazi: konekcija, upis, uvoz (XML), Excel, PDF, meniji (Popup), šabloni, e-mail. |
 | `35-Problemi.ps1` | 434 | Problemi i rješenja (dbo._CerIT_Problemi): pretraga, dijalog, uvoz sa ključem, meniji. |
 | `36-Kontakti.ps1` | 550 | Kontakti (dbo._CerIT_Kontakti): pretraga, filteri, dijalog, uvoz sa ključem po broju, meniji. |
 | `37-Azuriranje.ps1` | 482 | Ažuriranje aplikacije iz baze (dbo._CerIT_Verzije): provjera, zamjena fajla, objava verzije. |
-| `38-Navigacija.ps1` | 2547 | Pretraga cijele aplikacije (polje u traci, Ctrl+K): vrste pretrage (čipovi, Tab), nedavne pretrage, pretraga u bazi dok se kuca (artikli, dokumenti i narudžbenice po broju; 3.56.0), prekidač SQL, gašenje na klik van polja; spisak ID-eva - formatiranje pri lijepljenju, polje u više redova, artikli redom kao u spisku (3.59.0); ident uz Dokumenti / Narudžbenice - svi dokumenti sa artiklom, naziv - prvo Pretraži artikle po nazivu (3.60.0); jedan prozor (stranice na istom mjestu, X = izlaz) i zajednički bočni meni sa Pretraži meni, kartice Početne (3.70.0); stranica modula kao child prozor Početne (3.71.0). |
+| `38-Navigacija.ps1` | 2631 | Pretraga cijele aplikacije (polje u traci, Ctrl+K): vrste pretrage (čipovi, Tab), nedavne pretrage, pretraga u bazi dok se kuca (artikli, dokumenti i narudžbenice po broju; 3.56.0), prekidač SQL, gašenje na klik van polja; spisak ID-eva - formatiranje pri lijepljenju, polje u više redova, artikli redom kao u spisku (3.59.0); ident uz Dokumenti / Narudžbenice - svi dokumenti sa artiklom, naziv - prvo Pretraži artikle po nazivu (3.60.0); jedan prozor (stranice na istom mjestu, X = izlaz) i zajednički bočni meni sa Pretraži meni, kartice Početne (3.70.0); stranica modula kao child prozor Početne (3.71.0). |
 | `39-Kontekst-meni.ps1` | 241 | Desni klik: radnje modula za tabele (otvori, dokumenti / narudžbenice / akcije sa artiklom - bilo kad, dokumenti kupca, SQL prijave: promijeni naziv, odjavi, izmjene nad označenim, Artikli: Deaktiviraj / Ukloni sa Webshopa; Kupci: novi / promijeni šifru / obriši; Kontakt osobe: obriši); zajednički meni je u 06. |
 | `40-Logovi.ps1` | 1406 | Operacije - Logovi (3.55.0): ko je šta radio u Pantheonu - upit sastavljen prema tabelama i indeksima baze (LogMeta.sql: SysLog, Dnevnik događaja, ispisi, novi zapisi, `_Undo` istorija, obrisani ključevi; svaki izvor u TRY / CATCH), uzastopne izmjene = jedna radnja, rečenice, filteri (period, korisnik, dokument, ident), vrste radnji sa brojem, pretraga. |
 | `41-Logovi-detalji.ps1` | 772 | Logovi - detalji radnje: staro → novo po poljima (iz `_Undo`: red istorije = stanje prije, sljedeći red ili zapis = poslije), istorija zapisa, nazivi polja Pantheona; bez lozinki / PIN-ova / slika. |
@@ -434,6 +434,18 @@ Analiza (33, 4.6.0): `Get-FrPerf` - trake po stavci (`Get-FrRowBands`: trake sa 
 (`Get-FrSqlField`, isti red više puta; 4.6.1: i u procedurama skripte koje te trake / polja pozivaju - `Get-FrScriptProc`), slike, RTF, ugnježdene trake sa podacima, skripte (prazne procedure iz `ScriptText`),
 `[TotalPages#]`, Excel mreža (`Get-FrGridStat`: različite x-ivice vs grupe na 3 px), fontovi, nekorišteni dataseti; ocjena 100 - 25 / 10 / 3
 po nalazu. `Get-FrAlignPlan` + `Convert-FrAlign`: polja kolone dobiju Left / Width natpisa iz zaglavlja (razlika do 6 px).
+
+Analiza za štampu (33, 4.8.2): `Get-FrPrint` - isti oblik rezultata kao `Get-FrPerf`, ocjena 100 - 25 / 8 / 2 po nalazu. Geometrija u px (96 dpi) prema
+papiru i marginama; tekst: `Get-FrTextW` (GDI+, rezerva širine Ariala) + `Measure-FrLines` + `Get-FrFontCell`; podloga ispod teksta po redoslijedu crtanja,
+kontrast `Get-FrContrast`; `Test-FrPrinted` (Visibility bez bita 4 / Printable). Preskače polja čiji je tekst isto što i ime (puni ih Pantheon), crte i razmake
+za popunjavanje, i parove koje skripta uključuje / isključuje. `Get-FrPrintScore` (bajtovi) za spisak i potvrdu uvoza.
+
+Komprimovani oblici (33, 4.8.2): `Test-FrPkz`, `ConvertFrom-FrPkz`, `ConvertTo-FrPkz` (zaglavlje originala + zlib, provjera raspakivanjem), `ConvertTo-FrStore`
+(XML -> zapis koji oblik već ima; zovu ga uvoz, `Write-FrEdDb` i `Invoke-FrEdCopy`), `Test-FrWritable`, `Get-FrBackupExt`. Pretraga: `Get-FRepQuery` ->
+`FirmaRepList.sql` (`@m`, `@k` tačne šifre, `@p` početak šifre, `@t` tekst). Decimalni zarez: `Get-FrNum` čita, `Set-FrAttrs` piše kao što oblik već ima.
+
+Bočni meni (38, 4.8.2): `Set-CerSide` (širina, skupljen, `-Save` -> `[Izgled] MeniSirina` / `MeniSkupljen`), `Set-CerSideLook` (jedan prozor), `Move-CerSideGrip`
+(prevlačenje `SbGrip`); Ctrl+B kroz `CerKeys.CtrlB` (01). Stranica modula prati širinu kroz `CerHostEl.SizeChanged`.
 
 Fontovi nacrta (23, 4.6.0): `$PrnFonts` (H / HS = font i stil naslova, Own = ugrađen, Off = Office), `Initialize-PrnFonts`
 (Figtree iz paketa u `%LOCALAPPDATA%\CerIT\Fontovi\Figtree-2.001`, Inter iz `Initialize-AppFont`; `PrivateFontCollection`),

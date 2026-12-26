@@ -1,6 +1,6 @@
 ﻿<#
     Cer IT - alati za Pantheon ERP (CEROVO): Pokreni SSMS, Sesije i odjava, Negativne zalihe, Operacije, Sifarnici,
-    Podesavanja   -   WPF / macOS izgled   -   4.8.1
+    Podesavanja   -   WPF / macOS izgled   -   4.8.2
 
     - Sva podesavanja su u config.ini pored skripte (ili pored .exe-a): licenca, nalog, lozinka,
       server/baza, putanja SSMS-a, kolone i boje tabele Sesije, putanja audit loga.
@@ -43,6 +43,13 @@
     Pokrenut u Windows PowerShellu 5.1 sam se ponovo pokrene u pwsh.exe 7.6 (ako je instaliran), inace poruka sa uputstvom.
 
     Istorija:
+    4.8.2  - Oblici ispisa: oblici koje Pantheon cuva komprimovano (PKZ#900Z - originalni, npr. 2IT) se citaju, pregledaju i cuvaju
+             kao .xml (do sada .bin), a uvoz, Upisi i kopija ih sami zapakuju nazad u isti zapis; rezervna kopija je bajt za bajt
+             (.bin) i vraca se istim dugmetom. Pretraga vise oblika odjednom po sifri (A5K, A6E, 2IT ili kolona iz Excela).
+             Analiza za stampu: ocjena 0-100 i nalazi (papir, margine, polja van papira, tekst koji ne staje, preklapanja, citljivost,
+             fontovi, slike, zaglavlje na sljedecim stranama) u uredjivacu, u spisku (Analiziraj) i u potvrdi uvoza. Oblik sacuvan
+             sa zarezom kao decimalnim znakom se cita tacno (pregled, kolone, stil). Bocni meni: skupi na ikone (dugme, Ctrl+B) i
+             sirina prevlacenjem ivice, pamti se.
     4.8.1  - Tekst se ne sijece: polje se mijenja samo ako novi font / velicina zaista prelazi donju ivicu polja (ili prelazi vise nego
              stari). Vece slovo u dovoljno visokom polju vise ne dobija veci razmak redova - natpis ostaje u ravni sa vrijednoscu.
     4.8.0  - Oblici ispisa, uredjivac: kartica Stil polja - font, velicina, debljina, kurziv, podvlacenje, boja slova, pozadina,

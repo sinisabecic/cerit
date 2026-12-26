@@ -2,6 +2,23 @@
 
 Svaka verzija je opisana i u zaglavlju aplikacije (`src/00-Zaglavlje.ps1`). Najnovija je prva.
 
+## 4.8.2
+
+- **Oblici ispisa zapisani komprimovano (`PKZ#900Z`)** - novi Pantheonovi originalni oblici (npr. 2IT, 2IS, 2IU, A0Z). Cer IT ih je do sada čuvao kao `.bin` i nije ih mogao prikazati ni mijenjati, jer ih je po prva dva slova (PK) čitao kao zip. Unutra je običan FastReport XML: `PKZ#900Z` (8 B), dužina XML-a (uint32), 4 B oznake, pa zlib.
+  - **Sačuvaj u fajl** ih čuva kao `.xml`. Pregled, uređivač, nacrti i analiza rade kao za ostale oblike.
+  - **Učitaj iz fajla u Pantheon**, **Upiši u Pantheon** i **Kopiraj kao novi oblik** ih sami zapakuju u isti zapis (zaglavlje originala, nova dužina, zlib). Zapakovano se prije upisa raspakuje i poredi bajt po bajt. Oblik koji je u bazi običan XML ostaje običan XML.
+  - **Rezervna kopija** takvog oblika je `.bin`, bajt za bajt kao u Pantheonu. *Učitaj iz fajla u Pantheon* prima i `.bin` (i ranije sačuvane) i vraća ga nepromijenjenog.
+  - Potvrda uvoza navodi **zaštićene** oblike (`anCanEdit = 0`), jer ih nadogradnja Pantheona može vratiti na staro.
+- **Pretraga više oblika odjednom**: šifre odvojene zarezom, tačka-zarezom ili razmakom (`A5K, A6E, 2IT`), ili kolona šifara zalijepljena iz Excela. Mogu se miješati tačna šifra (3 znaka), početak šifre (`A5`) i dio naziva. Ispod tabele piše koje tražene šifre ne postoje. Polje za pretragu je u svom redu, a dugmad ispod njega.
+- **Analiza za štampu**: koliko je kod oblika dobar za papir, ocjena 0-100 i nalazi po važnosti, svaki sa prijedlogom i dugmetom *Pokaži*.
+  - Papir i margine, polja van papira i u margini, natpis koji ne staje u polje, uska kolona za iznos, dugačak naziv koji se siječe, traka koja ne raste sa tekstom, preklapanja, podloga preko teksta, sitna, blijeda i nevidljiva slova, pretanke linije, font koji nije instaliran, zaglavlje tabele samo na prvoj strani, broj strane, premala ili razvučena slika, polja koja su u pregledu a ne štampaju se, isto ime na više polja.
+  - U **uređivaču** (kartica *Analiza* → *Štampa*; dosadašnja analiza je *Brzina (PDF i Excel)*), sa dugmetom *Kopiraj nalaze*.
+  - U **spisku**: *Analiziraj* puni kolonu *Štampa*, a nalazi izabranog oblika su ispod pregleda.
+  - U **potvrdi uvoza**: ocjena trenutnog i novog oblika (npr. *štampa 82 -> 100*).
+  - Čita se samo kod: stvarne podatke i ono što Pantheon pri ispisu sakrije ili pomjeri analiza ne vidi.
+- **Ispravka**: oblik sačuvan sa zarezom kao decimalnim znakom (`Left="430,007"`) se do sada čitao kao da su položaji 0, pa su pregled, *Kolone i polja* i *Analiza* bili pogrešni. Sada se čita tačno, a nove vrijednosti se upisuju istim načinom.
+- **Bočni meni**: dugme u meniju ili **Ctrl+B** ga skupi na ikone i vrati. Desna ivica se prevlači (180-420 px), ispod 140 px se meni sam skupi, a dvoklik vraća početnu širinu. Pamti se u `config.ini` (`[Izgled] MeniSirina`, `MeniSkupljen`).
+
 ## 4.8.1
 
 - **Tekst se ne siječe** (zamjena fonta, Stil polja, nacrt): 4.8.0 je polju davala prostor za svaku razliku između starog i novog fonta, pa je i natpis kojem je veličina samo povećana (npr. *Datum*, *PDV broj* sa 6 na 8 pt u polju od 14–15 px) dobijao veći razmak redova - tekst se podigao i više nije bio u ravni sa svojom vrijednošću. Sada se računa prema donjoj ivici polja: polje kojem novi font ili veličina još staje se ne dira; ako ne staje, dobija tačno onoliko koliko prelazi (a ako je i staro slovo prelazilo ivicu, novo ne smije preći više od starog).

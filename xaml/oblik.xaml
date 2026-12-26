@@ -87,7 +87,7 @@
               <RadioButton x:Name="OkTabStyle" GroupName="OkTab" Style="{StaticResource SegRadio}" Content="Stil polja" MinWidth="110"
                            ToolTip="Font, veličina, debljina, boja, pozadina, poravnanje, okvir i format broja za kolone, redove ispod stavke i sva ostala polja"/>
               <RadioButton x:Name="OkTabAna" GroupName="OkTab" Style="{StaticResource SegRadio}" Content="Analiza" MinWidth="100"
-                           ToolTip="Koliko posla oblik daje FastReportu za PDF i Excel: upiti, slike, RTF, skripte, dva prolaza, kolone u Excelu - sa prijedlozima"/>
+                           ToolTip="Koliko je kod dobar za štampu (papir, margine, tekst koji se siječe, preklapanja, čitljivost) i koliko posla daje FastReportu za PDF i Excel - sa prijedlozima"/>
             </StackPanel>
           </Border>
           <TextBlock x:Name="OkTabNote" Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center" FontSize="11.5" TextTrimming="CharacterEllipsis"
@@ -114,8 +114,19 @@
               </Canvas>
             </Grid>
           </DockPanel>
-          <!-- 4.6.0: analiza performansi (samo citanje koda) -->
+          <!-- 4.6.0: analiza performansi (samo citanje koda); 4.8.2: i analiza za stampu -->
           <DockPanel x:Name="OkAnaPanel" Visibility="Collapsed">
+            <Grid DockPanel.Dock="Top" Margin="0,0,0,8">
+              <Border Style="{StaticResource SegTrack}" HorizontalAlignment="Left">
+                <StackPanel Orientation="Horizontal">
+                  <RadioButton x:Name="OkAnaPrint" GroupName="OkAna" Style="{StaticResource SegRadio}" IsChecked="True" Content="Štampa" MinWidth="110"
+                               ToolTip="Kako će oblik izgledati na papiru: papir i margine, polja van papira, tekst koji ne staje, preklapanja, sitna i blijeda slova, fontovi, slike, zaglavlje na sljedećim stranama"/>
+                  <RadioButton x:Name="OkAnaPerf" GroupName="OkAna" Style="{StaticResource SegRadio}" Content="Brzina (PDF i Excel)" MinWidth="150"
+                               ToolTip="Koliko posla oblik daje FastReportu: SQL upiti po stavci, slike, RTF, skripte, dva prolaza, kolone u Excelu"/>
+                </StackPanel>
+              </Border>
+              <Button x:Name="OkAnaCopy" HorizontalAlignment="Right" Height="32" Padding="12,0" Content="Kopiraj nalaze" ToolTip="Ocjena i svi nalazi kao tekst (za mejl ili poruku)"/>
+            </Grid>
             <Border DockPanel.Dock="Top" Padding="14,10" CornerRadius="8" Background="{DynamicResource CardBrush}"
                     BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1">
               <Grid>

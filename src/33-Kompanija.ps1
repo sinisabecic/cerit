@@ -514,10 +514,45 @@ function Export-FImage([string]$which) {
 
 # ---------- oblici ispisa ----------
 # Definicija oblika (acReportData) -> tekst za pretragu: raspakuje gzip / zlib / zip, inace bajtovi kao Latin-1
+# 4.8.2: Pantheonov sabijeni zapis (novi originalni oblici, npr. 2IT): "PKZ#900Z" (8 B), duzina XML-a (uint32, little-endian), 4 B oznake
+# (u svim vidjenim oblicima 00 00 19 00), pa zlib tok. Pocinje slovima PK, pa je do sada pogresno citan kao zip.
+function Test-FrPkz([byte[]]$b) { return ($null -ne $b -and $b.Length -gt 18 -and [System.Text.Encoding]::ASCII.GetString($b, 0, 8) -cmatch '^PKZ#\d{3}Z$') }
+function ConvertFrom-FrPkz([byte[]]$b) {
+    $n = [BitConverter]::ToUInt32($b, 8)
+    $out = New-Object IO.MemoryStream
+    $z = New-Object IO.Compression.ZLibStream((New-Object IO.MemoryStream($b, 16, ($b.Length - 16))), [IO.Compression.CompressionMode]::Decompress)
+    try { $z.CopyTo($out) } finally { $z.Dispose() }
+    $r = $out.ToArray()
+    if ($r.Length -ne $n) { throw "PKZ: dužina u zaglavlju ($n) nije ista kao raspakovani sadržaj ($($r.Length))." }
+    return , $r
+}
+# XML -> isti sabijeni zapis: zaglavlje originala sa novom duzinom + zlib; rezultat se odmah raspakuje i poredi bajt po bajt
+function ConvertTo-FrPkz([byte[]]$xml, [byte[]]$orig) {
+    $ms = New-Object IO.MemoryStream
+    $ms.Write($orig, 0, 16)
+    $z = New-Object IO.Compression.ZLibStream($ms, [IO.Compression.CompressionLevel]::Optimal, $true)
+    try { $z.Write($xml, 0, $xml.Length) } finally { $z.Dispose() }
+    $r = $ms.ToArray()
+    [Array]::Copy([BitConverter]::GetBytes([uint32]$xml.Length), 0, $r, 8, 4)
+    $chk = ConvertFrom-FrPkz $r
+    if (-not [System.Linq.Enumerable]::SequenceEqual([byte[]]$chk, [byte[]]$xml)) { throw 'PKZ: provjera pakovanja nije prošla - ništa nije upisano.' }
+    return , $r
+}
+# XML oblika -> bajtovi za upis u bazu, u zapisu koji oblik vec ima ($orig = trenutni acReportData ili $null)
+function ConvertTo-FrStore([byte[]]$xml, $orig) {
+    if ($orig -is [byte[]] -and (Test-FrPkz $orig)) { return , (ConvertTo-FrPkz $xml $orig) }
+    return , $xml
+}
+# zapis u koji Cer IT moze upisati izmjenu: obican XML ili PKZ#nnnZ
+function Test-FrWritable([string]$fmt) { return ($fmt -match '^XML.*, (nekomprimovano|PKZ#\d{3}Z)$') }
+# ekstenzija rezervne kopije: PKZ se cuva bajt za bajt (.bin - Ucitaj iz fajla u Pantheon ga vraca), ostalo .xml
+function Get-FrBackupExt($raw) { return $(if ($raw -is [byte[]] -and (Test-FrPkz $raw)) { 'bin' } else { 'xml' }) }
 function ConvertFrom-FReportData([byte[]]$b) {
     $fmt = 'nekomprimovano'; $data = $b
     try {
-        if ($b.Length -gt 2 -and $b[0] -eq 0x1F -and $b[1] -eq 0x8B) {
+        if (Test-FrPkz $b) {
+            $data = ConvertFrom-FrPkz $b; $fmt = [System.Text.Encoding]::ASCII.GetString($b, 0, 8)
+        } elseif ($b.Length -gt 2 -and $b[0] -eq 0x1F -and $b[1] -eq 0x8B) {
             $ms = New-Object IO.MemoryStream(, $b); $gz = New-Object IO.Compression.GZipStream($ms, [IO.Compression.CompressionMode]::Decompress)
             $out = New-Object IO.MemoryStream; $gz.CopyTo($out); $data = $out.ToArray(); $fmt = 'gzip'
         } elseif ($b.Length -gt 2 -and $b[0] -eq 0x78 -and $b[1] -in @(0x01, 0x5E, 0x9C, 0xDA)) {
@@ -536,23 +571,80 @@ function ConvertFrom-FReportData([byte[]]$b) {
     $kind = $(if ($txt -match '^\W*<\?xml|<TfrxReport') { 'XML (FastReport)' } elseif ($txt.StartsWith('TPF0')) { 'Delphi binarno (TPF0)' } elseif ($txt -match '^\s*object ') { 'Delphi tekst' } else { 'nepoznato' })
     return @{ Format = "$kind, $fmt"; Text = $txt; Data = $data }
 }
+# 4.8.2: pretraga vise oblika odjednom. Pojmovi odvojeni zarezom, tackom-zarezom ili novim redom (kopirano iz Excela); razmak je razdjelnik
+# samo kad su svi pojmovi sifre (tacno 3 znaka, bar jedna sa cifrom), da "bez PDV" ostane obican tekst.
+# 3 znaka = tacna sifra, 1-2 znaka = pocetak sifre, duze = tekst (naziv, forma, vrste). @{ Multi; Q; Codes; Pre; Txt }
+function Get-FRepQuery([string]$q) {
+    $q = ([string]$q).Trim()
+    $r = @{ Multi = $false; Q = $q; Codes = @(); Pre = @(); Txt = @() }
+    if (-not $q) { return $r }
+    $parts = @($q -split '[,;\r\n\t]+' | ForEach-Object { $_.Trim() } | Where-Object { $_ })
+    $code3 = '^[A-Za-z0-9_]{3}$'
+    $list = New-Object System.Collections.ArrayList
+    foreach ($p in $parts) {
+        $w = @($p -split '\s+' | Where-Object { $_ })
+        if ($w.Count -gt 1 -and @($w | Where-Object { $_ -notmatch $code3 }).Count -eq 0 -and @($w | Where-Object { $_ -match '\d' }).Count -gt 0) { foreach ($x in $w) { [void]$list.Add($x) } }
+        else { [void]$list.Add($p) }
+    }
+    if ($list.Count -lt 2) { return $r }                                        # jedan pojam: kao do sada
+    $r.Multi = $true
+    $c = New-Object System.Collections.ArrayList; $pr = New-Object System.Collections.ArrayList; $t = New-Object System.Collections.ArrayList
+    foreach ($x in $list) {
+        if ($x -match $code3) { $u = $x.ToUpperInvariant(); if (-not $c.Contains($u)) { [void]$c.Add($u) } }
+        elseif ($x -match '^[A-Za-z0-9_]{1,2}$') { $u = $x.ToUpperInvariant(); if (-not $pr.Contains($u)) { [void]$pr.Add($u) } }
+        elseif (-not $t.Contains($x)) { [void]$t.Add($x) }
+    }
+    $r.Codes = @($c); $r.Pre = @($pr); $r.Txt = @($t)
+    return $r
+}
+# lijepljenje spiska sifara (Excel, _spisak.csv, poruka): novi redovi i tabulatori postaju zarezi (polje je u jednom redu)
+function Invoke-FRepPaste($tb, $ev) {
+    $txt = ''
+    try {
+        if (-not $ev.SourceDataObject.GetDataPresent([System.Windows.DataFormats]::UnicodeText, $true)) { return }
+        $txt = [string]$ev.SourceDataObject.GetData([System.Windows.DataFormats]::UnicodeText, $true)
+    } catch { return }
+    if ($txt -notmatch '[\r\n\t]') { return }                                  # obican tekst: lijepi se kao i do sada
+    $ev.CancelCommand()
+    $new = (@($txt -split '[\r\n\t]+' | ForEach-Object { $_.Trim() } | Where-Object { $_ }) -join ', ')
+    $at = $tb.SelectionStart
+    $tb.Text = $tb.Text.Remove($at, $tb.SelectionLength).Insert($at, $new)
+    $tb.CaretIndex = $at + $new.Length
+}
 function Update-FRepList {
     $f = $state.Firma
     $conn = $(if ($f) { $f.Conn } else { Get-FConn }); if ($null -eq $conn) { return }
-    $q = $fWin.FindName('TxtRepSearchF').Text.Trim()
-    $pat = $(if ($q) { '%' + ($q -replace '\[', '[[]' -replace '_', '[_]') + '%' } else { '' })
+    $qq = Get-FRepQuery $fWin.FindName('TxtRepSearchF').Text
+    $q = $qq.Q
+    $like = { param([string]$s) return ($s -replace '\[', '[[]' -replace '_', '[_]') }
+    $pat = $(if ($q -and -not $qq.Multi) { '%' + (& $like $q) + '%' } else { '' })
     try {
-        Invoke-OSql $conn $sqlFirmaRepList @{ '@q' = (New-OVarchar $pat 120) } 'table' 120
+        Invoke-OSql $conn $sqlFirmaRepList @{
+            '@q' = (New-OVarchar $pat 120); '@m' = $(if ($qq.Multi) { 1 } else { 0 }); '@k' = (New-OXmlParam $qq.Codes)
+            '@p' = (New-OXmlParam @($qq.Pre | ForEach-Object { (& $like $_) + '%' })); '@t' = (New-OXmlParam @($qq.Txt | ForEach-Object { '%' + (& $like $_) + '%' }))
+        } 'table' 120
         $t = $state.ORes.Tables[0]
         foreach ($c in $t.Columns) { $c.ReadOnly = $false }
         if ($null -eq $state.Firma) { $state.Firma = @{ Conn = $conn } }
         $state.Firma.RepTable = $t
         $fGridRep.ItemsSource = $t.DefaultView
-        $state.Firma.RepInfo = "oblika ispisa: $($t.Rows.Count)$(if ($q) { " (traženo: $q)" }). Analiziraj = označeni (ili do 80 prikazanih); Sačuvaj u fajl = označeni u folder (XML)."
+        $miss = ''
+        if ($qq.Codes.Count) {                                                  # 4.8.2: koje trazene sifre ne postoje
+            $has = @{}; foreach ($r in $t.Rows) { $has[([string]$r['Sifra']).Trim().ToUpperInvariant()] = $true }
+            $no = @($qq.Codes | Where-Object { -not $has.ContainsKey($_) })
+            if ($no.Count) { $miss = "    |    nema šifre: $(($no | Select-Object -First 20) -join ', ')$(if ($no.Count -gt 20) { " i još $($no.Count - 20)" })" }
+        }
+        $what = $(if (-not $q) { '' } elseif ($qq.Multi) { " (traženo pojmova: $($qq.Codes.Count + $qq.Pre.Count + $qq.Txt.Count))" } else { " (traženo: $q)" })
+        $state.Firma.RepInfo = "oblika ispisa: $($t.Rows.Count)$what$miss. Analiziraj = označeni (ili do 80 prikazanih); Sačuvaj u fajl = označeni u folder (XML)."
         Update-FRepCount
     } catch { Set-Msg $fStatus ('Greška: ' + $_.Exception.Message) 'err' }
 }
 function Invoke-FRepAnalyze {
+    if ($state.FRepAnaBusy) { return }                                          # 4.8.2: analiza osvjezava prozor dok radi - drugi klik se preskace
+    $state.FRepAnaBusy = $true
+    try { Invoke-FRepAnalyzeCore } finally { $state.FRepAnaBusy = $false }
+}
+function Invoke-FRepAnalyzeCore {
     $f = $state.Firma
     if ($null -eq $f -or $null -eq $f.RepTable -or $f.RepTable.Rows.Count -eq 0) { Set-Msg $fStatus 'Prvo pretraži oblike ispisa.' 'err'; return }
     $rows = (Get-OChecked $fGridRep).ToArray()          # ne @(...): Get-OChecked vraca listu kao jedan objekat
@@ -564,7 +656,11 @@ function Invoke-FRepAnalyze {
         $data = $state.ORes.Tables[0]
     } catch { Set-Msg $fStatus ('Greška: ' + $_.Exception.Message) 'err'; return }
     $nCust = 0; $nPic = 0
+    $nPrn = 0; $nBad = 0; $sumP = 0; $i = 0                                       # 4.8.2: ocjena za stampu
     foreach ($dr in $data.Rows) {
+        $i++
+        if ($i % 5 -eq 1 -and $data.Rows.Count -gt 5) { Set-Msg $fStatus "Analiziram oblike ispisa: $i od $($data.Rows.Count)..." 'muted' -NoToast; Flush-UI $fWin }
+        if ($null -eq $state.Firma) { return }                                 # stranica je zatvorena dok je analiza trajala
         $row = @($rows | Where-Object { [string]$_['Sifra'] -eq [string]$dr['acReport'] }) | Select-Object -First 1
         if ($null -eq $row) { continue }
         if (-not ($dr['acReportData'] -is [byte[]])) { $row['Format'] = 'prazno'; continue }
@@ -578,13 +674,30 @@ function Invoke-FRepAnalyze {
         $row['Slike'] = $pics
         if ($row['Prilagodjeni'] -eq 'DA') { $nCust++ }
         if ($pics -gt 0) { $nPic++ }
+        if ($r.Format -like 'XML*') {
+            $ps = Get-FrPrintScore ([byte[]]$r.Data)
+            if ($null -ne $ps) {
+                $row['Stampa'] = [int]$ps.Score
+                $row['StampaInfo'] = "Štampa $($ps.Score)/100 - $($ps.Level)" + $(if ($ps.Info) { "`r`n" + $ps.Info } else { '' })
+                $nPrn++; $sumP += $ps.Score; if ($ps.Score -lt 70) { $nBad++ }
+            }
+        }
     }
-    $fWin.FindName('TxtRepInfoF').Text = "Analizirano: $($data.Rows.Count) oblika    |    koriste prilagođeni logo: $nCust    |    imaju sliku ugrađenu u oblik: $nPic.    " +
+    Update-FRepPrintInfo
+    $fWin.FindName('TxtRepInfoF').Text = "Analizirano: $($data.Rows.Count) oblika    |    " + $(if ($nPrn) { "štampa: prosjek $([Math]::Round($sumP / $nPrn))/100, ispod 70: $nBad    |    " } else { '' }) + "koriste prilagođeni logo: $nCust    |    imaju sliku ugrađenu u oblik: $nPic.    " +
         'Prilagođeni logo se mijenja / uklanja u Zaglavlje ispisa; slika ugrađena u oblik se uklanja u Pantheonovom dizajneru ispisa (ili pošalji oblik sačuvan u fajl).'
     Set-Msg $fStatus 'Analiza oblika ispisa je gotova (samo čitanje).' 'muted'
 }
+# 4.8.2: ocjena i nalazi za stampu izabranog oblika (ispod pregleda), kad je analiziran
+function Update-FRepPrintInfo {
+    $tb = $fWin.FindName('RepPrintInfoF'); $row = $fGridRep.SelectedItem
+    $t = $(if ($row -is [System.Data.DataRowView]) { [string]$row['StampaInfo'] } else { '' })
+    $tb.Text = $t; $tb.ToolTip = $(if ($t) { $t } else { $null })
+    Show-Visible $tb ([bool]$t)
+}
 # Oblik ispisa -> sadrzaj za fajl: XML (FastReport) se cuva kao .xml, Delphi tekst kao .txt, ostalo .bin.
 # Ako je oblik u bazi komprimovan, pored glavnog fajla ide i izvorni zapis (_izvorno.bin) - bajt za bajt kao u Pantheonu.
+# 4.8.2: PKZ#900Z ide samo kao .xml (pri uvozu se sam pakuje nazad).
 function Get-FRepFileParts([byte[]]$bytes) {
     $r = ConvertFrom-FReportData $bytes
     $ext = 'bin'
@@ -682,6 +795,8 @@ function Export-FRep {
     Set-Msg $fStatus 'Označi oblike ispisa (klik, Ctrl+klik, Ctrl+A = svi prikazani) pa klikni Sačuvaj u fajl.' 'err'
 }
 
+# 4.8.2: .bin (PKZ#900Z, npr. rezervna kopija ili raniji izvoz) se provjeri i upise bajt za bajt; .xml preko PKZ oblika se zapakuje isto.
+# Potvrda pokazuje i ocjenu za stampu (Get-FrPrint) novog i trenutnog oblika.
 # Ucitavanje oblika ispisa iz fajla u Pantheon (tPA_Reports.acReportData): sifra oblika iz naziva fajla (oblik_A63_...),
 # provjera da je ispravan FastReport XML, rezervna kopija trenutnog oblika, potvrda sa spiskom, upis i provjera duzine.
 # Istim putem se oblik vraca iz rezervne kopije (Rezervne kopije\..._oblik_A63_....xml).
@@ -689,7 +804,7 @@ function Import-FRepFiles {
     $f = $state.Firma
     if ($null -eq $f -or $null -eq $f.Conn) { Set-Msg $fStatus 'Prvo učitaj podatke (Učitaj iz Pantheona).' 'err'; return }
     $ofd = New-Object Microsoft.Win32.OpenFileDialog
-    $ofd.Filter = 'Oblik ispisa (*.xml;*.fr3)|*.xml;*.fr3'
+    $ofd.Filter = 'Oblik ispisa (*.xml;*.fr3;*.bin)|*.xml;*.fr3;*.bin'
     $ofd.Multiselect = $true
     $ofd.Title = 'Oblici ispisa za učitavanje u Pantheon (šifra iz naziva fajla: oblik_A63_...)'
     $ofd.InitialDirectory = $(if ($f.RepDir -and (Test-Path -LiteralPath $f.RepDir)) { $f.RepDir } else { [Environment]::GetFolderPath('MyDocuments') })
@@ -719,53 +834,78 @@ function Import-FRepFiles {
         if (-not $code) { [void]$bad.Add("$($nm): šifra oblika nije u nazivu fajla (oblik_A63_...)"); continue }
         $bytes = [IO.File]::ReadAllBytes($p)
         if ($bytes.Length -gt 16MB) { [void]$bad.Add("$($nm): prevelik fajl"); continue }
+        $pkz = $null                                                            # 4.8.2: sabijeni zapis Pantheona
+        if (Test-FrPkz $bytes) {
+            $pkz = $bytes
+            try { $bytes = ConvertFrom-FrPkz $pkz } catch { [void]$bad.Add("$($nm): komprimovani oblik se ne može raspakovati ($($_.Exception.Message))"); continue }
+        } elseif ($nm -match '(?i)\.bin$') { [void]$bad.Add("$($nm): nije Pantheonov komprimovani oblik (PKZ#900Z)"); continue }
         $txt = [Text.Encoding]::UTF8.GetString($bytes)
         try { $xd = [xml]$txt } catch { [void]$bad.Add("$($nm): nije ispravan XML ($($_.Exception.Message))"); continue }
         if ($xd.DocumentElement.Name -ne 'TfrxReport') { [void]$bad.Add("$($nm): nije FastReport oblik (korijen $($xd.DocumentElement.Name))"); continue }
         if (@($plan | Where-Object { $_.Code -eq $code }).Count) { [void]$bad.Add("$($nm): oblik $code je već izabran drugim fajlom"); continue }
-        [void]$plan.Add(@{ Code = $code; File = $p; Name = $nm; Bytes = $bytes })
+        [void]$plan.Add(@{ Code = $code; File = $p; Name = $nm; Bytes = $bytes; Pkz = $pkz })
     }
     if ($back.Count) { Restore-FRepFromFiles $back; if ($plan.Count -eq 0) { return } }
     if ($plan.Count -eq 0) { Set-Msg $fStatus ('Ništa nije učitano: ' + (($bad | Select-Object -First 3) -join '; ')) 'err'; return }
     # trenutni oblici iz baze (za rezervnu kopiju i provjeru formata)
     try {
-        Invoke-OSql $f.Conn 'SET NOCOUNT ON; SELECT r.acReport, ISNULL(r.acName, '''') AS acName, r.acReportData FROM dbo.tPA_Reports r WHERE r.acReport IN (SELECT x.i.value(''.'', ''varchar(3)'') FROM @k.nodes(''/r/i'') x(i));' @{ '@k' = (New-OXmlParam @($plan | ForEach-Object { $_.Code })) } 'table' 300
+        Invoke-OSql $f.Conn 'SET NOCOUNT ON; SELECT r.acReport, ISNULL(r.acName, '''') AS acName, CAST(r.anCanEdit AS int) AS CanEdit, r.acReportData FROM dbo.tPA_Reports r WHERE r.acReport IN (SELECT x.i.value(''.'', ''varchar(3)'') FROM @k.nodes(''/r/i'') x(i));' @{ '@k' = (New-OXmlParam @($plan | ForEach-Object { $_.Code })) } 'table' 300
         $cur = $state.ORes.Tables[0]
     } catch { Set-Msg $fStatus ('Greška: ' + $_.Exception.Message) 'err'; return }
     $lines = New-Object System.Collections.ArrayList
+    $prot = New-Object System.Collections.ArrayList                             # 4.8.2: zasticeni (anCanEdit = 0) - upozorenje u potvrdi
     foreach ($x in @($plan)) {
         $row = @($cur.Rows | Where-Object { ([string]$_['acReport']).Trim() -eq $x.Code }) | Select-Object -First 1
         if ($null -eq $row) { [void]$bad.Add("$($x.Name): oblik $($x.Code) ne postoji u Pantheonu"); $plan.Remove($x); continue }
         $old = Get-ByteArray $row['acReportData']
+        $oldXml = $null
         if ($old) {
-            $fmt = (ConvertFrom-FReportData $old).Format
-            if ($fmt -notlike 'XML*nekomprimovano') { [void]$bad.Add("$($x.Name): oblik $($x.Code) je u bazi zapisan kao '$fmt' - ne mijenja se odavde"); $plan.Remove($x); continue }
-            if ($old.Length -eq $x.Bytes.Length -and [Convert]::ToBase64String($old) -eq [Convert]::ToBase64String($x.Bytes)) { [void]$bad.Add("$($x.Name): isto kao u Pantheonu - preskočeno"); $plan.Remove($x); continue }
+            $dec = ConvertFrom-FReportData $old
+            if (-not (Test-FrWritable $dec.Format)) { [void]$bad.Add("$($x.Name): oblik $($x.Code) je u bazi zapisan kao '$($dec.Format)' - ne mijenja se odavde"); $plan.Remove($x); continue }
+            $oldXml = [byte[]]$dec.Data
+            # isto kao u Pantheonu: isti XML (kod .bin-a i isti zapis, da se rezervna kopija moze vratiti bajt za bajt)
+            $cmpA = $oldXml; $cmpB = [byte[]]$x.Bytes
+            if ($null -ne $x.Pkz -and (Test-FrPkz $old)) { $cmpA = $old; $cmpB = [byte[]]$x.Pkz }
+            if ([System.Linq.Enumerable]::SequenceEqual([byte[]]$cmpA, [byte[]]$cmpB)) { [void]$bad.Add("$($x.Name): isto kao u Pantheonu - preskočeno"); $plan.Remove($x); continue }
         }
+        # zapis za bazu: kao sto ga oblik vec ima (PKZ se pakuje nazad); prazan oblik - kao u fajlu
+        try {
+            $x.Store = $x.Bytes
+            if ($null -ne $x.Pkz -and (-not $old -or (Test-FrPkz $old))) { $x.Store = $x.Pkz }
+            elseif ($old) { $x.Store = ConvertTo-FrStore ([byte[]]$x.Bytes) $old }
+        } catch { [void]$bad.Add("$($x.Name): $($_.Exception.Message)"); $plan.Remove($x); continue }
         $x.Old = $old; $x.Title = ([string]$row['acName']).Trim()
-        [void]$lines.Add("$($x.Code)  $($x.Title):  $(if ($old) { [Math]::Round($old.Length / 1KB) } else { 0 }) KB  ->  $([Math]::Round($x.Bytes.Length / 1KB)) KB   ($($x.Name))")
+        if (-not ($row['CanEdit'] -is [DBNull]) -and [int]$row['CanEdit'] -eq 0) { [void]$prot.Add($x.Code) }
+        $isPkz = Test-FrPkz ([byte[]]$x.Store)
+        $pr = ''
+        if ($plan.Count -le 12) {                                               # ocjena za stampu: trenutni -> novi
+            $s1 = Get-FrPrintScore ([byte[]]$x.Bytes); $s0 = $(if ($null -ne $oldXml) { Get-FrPrintScore $oldXml } else { $null })
+            if ($null -ne $s1) { $pr = ";  štampa $(if ($null -ne $s0) { "$($s0.Score) -> " })$($s1.Score)/100" + $(if ($s1.Top) { " ($($s1.Top))" } else { '' }) }
+        }
+        [void]$lines.Add("$($x.Code)  $($x.Title):  $(if ($oldXml) { [Math]::Round($oldXml.Length / 1KB) } else { 0 }) KB  ->  $([Math]::Round($x.Bytes.Length / 1KB)) KB$(if ($isPkz) { ', pakuje se kao original' })$pr   ($($x.Name))")
     }
     if ($plan.Count -eq 0) { Set-Msg $fStatus ('Ništa nije učitano: ' + (($bad | Select-Object -First 3) -join '; ')) 'err'; return }
     $body = "Učitati $($plan.Count) oblika ispisa u Pantheon $(Get-OWhere $f.Conn)?`r`n`r`n" + (Format-OList $lines 25) +
             "`r`n`r`nTrenutni oblici se prije upisa čuvaju u Rezervne kopije (%APPDATA%\CerIT) i mogu se vratiti ovim istim dugmetom." +
+            $(if ($prot.Count) { "`r`n`r`nZaštićeni oblici (anCanEdit = 0): $($prot -join ', '). Nadogradnja Pantheona ih može vratiti na staro - sigurnije je napraviti kopiju (Pregled i uređivanje - Kopiraj kao novi oblik) i mijenjati nju." } else { '' }) +
             $(if ($bad.Count) { "`r`n`r`nPreskače se: " + (($bad | Select-Object -First 5) -join '; ') } else { '' })
     if (-not (Show-Confirm $fWin 'Oblici ispisa - učitavanje u Pantheon' $body 'Učitaj u Pantheon' $true)) { return }
     $ok = 0; $err = New-Object System.Collections.ArrayList; $bkDir = ''
     foreach ($x in $plan) {
         try {
-            if ($x.Old) { $bk = Save-FBackup ("oblik_{0}_{1}.xml" -f $x.Code, (($x.Title -replace '[\\/:\*\?"<>\|]+', ' ' -replace '\s+', '_').Trim('_', '.'))) $x.Old; $bkDir = Split-Path -Parent $bk }
+            if ($x.Old) { $bk = Save-FBackup ("oblik_{0}_{1}.{2}" -f $x.Code, (($x.Title -replace '[\\/:\*\?"<>\|]+', ' ' -replace '\s+', '_').Trim('_', '.')), (Get-FrBackupExt $x.Old)) $x.Old; $bkDir = Split-Path -Parent $bk }
         } catch { [void]$err.Add("$($x.Code): rezervna kopija se ne može napraviti - nije upisano"); continue }
         try {
             Invoke-OSql $f.Conn ('SET NOCOUNT ON; DECLARE @uid int = ' + $CerUidSql + '; UPDATE dbo.tPA_Reports SET acReportData = @d, adTimeChg = GETDATE(), anUserChg = ISNULL(@uid, anUserChg) WHERE acReport = @k; SELECT DATALENGTH(acReportData) FROM dbo.tPA_Reports WHERE acReport = @k;') @{
-                '@k' = (New-OVarchar $x.Code 3); '@d' = @{ Type = [System.Data.SqlDbType]::VarBinary; Size = -1; Value = [byte[]]$x.Bytes } } 'scalar' 120
-            if ([int64]$state.ORes -ne $x.Bytes.Length) { [void]$err.Add("$($x.Code): u bazi je $($state.ORes) B umjesto $($x.Bytes.Length) B"); continue }
-            Write-AuditLog "KOMPANIJA [$($f.Conn.Server) / $($f.Conn.Database)]  oblik ispisa $($x.Code) ($($x.Title)) ucitan iz $($x.File) ($($x.Bytes.Length) B; prije $(if ($x.Old) { $x.Old.Length } else { 0 }) B, rezervna kopija u $bkDir)"
+                '@k' = (New-OVarchar $x.Code 3); '@d' = @{ Type = [System.Data.SqlDbType]::VarBinary; Size = -1; Value = [byte[]]$x.Store } } 'scalar' 120
+            if ([int64]$state.ORes -ne $x.Store.Length) { [void]$err.Add("$($x.Code): u bazi je $($state.ORes) B umjesto $($x.Store.Length) B"); continue }
+            Write-AuditLog "KOMPANIJA [$($f.Conn.Server) / $($f.Conn.Database)]  oblik ispisa $($x.Code) ($($x.Title)) ucitan iz $($x.File) ($($x.Store.Length) B$(if (Test-FrPkz ([byte[]]$x.Store)) { ', PKZ' }); prije $(if ($x.Old) { $x.Old.Length } else { 0 }) B, rezervna kopija u $bkDir)"
             $ok++
         } catch { [void]$err.Add("$($x.Code): $(Format-KSqlError $_.Exception.Message)") }
     }
     Update-FRepList
     if ($err.Count) { Set-Msg $fStatus ("Upisano $ok od $($plan.Count). Izmjena nije upisana za: " + ($err -join '; ')) 'err'; return }
-    Set-Msg $fStatus "Upisano u Pantheon i provjereno: $ok oblika ispisa. Rezervne kopije: $bkDir. U Pantheonu otvori pregled predračuna da vidiš novo zaglavlje." 'ok'
+    Set-Msg $fStatus "Upisano u Pantheon i provjereno: $ok oblika ispisa. Rezervne kopije: $bkDir. U Pantheonu otvori pregled dokumenta sa tim oblikom i provjeri ispis." 'ok'
 }
 
 # ---------- 4.6.0: brisanje oblika ispisa i vracanje obrisanog iz rezervne kopije ----------
@@ -1097,6 +1237,7 @@ foreach ($c in @(
     @{ Path = 'Aktivan';      Head = 'Akt.';           W = 0.35; Cell = 'CellCenter'; Hdr = 'HdrCenter' },
     @{ Path = 'KB';           Head = 'KB';             W = 0.45; Cell = 'CellRight';  Hdr = 'HdrRight'; Fmt = 'N1' },
     @{ Path = 'Izmijenjen';   Head = 'Izmijenjen';     W = 0.75; Cell = 'CellCenter'; Hdr = 'HdrCenter'; Fmt = 'dd.MM.yyyy' },
+    @{ Path = 'Stampa';       Head = 'Štampa';         W = 0.5;  Cell = 'CellCenter'; Hdr = 'HdrCenter' },      # 4.8.2: ocjena za stampu 0-100 (Analiziraj)
     @{ Path = 'Format';       Head = 'Format';         W = 1.0;  Cell = 'CellLeft';   Hdr = 'HdrLeft' },
     @{ Path = 'LogoKomp';     Head = 'Logo komp.';     W = 0.55; Cell = 'CellCenter'; Hdr = 'HdrCenter' },
     @{ Path = 'Prilagodjeni'; Head = 'Prilag. logo';   W = 0.6;  Cell = 'CellCenter'; Hdr = 'HdrCenter' },
@@ -1107,6 +1248,7 @@ foreach ($c in @(
 $fGridRep.Add_PreviewMouseLeftButtonDown({ param($s, $e) if (Invoke-OGridClick $fGridRep $e) { Update-FRepCount } })
 $fRepMaster.Add_Click({ Set-OChecked $fGridRep ((Get-OCheckedCount $fGridRep) -ne (Get-ORowCount $fGridRep)); Update-FRepCount })
 Add-OClearButton $fWin.FindName('TxtRepSearchF')
+$fWin.FindName('TxtRepSearchF').Add_TextChanged({ Show-Visible $fWin.FindName('TxtRepSearchPhF') (-not $fWin.FindName('TxtRepSearchF').Text) })   # 4.8.2
 Add-OClearButton $fWin.FindName('TxtAllSearchF')
 
 function Select-FPage([int]$i) {
@@ -1128,6 +1270,7 @@ $fWin.FindName('BtnLogoSaveF').Add_Click({ Export-FImage 'Logo' })
 $fWin.FindName('BtnCustSaveF').Add_Click({ Export-FImage 'Cust' })
 $fWin.FindName('BtnRepFindF').Add_Click({ Update-FRepList })
 $fWin.FindName('TxtRepSearchF').Add_KeyDown({ param($s, $e) if ($e.Key -eq 'Return') { Update-FRepList; $e.Handled = $true } })
+[System.Windows.DataObject]::AddPastingHandler($fWin.FindName('TxtRepSearchF'), [System.Windows.DataObjectPastingEventHandler]{ param($s, $e) Invoke-FRepPaste $s $e })   # 4.8.2
 $fWin.FindName('BtnRepAnalyzeF').Add_Click({ Invoke-FRepAnalyze })
 $fWin.FindName('BtnRepDeleteF').Add_Click({ Remove-FRepSelected })               # 4.6.0
 $fWin.FindName('BtnRepRenameF').Add_Click({ Rename-FRepSelected })               # 4.7.0
@@ -1213,7 +1356,9 @@ function ConvertFrom-FrAttrText([string]$v, [bool]$utf8, [string]$mode) {
 # ---------- citanje ----------
 function Get-FrNum($el, [string]$n, [double]$def = 0) {
     $v = 0.0
-    if ($null -ne $el -and [double]::TryParse($el.GetAttribute($n), [System.Globalization.NumberStyles]::Float, $FrInv, [ref]$v)) { return $v }
+    if ($null -eq $el) { return $def }
+    # 4.8.2: oblik sacuvan na racunaru sa zarezom kao decimalnim znakom ima Left="430,007" - do sada se citao kao 0 (pregled i analiza)
+    if ([double]::TryParse($el.GetAttribute($n).Replace(',', '.'), [System.Globalization.NumberStyles]::Float, $FrInv, [ref]$v)) { return $v }
     return $def
 }
 function ConvertFrom-FrColor([string]$v, [string]$def = '') {
@@ -2207,6 +2352,7 @@ function Get-FrStyleTargets($rep, $tab) {
 # atributi u oznakama po imenu: $ed = @{ Ime = ordered @{ Atribut = vrijednost } }; ostatak teksta ostaje bajt po bajt
 function Set-FrAttrs([string]$text, $ed) {
     $cnt = @{ N = 0 }
+    $comma = [regex]::IsMatch($text, '\s(?:Left|Top|Width|Height)="-?\d+,\d+"')      # 4.8.2: oblik koristi zarez - i nove vrijednosti se pisu tako
     $rx = New-Object System.Text.RegularExpressions.Regex('<(Tfrx\w+)((?:\s+[\w.:]+\s*=\s*"[^"]*")*)(\s*/?>)')
     $out = $rx.Replace($text, [System.Text.RegularExpressions.MatchEvaluator] {
         param($m)
@@ -2216,6 +2362,7 @@ function Set-FrAttrs([string]$text, $ed) {
         $chg = $ed[$nm.Groups[1].Value]
         foreach ($a in $chg.Keys) {
             $v = [string]$chg[$a]
+            if ($comma -and $v -match '^-?\d+\.\d+$' -and $a -notmatch '^(DisplayFormat|Text|Memo)') { $v = $v.Replace('.', ',') }
             $v = $v.Replace('&', '&amp;').Replace('"', '&quot;').Replace('<', '&lt;').Replace('>', '&gt;')
             $ar = '(\s' + [regex]::Escape($a) + '\s*=\s*")[^"]*(")'
             if ([regex]::IsMatch($attrs, $ar)) { $attrs = [regex]::Replace($attrs, $ar, ('${1}' + $v.Replace('$', '$$') + '${2}')) }
@@ -2721,6 +2868,432 @@ function Convert-FrAlign([string]$text, $plan) {
     return Set-FrAttrs $text $ed
 }
 
+# ---------- 4.8.2: analiza koda za stampu (kako ce oblik izgledati na papiru) - samo citanje koda ----------
+# Geometrija je u pikselima FastReporta (96 na inc; 1 mm = 3,7795 px). Provjerava se ono sto se iz koda moze znati: papir i margine, polja
+# van podrucja za stampu, tekst koji ne staje, preklapanja, sitna i blijeda slova, fontovi, ponavljanje zaglavlja tabele, slike, polja
+# koja su u pregledu a ne stampaju se. Sta Pantheon ukljucuje / iskljucuje pri ispisu i stvarne podatke analiza ne vidi.
+$FrMm = 96.0 / 25.4
+$FrPapers = @(@('A4', 210, 297), @('A5', 148, 210), @('A3', 297, 420), @('A6', 105, 148), @('B5', 176, 250), @('Letter', 215.9, 279.4), @('Legal', 215.9, 355.6), @('DL koverta', 110, 220), @('C5 koverta', 162, 229))
+# sirine slova Ariala (1/1000 visine slova, znakovi 32-126) - rezerva kad mjerenje fontom nije moguce
+$FrArialW = @(278, 278, 355, 556, 556, 889, 667, 191, 333, 333, 389, 584, 278, 333, 278, 278, 556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 278, 278, 584, 584, 584, 556, 1015,
+              667, 667, 722, 722, 667, 611, 778, 722, 278, 500, 667, 556, 833, 722, 778, 667, 778, 722, 667, 611, 722, 667, 944, 667, 667, 611, 278, 278, 278, 469, 556, 333,
+              556, 556, 500, 556, 556, 278, 556, 556, 222, 222, 500, 222, 833, 556, 556, 556, 556, 333, 500, 278, 556, 500, 722, 500, 500, 500, 334, 260, 334, 584)
+$FrMeasure = @{ G = $null; Fmt = $null; Fonts = @{}; Off = $false; Installed = $null }
+# sirina teksta u px za visinu slova $E (px)
+function Get-FrTextW([string]$s, [string]$font, [double]$E, [bool]$bold) {
+    if (-not $s) { return 0.0 }
+    $m = $FrMeasure
+    if (-not $m.Off) {
+        try {
+            if ($null -eq $m.G) {
+                $bmp = New-Object System.Drawing.Bitmap(4, 4); $bmp.SetResolution(96, 96); $m.Bmp = $bmp; $m.G = [System.Drawing.Graphics]::FromImage($bmp)
+                $m.Fmt = New-Object System.Drawing.StringFormat([System.Drawing.StringFormat]::GenericTypographic)
+                $m.Fmt.FormatFlags = $m.Fmt.FormatFlags -bor [System.Drawing.StringFormatFlags]::MeasureTrailingSpaces -bor [System.Drawing.StringFormatFlags]::NoWrap
+            }
+            $k = "$font|$bold"
+            if (-not $m.Fonts.ContainsKey($k)) { $m.Fonts[$k] = New-Object System.Drawing.Font($font, [single]100, $(if ($bold) { [System.Drawing.FontStyle]::Bold } else { [System.Drawing.FontStyle]::Regular }), [System.Drawing.GraphicsUnit]::Pixel) }
+            return [double]$m.G.MeasureString($s, $m.Fonts[$k], 1000000, $m.Fmt).Width * $E / 100.0
+        } catch { $m.Off = $true }
+    }
+    $w = 0.0
+    foreach ($ch in $s.Normalize([Text.NormalizationForm]::FormD).ToCharArray()) {
+        $c = [int]$ch
+        if ($c -ge 0x300 -and $c -le 0x36F) { continue }
+        $w += $(if ($c -ge 32 -and $c -le 126) { $FrArialW[$c - 32] } else { 556 })
+    }
+    $f = $(switch -Regex ($font) { '^(?i)Verdana' { 1.16 } '^(?i)Segoe UI' { 1.0 } '^(?i)Calibri' { 0.9 } '^(?i)Times' { 0.9 } '^(?i)Arial Narrow' { 0.82 } default { 1.0 } })
+    return $w * $E / 1000.0 * $f * $(if ($bold) { 1.06 } else { 1.0 })
+}
+# broj redova teksta u polju sirine $avail (prelom po rijecima); Over = najsira rijec koja ne staje (px preko)
+function Measure-FrLines([string]$t, [string]$font, [double]$E, [bool]$bold, [double]$avail, [bool]$wrap) {
+    $n = 0; $mx = 0.0; $over = 0.0
+    $sp = Get-FrTextW ' ' $font $E $bold
+    foreach ($para in ($t -split "`r`n|`n|`r")) {
+        $w = Get-FrTextW $para $font $E $bold
+        if ($w -gt $mx) { $mx = $w }
+        if (-not $wrap -or $w -le $avail + 0.5) { $n++; continue }
+        $line = 0.0; $k = 1
+        foreach ($word in ($para -split ' ')) {
+            $ww = Get-FrTextW $word $font $E $bold
+            if ($ww -gt $avail + 0.5) { $over = [Math]::Max($over, $ww - $avail) }
+            if ($line -gt 0 -and $line + $sp + $ww -gt $avail + 0.5) { $k++; $line = $ww } else { $line += $(if ($line -gt 0) { $sp } else { 0 }) + $ww }
+        }
+        $n += $k
+    }
+    return @{ N = $n; W = $mx; Over = $over }
+}
+# instalirani fontovi racunara (ime -> $true); $null kad se ne mogu procitati
+function Get-FrInstalledFonts {
+    if ($null -ne $FrMeasure.Installed) { return $FrMeasure.Installed }
+    $h = @{}
+    try { $ic = New-Object System.Drawing.Text.InstalledFontCollection; foreach ($f in $ic.Families) { $h[$f.Name.ToLowerInvariant()] = $true }; $ic.Dispose() } catch { return $null }
+    if ($h.Count -eq 0) { return $null }
+    $FrMeasure.Installed = $h
+    return $h
+}
+function Get-FrLum([string]$hex) {
+    $h = $hex.TrimStart('#'); $r = 0.0; $k = @(0.2126, 0.7152, 0.0722)
+    for ($i = 0; $i -lt 3; $i++) { $v = [Convert]::ToInt32($h.Substring($i * 2, 2), 16) / 255.0; $v = $(if ($v -le 0.03928) { $v / 12.92 } else { [Math]::Pow(($v + 0.055) / 1.055, 2.4) }); $r += $k[$i] * $v }
+    return $r
+}
+function Get-FrContrast([string]$a, [string]$b) { $x = Get-FrLum $a; $y = Get-FrLum $b; if ($x -lt $y) { $z = $x; $x = $y; $y = $z }; return ($x + 0.05) / ($y + 0.05) }
+# velicina ugradjene slike u tackama (PNG, JPEG, GIF, BMP) - bez ucitavanja slike
+function Get-FrPicSize([byte[]]$b) {
+    if ($null -eq $b -or $b.Length -lt 26) { return $null }
+    if ($b[0] -eq 0x89 -and $b[1] -eq 0x50) { return @{ W = ($b[16] * 16777216 + $b[17] * 65536 + $b[18] * 256 + $b[19]); H = ($b[20] * 16777216 + $b[21] * 65536 + $b[22] * 256 + $b[23]) } }
+    if ($b[0] -eq 0x47 -and $b[1] -eq 0x49) { return @{ W = $b[6] + 256 * $b[7]; H = $b[8] + 256 * $b[9] } }
+    if ($b[0] -eq 0x42 -and $b[1] -eq 0x4D) { return @{ W = [Math]::Abs([BitConverter]::ToInt32($b, 18)); H = [Math]::Abs([BitConverter]::ToInt32($b, 22)) } }
+    if ($b[0] -eq 0xFF -and $b[1] -eq 0xD8) {
+        $i = 2
+        while ($i + 9 -lt $b.Length) {
+            if ($b[$i] -ne 0xFF) { $i++; continue }
+            $t = $b[$i + 1]
+            if ($t -eq 0xFF) { $i++; continue }
+            if ($t -ge 0xC0 -and $t -le 0xCF -and $t -ne 0xC4 -and $t -ne 0xC8 -and $t -ne 0xCC) { return @{ H = $b[$i + 5] * 256 + $b[$i + 6]; W = $b[$i + 7] * 256 + $b[$i + 8] } }
+            if ($t -eq 0x01 -or ($t -ge 0xD0 -and $t -le 0xD9)) { $i += 2; continue }
+            $i += 2 + $b[$i + 2] * 256 + $b[$i + 3]
+        }
+    }
+    return $null
+}
+# ide li objekat na papir: Printable="False" ili Visibility bez vsPrint (bitovi 1 = pregled, 2 = izvoz, 4 = stampa)
+function Test-FrPrinted($el) {
+    if ($el.GetAttribute('Printable') -eq 'False') { return $false }
+    $v = $el.GetAttribute('Visibility')
+    if (-not $v) { return $true }
+    $n = 0
+    if ([int]::TryParse($v, [ref]$n)) { return [bool]($n -band 4) }
+    return ($v -match 'vsPrint')
+}
+function Join-FrNames($names, [int]$max = 6) {
+    $u = @($names | Where-Object { $_ } | Select-Object -Unique)
+    return (@($u | Select-Object -First $max) -join ', ') + $(if ($u.Count -gt $max) { " i još $($u.Count - $max)" } else { '' })
+}
+# 1 polje, 2-4 polja, 5+ polja (i 21 polje, 22 polja ...)
+function Get-FrPl([int]$n, [string]$one, [string]$few, [string]$many) {
+    $a = $n % 10; $b = $n % 100
+    if ($a -eq 1 -and $b -ne 11) { return "$n $one" }
+    if ($a -ge 2 -and $a -le 4 -and ($b -lt 12 -or $b -gt 14)) { return "$n $few" }
+    return "$n $many"
+}
+# analiza za stampu: isti oblik rezultata kao Get-FrPerf (@{ Score; Level; Sum; Metrics; Items })
+function Get-FrPrint([string]$text, $rep) {
+    $items = New-Object System.Collections.ArrayList
+    $add = { param($sev, $for, $title, $txt, $fix, $tags, $act) [void]$items.Add(@{ Sev = $sev; For = $for; Title = $title; Text = $txt; Fix = $fix; Tags = @($tags | Where-Object { $_ } | Select-Object -Unique); Act = [string]$act }) }
+    $script = [string]$rep.Script
+    $mm = { param([double]$px) return [Math]::Round($px / $FrMm, 1) }
+    # strane koje se stampaju; podizvjestaji (TfrxSubreport Page=...) se crtaju unutar druge strane
+    $sub = @{}
+    foreach ($pg in $rep.Pages) { foreach ($b in $pg.Bands) { foreach ($o in $b.Objs) { if ($o.Type -eq 'TfrxSubreport') { $pn = $o.El.GetAttribute('Page'); if ($pn) { $sub[$pn] = $true } } } } }
+    $pages = @($rep.Pages | Where-Object { $_.El.GetAttribute('Visible') -ne 'False' -and $_.Bands.Count -gt 0 })
+    $main = @($pages | Where-Object { -not $sub.ContainsKey([string]$_.Name) })
+    if ($main.Count -eq 0) { $main = @($pages) }
+    if ($pages.Count -eq 0) {
+        & $add 'H' 'Štampa' 'Nema šta da se štampa' 'Oblik nema nijednu vidljivu stranu sa trakama.' 'Provjeri Visible na stranama oblika.' @() ''
+        return @{ Score = 0; Level = 'nije za štampu'; Sum = 'Nema vidljive strane.'; Metrics = [ordered]@{}; Items = @($items) }
+    }
+    $p0 = $main[0]
+    $roll = ($p0.W -le 90 -or $p0.H -gt 600)
+    # ---- 1) papir i margine
+    $paperName = {
+        param($pg)
+        foreach ($x in $FrPapers) {
+            if ([Math]::Abs($pg.W - $x[1]) -le 2 -and [Math]::Abs($pg.H - $x[2]) -le 2) { return "$($x[0]) uspravno" }
+            if ([Math]::Abs($pg.W - $x[2]) -le 2 -and [Math]::Abs($pg.H - $x[1]) -le 2) { return "$($x[0]) položeno" }
+        }
+        return ''
+    }
+    $pn0 = & $paperName $p0
+    if (-not $pn0 -and -not $roll -and -not $rep.Dmp) {
+        & $add 'M' 'Papir' "Papir $($p0.W) × $($p0.H) mm nije standardan" 'Štampač za nepoznat format obično traži ručno ubacivanje papira ili sam smanji / isiječe stranu.' 'Postavi A4 (PaperWidth="210" PaperHeight="297" PaperSize="9"), osim ako se oblik zaista štampa na taj papir.' @() ''
+    }
+    $fmts = @($main | ForEach-Object { & $paperName $_ } | Select-Object -Unique)
+    if ($fmts.Count -gt 1) { & $add 'L' 'Papir' 'Strane imaju različit format' "U istom obliku: $(($fmts | ForEach-Object { if ($_) { $_ } else { 'nestandardan' } }) -join ', ')." 'U redu ako je namjerno; štampač mora imati oba papira.' @() '' }
+    if (-not $roll -and -not $rep.Dmp) {
+        $lo = @()
+        foreach ($x in @(@('lijeva', $p0.ML), @('desna', $p0.MR), @('gornja', $p0.MT), @('donja', $p0.MB))) { if ([double]$x[1] -lt 4.2) { $lo += "$($x[0]) $([Math]::Round([double]$x[1], 1)) mm" } }
+        if ($lo.Count) { & $add 'M' 'Papir' "Premala margina: $($lo -join ', ')" 'Većina laserskih štampača ne štampa zadnja 4-5 mm uz ivicu papira, pa se tu dio teksta ili linije izgubi.' 'Margina najmanje 5 mm (naš stil: 8 mm lijevo i desno, 10 mm gore i dolje).' @() '' }
+    }
+    # ---- prolaz kroz objekte
+    $offH = New-Object System.Collections.ArrayList; $gone = New-Object System.Collections.ArrayList; $offM = New-Object System.Collections.ArrayList; $below = New-Object System.Collections.ArrayList
+    $cutH = New-Object System.Collections.ArrayList; $cutM = New-Object System.Collections.ArrayList; $longCut = New-Object System.Collections.ArrayList; $stretchNo = New-Object System.Collections.ArrayList
+    $numCut = New-Object System.Collections.ArrayList; $ovl = New-Object System.Collections.ArrayList; $cover = New-Object System.Collections.ArrayList
+    $tiny = New-Object System.Collections.ArrayList; $inv = New-Object System.Collections.ArrayList; $pale = New-Object System.Collections.ArrayList; $gray = New-Object System.Collections.ArrayList
+    $hair = New-Object System.Collections.ArrayList; $noPrn = New-Object System.Collections.ArrayList; $pushed = New-Object System.Collections.ArrayList
+    $picLow = New-Object System.Collections.ArrayList; $picBad = New-Object System.Collections.ArrayList; $bars = New-Object System.Collections.ArrayList
+    $fonts = @{}; $sizes = @{}; $names = @{}; $dark = 0.0; $nVis = 0; $nHid = 0; $hidKb = 0.0; $hidPics = New-Object System.Collections.ArrayList
+    foreach ($pg in $rep.Pages) { foreach ($b in $pg.Bands) { foreach ($x in @($b) + @($b.Objs)) { if ($x.Name) { $names[$x.Name] = 1 + [int]$names[$x.Name] } } } }
+    foreach ($pg in $pages) {
+        $CW = ($pg.W - $pg.ML - $pg.MR) * $FrMm                                  # sirina za stampu
+        $MRp = $pg.MR * $FrMm; $MLp = $pg.ML * $FrMm; $safe = 4.2 * $FrMm
+        $isMain = -not $sub.ContainsKey([string]$pg.Name)
+        $rowSet = Get-FrRowBands $pg
+        foreach ($b in $pg.Bands) {
+            foreach ($o in $b.Objs) {
+                if ($o.Kind -eq 'PIC' -and (-not $o.Visible -or -not $b.Visible)) { $pd = $o.El.GetAttribute('Picture.PropData'); if ($pd.Length -gt 40000) { $hidKb += $pd.Length / 2048.0; [void]$hidPics.Add($o.Name) } }
+                if (-not $o.Visible) { $nHid++ }
+            }
+            if (-not $b.Visible) { continue }
+            $isRow = $rowSet.ContainsKey([string]$b.Name)
+            $bStr = ($b.El.GetAttribute('Stretched') -eq 'True')
+            $vis = New-Object System.Collections.ArrayList
+            foreach ($o in $b.Objs) {
+                if (-not $o.Visible) { continue }
+                if (-not (Test-FrPrinted $o.El)) { [void]$noPrn.Add($o); continue }
+                [void]$vis.Add($o)
+            }
+            $nVis += $vis.Count
+            # podrucje koje tekst stvarno zauzima: natpis u jednom redu je uzi od svog polja (npr. "Za placanje" u traci pune sirine)
+            $ink = @{}
+            foreach ($o in $vis) {
+                if ($o.Kind -ne 'MEMO') { continue }
+                $a = @{ L = $o.L; R = $o.L + $o.W; T = $o.T; B = $o.T + $o.H }
+                $t = [string]$o.Text
+                if ($t.Trim() -and $t.Trim() -ine $o.Name -and $t -notmatch '\[' -and $t.Trim() -notmatch '[\r\n]' -and $o.Rot -eq 0) {
+                    $fr = Get-FrFontRaw $o.El
+                    $w = (Get-FrTextW $t.Trim() $fr.Name (Get-FrEmPx $fr.H) ([bool]($fr.Style -band 1))) + 2 * (Get-FrNum $o.El 'GapX' 2)
+                    if ($w -lt $o.W) { switch ($o.HA) { 'haRight' { $a.L = $a.R - $w } 'haCenter' { $m = ($a.L + $a.R) / 2; $a.L = $m - $w / 2; $a.R = $m + $w / 2 } default { $a.R = $a.L + $w } } }
+                }
+                $ink[$o.Name] = $a
+            }
+            $filled = New-Object System.Collections.ArrayList                      # vec nacrtane podloge (redoslijed u kodu = redoslijed crtanja)
+            for ($i = 0; $i -lt $vis.Count; $i++) {
+                $o = $vis[$i]
+                $txt = $(if ($o.Kind -eq 'MEMO') { [string]$o.Text } else { '' }); $has = [bool]$txt.Trim()
+                $draws = ($has -or $o.Kind -ne 'MEMO' -or $o.Fill -or $o.Typ -gt 0)
+                $al = $o.El.GetAttribute('Align')
+                # 2) van podrucja za stampu (Align racuna polozaj pri ispisu; podizvjestaj se crta na mjestu gdje je umetnut)
+                if ($draws -and $isMain -and -not $roll -and -not $o.AutoW -and @('baRight', 'baWidth', 'baClient', 'baCenter') -notcontains $al) {
+                    $r = $b.Left + $o.L + $(if ($o.Kind -eq 'LINE') { [Math]::Max(0.0, $o.W) } else { $o.W }) - $CW; $l = -($b.Left + $o.L)
+                    if ($al -eq 'baLeft') { $l = 0 }
+                    if ($b.Left + $o.L + $o.W -le -$MLp + 1 -or $b.Left + $o.L -ge $CW + $MRp - 1) { [void]$gone.Add($o) }      # cijelo van papira: ne vidi se (obicno namjerno)
+                    elseif ($r -gt [Math]::Max(1.5, $MRp - $safe) -or $l -gt [Math]::Max(1.5, $MLp - $safe)) { [void]$offH.Add(@{ O = $o; D = [Math]::Max($r, $l); S = $(if ($r -ge $l) { 'desno' } else { 'lijevo' }) }) }
+                    elseif ($r -gt 2.5 -or $l -gt 2.5) { [void]$offM.Add(@{ O = $o; D = [Math]::Max($r, $l) }) }
+                }
+                # 3) ispod trake koja se ne rasteze
+                if ($draws -and -not $bStr -and $b.Height -gt 0.5 -and $o.Kind -ne 'LINE' -and $o.T + $o.H -gt $b.Height + 2.5) { [void]$below.Add(@{ O = $o; B = $b; D = $o.T + $o.H - $b.Height }) }
+                if ($o.Kind -eq 'BAR' -and $o.H -lt 5 * $FrMm) { [void]$bars.Add($o) }
+                if ($o.Kind -eq 'LINE' -or $o.Typ -gt 0) {
+                    if ($o.FC -and $o.FW -gt 0 -and $o.FW -lt 0.5) { [void]$hair.Add($o) }
+                    elseif ($o.FC -and $o.Typ -gt 0 -and (Get-FrContrast $o.FC '#FFFFFF') -lt 1.15 -and $o.FC -ne '#FFFFFF') { [void]$hair.Add($o) }
+                }
+                if ($o.Kind -eq 'PIC' -and $null -ne $o.Pic) {
+                    $ps = Get-FrPicSize $o.Pic
+                    if ($null -ne $ps -and $ps.W -gt 0 -and $ps.H -gt 0 -and $o.W -gt 4 -and $o.H -gt 4) {
+                        $keep = ($o.El.GetAttribute('KeepAspectRatio') -ne 'False'); $str = ($o.El.GetAttribute('Stretched') -ne 'False')
+                        $sc = $(if ($keep) { [Math]::Min($o.W / $ps.W, $o.H / $ps.H) } else { $o.W / $ps.W })
+                        $dpi = 96.0 / $sc
+                        if ($str -and $dpi -lt 130) { [void]$picLow.Add(@{ O = $o; Dpi = [int]$dpi; S = $ps }) }
+                        if ($str -and -not $keep) { $q = ($o.W / $ps.W) / ($o.H / $ps.H); if ($q -gt 1.08 -or $q -lt 0.925) { [void]$picBad.Add($o) } }
+                    }
+                }
+                if ($o.Fill -and $o.Fill -ne '#FFFFFF' -and (Get-FrLum $o.Fill) -lt 0.25 -and $isMain) { $dark += $o.W * $o.H }
+                if ($has) {
+                    $f = Get-FrFontRaw $o.El; $E = Get-FrEmPx $f.H; $pt = $E * 0.75; $bold = [bool]($f.Style -band 1); $cell = Get-FrFontCell $f.Name
+                    $sym = ($f.Name -match $FrFontSkipRx)
+                    if (-not $fonts.ContainsKey($f.Name)) { $fonts[$f.Name] = New-Object System.Collections.ArrayList }; [void]$fonts[$f.Name].Add($o.Name)
+                    $sizes[[string]$pt] = 1 + [int]$sizes[[string]$pt]
+                    if ($pt -lt 6 -and -not $sym -and $txt -match '\w') { [void]$tiny.Add(@{ O = $o; Pt = $pt }) }
+                    # 4) boja slova prema podlozi (svoja pozadina, inace zadnja podloga ispod sredine polja, inace bijeli papir)
+                    $bg = $o.Fill
+                    if (-not $bg) { $cx = $o.L + $o.W / 2; $cy = $o.T + $o.H / 2; for ($q = $filled.Count - 1; $q -ge 0; $q--) { $z = $filled[$q]; if ($cx -ge $z.L -and $cx -le $z.L + $z.W -and $cy -ge $z.T -and $cy -le $z.T + $z.H) { $bg = $z.Fill; break } } }
+                    if (-not $bg) { $bg = '#FFFFFF' }
+                    $fc = [string]$o.Font.Color; if (-not $fc) { $fc = '#000000' }
+                    $cr = Get-FrContrast $fc $bg
+                    if ($cr -lt 1.4) { [void]$inv.Add($o) } elseif ($cr -lt 3) { [void]$pale.Add($o) } elseif ($cr -lt 7 -and $fc -ne '#000000' -and $bg -eq '#FFFFFF') { [void]$gray.Add($o) }
+                    # 5) tekst staje u polje
+                    $gx = Get-FrNum $o.El 'GapX' 2; $gy = Get-FrNum $o.El 'GapY' 1; $ls = Get-FrNum $o.El 'LineSpacing' 2; $cs = Get-FrNum $o.El 'CharSpacing' 0
+                    $sm = $o.El.GetAttribute('StretchMode'); $grow = ($bStr -and $sm -eq 'smActualHeight')
+                    if ($o.Rot -eq 0 -and -not $sym) {
+                        $ph = ($txt.Trim() -ieq $o.Name)                          # tekst = ime polja: sadrzaj upisuje Pantheon po imenu (nepoznat)
+                        $dyn = ($ph -or $txt -match '\[')
+                        $avail = [Math]::Max(1.0, $o.W - 2 * $gx)
+                        if (-not $dyn -and @('baWidth', 'baClient') -notcontains $al) {
+                            $ml = Measure-FrLines $txt.TrimEnd() $f.Name $E $bold $avail ($o.Wrap -and -not $o.AutoW)
+                            $longest = 0; foreach ($ln in ($txt -split "`r`n|`n|`r")) { $longest = [Math]::Max($longest, $ln.Length) }
+                            $wOver = $(if ($o.AutoW) { 0.0 } elseif ($o.Wrap) { $ml.Over } else { $ml.W + $cs * $longest - $avail })
+                            $P = $E + $ls
+                            $y0 = $(switch ($o.VA) { 'vaCenter' { ($o.H - $ml.N * $P) / 2 } 'vaBottom' { $o.H - $gy - $ml.N * $P } default { $gy } })
+                            $bot = $y0 + ($ml.N - 1) * $P + ($cell.A + 0.2) * $E - $o.H; $top = -($y0 + ($cell.A - 0.72) * $E)      # donja ivica slova g, j, p, y; vrh velikih slova
+                            $vOver = $(if ($grow) { 0.0 } else { [Math]::Max($bot, $top) })
+                            if ($wOver -gt 0.06 * $avail + 1 -or $vOver -gt 0.5 * $E) { [void]$cutH.Add($o) }
+                            elseif ($wOver -gt 1.5 -or $vOver -gt 1.2) { [void]$cutM.Add($o) }
+                        } elseif ($dyn) {
+                            $fld = ''; $fm = [regex]::Matches($txt, '"(\w+)"'); if ($fm.Count) { $fld = $fm[$fm.Count - 1].Groups[1].Value }
+                            $isText = ($fld -match '^(?i)(acName\d?|acDescr|acNote|acOpis|acStatement|Naziv\w*|Opis\w*|Napomena\w*)$')
+                            if ($isRow -and $isMain -and $isText -and -not $grow) {
+                                # naziv artikla od 60 slova je uobicajen; koliko redova staje u polje
+                                $cap = $(if ($o.Wrap) { [Math]::Max(1, [int][Math]::Floor(($o.H - 2 * $gy + $ls) / ($E + $ls) + 0.15)) } else { 1 })
+                                $chars = [int]($cap * $avail / (Get-FrTextW 'n' $f.Name $E $bold))
+                                if ($chars -lt 60 -and -not $o.AutoW) { [void]$longCut.Add(@{ O = $o; N = $chars }) }
+                            }
+                            if ($sm -eq 'smActualHeight' -and -not $bStr -and $isMain -and $o.Wrap) {
+                                $room = $b.Height - $o.T - $o.H                   # slobodno ispod polja: do sljedeceg polja ili kraja trake
+                                foreach ($z in $vis) { if ($z.T -ge $o.T + $o.H - 1 -and ([Math]::Min($o.L + $o.W, $z.L + $z.W) - [Math]::Max($o.L, $z.L)) -gt 2) { $room = [Math]::Min($room, $z.T - $o.T - $o.H) } }
+                                if ($room -lt 2 * ($E + $ls)) { [void]$stretchNo.Add(@{ O = $o; B = $b }) }
+                            }
+                            # iznosi: staje li 12.345,67 (stavka) odnosno 1.234.567,89 (zbir)
+                            $dk = $o.El.GetAttribute('DisplayFormat.Kind'); $ds = $o.El.GetAttribute('DisplayFormat.FormatStr')
+                            $isAmt = ($fld -match '^(?i)an\w*(Price|Value|ForPay|Amount|Sum)\w*$' -and $fld -notmatch '(?i)rebate|rabat|perc|VATRate')
+                            if ($isAmt -and -not $o.AutoW -and $dk -eq 'fkNumeric' -and $ds -match '2n$|0[.,]00$' -and $txt.Trim() -match '^\[[^\[\]]*\]$' -and @('baWidth', 'baClient', 'baLeft') -notcontains $al) {
+                                $smp = $(if ($isRow) { '12.345,67' } else { '123.456,78' })
+                                $need = Get-FrTextW $smp $f.Name $E $bold
+                                if ($need -gt $avail + 0.5 -and ($avail -lt $need * 0.97)) { [void]$numCut.Add(@{ O = $o; S = $smp }) }
+                            }
+                        }
+                    }
+                }
+                # 6) preklapanje sa ranijim poljima iste trake
+                if ($o.Kind -eq 'MEMO' -and $o.W -gt 1 -and $o.H -gt 1) {
+                    for ($q = 0; $q -lt $i; $q++) {
+                        $z = $vis[$q]
+                        if ($z.Kind -ne 'MEMO' -or -not ([string]$z.Text).Trim() -or $z.W -le 1 -or $z.H -le 1) { continue }
+                        if (-not $has -and -not $o.Fill) { continue }
+                        if ([string]$z.Text -match '_{4}|[ ]{8}' -or $txt -match '_{4}|[ ]{8}') { continue }      # crta ili razmak za popunjavanje: podatak se namjerno stampa preko
+                        $ia = $(if ($o.Fill) { @{ L = $o.L; R = $o.L + $o.W; T = $o.T; B = $o.T + $o.H } } else { $ink[$o.Name] }); $ib = $ink[$z.Name]
+                        if ($null -eq $ia -or $null -eq $ib) { continue }
+                        $dx = [Math]::Min($ia.R, $ib.R) - [Math]::Max($ia.L, $ib.L); $dy = [Math]::Min($ia.B, $ib.B) - [Math]::Max($ia.T, $ib.T)
+                        if ($dx -le 2.5 -or $dy -le 2.5) { continue }
+                        $part = ($dx * $dy) / [Math]::Max(1.0, [Math]::Min(($ia.R - $ia.L) * ($ia.B - $ia.T), ($ib.R - $ib.L) * ($ib.B - $ib.T)))
+                        if ($part -lt 0.18) { continue }
+                        # skripta oblika bira koje se polje vidi
+                        if ($script -match ('(?i)\b(' + [regex]::Escape($o.Name) + '|' + [regex]::Escape($z.Name) + ')\.(Visible|Left|Top|Width|Height|Text|Memo)\b')) { continue }
+                        if ($o.Fill) { [void]$cover.Add(@{ A = $z; B = $o }) } elseif ($has) { [void]$ovl.Add(@{ A = $z; B = $o }) }
+                    }
+                }
+                # polje koje raste, a polje ispod njega ostaje na mjestu
+                if ($o.Kind -eq 'MEMO' -and $bStr -and $o.El.GetAttribute('StretchMode') -eq 'smActualHeight' -and $has) {
+                    foreach ($z in $vis) {
+                        if ([object]::ReferenceEquals($z, $o) -or $z.El.GetAttribute('ShiftMode') -ne 'smDontShift' -or $z.T -lt $o.T + $o.H - 1) { continue }
+                        if (([Math]::Min($o.L + $o.W, $z.L + $z.W) - [Math]::Max($o.L, $z.L)) -gt 2) { [void]$pushed.Add(@{ A = $o; B = $z }) }
+                    }
+                }
+                if ($o.Fill -and $o.W -gt 1 -and $o.H -gt 1 -and ($o.Kind -eq 'MEMO' -or $o.Kind -eq 'SHAPE')) { [void]$filled.Add($o) }
+            }
+        }
+    }
+    # ---- nalazi
+    $nm = { param($l) return @($l | ForEach-Object { if ($_ -is [hashtable] -and $_.ContainsKey('O')) { $_.O.Name } elseif ($_ -is [hashtable] -and $_.ContainsKey('A') -and $_.ContainsKey('B') -and $_.A -is [hashtable]) { $_.B.Name } else { $_.Name } }) }
+    $cap = { param($l) return @($l | ForEach-Object { $q = (([string]$_.Text) -replace '\s+', ' ').Trim(); if ($q.Length -gt 34) { $q = $q.Substring(0, 33) + '…' }; "$($_.Name) ($q)" }) }
+    if ($offH.Count) {
+        $w = $offH | Sort-Object { -$_.D } | Select-Object -First 1
+        & $add 'H' 'Papir' "$(Get-FrPl $offH.Count 'polje izlazi' 'polja izlaze' 'polja izlazi') van papira" "Dio polja je preko ivice koju štampač može da odštampa, najviše $($w.O.Name) ($(& $mm $w.D) mm $($w.S)). To se u pregledu može vidjeti, a na papiru je odsječeno." 'Smanji Left ili Width da polje stane u širinu između margina.' (& $nm $offH) ''
+    }
+    if ($offM.Count) {
+        $w = $offM | Sort-Object { -$_.D } | Select-Object -First 1
+        & $add 'L' 'Papir' "$(Get-FrPl $offM.Count 'polje ulazi' 'polja ulaze' 'polja ulazi') u marginu" "Preko desne ili lijeve margine, najviše $($w.O.Name) ($(& $mm $w.D) mm). Odštampaće se, ali ivica nije u ravni sa ostalim poljima." 'Poravnaj Left / Width sa širinom između margina.' (& $nm $offM) ''
+    }
+    if ($gone.Count) { & $add 'L' 'Papir' "$(Get-FrPl $gone.Count 'polje je cijelo' 'polja su cijela' 'polja je cijelo') van papira" "Neće se odštampati: $(Join-FrNames (& $nm $gone)). Nekad se polje tako namjerno sakrije." 'Ako ne treba, bolje Visible="False".' (& $nm $gone) '' }
+    if ($inv.Count) { & $add 'H' 'Čitljivost' "$(Get-FrPl $inv.Count 'tekst se ne vidi' 'teksta se ne vide' 'tekstova se ne vidi') na papiru" "Boja slova je skoro ista kao podloga (npr. bijela slova bez tamne pozadine): $(Join-FrNames (& $nm $inv))." 'Promijeni Font.Color ili dodaj pozadinu (Fill.BackColor) istom polju.' (& $nm $inv) '' }
+    if ($cutH.Count) { & $add 'H' 'Tekst' "$(Get-FrPl $cutH.Count 'natpis ne staje' 'natpisa ne staju' 'natpisa ne staje') u svoje polje" "Dio teksta će biti odsječen: $(Join-FrNames (& $cap $cutH) 4)." 'Proširi ili povisi polje, ili smanji slova.' (& $nm $cutH) '' }
+    if ($cutM.Count) { & $add 'M' 'Tekst' "$(Get-FrPl $cutM.Count 'natpis je pretijesan' 'natpisa su pretijesna' 'natpisa je pretijesno')" "Tekst jedva staje: slova dodiruju ivicu ili im fali donji dio (g, j, p, y): $(Join-FrNames (& $cap $cutM) 4)." 'Povisi polje za 1-2 px ili ga malo proširi.' (& $nm $cutM) '' }
+    if ($numCut.Count) { & $add 'M' 'Tekst' "$(Get-FrPl $numCut.Count 'iznos može' 'iznosa mogu' 'iznosa može') ostati bez cifara" "Polje je usko za veći broj ($(Join-FrNames @($numCut | ForEach-Object { "$($_.O.Name): $($_.S)" }) 4)). Broj koji ne staje se prelomi u drugi red ili odsiječe, pa se pročita pogrešno." 'Proširi kolonu ili smanji slova za 1 pt.' (& $nm $numCut) '' }
+    if ($longCut.Count) { & $add 'M' 'Tekst' 'Dugačak naziv ili opis se siječe' "Polje se ne rasteže, a staje oko $(($longCut | ForEach-Object { $_.N } | Measure-Object -Minimum).Minimum) slova: $(Join-FrNames (& $nm $longCut))." 'StretchMode="smActualHeight" na polju i Stretched="True" na traci (i smMaxHeight na linijama i susjednim poljima ako imaju okvir).' (& $nm $longCut) '' }
+    if ($stretchNo.Count) { & $add 'M' 'Tekst' "$(Get-FrPl $stretchNo.Count 'polje treba da raste' 'polja treba da rastu' 'polja treba da raste'), a traka ne" "Polje ima StretchMode, ali traka nema Stretched=""True"" ($(Join-FrNames @($stretchNo | ForEach-Object { $_.B.Name }))), pa se višak dužeg teksta ne odštampa: $(Join-FrNames (& $nm $stretchNo))." 'Uključi Stretched="True" na traci.' (& $nm $stretchNo) '' }
+    if ($cover.Count) { & $add 'H' 'Raspored' "$(Get-FrPl $cover.Count 'polje sa podlogom prekriva' 'polja sa podlogom prekrivaju' 'polja sa podlogom prekriva') tekst" "Polje sa pozadinom je u kodu poslije teksta, pa se crta preko njega: $(Join-FrNames @($cover | ForEach-Object { "$($_.B.Name) preko $($_.A.Name)" }) 4)." 'U kodu premjesti polje sa pozadinom ispred teksta ili mu ukloni pozadinu.' (& $nm $cover) '' }
+    if ($ovl.Count) { & $add 'M' 'Raspored' "$(Get-FrPl $ovl.Count 'par polja se preklapa' 'para polja se preklapaju' 'parova polja se preklapa')" "Dva teksta su na istom mjestu: $(Join-FrNames @($ovl | ForEach-Object { "$($_.A.Name) i $($_.B.Name)" }) 4). Ako Pantheon pri ispisu prikaže samo jedno od njih, to je u redu; ako prikaže oba, tekst je nečitljiv." 'Razmakni polja, ili sakrij ono koje se ne koristi.' (& $nm $ovl) '' }
+    if ($pushed.Count) { & $add 'M' 'Raspored' "$(Get-FrPl $pushed.Count 'polje ostaje' 'polja ostaju' 'polja ostaje') na mjestu kad tekst iznad naraste" "Duži tekst ide preko polja ispod: $(Join-FrNames @($pushed | ForEach-Object { "$($_.A.Name) preko $($_.B.Name)" }) 4)." 'Ukloni ShiftMode="smDontShift" sa donjeg polja.' (& $nm $pushed) '' }
+    if ($below.Count) {
+        $w = $below | Sort-Object { -$_.D } | Select-Object -First 1
+        & $add 'M' 'Raspored' "$(Get-FrPl $below.Count 'polje viri' 'polja vire' 'polja viri') ispod svoje trake" "Traka je niža od polja, pa se polje crta preko sljedeće trake: najviše $($w.O.Name) ($(& $mm $w.D) mm ispod trake $($w.B.Name))." 'Povećaj Height trake ili podigni polje.' (& $nm $below) ''
+    }
+    if ($tiny.Count) { & $add $(if (($tiny | ForEach-Object { $_.Pt } | Measure-Object -Minimum).Minimum -lt 5) { 'M' } else { 'L' }) 'Čitljivost' "Slova sitnija od 6 pt ($($tiny.Count))" "Najsitnija su $(($tiny | ForEach-Object { $_.Pt } | Measure-Object -Minimum).Minimum) pt: $(Join-FrNames (& $nm $tiny)). Na laserskom štampaču i kopiji se teško čitaju." 'Najmanje 6 pt za natpise, 7-8 pt za podatke.' (& $nm $tiny) '' }
+    if ($pale.Count) { & $add 'M' 'Čitljivost' "$(Get-FrPl $pale.Count 'tekst je previše blijed' 'teksta su previše blijeda' 'tekstova je previše blijedo')" "Svijetla slova se na crno-bijelom štampaču pretvaraju u rijetke tačke: $(Join-FrNames (& $nm $pale))." 'Tamnija boja slova (najbolje crna).' (& $nm $pale) '' }
+    if ($gray.Count) { & $add 'L' 'Čitljivost' "$(Get-FrPl $gray.Count 'tekst nije crn' 'teksta nisu crna' 'tekstova nije crno') (siva ili obojena slova)" "Čitaju se, ali crno-bijeli štampač ih štampa rasterom, pa sitna slova nisu oštra: $(Join-FrNames (& $nm $gray))." 'Crna slova (#000000) za sve što je sitnije od 9 pt.' (& $nm $gray) '' }
+    if ($hair.Count) { & $add 'L' 'Čitljivost' "$(Get-FrPl $hair.Count 'linija je' 'linije su' 'linija je') pretanka ili preblijeda" "Linija ispod 0,5 px (0,13 mm) ili skoro bijela na papiru može nestati: $(Join-FrNames (& $nm $hair))." 'Frame.Width="1" i boja bar #D9DCE1.' (& $nm $hair) '' }
+    # fontovi
+    $inst = Get-FrInstalledFonts
+    $miss = @($fonts.Keys | Where-Object { $_ -notmatch $FrFontSkipRx -and $(if ($null -ne $inst) { -not $inst.ContainsKey($_.ToLowerInvariant()) } else { -not $PrnFonts.Contains($_) -and $_ -notmatch '^(Microsoft Sans Serif|MS Sans Serif|Courier New|Lucida Console|Consolas|Segoe UI( \w+)?|Arial( \w+)?)$' }) } | Sort-Object)
+    if ($miss.Count) { & $add 'M' 'Font' "Font nije instaliran$(if ($null -eq $inst) { ' na svakom računaru' } else { ' na ovom računaru' }): $($miss -join ', ')" 'Windows ga pri štampi zamijeni drugim fontom, pa se širina i prelom teksta promijene.' 'Koristi font koji Windows ima (Arial, Tahoma, Segoe UI) ili ga instaliraj na sve računare koji štampaju.' @($miss | ForEach-Object { $fonts[$_] } | Select-Object -First 8) '' }
+    $fam = @($fonts.Keys | Where-Object { $_ -notmatch $FrFontSkipRx } | ForEach-Object { $_ -replace '(?i)\s+(semibold|semilight|light|bold|black|narrow)$', '' } | Sort-Object -Unique)
+    if ($fam.Count -gt 2) { & $add 'L' 'Font' "$($fam.Count) različita fonta na papiru" "Oblik miješa: $($fam -join ', '). Izgleda neujednačeno." 'Jedan font za cijeli oblik (naš stil: Arial) - dugme Zamijeni font.' @() '' }
+    # zaglavlje tabele na sljedecim stranama
+    $tabs = Get-FrTables $rep
+    $ip = $rep.Pages.IndexOf($p0)
+    $t0 = $null; foreach ($t in $tabs) { if ($t.Page -eq $ip -and $t.Band.Type -eq 'TfrxMasterData') { $t0 = $t; break } }
+    # traka natpisa visine 0: natpisi kolona su u zaglavlju strane (ponavlja se samo)
+    $hd = $(if ($null -ne $t0 -and $null -ne $t0.Head -and $t0.Head.Visible -and $t0.Head.Height -ge 4) { $t0.Head } else { $null })
+    $phLbl = @($p0.Bands | Where-Object { $_.Visible -and @('TfrxPageHeader', 'TfrxColumnHeader') -contains $_.Type -and @($_.Objs | Where-Object { $_.Kind -eq 'MEMO' -and $_.Visible -and ([string]$_.Text).Trim() -and [string]$_.Text -notmatch '\[' }).Count -ge 3 }).Count
+    if (-not $roll -and $null -ne $t0) {
+        if ($null -ne $hd) {
+            $ht = [string]$hd.Type
+            if ($ht -eq 'TfrxReportTitle' -or (@('TfrxHeader', 'TfrxGroupHeader') -contains $ht -and $hd.El.GetAttribute('ReprintOnNewPage') -ne 'True')) {
+                & $add 'M' 'Više strana' 'Zaglavlje tabele je samo na prvoj strani' "Na drugoj i sljedećim stranama kolone nemaju natpise (traka $($hd.Name))." $(if ($ht -eq 'TfrxReportTitle') { 'Prebaci natpise kolona u traku TfrxHeader sa ReprintOnNewPage="True".' } else { 'Dodaj ReprintOnNewPage="True" na tu traku.' }) @($hd.Name) ''
+            } else { & $add 'OK' 'Više strana' 'Zaglavlje tabele se ponavlja na svakoj strani' '' '' @() '' }
+        } elseif ($phLbl) { & $add 'OK' 'Više strana' 'Natpisi kolona su u zaglavlju strane (ponavljaju se)' '' '' @() '' }
+        $al = $(if ($null -ne $t0.Head) { @((Get-FrAlignPlan $t0) | Where-Object { [Math]::Abs($_.From - $_.To) -ge 1.5 }) } else { @() })
+        if ($al.Count -ge 2) { & $add 'L' 'Raspored' "$(Get-FrPl $al.Count 'polje tabele nije' 'polja tabele nisu' 'polja tabele nije') u ravni sa natpisom kolone" "Razlika 1,5-6 px između natpisa i podatka: $(Join-FrNames @($al | ForEach-Object { $_.Name }))." 'Poravnaj u kodu: stavke i zbirovi dobiju ivice svog natpisa.' @($al | ForEach-Object { $_.Name }) 'ALIGN' }
+    }
+    # broj strane
+    if (-not $roll) {
+        if ($text -notmatch '\[Page#?\]|Page#') { & $add 'L' 'Više strana' 'Nema broja strane' 'Kod dokumenta sa više listova ne zna se redoslijed ni da li neki list fali.' 'U podnožje strane (TfrxPageFooter) dodaj Strana [Page#].' @() '' }
+    }
+    # slike, barkod
+    if ($picLow.Count) { & $add 'M' 'Slike' 'Slika je premala za štampu' "Biće zrnasta: $(Join-FrNames @($picLow | ForEach-Object { "$($_.O.Name) ($($_.S.W) × $($_.S.H) tačaka, oko $($_.Dpi) dpi)" }) 3)." 'Ugradi veću sliku: za štampu treba bar 200 dpi (logo širine 60 mm = oko 500 tačaka).' (& $nm $picLow) '' }
+    if ($picBad.Count) { & $add 'L' 'Slike' 'Slika je razvučena' "Odnos širine i visine polja nije kao u slici: $(Join-FrNames (& $nm $picBad))." 'KeepAspectRatio="True".' (& $nm $picBad) '' }
+    if ($bars.Count) { & $add 'L' 'Slike' 'Barkod niži od 5 mm' "Čitač ga teško hvata: $(Join-FrNames (& $nm $bars))." 'Visina barkoda bar 8 mm.' (& $nm $bars) '' }
+    # ne stampa se, a vidi se u pregledu
+    if ($noPrn.Count) { & $add 'L' 'Štampa' "$(Get-FrPl $noPrn.Count 'polje se vidi' 'polja se vide' 'polja se vidi') u pregledu, a ne štampa se" "Isključena je štampa za ta polja (Visibility bez štampe ili Printable=""False""): $(Join-FrNames (& $nm $noPrn))." 'U redu ako je namjerno; inače ukloni taj atribut.' (& $nm $noPrn) '' }
+    # duplo ime
+    $dup = @($names.Keys | Where-Object { $names[$_] -gt 1 } | Sort-Object)
+    if ($dup.Count) { & $add 'M' 'Kod' "Isto ime ima više polja: $(Join-FrNames $dup)" 'Skripta oblika i Pantheon polja traže po imenu, pa mogu popuniti ili sakriti pogrešno.' 'Svako polje mora imati svoje ime (Name).' $dup '' }
+    # prostor na strani
+    $PH = ($p0.H - $p0.MT - $p0.MB) * $FrMm
+    $byName = @{}; foreach ($b in $p0.Bands) { if ($b.Name) { $byName[$b.Name] = $b } }
+    $chain = { param($b0) $h = 0.0; $c = $b0; $g = 0; while ($null -ne $c -and $g -lt 15) { if ($c.Visible) { $h += $c.Height }; $g++; $c = $(if ($c.Child -and $byName.ContainsKey($c.Child)) { $byName[$c.Child] } else { $null }) }; return $h }
+    $used = 0.0
+    foreach ($b in $p0.Bands) { if (@('TfrxReportTitle', 'TfrxPageHeader', 'TfrxColumnHeader', 'TfrxPageFooter', 'TfrxColumnFooter') -contains $b.Type) { $used += (& $chain $b) } }
+    if ($null -ne $hd -and $hd.Type -eq 'TfrxHeader') { $used += (& $chain $hd) }
+    $rowH = $(if ($null -ne $t0) { [double]$t0.Band.Height } else { 0.0 })
+    $nF = 0
+    if ($rowH -gt 4 -and -not $roll) {
+        $nF = [int][Math]::Floor([Math]::Max(0.0, $PH - $used) / $rowH)
+        if ($nF -lt 1) { & $add 'H' 'Papir' 'Stavka ne staje na prvu stranu' 'Zaglavlje, podnožje i jedna stavka su viši od papira.' 'Smanji visinu zaglavlja ili podnožja.' @() '' }
+        elseif ($nF -lt 4 -and $rowH -lt 60) { & $add 'M' 'Papir' "Na prvu stranu staje samo oko $(Get-FrPl $nF 'stavka' 'stavke' 'stavki')" 'Zaglavlje dokumenta zauzima skoro cijelu prvu stranu.' 'Smanji visinu zaglavlja (logo, kartica kupca, prazan prostor).' @() '' }
+    }
+    if (-not $roll) { foreach ($b in $p0.Bands) { if ($b.Visible -and $b.Height -gt $PH + 1) { & $add 'H' 'Papir' "Traka $($b.Name) je viša od papira" "Visina $(& $mm $b.Height) mm, a za štampu ima $(& $mm $PH) mm." 'Smanji Height trake ili dozvoli prelom (AllowSplit="True").' @($b.Name) '' } } }
+    # toner
+    $area = ($p0.W - $p0.ML - $p0.MR) * $FrMm * $PH
+    $dp = $(if ($area -gt 0) { 100.0 * $dark / $area } else { 0 })
+    if ($dp -gt 8 -and -not $roll) { & $add 'L' 'Štampa' "Tamne površine: oko $([int]$dp) % strane" 'Troše toner i na starijem štampaču budu prugaste.' 'Svijetla podloga (#F4F5F7) sa crnim slovima umjesto punih tamnih traka.' @() '' }
+    if ($hidKb -gt 40) { & $add 'L' 'Kod' "Sakrivene slike u kodu: $([int]$hidKb) KB" "Ne štampaju se, a oblik ih stalno nosi: $(Join-FrNames $hidPics)." 'Obriši ih iz oblika.' @($hidPics) '' }
+    if ($rep.Dmp) { & $add 'L' 'Štampa' 'Oblik za matrični štampač' 'Tekstualni oblik: na laserskom štampaču izgleda grubo, a fontovi i boje se ne koriste.' '' @() '' }
+    # dobro
+    if (-not ($offH.Count + $offM.Count)) { & $add 'OK' 'Papir' 'Sva polja su unutar margina' '' '' @() '' }
+    if (-not ($cutH.Count + $cutM.Count + $longCut.Count + $numCut.Count + $stretchNo.Count)) { & $add 'OK' 'Tekst' 'Natpisi i iznosi staju u svoja polja' '' '' @() '' }
+    if (-not ($cover.Count + $ovl.Count + $below.Count + $pushed.Count)) { & $add 'OK' 'Raspored' 'Polja se ne preklapaju' '' '' @() '' }
+    if (-not ($inv.Count + $pale.Count + $gray.Count + $tiny.Count)) { & $add 'OK' 'Čitljivost' 'Slova su dovoljno krupna i tamna za crno-bijeli štampač' '' '' @() '' }
+    # ocjena
+    $score = 100
+    foreach ($it in $items) { $score -= $(switch ($it.Sev) { 'H' { 25 } 'M' { 8 } 'L' { 2 } default { 0 } }) }
+    $score = [Math]::Max(5, $score)
+    $nH = @($items | Where-Object { $_.Sev -eq 'H' }).Count
+    $lvl = $(if ($nH -eq 0 -and $score -ge 85) { 'dobar za štampu' } elseif ($nH -eq 0 -or $score -ge 70) { 'može u štampu, uz ispravke' } else { 'treba popraviti prije štampe' })
+    $szs = @($sizes.Keys | ForEach-Object { [double]::Parse($_, $FrInv) } | Sort-Object)
+    $metrics = [ordered]@{ 'Papir' = $(if ($pn0) { $pn0 } else { "$($p0.W) × $($p0.H) mm" }); 'Margine' = "$([Math]::Round($p0.ML, 1)) / $([Math]::Round($p0.MR, 1)) / $([Math]::Round($p0.MT, 1)) / $([Math]::Round($p0.MB, 1)) mm (L / D / G / Do)" }
+    if ($nF -gt 0) { $metrics['Stavki na prvoj strani'] = "oko $nF" }
+    if ($szs.Count) { $metrics['Slova'] = "$($szs[0])-$($szs[$szs.Count - 1]) pt" }
+    if ($fam.Count) { $metrics['Font'] = ($fam -join ', ') }
+    $metrics['Polja'] = "$nVis vidljivih, $nHid sakrivenih"
+    $order = @{ H = 0; M = 1; L = 2; OK = 3 }
+    $sorted = @($items | Sort-Object @{ Expression = { $order[$_.Sev] } } -Stable)
+    $bad = @($sorted | Where-Object { $_.Sev -eq 'H' -or $_.Sev -eq 'M' })
+    $sum = $(if ($bad.Count) { "Najvažnije: $((@($bad | Select-Object -First 3 | ForEach-Object { $_.Title }) -join '; '))." } else { 'Nema grešaka koje bi se vidjele na papiru.' })
+    return @{ Score = $score; Level = $lvl; Sum = $sum; Metrics = $metrics; Items = $sorted }
+}
+# bajtovi XML-a -> @{ Score; Level; Top; Info } (spisak i uvoz); $null = kod nije FastReport XML. Info = nalazi u jednom tekstu
+function Get-FrPrintScore([byte[]]$xml) {
+    try {
+        $enc = ConvertFrom-FrBytes $xml
+        $rep = Read-FrReport $enc.Text $enc.Mode
+        if (-not $rep.Ok) { return $null }
+        $a = Get-FrPrint $enc.Text $rep
+        $bad = @($a.Items | Where-Object { $_.Sev -ne 'OK' })
+        $top = @($bad | Where-Object { $_.Sev -ne 'L' } | Select-Object -First 2 | ForEach-Object { $_.Title })
+        return @{ Score = $a.Score; Level = $a.Level; Top = ($top -join '; '); Info = ((@($bad | ForEach-Object { "- $($_.Title)" })) -join "`r`n") }
+    } catch { return $null }
+}
+
 # ---------- 4.4.0: Oblici ispisa - pregled u spisku, uredjivac (kod + pregled uzivo), upis i kopija ----------
 $oblikXaml = Get-CerText 'xaml\oblik.xaml'
 $sqlFirmaRepOne = Get-CerText 'sql\FirmaRepOne.sql'
@@ -2745,7 +3318,7 @@ function Get-FrDbReport($conn, [string]$code) {
     if ($dec.Format -like 'XML*') {
         $x.Enc = ConvertFrom-FrBytes ([byte[]]$dec.Data)
         $x.Xml = $x.Enc.Text
-        $x.Editable = ($dec.Format -like 'XML*nekomprimovano')
+        $x.Editable = (Test-FrWritable $dec.Format)                             # 4.8.2: i PKZ#900Z (pri upisu se pakuje nazad)
     }
     return $x
 }
@@ -2891,7 +3464,7 @@ function Show-FrEditor([string]$code) {
                      'OkCopyLinks', 'OkCopyCode2', 'OkCopyGo', 'OkCopyCancel', 'OkStatus', 'OkSaveFile', 'OkCopy', 'OkWrite',
                      'OkTabCode', 'OkTabCols', 'OkTabNote', 'OkCodePanel', 'OkColsPanel', 'OkTable', 'OkGive', 'OkSqueeze', 'OkColsState', 'OkColsReset', 'OkColsApply',
                      'OkColsScroll', 'OkColsList', 'OkImgHost', 'OkHit', 'OkFontLbl', 'OkFont',
-                     'OkTabAna', 'OkAnaPanel', 'OkAnaScore', 'OkAnaLevel', 'OkAnaSum', 'OkAnaMetrics', 'OkAnaNote', 'OkAnaScroll', 'OkAnaList',
+                     'OkTabAna', 'OkAnaPanel', 'OkAnaScore', 'OkAnaLevel', 'OkAnaSum', 'OkAnaMetrics', 'OkAnaNote', 'OkAnaScroll', 'OkAnaList', 'OkAnaPrint', 'OkAnaPerf', 'OkAnaCopy',
                      'OkSaveDesign', 'OkDelDesign', 'OkFontFrom', 'OkFontTo', 'OkFontSwap', 'OkFontNote', 'OkFindLayer', 'OkFindMark', 'OkPrevErr',
                      'OkDesignBox', 'OkDesignInfo', 'OkDesignName', 'OkDesignGo', 'OkDesignCancel', 'OkRename',
                      'OkFontFit', 'OkTabStyle', 'OkStylePanel', 'OkStFont', 'OkStSize', 'OkStBold', 'OkStItalic', 'OkStUnder', 'OkStColor', 'OkStFill', 'OkStHA', 'OkStVA',
@@ -3009,6 +3582,8 @@ function Show-FrEditor([string]$code) {
         Update-FrColsModel $x; Build-FrColsList $x; Update-FrColsPending $x
     })
     $e.OkTabAna.Add_Checked({ $x = $state.FrEd; if ($null -eq $x) { return }; Show-FrEdTab $x 'ana'; Update-FrAna $x })   # 4.6.0
+    foreach ($rb in @($e.OkAnaPrint, $e.OkAnaPerf)) { $rb.Add_Checked({ $x = $state.FrEd; if ($null -ne $x) { Update-FrAna $x $true } }) }   # 4.8.2: Stampa | Brzina
+    $e.OkAnaCopy.Add_Click({ Copy-FrAna $state.FrEd })
     # 4.8.0: Stil polja
     $e.OkTabStyle.Add_Checked({ $x = $state.FrEd; if ($null -eq $x) { return }; Show-FrEdTab $x 'style'; Update-FrStyleTab $x })
     foreach ($cb in @($e.OkStFont, $e.OkStSize, $e.OkStBold, $e.OkStItalic, $e.OkStUnder, $e.OkStColor, $e.OkStFill, $e.OkStHA, $e.OkStVA, $e.OkStVis,
@@ -3359,15 +3934,33 @@ function Update-FrAna($e, [bool]$force = $false) {
     $e.OkAnaList.Children.Clear()
     $rep = Read-FrReport $text $e.Db.Enc.Mode
     if (-not $rep.Ok) { $e.OkAnaScore.Text = '-'; $e.OkAnaLevel.Text = 'Kod nije ispravan'; $e.OkAnaSum.Text = $rep.Err; $e.OkAnaMetrics.Text = ''; return }
-    $a = Get-FrPerf $text $rep $text.Length
+    $prn = ($e.OkAnaPrint.IsChecked -eq $true)                                  # 4.8.2: Stampa (podrazumijevano) ili Brzina
+    $a = $(if ($prn) { Get-FrPrint $text $rep } else { Get-FrPerf $text $rep $text.Length })
     $e.Ana = $a
+    $e.OkAnaNote.Text = $(if ($prn) { 'Analiza čita samo kod oblika: položaje, fontove i boje. Ne vidi stvarne podatke ni šta Pantheon pri ispisu sakrije ili pomjeri, pa konačnu provjeru daje probni ispis iz Pantheona.' }
+                              else { 'Analiza čita samo kod oblika (procjena iz onoga što FastReport radi za svaku stavku). Stvarno vrijeme zavisi i od Pantheona, baze, mreže i broja stavki.' })
     $e.OkAnaScore.Text = [string]$a.Score
     $e.OkAnaScore.SetResourceReference([System.Windows.Controls.TextBlock]::ForegroundProperty, $(if ($a.Score -ge 80) { 'OkBrush' } elseif ($a.Score -ge 50) { 'WarnBrush' } else { 'ErrBrush' }))
     $nH = @($a.Items | Where-Object { $_.Sev -eq 'H' }).Count; $nM = @($a.Items | Where-Object { $_.Sev -eq 'M' }).Count
-    $e.OkAnaLevel.Text = "$($a.Level.Substring(0, 1).ToUpper() + $a.Level.Substring(1)) oblik za PDF i Excel" + $(if ($nH + $nM) { ' · ' + ((@($(if ($nH) { "$nH visoko" }), $(if ($nM) { "$nM srednje" })) | Where-Object { $_ }) -join ', ') } else { '' })
+    $e.OkAnaLevel.Text = "$($a.Level.Substring(0, 1).ToUpper() + $a.Level.Substring(1))$(if (-not $prn) { ' oblik za PDF i Excel' })" + $(if ($nH + $nM) { ' · ' + ((@($(if ($nH) { "$nH visoko" }), $(if ($nM) { "$nM srednje" })) | Where-Object { $_ }) -join ', ') } else { '' })
     $e.OkAnaSum.Text = $a.Sum
     $e.OkAnaMetrics.Text = (@($a.Metrics.Keys | ForEach-Object { "$($_): $($a.Metrics[$_])" }) -join '   ·   ')
     foreach ($it in $a.Items) { [void]$e.OkAnaList.Children.Add((New-FrAnaCard $e $it)) }
+}
+# 4.8.2: ocjena i nalazi kao tekst (Kopiraj nalaze)
+function Copy-FrAna($e) {
+    if ($null -eq $e -or $null -eq $e.Ana) { return }
+    $a = $e.Ana; $prn = ($e.OkAnaPrint.IsChecked -eq $true)
+    $sb = New-Object System.Text.StringBuilder
+    [void]$sb.AppendLine("Oblik $($e.Db.Code) ($($e.Db.Name)) - $(if ($prn) { 'štampa' } else { 'brzina (PDF i Excel)' }): $($a.Score)/100, $($a.Level)")
+    [void]$sb.AppendLine((@($a.Metrics.Keys | ForEach-Object { "$($_): $($a.Metrics[$_])" }) -join '; '))
+    foreach ($it in $a.Items) {
+        if ($it.Sev -eq 'OK') { continue }
+        [void]$sb.AppendLine().AppendLine("[$($FrAnaSev[$it.Sev])] $($it.Title)")
+        if ($it.Text) { [void]$sb.AppendLine($it.Text) }
+        if ($it.Fix) { [void]$sb.AppendLine('Prijedlog: ' + $it.Fix) }
+    }
+    Set-CerClipboard $sb.ToString() "nalazi za $($e.Db.Code)"
 }
 function New-FrAnaCard($e, $it) {
     $br = @{ H = 'ErrBrush'; M = 'WarnBrush'; L = 'MutedBrush'; OK = 'OkBrush' }[$it.Sev]
@@ -4017,12 +4610,14 @@ function Write-FrEdDb($e) {
     $rep = Read-FrReport $e.OkCode.Text $db.Enc.Mode
     if (-not $rep.Ok) { Set-Msg $e.OkStatus "Kod nije ispravan - nije upisano: $($rep.Err)" 'err'; return }
     $b = Get-FrEdBytes $e; if ($null -eq $b) { return }
+    $isPkz = Test-FrPkz ([byte[]]$db.Raw)
+    try { $b = ConvertTo-FrStore ([byte[]]$b) $db.Raw } catch { Set-Msg $e.OkStatus $_.Exception.Message 'err'; return }   # 4.8.2: isti zapis kao original
     $body = "Upisati izmijenjen oblik $($db.Code) ($($db.Name)) u Pantheon $(Get-OWhere $e.Conn)?`r`n`r`n" +
-            "Veličina: $($db.Raw.Length) B -> $($b.Length) B. Trenutni oblik se prije upisa čuva u Rezervne kopije (vraća se sa Učitaj iz fajla u Pantheon).`r`n" +
+            "Veličina: $($db.Raw.Length) B -> $($b.Length) B$(if ($isPkz) { ' (komprimovan zapis, kao original)' }). Trenutni oblik se prije upisa čuva u Rezervne kopije (vraća se sa Učitaj iz fajla u Pantheon).`r`n" +
             "Pantheon koristi novi izgled odmah, za sve vrste dokumenata ovog oblika." +
             $(if ($db.CanEdit -eq 0) { "`r`n`r`nOvo je zaštićen oblik (anCanEdit = 0): nadogradnja Pantheona ga može vratiti na staro. Sigurnije je Kopiraj kao novi oblik." } else { '' })
     if (-not (Show-Confirm $e.Win 'Oblik ispisa - upis u Pantheon' $body 'Upiši u Pantheon' $true)) { return }
-    try { $bk = Save-FBackup ("oblik_{0}_{1}.xml" -f $db.Code, (($db.Name -replace '[\\/:\*\?"<>\|]+', ' ' -replace '\s+', '_').Trim('_', '.'))) ([byte[]]$db.Raw) }
+    try { $bk = Save-FBackup ("oblik_{0}_{1}.{2}" -f $db.Code, (($db.Name -replace '[\\/:\*\?"<>\|]+', ' ' -replace '\s+', '_').Trim('_', '.')), (Get-FrBackupExt $db.Raw)) ([byte[]]$db.Raw) }
     catch { Set-Msg $e.OkStatus 'Rezervna kopija se ne može napraviti - nije upisano.' 'err'; return }
     try {
         Invoke-OSql $e.Conn ('SET NOCOUNT ON; DECLARE @uid int = ' + $CerUidSql + '; UPDATE dbo.tPA_Reports SET acReportData = @d, adTimeChg = GETDATE(), anUserChg = ISNULL(@uid, anUserChg) WHERE acReport = @k; SELECT DATALENGTH(acReportData) FROM dbo.tPA_Reports WHERE acReport = @k;') @{
@@ -4062,6 +4657,7 @@ function Invoke-FrEdCopy($e) {
         $rep = Read-FrReport $e.OkCode.Text $db.Enc.Mode
         if (-not $rep.Ok) { Set-Msg $e.OkStatus "Kod nije ispravan - kopija nije napravljena: $($rep.Err)" 'err'; return }
         $bytes = Get-FrEdBytes $e; if ($null -eq $bytes) { return }
+        try { $bytes = ConvertTo-FrStore ([byte[]]$bytes) $db.Raw } catch { Set-Msg $e.OkStatus $_.Exception.Message 'err'; return }   # 4.8.2: isti zapis kao original
         if ($e.Pending -and $e.Design) { Set-Msg $e.OkStatus 'Izabrani nacrt još nije u kodu - klikni Primijeni nacrt na kod (ili izaberi Bez nacrta), pa Napravi kopiju.' 'err'; return }
         if ($e.ColsPending) { Set-Msg $e.OkStatus 'Izbor kolona još nije u kodu - klikni Primijeni u kod (Kolone i polja) ili Poništi izbor, pa Napravi kopiju.' 'err'; return }
     }
@@ -4094,7 +4690,7 @@ function Invoke-FrEdCopy($e) {
 $state.FrPrevTimer = New-Object System.Windows.Threading.DispatcherTimer
 $state.FrPrevTimer.Interval = [TimeSpan]::FromMilliseconds(380)
 $state.FrPrevTimer.Add_Tick({ $state.FrPrevTimer.Stop(); try { Update-FRepPreview } catch { } })
-$fGridRep.Add_SelectionChanged({ $state.FrPrevTimer.Stop(); $state.FrPrevTimer.Start() })
+$fGridRep.Add_SelectionChanged({ $state.FrPrevTimer.Stop(); $state.FrPrevTimer.Start(); Update-FRepPrintInfo })
 $fGridRep.Add_MouseDoubleClick({
     param($s, $ev)
     $row = Get-Ancestor $ev.OriginalSource ([System.Windows.Controls.DataGridRow])

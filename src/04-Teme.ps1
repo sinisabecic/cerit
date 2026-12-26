@@ -587,7 +587,7 @@ function Update-CerSideBrand($sb) {
     if (-not $on) {
         $bd.Background = [System.Windows.Media.Brushes]::Transparent; $bd.BorderThickness = [System.Windows.Thickness]::new(0)
         $bd.ClearValue([System.Windows.FrameworkElement]::HeightProperty); $bd.Margin = [System.Windows.Thickness]::new(0)
-        if ($null -ne $sb.Brand) { $sb.Brand.Margin = [System.Windows.Thickness]::new(18, 16, 14, 14) }
+        if ($null -ne $sb.Brand) { $sb.Brand.Margin = $(if ($state.SideCol) { [System.Windows.Thickness]::new(11, 16, 0, 14) } else { [System.Windows.Thickness]::new(18, 16, 14, 14) }) }      # 4.8.2: skupljen meni - samo znak
         return
     }
     foreach ($k in $CerBarKeys) { if ($bar.Resources.Contains($k)) { $bd.Resources[$k] = $bar.Resources[$k] } }
@@ -597,7 +597,7 @@ function Update-CerSideBrand($sb) {
     $h = $bar.ActualHeight; if ($h -le 0) { $h = 52 }
     $bd.Height = $h
     $bd.Margin = [System.Windows.Thickness]::new(0, 0, 0, 12)
-    if ($null -ne $sb.Brand) { $sb.Brand.Margin = [System.Windows.Thickness]::new(18, 0, 14, 0) }
+    if ($null -ne $sb.Brand) { $sb.Brand.Margin = $(if ($state.SideCol) { [System.Windows.Thickness]::new(11, 0, 0, 0) } else { [System.Windows.Thickness]::new(18, 0, 14, 0) }) }
     if (-not $sb.BrandHooked) {
         $sb.BrandHooked = $true
         $bar.Add_SizeChanged({ param($s, $e) $w = [System.Windows.Window]::GetWindow($s); if ($null -eq $w) { return }; $x = $state.Side[(Get-CerId $w)]; if ($null -ne $x) { try { Update-CerSideBrand $x } catch { } } })

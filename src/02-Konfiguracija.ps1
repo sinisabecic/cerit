@@ -390,6 +390,11 @@ $bsr = (Get-IniValue $ini 'Izgled' 'VrhNijansa' '').Trim().TrimEnd('%').Trim()
 if ($bsr -match '^\d{2,3}$' -and [int]$bsr -ge 10 -and [int]$bsr -le 100) { $StartBarShade = [int]$bsr }
 $StartBarGrad = ((Get-IniValue $ini 'Izgled' 'VrhPrelaz' '').Trim() -eq '1')
 $StartBarRail = ((Get-IniValue $ini 'Izgled' 'VrhMeni' '').Trim() -ne '0')            # 4.3.0: i zaglavlje bocnog menija (prazno = da)
+# 4.8.2: bocni meni - sirina (180 - 420, prazno = 236) i da li je skupljen na ikone
+$StartSideW = 236.0
+$swr = (Get-IniValue $ini 'Izgled' 'MeniSirina' '').Trim()
+if ($swr -match '^\d{3}$' -and [int]$swr -ge 180 -and [int]$swr -le 420) { $StartSideW = [double][int]$swr }
+$StartSideCol = ((Get-IniValue $ini 'Izgled' 'MeniSkupljen' '').Trim() -eq '1')
 $StartLogo = [Environment]::ExpandEnvironmentVariables((Get-IniValue $ini 'Izgled' 'Logo' '').Trim())
 $StartIcon = [Environment]::ExpandEnvironmentVariables((Get-IniValue $ini 'Izgled' 'Ikona' '').Trim())   # .ico ('' = logotip / znak)
 # putanja same aplikacije (za precicu): izvorni kod -> CerIT.ps1, izdanje -> .ps1, kompajlirano -> .exe
@@ -555,6 +560,7 @@ $state = @{
     Zoom     = $StartZoom        # velicina prikaza u %
     Glass    = $StartGlass       # efekat stakla: '' / Mica / Akril
     BarColor = $StartBar; BarShade = $StartBarShade; BarGrad = $StartBarGrad; BarRail = $StartBarRail      # 4.2.0: vrh prozora ('' = kao tema / AKCENT / #RRGGBB, %, prelaz); 4.3.0: i zaglavlje menija
+    SideW    = $StartSideW; SideCol = $StartSideCol      # 4.8.2: bocni meni - sirina i skupljen na ikone
     LogoPath = $StartLogo        # prilagodjeni logotip ('' = znak Cer IT)
     LogoImage = $null            # ucitana slika prilagodjenog logotipa
     IconPath = $StartIcon        # ikonica aplikacije (.ico; '' = logotip / znak Cer IT)
@@ -604,6 +610,7 @@ $state = @{
         'Izgled/Stil' = $StyleRaw
         'Izgled/Velicina' = (Get-IniValue $ini 'Izgled' 'Velicina' '').Trim()
         'Izgled/Staklo' = (Get-IniValue $ini 'Izgled' 'Staklo' '').Trim()
+        'Izgled/MeniSirina' = (Get-IniValue $ini 'Izgled' 'MeniSirina' '').Trim(); 'Izgled/MeniSkupljen' = (Get-IniValue $ini 'Izgled' 'MeniSkupljen' '').Trim()      # 4.8.2
         'Izgled/VrhBoja' = (Get-IniValue $ini 'Izgled' 'VrhBoja' '').Trim(); 'Izgled/VrhNijansa' = (Get-IniValue $ini 'Izgled' 'VrhNijansa' '').Trim(); 'Izgled/VrhPrelaz' = (Get-IniValue $ini 'Izgled' 'VrhPrelaz' '').Trim(); 'Izgled/VrhMeni' = (Get-IniValue $ini 'Izgled' 'VrhMeni' '').Trim()     # 4.2.0 / 4.3.0
         'Izgled/Prozori' = (Get-IniValue $ini 'Izgled' 'Prozori' '').Trim()
         'Izgled/JedanProzor' = (Get-IniValue $ini 'Izgled' 'JedanProzor' '').Trim()     # 3.71.0
