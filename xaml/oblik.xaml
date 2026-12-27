@@ -12,7 +12,8 @@
        4.7.0: sacuvaj nacrt iz koda (i obrisi svoj), zamjena fonta u kodu, pretraga u kodu se vidi i kad je fokus u polju za pretragu,
        preimenovanje oblika, greska pregleda u polju iz kojeg se moze kopirati.
        4.8.0: kartica Stil polja (font, velicina, slova, boje, poravnanje, okvir, format broja za kolone, redove ispod stavke i sva polja;
-       klik na pregled bira polje), zamjena fonta i nacrt daju polju visinu koju novi font trazi (tekst se ne sijece). -->
+       klik na pregled bira polje), zamjena fonta i nacrt daju polju visinu koju novi font trazi (tekst se ne sijece).
+       4.9.0: pravi uredjivac koda (Cer.CodeBox), uvecanje pregleda i pregled preko cijelog ekrana. -->
   <Grid Margin="20,14,20,16">
     <Grid.RowDefinitions>
       <RowDefinition Height="Auto"/>
@@ -56,7 +57,7 @@
         <ComboBox x:Name="OkFontFrom" Width="250" Height="32" Margin="0,2,8,2" VerticalAlignment="Center"
                   ToolTip="Font koji se mijenja (broj = koliko polja ga koristi). Svi fontovi teksta: osim simbola (Wingdings...) i barkod fontova."/>
         <TextBlock Text="→" VerticalAlignment="Center" FontSize="15" Margin="0,0,8,0" Foreground="{DynamicResource MutedBrush}"/>
-        <ComboBox x:Name="OkFontTo" Width="210" Height="32" Margin="0,2,8,2" VerticalAlignment="Center" IsEditable="True"
+        <ComboBox x:Name="OkFontTo" Style="{StaticResource EditCombo}" Width="210" Height="32" Margin="0,2,8,2" VerticalAlignment="Center" IsEditable="True"
                   ToolTip="Novi font - izaberi ili upiši ime fonta instaliranog na računaru (Pantheon štampa Windows fontom)"/>
         <Button x:Name="OkFontSwap" Height="32" Padding="14,0" Margin="0,2,12,2" Content="Zamijeni font"
                 ToolTip="Mijenja ime fonta u kodu ispod (veličina, debljina i boja ostaju). Ništa se ne upisuje dok ne klikneš Upiši ili Kopiraj."/>
@@ -95,24 +96,54 @@
         </Grid>
         <Grid>
           <DockPanel x:Name="OkCodePanel">
-            <Grid DockPanel.Dock="Top" Margin="0,0,0,6">
+            <!-- 4.9.0: traka uredjivaca - pretraga, zamjena, istorija, formatiranje, prelom, sazimanje, velicina slova (ikonice: 33-Kompanija.ps1) -->
+            <StackPanel DockPanel.Dock="Top" Margin="0,0,0,6">
+              <Grid>
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="*" MinWidth="130"/>
+                  <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <TextBox x:Name="OkFind" Style="{StaticResource SearchBox}" ToolTip="Traži u kodu (Ctrl+F): Enter ili F3 = sljedeće, Shift+Enter = prethodno"/>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="6,0,0,0">
+                  <Button x:Name="OkFindPrev" Style="{StaticResource IconButton}" Width="30" Height="32" ToolTip="Prethodna pojava (Shift+F3)"/>
+                  <Button x:Name="OkFindNext" Style="{StaticResource IconButton}" Width="30" Height="32" ToolTip="Sljedeća pojava (F3)"/>
+                  <Button x:Name="OkFindRep" Style="{StaticResource IconButton}" Width="30" Height="32" ToolTip="Zamijeni tekst (Ctrl+H)"/>
+                  <Border Width="1" Height="20" Margin="6,0" Background="{DynamicResource ControlStrokeBrush}"/>
+                  <Button x:Name="OkUndo" Style="{StaticResource IconButton}" Width="30" Height="32" ToolTip="Korak nazad (Ctrl+Z)"/>
+                  <Button x:Name="OkRedo" Style="{StaticResource IconButton}" Width="30" Height="32" ToolTip="Korak naprijed (Ctrl+Y)"/>
+                  <Border Width="1" Height="20" Margin="6,0" Background="{DynamicResource ControlStrokeBrush}"/>
+                  <Button x:Name="OkFormat" Style="{StaticResource IconButton}" Width="30" Height="32"
+                          ToolTip="Formatiraj kod: svaka oznaka u svom redu, uvučena po nivou. Mijenjaju se samo praznine između oznaka - sadržaj oblika ostaje isti."/>
+                  <Button x:Name="OkWrap" Style="{StaticResource IconButton}" Width="30" Height="32" ToolTip="Prelom dugih redova (kod se ne mijenja, samo prikaz)"/>
+                  <Button x:Name="OkFold" Style="{StaticResource IconButton}" Width="30" Height="32" ToolTip="Sažmi sve: strane i trake u po jedan red"/>
+                  <Button x:Name="OkUnfold" Style="{StaticResource IconButton}" Width="30" Height="32" ToolTip="Otvori sve"/>
+                  <Border Width="1" Height="20" Margin="6,0" Background="{DynamicResource ControlStrokeBrush}"/>
+                  <Button x:Name="OkSmaller" Style="{StaticResource IconButton}" Width="30" Height="32" ToolTip="Sitnija slova (Ctrl+točkić)"/>
+                  <Button x:Name="OkBigger" Style="{StaticResource IconButton}" Width="30" Height="32" ToolTip="Krupnija slova (Ctrl+točkić)"/>
+                </StackPanel>
+              </Grid>
+              <Grid x:Name="OkRepBox" Margin="0,6,0,0" Visibility="Collapsed">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="*" MinWidth="130"/>
+                  <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <TextBox x:Name="OkRepText" Height="32" ToolTip="Novi tekst (prazno = briše nađeni tekst)"/>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="8,0,0,0">
+                  <Button x:Name="OkRepOne" Height="32" Padding="12,0" Margin="0,0,8,0" Content="Zamijeni" ToolTip="Zamijeni označenu pojavu i pređi na sljedeću"/>
+                  <Button x:Name="OkRepAll" Height="32" Padding="12,0" Content="Zamijeni sve" ToolTip="Sve pojave odjednom (jedan korak u Ctrl+Z)"/>
+                </StackPanel>
+              </Grid>
+            </StackPanel>
+            <Grid DockPanel.Dock="Bottom" Margin="2,6,0,0">
               <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*"/>
                 <ColumnDefinition Width="Auto"/>
               </Grid.ColumnDefinitions>
-              <TextBox x:Name="OkFind" Style="{StaticResource SearchBox}" ToolTip="Traži u kodu: Enter = sljedeće, Shift+Enter = prethodno"/>
-              <TextBlock x:Name="OkPos" Grid.Column="1" Margin="12,0,2,0" VerticalAlignment="Center" FontSize="11.5" Foreground="{DynamicResource MutedBrush}"/>
+              <TextBlock x:Name="OkCodeHint" FontSize="11.5" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"/>
+              <TextBlock x:Name="OkPos" Grid.Column="1" Margin="12,0,2,0" FontSize="11.5" Foreground="{DynamicResource MutedBrush}"/>
             </Grid>
-            <TextBlock x:Name="OkCodeHint" DockPanel.Dock="Bottom" Margin="2,6,0,0" FontSize="11.5" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"/>
-            <Grid>
-              <TextBox x:Name="OkCode" Style="{StaticResource MultiLineBox}" AcceptsTab="True" TextWrapping="NoWrap"
-                       FontFamily="Cascadia Mono, Consolas, Courier New" FontSize="12.5" VerticalContentAlignment="Top"
-                       VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
-              <!-- 4.7.0: oznaka pronadjenog teksta (vidi se i kad je fokus u polju za pretragu) -->
-              <Canvas x:Name="OkFindLayer" IsHitTestVisible="False" ClipToBounds="True">
-                <Border x:Name="OkFindMark" Visibility="Collapsed" CornerRadius="2" Background="#55F7931D" BorderBrush="#F7931D" BorderThickness="1.5"/>
-              </Canvas>
-            </Grid>
+            <!-- 4.9.0: sam uredjivac (Cer.CodeBox, resursi\CerKod.dll.gz) dodaje Show-FrEditor -->
+            <Border x:Name="OkCodeHost" CornerRadius="8" BorderThickness="1" BorderBrush="{DynamicResource ControlStrokeBrush}" Background="{DynamicResource ControlBrush}" Padding="4"/>
           </DockPanel>
           <!-- 4.6.0: analiza performansi (samo citanje koda); 4.8.2: i analiza za stampu -->
           <DockPanel x:Name="OkAnaPanel" Visibility="Collapsed">
@@ -158,9 +189,9 @@
               <StackPanel>
                 <WrapPanel>
                   <TextBlock Text="Font" VerticalAlignment="Center" Margin="0,0,6,0" Foreground="{DynamicResource MutedBrush}"/>
-                  <ComboBox x:Name="OkStFont" Width="170" Height="30" Margin="0,2,10,2" IsEditable="True" ToolTip="Izaberi ili upiši font instaliran na računaru"/>
+                  <ComboBox x:Name="OkStFont" Style="{StaticResource EditCombo}" Width="170" Height="30" Margin="0,2,10,2" IsEditable="True" ToolTip="Izaberi ili upiši font instaliran na računaru"/>
                   <TextBlock Text="Veličina" VerticalAlignment="Center" Margin="0,0,6,0" Foreground="{DynamicResource MutedBrush}"/>
-                  <ComboBox x:Name="OkStSize" Width="78" Height="30" Margin="0,2,10,2" IsEditable="True"
+                  <ComboBox x:Name="OkStSize" Style="{StaticResource EditCombo}" Width="78" Height="30" Margin="0,2,10,2" IsEditable="True"
                             ToolTip="Tipografski poeni. Pantheon (FastReport) štampa cijele poene: 7,5 se štampa kao 8."/>
                   <ComboBox x:Name="OkStBold" Width="124" Height="30" Margin="0,2,6,2"/>
                   <ComboBox x:Name="OkStItalic" Width="112" Height="30" Margin="0,2,6,2"/>
@@ -168,9 +199,9 @@
                 </WrapPanel>
                 <WrapPanel>
                   <TextBlock Text="Boja slova" VerticalAlignment="Center" Margin="0,0,6,0" Foreground="{DynamicResource MutedBrush}"/>
-                  <ComboBox x:Name="OkStColor" Width="168" Height="30" Margin="0,2,10,2" IsEditable="True" ToolTip="Izaberi ili upiši boju kao #RRGGBB"/>
+                  <ComboBox x:Name="OkStColor" Style="{StaticResource EditCombo}" Width="168" Height="30" Margin="0,2,10,2" IsEditable="True" ToolTip="Izaberi ili upiši boju kao #RRGGBB"/>
                   <TextBlock Text="Pozadina" VerticalAlignment="Center" Margin="0,0,6,0" Foreground="{DynamicResource MutedBrush}"/>
-                  <ComboBox x:Name="OkStFill" Width="168" Height="30" Margin="0,2,0,2" IsEditable="True" ToolTip="Izaberi, upiši #RRGGBB ili Bez pozadine"/>
+                  <ComboBox x:Name="OkStFill" Style="{StaticResource EditCombo}" Width="168" Height="30" Margin="0,2,0,2" IsEditable="True" ToolTip="Izaberi, upiši #RRGGBB ili Bez pozadine"/>
                 </WrapPanel>
                 <WrapPanel>
                   <TextBlock Text="Poravnanje" VerticalAlignment="Center" Margin="0,0,6,0" Foreground="{DynamicResource MutedBrush}"/>
@@ -182,8 +213,8 @@
                 <WrapPanel>
                   <TextBlock Text="Okvir" VerticalAlignment="Center" Margin="0,0,6,0" Foreground="{DynamicResource MutedBrush}"/>
                   <ComboBox x:Name="OkStFrame" Width="150" Height="30" Margin="0,2,6,2"/>
-                  <ComboBox x:Name="OkStFrameColor" Width="150" Height="30" Margin="0,2,6,2" IsEditable="True" ToolTip="Boja okvira i linije (#RRGGBB)"/>
-                  <ComboBox x:Name="OkStFrameW" Width="96" Height="30" Margin="0,2,0,2" IsEditable="True" ToolTip="Debljina okvira i linije (piksela)"/>
+                  <ComboBox x:Name="OkStFrameColor" Style="{StaticResource EditCombo}" Width="150" Height="30" Margin="0,2,6,2" IsEditable="True" ToolTip="Boja okvira i linije (#RRGGBB)"/>
+                  <ComboBox x:Name="OkStFrameW" Style="{StaticResource EditCombo}" Width="96" Height="30" Margin="0,2,0,2" IsEditable="True" ToolTip="Debljina okvira i linije (piksela)"/>
                 </WrapPanel>
                 <WrapPanel>
                   <TextBlock Text="Format" VerticalAlignment="Center" Margin="0,0,6,0" Foreground="{DynamicResource MutedBrush}"/>
@@ -265,7 +296,9 @@
       </DockPanel>
       <GridSplitter Grid.Column="1" Width="10" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" ResizeDirection="Columns"
                     ResizeBehavior="PreviousAndNext" Background="Transparent" Cursor="SizeWE" Focusable="False"/>
-      <DockPanel Grid.Column="2">
+      <!-- 4.9.0: pregled se moze uvecati i otvoriti preko cijelog ekrana (sadrzaj OkPrevSlot se tada preseli u oblEkran.xaml) -->
+      <Decorator x:Name="OkPrevSlot" Grid.Column="2">
+      <DockPanel x:Name="OkPrevPanel">
         <Grid DockPanel.Dock="Top" Margin="0,0,0,6">
           <Grid.ColumnDefinitions>
             <ColumnDefinition Width="*"/>
@@ -283,16 +316,26 @@
             <Button x:Name="OkNextPage" Height="30" MinHeight="30" Width="34" Padding="0" Content="›" ToolTip="Sljedeća strana oblika"/>
           </StackPanel>
         </Grid>
+        <Grid DockPanel.Dock="Top" Margin="0,0,0,6">
+          <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
+            <Button x:Name="OkZoomOut" Style="{StaticResource IconButton}" Width="30" Height="30" ToolTip="Umanji (Ctrl+točkić, Ctrl+minus)"/>
+            <ComboBox x:Name="OkZoom" Width="128" Height="30" Margin="4,0" ToolTip="Veličina pregleda. Uvećan pregled se pomjera prevlačenjem mišem."/>
+            <Button x:Name="OkZoomIn" Style="{StaticResource IconButton}" Width="30" Height="30" ToolTip="Uvećaj (Ctrl+točkić, Ctrl+plus)"/>
+          </StackPanel>
+          <Button x:Name="OkFull" HorizontalAlignment="Right" Height="30" MinHeight="30" Padding="12,0" Content="Cijeli ekran" ToolTip="Pregled preko cijelog ekrana (F11). Izlaz: Esc ili F11."/>
+        </Grid>
         <TextBlock x:Name="OkPrevHint" DockPanel.Dock="Bottom" Margin="2,6,0,0" FontSize="11.5" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"
                    Text="Dizajn oblika: polja su prikazana kao ‹naziv› (podatke puni Pantheon pri štampi), traka sa stavkama ponovljena. Klik na polje = tag u kodu."/>
         <Border CornerRadius="6" Background="#E9EBEE" BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1" ClipToBounds="True">
           <Grid>
+            <ScrollViewer x:Name="OkPrevScroll" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto" Focusable="False">
             <Grid x:Name="OkImgHost" Margin="12" HorizontalAlignment="Center" VerticalAlignment="Center">
               <Image x:Name="OkImg" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" Cursor="Hand"
                      ToolTip="Klik na polje: ime, traka, podatak i tag u kodu"/>
               <Border x:Name="OkHit" HorizontalAlignment="Left" VerticalAlignment="Top" BorderThickness="2" CornerRadius="2" IsHitTestVisible="False"
                       BorderBrush="{DynamicResource AccentBrush}" Background="#22F7931D" Visibility="Collapsed"/>
             </Grid>
+            </ScrollViewer>
             <TextBlock x:Name="OkPrevWait" Text="Pripremam pregled..." HorizontalAlignment="Center" VerticalAlignment="Center" Margin="24"
                        TextWrapping="Wrap" TextAlignment="Center" Foreground="#5F6670" FontSize="12.5"/>
             <!-- 4.7.0: greska pregleda - cijeli tekst, moze se oznaciti i kopirati -->
@@ -302,6 +345,7 @@
           </Grid>
         </Border>
       </DockPanel>
+      </Decorator>
     </Grid>
     <!-- kopija, stanje, dugmad -->
     <StackPanel Grid.Row="3">

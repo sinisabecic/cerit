@@ -2,6 +2,24 @@
 
 Svaka verzija je opisana i u zaglavlju aplikacije (`src/00-Zaglavlje.ps1`). Najnovija je prva.
 
+## 4.9.0
+
+- **Oblici ispisa → uređivač: pravi uređivač koda** (umjesto običnog tekstualnog polja).
+  - Brojevi redova, boje za oznake, atribute i vrijednosti, istaknut naziv polja (`Name`), označen trenutni red.
+  - **Prelom** dugih redova sa uvlačenjem, pa je cijela oznaka vidljiva bez vodoravnog pomjeranja (samo prikaz, kod se ne mijenja). Pamti se.
+  - **Sažimanje** strana i traka (pojedinačno ili sve). Slike, podaci i skripta u kodu su odmah svedeni na kratku oznaku (npr. *skripta, redova: 181*); dvoklik ih otvara.
+  - **Formatiraj**: svaka oznaka u svom redu, uvučena po nivou. Mijenjaju se samo praznine između oznaka; prije primjene se provjeri da su sve oznake i vrijednosti iste.
+  - **Pretraga** (Ctrl+F) boji sve pojave, **zamjena** (Ctrl+H) jednu ili sve, **idi na red** (Ctrl+G), **korak nazad / naprijed** (Ctrl+Z / Ctrl+Y) i poslije nacrta, fonta, stila i kolona.
+  - Red sa greškom je crven, a klik na poruku iznad pregleda vodi na njega. Veličina slova: Ctrl+točkić ili dugmad (pamti se).
+- **Uvećanje pregleda**: cijela strana, širina ili 50-400 % (Ctrl+točkić, Ctrl +, -, 0, 1). Uvećan pregled se pomjera prevlačenjem i crta se oštrije. **Cijeli ekran** (F11): isti pregled bez ostatka prozora, izlaz Esc.
+- **Spisak oblika**: dugme **Kolone** (i desni klik na zaglavlje) bira šta se vidi, i pamti se. Kratke kolone imaju stalnu širinu, pa se zaglavlja više ne sijeku.
+- **Dugmad po namjeni, sa ikonicama**: *Uvezi oblike* i *Izvezi* (fajlovi), *Analiziraj*; desno *Kolone* i *Obriši*. *Otvori i uredi* i *Preimenuj* su ispod pregleda izabranog oblika.
+- **Uvoz prevlačenjem**: fajlovi (`.xml`, `.fr3`, `.bin`) i folderi se puste na spisak ili u prozor uvoza. Prozor za svaki fajl pokazuje radnju - *Zamjena*, *Novi*, *Vraćanje* (obrisani oblik iz rezervne kopije), *Isto*, *Dopuni podatke* ili *Ne može* sa razlogom - veličinu i ocjenu za štampu prije i poslije, i sliku trenutnog i novog oblika jednu pored druge. Šifra se može ispraviti, a red isključiti kvačicom.
+  - **Novi oblik iz fajla**: šifra koja ne postoji pravi novi oblik na osnovu izabranog postojećeg (forma, vrste dokumenata i prava). *Uvezi kao novi* čuva postojeći i daje prvu slobodnu šifru.
+  - Potvrda poimenično navodi šta se zamjenjuje, a šta je novo. Rezervna kopija i provjera poslije upisa rade kao i do sada.
+- **Ispravka**: polja *Font u kodu* i *Stil polja* (font, veličina, boje, okvir) nisu prikazivala izabranu ni upisanu vrijednost. Početni font za zamjenu je sada Arial.
+- Uređivač koristi biblioteku AvalonEdit 6.3.2 (MIT), ugrađenu u Cer IT; ništa se ne instalira.
+
 ## 4.8.2
 
 - **Oblici ispisa zapisani komprimovano (`PKZ#900Z`)** - novi Pantheonovi originalni oblici (npr. 2IT, 2IS, 2IU, A0Z). Cer IT ih je do sada čuvao kao `.bin` i nije ih mogao prikazati ni mijenjati, jer ih je po prva dva slova (PK) čitao kao zip. Unutra je običan FastReport XML: `PKZ#900Z` (8 B), dužina XML-a (uint32), 4 B oznake, pa zlib.

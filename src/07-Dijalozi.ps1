@@ -24,6 +24,54 @@ $CerDlgIcons = @{
     'download' = 'M12 15 V3 M21 15 v4 a2 2 0 0 1 -2 2 H5 a2 2 0 0 1 -2 -2 v-4 M7 10 l5 5 l5 -5'
     'copy' = 'M10 8 H20 A2 2 0 0 1 22 10 V20 A2 2 0 0 1 20 22 H10 A2 2 0 0 1 8 20 V10 A2 2 0 0 1 10 8 Z M4 16 c-1.1 0 -2 -0.9 -2 -2 V4 c0 -1.1 0.9 -2 2 -2 h10 c1.1 0 2 0.9 2 2'
 }
+# 4.9.0: ikonice za dugmad (Lucide, 24 x 24); boja prati tekst dugmeta
+$CerBtnIcons = @{
+    'square-pen' = 'M12 3 H5 a2 2 0 0 0 -2 2 v14 a2 2 0 0 0 2 2 h14 a2 2 0 0 0 2 -2 v-7 M18.375 2.625 a1 1 0 0 1 3 3 l-9.013 9.014 a2 2 0 0 1 -0.853 0.505 l-2.873 0.84 a0.5 0.5 0 0 1 -0.62 -0.62 l0.84 -2.873 a2 2 0 0 1 0.506 -0.852 z'
+    'pencil' = 'M21.174 6.812 a1 1 0 0 0 -3.986 -3.987 L3.842 16.174 a2 2 0 0 0 -0.5 0.83 l-1.321 4.352 a0.5 0.5 0 0 0 0.623 0.622 l4.353 -1.32 a2 2 0 0 0 0.83 -0.497 z M15 5 l4 4'
+    'chart' = 'M3 3 v16 a2 2 0 0 0 2 2 h16 M18 17 V9 M13 17 V5 M8 17 v-3'
+    'import' = 'M12 3 v12 M8 11 l4 4 l4 -4 M8 5 H4 a2 2 0 0 0 -2 2 v10 a2 2 0 0 0 2 2 h16 a2 2 0 0 0 2 -2 V7 a2 2 0 0 0 -2 -2 h-4'
+    'export' = 'M12 3 v12 M17 8 l-5 -5 l-5 5 M21 15 v4 a2 2 0 0 1 -2 2 H5 a2 2 0 0 1 -2 -2 v-4'
+    'columns' = 'M5 3 h14 a2 2 0 0 1 2 2 v14 a2 2 0 0 1 -2 2 H5 a2 2 0 0 1 -2 -2 V5 a2 2 0 0 1 2 -2 z M9 3 v18 M15 3 v18'
+    'search' = 'M3 11 a8 8 0 1 0 16 0 a8 8 0 1 0 -16 0 z M21 21 l-4.3 -4.3'
+    'file-plus' = 'M15 2 H6 a2 2 0 0 0 -2 2 v16 a2 2 0 0 0 2 2 h12 a2 2 0 0 0 2 -2 V7 z M14 2 v4 a2 2 0 0 0 2 2 h4 M9 15 h6 M12 12 v6'
+    'undo' = 'M9 14 L4 9 l5 -5 M4 9 h10.5 a5.5 5.5 0 0 1 0 11 H11'
+    'redo' = 'M15 14 l5 -5 l-5 -5 M20 9 H9.5 a5.5 5.5 0 0 0 0 11 H13'
+    'wrap-text' = 'M3 6 h18 M3 12 h15 a3 3 0 1 1 0 6 h-4 M16 16 l-2 2 l2 2 M3 18 h7'
+    'list-tree' = 'M21 12 h-8 M21 6 H8 M21 18 h-8 M3 6 v4 c0 1.1 0.9 2 2 2 h3 M3 10 v6 c0 1.1 0.9 2 2 2 h3'
+    'fold' = 'M7 20 l5 -5 l5 5 M7 4 l5 5 l5 -5'
+    'unfold' = 'M7 15 l5 5 l5 -5 M7 9 l5 -5 l5 5'
+    'zoom-in' = 'M3 11 a8 8 0 1 0 16 0 a8 8 0 1 0 -16 0 z M21 21 l-4.35 -4.35 M11 8 v6 M8 11 h6'
+    'zoom-out' = 'M3 11 a8 8 0 1 0 16 0 a8 8 0 1 0 -16 0 z M21 21 l-4.35 -4.35 M8 11 h6'
+    'maximize' = 'M8 3 H5 a2 2 0 0 0 -2 2 v3 M21 8 V5 a2 2 0 0 0 -2 -2 h-3 M3 16 v3 a2 2 0 0 0 2 2 h3 M16 21 h3 a2 2 0 0 0 2 -2 v-3'
+    'minimize' = 'M8 3 v3 a2 2 0 0 1 -2 2 H3 M21 8 h-3 a2 2 0 0 1 -2 -2 V3 M3 16 h3 a2 2 0 0 1 2 2 v3 M16 21 v-3 a2 2 0 0 1 2 -2 h3'
+    'chevron-up' = 'M18 15 l-6 -6 l-6 6'
+    'chevron-down' = 'M6 9 l6 6 l6 -6'
+    'replace' = 'M4 7 h13 M14 4 l3 3 l-3 3 M20 17 H7 M10 14 l-3 3 l3 3'
+    'a-small' = 'M4 19 L9.5 6 L15 19 M6 14.5 h7 M17 8 h5'
+    'a-large' = 'M4 19 L9.5 6 L15 19 M6 14.5 h7 M17 8 h5 M19.5 5.5 v5'
+}
+# sadrzaj dugmeta: ikonica (i tekst). Boja linije = TextElement.Foreground sablona dugmeta, pa prati i iskljuceno dugme i temu.
+function Set-CerBtnIcon($btn, [string]$icon, [string]$text, [double]$size = 16) {
+    if ($null -eq $btn) { return }
+    $d = $(if ($CerBtnIcons.ContainsKey($icon)) { $CerBtnIcons[$icon] } else { $CerDlgIcons[$icon] })
+    if (-not $d) { if ($text) { $btn.Content = $text }; return }
+    $g = New-Object System.Windows.Controls.Grid; $g.Width = 24; $g.Height = 24
+    $pa = New-Object System.Windows.Shapes.Path
+    $pa.Data = [System.Windows.Media.Geometry]::Parse($d); $pa.StrokeThickness = 2
+    $pa.StrokeStartLineCap = 'Round'; $pa.StrokeEndLineCap = 'Round'; $pa.StrokeLineJoin = 'Round'
+    $b = New-Object System.Windows.Data.Binding
+    $b.Path = [System.Windows.PropertyPath]::new([System.Windows.Documents.TextElement]::ForegroundProperty)
+    $b.RelativeSource = [System.Windows.Data.RelativeSource]::new([System.Windows.Data.RelativeSourceMode]::Self)
+    [void]$pa.SetBinding([System.Windows.Shapes.Shape]::StrokeProperty, $b)
+    [void]$g.Children.Add($pa)
+    $vb = New-Object System.Windows.Controls.Viewbox; $vb.Width = $size; $vb.Height = $size; $vb.Child = $g; $vb.VerticalAlignment = 'Center'
+    if (-not $text) { $btn.Content = $vb; return }
+    $sp = New-Object System.Windows.Controls.StackPanel; $sp.Orientation = 'Horizontal'
+    $vb.Margin = New-Object System.Windows.Thickness(0, 0, 8, 0)
+    $tb = New-Object System.Windows.Controls.TextBlock; $tb.Text = $text; $tb.VerticalAlignment = 'Center'
+    [void]$sp.Children.Add($vb); [void]$sp.Children.Add($tb)
+    $btn.Content = $sp
+}
 # vrsta: danger (opasna radnja), confirm (pitanje), info, error, ok; ikonica prema rijecima iz naslova i dugmeta
 function Get-CerDlgIcon([string]$kind, [string]$text) {
     if ($kind -eq 'error') { return 'circle-x' }

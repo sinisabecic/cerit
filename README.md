@@ -10,14 +10,16 @@ CerIT\
 ├─ CerIT.ps1                 pokretanje iz izvornog koda (razvoj)
 ├─ Pokreni.bat, Testiraj.bat, Build.bat
 ├─ src\                      moduli (učitavaju se redom, po broju u nazivu)
-├─ xaml\                     izgled prozora (55 fajlova, styles.xaml = zajednički stilovi)
+├─ xaml\                     izgled prozora (57 fajlova, styles.xaml = zajednički stilovi)
 ├─ sql\                      SQL upiti (110 fajlova; mogu se otvoriti i pokrenuti u SSMS-u)
 ├─ resursi\                  šablon za config.ini, ikonica, fontovi Inter (macOS izgled) i Figtree (PDF iz Cer IT-a, 4.6.0) - SIL OFL, CerPdf.cs i CerGif.cs (C#),
 │                            ikonice-sektora.txt (biblioteka ikonica sektora; Lucide, ISC - Lucide-LICENSE.txt),
+│                            CerKod.dll.gz (uređivač koda; AvalonEdit, MIT - AvalonEdit-LICENSE.txt, izvor alati\editor),
 │                            zanimljivosti.txt (Da li ste znali? na Početnoj, 4.1.0 / 4.2.0),
 │                            nacrti-ispisa.xml (nacrti izgleda dokumenata za PDF i štampu, 4.3.0; 18 nacrta od 4.6.0; svoji pored config.ini, 4.7.0 i iz koda oblika)
 ├─ alati\
 │  ├─ Build-CerIT.ps1        sastavljanje izdanja u jedan fajl -> dist\CerIT.ps1 (i dist\CerIT.exe)
+│  ├─ editor\                izvor uređivača koda (CerKod.cs, 4.9.0) i njegov prevod
 │  ├─ CerPokretac.cs         CerIT.exe: pokretac za PowerShell 7.6 (4.0.0)
 │  └─ Test-CerIT.ps1         provjere prije izdanja
 ├─ dist\                     sastavljena izdanja
@@ -434,6 +436,10 @@ Analiza (33, 4.6.0): `Get-FrPerf` - trake po stavci (`Get-FrRowBands`: trake sa 
 (`Get-FrSqlField`, isti red više puta; 4.6.1: i u procedurama skripte koje te trake / polja pozivaju - `Get-FrScriptProc`), slike, RTF, ugnježdene trake sa podacima, skripte (prazne procedure iz `ScriptText`),
 `[TotalPages#]`, Excel mreža (`Get-FrGridStat`: različite x-ivice vs grupe na 3 px), fontovi, nekorišteni dataseti; ocjena 100 - 25 / 10 / 3
 po nalazu. `Get-FrAlignPlan` + `Convert-FrAlign`: polja kolone dobiju Left / Width natpisa iz zaglavlja (razlika do 6 px).
+
+Uređivač koda (33, 4.9.0): `Cer.CodeBox` = AvalonEdit 6.3.2 (MIT) + `alati\editor\CerKod.cs`, preveden u `resursi\CerKod.dll.gz` (`alati\editor\Build-Editor.ps1`, samo kad se mijenja).
+`Import-CerKod` ga učitava iz memorije, `Initialize-FrCodeBox` pravi. Kod se mijenja sa `SetCode` (ostaje u Ctrl+Z), učitava sa `LoadCode`. Uvećanje: `Set-FrZoom`, `Update-FrZoom`, cijeli ekran `Show-FrFull`
+(prozor se sakrije, ne zatvori). Uvoz: `Show-FRepImport`, `Read-FRepImpFile` (fajl), `Update-FRepImpPlan` (radnja), `Invoke-FRepImport` (upis). Ikonice dugmadi: `Set-CerBtnIcon` (07).
 
 Analiza za štampu (33, 4.8.2): `Get-FrPrint` - isti oblik rezultata kao `Get-FrPerf`, ocjena 100 - 25 / 8 / 2 po nalazu. Geometrija u px (96 dpi) prema
 papiru i marginama; tekst: `Get-FrTextW` (GDI+, rezerva širine Ariala) + `Measure-FrLines` + `Get-FrFontCell`; podloga ispod teksta po redoslijedu crtanja,

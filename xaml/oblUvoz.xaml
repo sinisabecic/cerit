@@ -1,0 +1,128 @@
+﻿<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Cer IT - Uvoz oblika ispisa" Width="1240" Height="800" MinWidth="900" MinHeight="560" ResizeMode="CanResize"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False" AllowDrop="True"
+        Background="{DynamicResource BgBrush}" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="13"
+        TextElement.Foreground="{DynamicResource TextBrush}" UseLayoutRounding="True" SnapsToDevicePixels="True">
+  <Window.Resources>__RES__</Window.Resources>
+  <!-- 4.9.0: uvoz oblika ispisa - spisak fajlova sa radnjom (zamjena, novi, vracanje, isto), pregled trenutnog i novog oblika jedan
+       pored drugog; u bazu se upisuje tek na Uvezi. Kod: 33-Kompanija.ps1 (Show-FRepImport). -->
+  <Grid Margin="24,20,24,20">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto"/>
+      <RowDefinition Height="*"/>
+      <RowDefinition Height="Auto"/>
+      <RowDefinition Height="Auto"/>
+    </Grid.RowDefinitions>
+    <StackPanel>
+      <TextBlock Text="Uvoz oblika ispisa" FontSize="22" FontWeight="Bold"/>
+      <TextBlock x:Name="IuHint" Style="{StaticResource Hint}" Margin="0,4,0,0" TextWrapping="Wrap"
+                 Text="Prevuci još fajlova ili folder bilo gdje na ovaj prozor. Ništa se ne upisuje dok ne klikneš Uvezi. Trenutni oblici se prije zamjene čuvaju u Rezervne kopije."/>
+    </StackPanel>
+    <Grid Grid.Row="1" Margin="0,14,0,0">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="*" MinWidth="420"/>
+        <ColumnDefinition Width="12"/>
+        <ColumnDefinition Width="470" MinWidth="320"/>
+      </Grid.ColumnDefinitions>
+      <DockPanel>
+        <!-- izabrani fajl: sifra, zamjena ili novi oblik -->
+        <Border x:Name="IuEdit" DockPanel.Dock="Bottom" Margin="0,10,0,0" Padding="14,10,14,12" CornerRadius="8" Background="{DynamicResource CardBrush}"
+                BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1" Visibility="Collapsed">
+          <StackPanel>
+            <TextBlock x:Name="IuEdTitle" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+            <TextBlock x:Name="IuEdInfo" FontSize="12" Margin="0,3,0,0" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"/>
+            <WrapPanel Margin="0,8,0,0">
+              <StackPanel Margin="0,0,12,0">
+                <TextBlock Text="Šifra" Style="{StaticResource Label}"/>
+                <TextBox x:Name="IuCode" Width="76" Height="34" MaxLength="3" CharacterCasing="Upper" ToolTip="Šifra oblika u Pantheonu (3 znaka). Postojeća šifra = zamjena, slobodna = novi oblik."/>
+              </StackPanel>
+              <StackPanel x:Name="IuNamePanel" Margin="0,0,12,0">
+                <TextBlock Text="Naziv novog oblika" Style="{StaticResource Label}"/>
+                <TextBox x:Name="IuName" Width="230" Height="34" MaxLength="100"/>
+              </StackPanel>
+              <StackPanel x:Name="IuBasePanel" Margin="0,0,12,0">
+                <TextBlock Text="Na osnovu oblika" Style="{StaticResource Label}"/>
+                <ComboBox x:Name="IuBase" Width="270" Height="34" ToolTip="Novi oblik preuzima formu, vrste dokumenata i prava ovog oblika, a izgled iz fajla. Biraj oblik iste vrste (npr. za novi račun neki postojeći račun)."/>
+              </StackPanel>
+              <Button x:Name="IuAsNew" Height="34" Padding="12,0" VerticalAlignment="Bottom" Content="Uvezi kao novi" ToolTip="Postojeći oblik ostaje kakav jeste, a ovaj dobija prvu slobodnu šifru"/>
+            </WrapPanel>
+          </StackPanel>
+        </Border>
+        <Border CornerRadius="8" Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1">
+          <Grid>
+            <DataGrid x:Name="IuGrid"/>
+            <TextBlock x:Name="IuEmpty" IsHitTestVisible="False" HorizontalAlignment="Center" VerticalAlignment="Center" TextAlignment="Center"
+                       Foreground="{DynamicResource MutedBrush}" Text="Prevuci fajlove oblika ovdje (.xml, .fr3, .bin) ili klikni Dodaj fajlove."/>
+          </Grid>
+        </Border>
+      </DockPanel>
+      <Border Grid.Column="2" Padding="12" CornerRadius="8" Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1">
+        <Grid>
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="10"/>
+            <ColumnDefinition Width="*"/>
+          </Grid.ColumnDefinitions>
+          <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+          </Grid.RowDefinitions>
+          <TextBlock x:Name="IuOldLbl" Text="Sada u Pantheonu" FontWeight="SemiBold" Margin="2,0,0,8" TextTrimming="CharacterEllipsis"/>
+          <TextBlock x:Name="IuNewLbl" Grid.Column="2" Text="Iz fajla" FontWeight="SemiBold" Margin="2,0,0,8" TextTrimming="CharacterEllipsis"/>
+          <Border Grid.Row="1" Background="#E9EBEE" CornerRadius="6">
+            <Grid>
+              <Image x:Name="IuOldImg" Stretch="Uniform" Margin="6" RenderOptions.BitmapScalingMode="HighQuality"/>
+              <TextBlock x:Name="IuOldTxt" Margin="14" TextWrapping="Wrap" TextAlignment="Center" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="12" Foreground="#5F6670"/>
+            </Grid>
+          </Border>
+          <Border Grid.Row="1" Grid.Column="2" Background="#E9EBEE" CornerRadius="6">
+            <Grid>
+              <Image x:Name="IuNewImg" Stretch="Uniform" Margin="6" RenderOptions.BitmapScalingMode="HighQuality"/>
+              <TextBlock x:Name="IuNewTxt" Margin="14" TextWrapping="Wrap" TextAlignment="Center" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="12" Foreground="#5F6670"/>
+            </Grid>
+          </Border>
+        </Grid>
+      </Border>
+    </Grid>
+    <TextBlock x:Name="IuStatus" Grid.Row="2" Margin="0,10,0,0" TextWrapping="Wrap" FontSize="12"/>
+    <Grid Grid.Row="3" Margin="0,12,0,0">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="Auto"/>
+        <ColumnDefinition Width="*"/>
+        <ColumnDefinition Width="Auto"/>
+      </Grid.ColumnDefinitions>
+      <StackPanel Orientation="Horizontal">
+        <Button x:Name="IuAdd" Height="40" Padding="14,0" Margin="0,0,8,0" Content="Dodaj fajlove"/>
+        <Button x:Name="IuRemove" Height="40" Padding="14,0" Content="Ukloni iz spiska" IsEnabled="False"/>
+      </StackPanel>
+      <TextBlock x:Name="IuInfo" Grid.Column="1" VerticalAlignment="Center" TextWrapping="Wrap" Margin="16,0" FontWeight="SemiBold"/>
+      <StackPanel Grid.Column="2" Orientation="Horizontal">
+        <Button x:Name="IuClose" Height="40" Width="110" Margin="0,0,10,0" Content="Zatvori" IsCancel="True"/>
+        <Button x:Name="IuGo" Style="{StaticResource AccentButton}" Height="40" Padding="18,0" Content="Uvezi" IsEnabled="False"/>
+      </StackPanel>
+    </Grid>
+    <Rectangle x:Name="IuDrop" Grid.RowSpan="4" Margin="-12,-10,-12,-10" RadiusX="10" RadiusY="10" StrokeThickness="2" StrokeDashArray="6 4" IsHitTestVisible="False"
+               Stroke="{DynamicResource AccentBrush}" Fill="{DynamicResource AccentSoftBrush}" Visibility="Collapsed"/>
+    <!-- Indikator ucitavanja (dok upit traje u pozadini) -->
+    <Border x:Name="LoaderPanel" Grid.RowSpan="20" Grid.ColumnSpan="20" Margin="-24,-20,-24,-20" Background="#40000000"
+            Visibility="Collapsed" Panel.ZIndex="1000">
+      <Border HorizontalAlignment="Center" VerticalAlignment="Center" Padding="26,18" CornerRadius="12"
+              Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1">
+        <StackPanel Orientation="Horizontal">
+          <Grid Width="34" Height="34">
+            <Ellipse Stroke="{DynamicResource ControlStrokeBrush}" StrokeThickness="4"/>
+            <Path x:Name="LoaderArc" Width="34" Height="34" Stroke="{DynamicResource AccentBrush}" StrokeThickness="4"
+                  StrokeStartLineCap="Round" StrokeEndLineCap="Round" Data="M 17,2 A 15,15 0 0 1 32,17" RenderTransformOrigin="0.5,0.5">
+              <Path.RenderTransform>
+                <RotateTransform Angle="0"/>
+              </Path.RenderTransform>
+            </Path>
+          </Grid>
+          <TextBlock x:Name="LoaderText" Text="Učitavam..." Margin="16,0,0,0" VerticalAlignment="Center" FontSize="14"/>
+          <Button x:Name="LoaderCancel" Height="34" Padding="14,0" Margin="22,0,0,0" Content="Prekini" Visibility="Collapsed"/>
+        </StackPanel>
+      </Border>
+    </Border>
+  </Grid>
+</Window>

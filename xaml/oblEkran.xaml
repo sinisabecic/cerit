@@ -1,0 +1,12 @@
+﻿<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Cer IT - Pregled oblika ispisa" Width="1200" Height="800" WindowStyle="None" ResizeMode="NoResize"
+        WindowStartupLocation="Manual" ShowInTaskbar="False"
+        Background="{DynamicResource BgBrush}" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="13"
+        TextElement.Foreground="{DynamicResource TextBrush}" UseLayoutRounding="True" SnapsToDevicePixels="True">
+  <Window.Resources>__RES__</Window.Resources>
+  <!-- 4.9.0: pregled oblika ispisa preko cijelog ekrana. Sadrzaj (OkPrevPanel iz oblik.xaml) se preseli ovdje i vrati pri zatvaranju. -->
+  <Border Padding="16,12,16,12">
+    <Decorator x:Name="EkranSlot"/>
+  </Border>
+</Window>
