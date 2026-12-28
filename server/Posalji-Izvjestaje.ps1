@@ -123,6 +123,8 @@
     1.41.0 (Cer IT 4.4.0): Fiskalizovan DA (acParametri.fiskalizovano; bez kljuca = DA) za Obracun izdatih racuna, Prodaju po artiklu
     (i bez prodaje), Prodaju po korisniku i Prati artikal (dogadjaj Prodaja): broje se samo racuni sa fiskalnim brojem
     (tHE_Move.acFiskPrintNo). Prati artikal: racun fiskalizovan poslije zadnjeg izvjestaja dolazi u sljedecem.
+    1.45.0 (Cer IT 4.13.0): po gradovima - svaki grad u svojoj boji (mejl, PDF, Excel, i grupe u spisku racuna); acParametri.gradBoje = false
+    iskljucuje, gradovi[].boja = izabrana boja. Period od jednog dana je jedan datum.
     1.44.0 (Cer IT 4.12.0): racuni i u istom dokumentu - acParametri.racuni = DOK (Excel: poseban list / listovi, PDF: poseban dio sa svojim
     kolonama), true = poseban Excel kao u 1.43.0; oblik spiska racuniOblik = 164 / BOJE (bez kljuca) / KARTICE / OBICNA. Write-Xlsx: $extra.More;
     Write-CerPdf: $o.Next. Tema tabele i zaglavlje firme vaze i za spisak.
@@ -156,7 +158,7 @@ $ErrorActionPreference = 'Stop'
 $Here    = Split-Path -Parent $MyInvocation.MyCommand.Path
 $PwdFile = Join-Path $Here 'smtp.lozinka'
 $LogFile = Join-Path $Here 'izvjestaji.log'
-$Version = '1.44.0'
+$Version = '1.45.0'
 $DocOrg = 'IT sektor Podgorica'                         # 1.33.0: potpis u futeru PDF-a (umjesto naziva i verzije skripte)
 
 function Write-FileLog([string]$text) {
@@ -591,6 +593,51 @@ function Set-XlsxLetterhead($parts, $fh) {
         $parts['[Content_Types].xml'] = ([string]$parts['[Content_Types].xml']).Replace('</Types>', '<Default Extension="png" ContentType="image/png"/></Types>')
     }
 }
+# 1.45.0: kolone u boji (gradovi) na listu $sheet: zaglavlje puna boja sa bijelim tekstom, iznosi svijetla nijansa, zadnji red (UKUPNO) jaca i
+# podebljano; svi brojevi u tabeli kao #,##0.00. $hex: boja po koloni ('' = bez boje). Poslije Set-XlsxTblLook (zebra bi prekrila boje).
+function Set-XlsxColHex($parts, [string]$sheet, [string[]]$hex) {
+    $x = [string]$parts[$sheet]; $st = [string]$parts['xl/styles.xml']
+    $m = [regex]::Match($x, '<autoFilter ref="A(\d+):([A-Z]+)(\d+)"/>'); if (-not $m.Success) { return }
+    $h0 = [int]$m.Groups[1].Value; $hN = [int]$m.Groups[3].Value
+    $nm = @{}; for ($c = 0; $c -lt $hex.Count; $c++) { $nm[(Get-XlsxColName $c)] = $c }
+    $nFont = [int]([regex]::Match($st, '<fonts count="(\d+)"').Groups[1].Value); $nFill = [int]([regex]::Match($st, '<fills count="(\d+)"').Groups[1].Value)
+    $cx = [regex]::Match($st, '<cellXfs count="(\d+)">(.*?)</cellXfs>', 'Singleline'); $nXf = [int]$cx.Groups[1].Value
+    $xf = @([regex]::Matches($cx.Groups[2].Value, '<xf [^>]*?/>|<xf [^>]*?[^/]>.*?</xf>', 'Singleline') | ForEach-Object { $_.Value })
+    $fills = New-Object System.Text.StringBuilder; $new = New-Object System.Text.StringBuilder; $ids = @{}; $fid = @{}
+    $fillOf = { param([string]$h) if (-not $fid.ContainsKey($h)) { $fid[$h] = $nFill + $fid.Count; [void]$fills.Append('<fill><patternFill patternType="solid"><fgColor rgb="FF' + $h.TrimStart('#').ToUpperInvariant() + '"/><bgColor indexed="64"/></patternFill></fill>') }; return $fid[$h] }
+    $x = [regex]::Replace($x, '<c r="([A-Z]+)(\d+)"([^>]*)>', { param($q)
+        $r = [int]$q.Groups[2].Value; $cn = $q.Groups[1].Value
+        if ($r -lt $h0 -or $r -gt $hN -or -not $nm.ContainsKey($cn)) { return $q.Value }
+        $c = $nm[$cn]; $h = $hex[$c]; $rest = $q.Groups[3].Value
+        $kind = $(if ($r -eq $h0) { 'H' } elseif ($r -eq $hN) { 'U' } else { 'R' })
+        if ($h.StartsWith('H')) { $h = $(if ($kind -eq 'H') { $h.Substring(1) } else { '' }) }
+        $ms = [regex]::Match($rest, ' s="(\d+)"'); $s = $(if ($ms.Success) { [int]$ms.Groups[1].Value } else { 0 })
+        if ($kind -eq 'H' -and -not $h) { return $q.Value }
+        $key = "$s|$kind|$h"
+        if (-not $ids.ContainsKey($key)) {
+            $t = $xf[$s]
+            if ($h) {
+                $f = & $fillOf $(if ($kind -eq 'H') { $h } elseif ($kind -eq 'U') { Get-TblMix $h '#FFFFFF' 0.82 } else { Get-TblMix $h '#FFFFFF' 0.92 })
+                $t = $t -replace 'fillId="\d+"', ('fillId="' + $f + '"'); if ($t -notmatch 'applyFill') { $t = $t.Replace(' xfId="0"', ' xfId="0" applyFill="1"') }
+            }
+            $fo = $(if ($kind -eq 'H') { $nFont } elseif ($kind -eq 'U') { 1 } else { -1 })
+            if ($fo -ge 0) { $t = $t -replace 'fontId="\d+"', ('fontId="' + $fo + '"'); if ($t -notmatch 'applyFont') { $t = $t.Replace(' xfId="0"', ' xfId="0" applyFont="1"') } }
+            if ($kind -ne 'H') { $t = $t -replace 'numFmtId="\d+"', 'numFmtId="4"'; if ($t -notmatch 'applyNumberFormat') { $t = $t.Replace(' xfId="0"', ' xfId="0" applyNumberFormat="1"') } }
+            $ids[$key] = $nXf + $ids.Count; [void]$new.Append($t)
+        }
+        if ($ms.Success) { $rest = $rest.Replace($ms.Value, ' s="' + $ids[$key] + '"') } elseif ($rest.EndsWith('/')) { $rest = $rest.TrimEnd('/') + ' s="' + $ids[$key] + '"/' } else { $rest += ' s="' + $ids[$key] + '"' }
+        return '<c r="' + $cn + $r + '"' + $rest + '>'
+    })
+    # naizmjenicno sjencenje (dxfId 0) bi prekrilo boje kolona; linije (dxfId 1) ostaju
+    $x = [regex]::Replace($x, '<cfRule type="expression" dxfId="0"[^>]*>.*?</cfRule>', '')
+    $x = [regex]::Replace($x, '<conditionalFormatting sqref="[^"]*"></conditionalFormatting>', '')
+    # sirina: iznosi sa separatorom i dvije decimale moraju stati
+    $x = [regex]::Replace($x, '(<col min="\d+" max="\d+" width=")(\d+)(")', { param($q) $q.Groups[1].Value + [Math]::Max(14, [int]$q.Groups[2].Value) + $q.Groups[3].Value })
+    $st = $st.Replace('</fonts>', '<font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/><family val="2"/></font></fonts>').Replace('</fills>', $fills.ToString() + '</fills>').Replace('</cellXfs>', $new.ToString() + '</cellXfs>')
+    $st = [regex]::Replace($st, '<fonts count="\d+"', '<fonts count="' + ($nFont + 1) + '"'); $st = [regex]::Replace($st, '<fills count="\d+"', '<fills count="' + ($nFill + $fid.Count) + '"')
+    $st = [regex]::Replace($st, '<cellXfs count="\d+"', '<cellXfs count="' + ($nXf + $ids.Count) + '"')
+    $parts['xl/styles.xml'] = $st; $parts[$sheet] = $x
+}
 function Set-XlsxTblLook($parts, $look, [int]$nPal) {
     $hx = { param($c) 'FF' + ([string]$c).TrimStart('#').ToUpperInvariant() }
     $st = [string]$parts['xl/styles.xml']
@@ -719,6 +766,12 @@ function Write-Xlsx([string]$path, [string]$sheetName, [string[]]$headers, $rows
     # vise od 100 grupa na posebnim listovima nije pregledno - tada su grupe u bojama na jednom listu
     $groupsOk = ($null -ne $layout -and @($layout.Groups).Count -gt 0)
     $XlsxPalette = Get-TblGroupPal $TblLook                                     # 4.3.0 / 1.40.0: boje grupa (lokalno; tema ako je izabrano Grupe)
+    if ($null -ne $extra -and $null -ne $extra.Pal -and @($extra.Pal).Count -gt 0) {
+        # 1.45.0: svoja paleta (gradovi) - indeksi stilova u $XS zavise od broja boja: 3 stila po boji, a poslije AkcR jos jedan
+        $pd0 = @($extra.Pal).Count - $XlsxPalette.Count; $xs0 = $XS; $XS = @{}
+        foreach ($k in $xs0.Keys) { $XS[$k] = $xs0[$k] + $(if ($xs0[$k] -gt $xs0.AkcR) { 4 * $pd0 } else { 3 * $pd0 }) }
+        $XlsxPalette = @($extra.Pal)
+    }
     $tabTheme = $(if ($null -ne $TblLook -and $TblLook.Grupe) { 'FF' + ([string]$TblLook.Base).TrimStart('#').ToUpperInvariant() } else { '' })
     $specs = New-Object System.Collections.ArrayList
     if ($groupsOk -and $layout.Sheets -and @($layout.Groups).Count -le 100) {
@@ -1115,6 +1168,7 @@ function Write-Xlsx([string]$path, [string]$sheetName, [string[]]$headers, $rows
 
     if ($null -ne $FirmHead) { Set-XlsxLetterhead $parts $FirmHead }                     # 3.74.0 / 1.38.0: zaglavlje firme
     if ($null -ne $TblLook) { Set-XlsxTblLook $parts $TblLook $XlsxPalette.Count }          # 3.72.0 / 1.37.0: izgled tabele
+    if ($null -ne $extra -and $null -ne $extra.ColHex) { Set-XlsxColHex $parts 'xl/worksheets/sheet1.xml' $extra.ColHex }      # 1.45.0
     $fs = [System.IO.File]::Open($path, [System.IO.FileMode]::Create, [System.IO.FileAccess]::Write)
     try {
         $zip = New-Object System.IO.Compression.ZipArchive($fs, [System.IO.Compression.ZipArchiveMode]::Create)
@@ -4180,7 +4234,7 @@ function ConvertTo-PdfData([string[]]$heads, $rows, $layout, $pics) {
     if ($null -ne $layout -and @($layout.Groups).Count -gt 0) {
         $gi = 0
         foreach ($g in $layout.Groups) {
-            $bc = $(if ($null -ne $TblLook -and $TblLook.Grupe) { [string]$TblLook.Base } else { '#' + $ChartColors[$gi % $ChartColors.Count] })      # 1.40.0: tema i za grupe
+            $bc = $(if ($g.Hex) { [string]$g.Hex } elseif ($null -ne $TblLook -and $TblLook.Grupe) { [string]$TblLook.Base } else { '#' + $ChartColors[$gi % $ChartColors.Count] })      # 1.40.0: tema i za grupe
             [void]$src.Add(@{ Band = $(if ($g.Title) { [string]$g.Title } else { [string]$g.Key }); Color = $bc })
             foreach ($x in $g.Rows) { [void]$src.Add(@{ Vals = $x }) }
             $gi++
@@ -4248,7 +4302,7 @@ function Write-ReportOut([string]$file, [string]$sheet, [string[]]$heads, $rows,
     $of = Get-OutFormat $prm
     # 1.31.0: analitika se racuna i za kartice u mejlu; u prilogu (list Excela, prva strana PDF-a) samo kad je izabrana
     $anaOn = ($null -ne $extra -and $null -ne $extra.Analytics -and ($null -eq $prm -or $prm.Analitika))
-    if ($null -ne $extra -and $null -ne $extra.Analytics -and -not $anaOn) { $extra = @{ Summary = $extra.Summary; Analytics = $null; Profit = $extra.Profit; More = $extra.More } }
+    if ($null -ne $extra -and $null -ne $extra.Analytics -and -not $anaOn) { $extra = @{ Summary = $extra.Summary; Analytics = $null; Profit = $extra.Profit; More = $extra.More; Pal = $extra.Pal; ColHex = $extra.ColHex } }
     # 1.32.0: zarada (RUC) u prilogu - Excel: istaknuti redovi ispod tabele, PDF: traka ispod naslova; izgled kartica za PDF Analitiku
     $look = Get-AnaLook $prm
     if ($null -ne $extra -and $null -ne $extra.Profit) { $extra.Foot = Get-ProfitFoot $extra.Profit }
@@ -4286,6 +4340,9 @@ function Write-ReportOut([string]$file, [string]$sheet, [string[]]$heads, $rows,
         if ($null -ne $extra -and $null -ne $extra.More) {                                # 1.44.0: racuni u istom PDF-u
             $m1 = @($extra.More)[0]; $pd2 = ConvertTo-PdfData $m1.Heads $m1.Rows $m1.Layout $null
             $po.Next = @{ Cols = $pd2.Cols; Rows = $pd2.Rows; Title = [string]$m1.Title }
+        }
+        if ($null -ne $extra -and $null -ne $extra.ColHex) {                              # 1.45.0: kolona u boji grada
+            for ($c = 0; $c -lt [Math]::Min($pd.Cols.Count, $extra.ColHex.Count); $c++) { if ($extra.ColHex[$c]) { $pd.Cols[$c].Hex = $extra.ColHex[$c] } }
         }
         $np = Write-CerPdf $pf $pd.Cols $pd.Rows $po
         Write-FileLog "PDF $([IO.Path]::GetFileName($pf)): $(@($pd.Rows).Count) redova, $np strana, $([Math]::Round((Get-Item -LiteralPath $pf).Length / 1KB)) KB, $([Math]::Round($swp.Elapsed.TotalSeconds, 1)) s."
@@ -5010,20 +5067,23 @@ function Get-ObrCols($p) {
 # ---------- 1.42.0 (Cer IT 4.10.0): izgled GRADOVI - prodaja po gradovima ----------
 # acParametri: izgled = GRADOVI, gradovi = [{ naziv; objekti: [...] }] (redoslijed kolona), gradIznos = SaPDV (bez kljuca) / BezPDV,
 # gradRed = '' (samo UKUPNO) / dani / vrsta / klas / artikal. Racunaju se samo objekti iz spiska; objekat pripada prvom gradu u kome je.
+# 1.45.0: boje gradova (ista lista je u Cer IT-u, $RepGradColors) - bijeli tekst je citljiv na svakoj
+$GradColors = @('#2563EB', '#C2410C', '#15803D', '#7C3AED', '#0E7490', '#BE185D', '#A16207', '#78350F', '#B91C1C', '#4D7C0F', '#4338CA', '#86198F')
 $GradRows = @{ 'dani' = 'Datum'; 'vrsta' = 'Vrsta dokumenta'; 'klas' = 'Klasifikacija'; 'artikal' = 'Artikal' }
 function Get-ObrGrad($p) {
     if ($null -eq $p -or [string]$p.izgled -ne 'GRADOVI') { return $null }
-    $g = New-Object System.Collections.ArrayList; $map = @{}
+    $g = New-Object System.Collections.ArrayList; $map = @{}; $cl = New-Object System.Collections.ArrayList
     foreach ($x in @($p.gradovi)) {
         if ($null -eq $x) { continue }
         $n = ([string]$x.naziv).Trim(); if (-not $n) { continue }
         $i = $g.Add($n)
+        [void]$cl.Add($(if ([string]$x.boja -match '^#[0-9A-Fa-f]{6}$') { ([string]$x.boja).ToUpperInvariant() } else { $GradColors[$i % $GradColors.Count] }))
         foreach ($o in @($x.objekti)) { $k = ([string]$o).Trim().ToUpperInvariant(); if ($k -and -not $map.ContainsKey($k)) { $map[$k] = $i } }
     }
     if ($g.Count -eq 0 -or $map.Count -eq 0) { throw 'Izvještaj po gradovima nema nijedan grad sa objektima - otvori pravilo u Cer IT-u i upiši gradove.' }
     $red = [string]$p.gradRed; if (-not $GradRows.ContainsKey($red)) { $red = '' }
     $bez = ([string]$p.gradIznos -eq 'BezPDV')
-    return @{ Names = [string[]]$g.ToArray(); Map = $map; Objekti = [string[]]@($map.Keys); Red = $red; Bez = $bez; Lbl = $(if ($bez) { 'Bez PDV' } else { 'Sa PDV' }) }
+    return @{ Colors = $(if ($null -ne $p.gradBoje -and -not [bool]$p.gradBoje) { $null } else { , ([string[]]$cl.ToArray()) }); Names = [string[]]$g.ToArray(); Map = $map; Objekti = [string[]]@($map.Keys); Red = $red; Bez = $bez; Lbl = $(if ($bez) { 'Bez PDV' } else { 'Sa PDV' }) }
 }
 # upit: isti #b kao detaljni obracun (isti kriterijumi), a umjesto stavki zbir po redu i objektu; ostali zbirovi (ukupno, sumarno, analitika) isti
 function Get-ObrGradSql($gr) {
@@ -5083,10 +5143,10 @@ function New-ObrGradDocs($gr, $dt, [string]$obl = 'BOJE') {
     }
     $sum = { param($l, $c, $b, $s) , [object[]]@($l, '', '', '', '', '', $c, (& $r2 $b), (& $r2 ($s - $b)), (& $r2 $s)) }
     $groups = New-Object System.Collections.ArrayList
-    for ($i = 0; $i -lt $n; $i++) { if ($g[$i].Rows.Count) { [void]$groups.Add(@{ Key = $gr.Names[$i]; Rows = $g[$i].Rows; Sub = (& $sum '' $g[$i].St $g[$i].B $g[$i].S) }) } }
+    for ($i = 0; $i -lt $n; $i++) { if ($g[$i].Rows.Count) { [void]$groups.Add(@{ Key = $gr.Names[$i]; Hex = $(if ($null -ne $gr.Colors) { $gr.Colors[$i] } else { '' }); Rows = $g[$i].Rows; Sub = (& $sum '' $g[$i].St $g[$i].B $g[$i].S) }) } }
     $heads = [string[]]@('Broj', 'Datum', 'Vrsta', 'Naziv vrste', 'Objekat', 'Kupac', 'Stavki', 'Bez PDV', 'PDV', 'Sa PDV')
     $tot = & $sum 'UKUPNO' $st $tb $ts
-    $res = @{ Heads = $heads; Rows = $null; Layout = $null; Count = $cnt; Sheet = 'Računi'; Title = "Računi ($cnt)" }
+    $res = @{ Heads = $heads; Rows = $null; Layout = $null; Count = $cnt; Pal = $null; Sheet = 'Računi'; Title = "Računi ($cnt)" }
     if ($obl -eq 'OBICNA') {
         $res.Heads = [string[]](@('Grad') + $heads); $res.Rows = New-Object System.Collections.ArrayList
         foreach ($q in $groups) { foreach ($x in $q.Rows) { [void]$res.Rows.Add([object[]](@($q.Key) + $x)) } }
@@ -5104,6 +5164,11 @@ function New-ObrGradDocs($gr, $dt, [string]$obl = 'BOJE') {
         $res.Layout = New-GroupedLayout $(if ($obl -eq 'KARTICE') { 'KARTICE' } else { 'GRUPE' }) 'Grad' $groups $tot
         if ($obl -ne 'KARTICE') { foreach ($q in $res.Layout.Groups) { if ($q.Key -ne 'UKUPNO') { $q.Rows[$q.Rows.Count - 1][0] = "UKUPNO $($q.Key)"; $q.Title = "Grad: $($q.Key)  ·  računa: $($q.Rows.Count - 1)" } else { $q.Title = 'UKUPNO (svi gradovi)' } } }
     }
+    if ($null -ne $res.Layout -and $null -ne $gr.Colors) {                       # 1.45.0: grupa u boji svog grada (paleta za Excel, traka u PDF-u)
+        $k = 0; foreach ($q in $groups) { $res.Layout.Groups[$k].Hex = $q.Hex; $k++ }
+        $res.Layout.Groups[$k].Hex = '#64748B'
+        $res.Pal = @($res.Layout.Groups | ForEach-Object { , @(('FF' + (Get-TblMix $_.Hex '#FFFFFF' 0.9).TrimStart('#').ToUpperInvariant()), ('FF' + (Get-TblMix $_.Hex '#FFFFFF' 0.62).TrimStart('#').ToUpperInvariant())) })
+    }
     return $res
 }
 # tabela u tekstu mejla (do 40 redova + UKUPNO)
@@ -5111,8 +5176,16 @@ function Get-ObrGradHtml($gt, $gr) {
     $en = [Globalization.CultureInfo]::GetCultureInfo('en-US'); $max = 40
     $td = 'border:1px solid #D9D9D9;padding:6px 9px;white-space:nowrap'
     $sb = New-Object System.Text.StringBuilder
+    # 1.45.0: boja grada - zaglavlje puna boja, iznosi svijetla nijansa; ostale kolone kao zaglavlje teme
+    $nc = $gt.Heads.Count; $hb = New-Object 'string[]' $nc; $hf = New-Object 'string[]' $nc; $cb = New-Object 'string[]' $nc; $cs = New-Object 'string[]' $nc
+    $nb = '#E4E4E4'; $nf = '#222222'
+    if ($null -ne $gr.Colors) { $nb = '#334155'; $nf = '#FFFFFF'; if ($null -ne $TblLook -and $TblLook.HeadBg) { $nb = [string]$TblLook.HeadBg; $nf = [string]$TblLook.HeadFg } }
+    for ($c = 0; $c -lt $nc; $c++) {
+        $hb[$c] = $nb; $hf[$c] = $nf; $cb[$c] = ''; $cs[$c] = '#F4F4F4'
+        if ($null -ne $gr.Colors -and $c -gt 0 -and $c -lt $nc - 1) { $x = $gr.Colors[$c - 1]; $hb[$c] = $x; $hf[$c] = '#FFFFFF'; $cb[$c] = Get-TblMix $x '#FFFFFF' 0.93; $cs[$c] = Get-TblMix $x '#FFFFFF' 0.86 }
+    }
     [void]$sb.Append('<div style="overflow-x:auto"><table style="border-collapse:collapse;font-size:13px;margin-top:12px"><tr>')
-    for ($c = 0; $c -lt $gt.Heads.Count; $c++) { [void]$sb.Append("<th bgcolor=""#E4E4E4"" style=""$td;background:#E4E4E4;color:#222;text-align:$(if ($c) { 'right' } else { 'left' })"">$(Format-Html $gt.Heads[$c])</th>") }
+    for ($c = 0; $c -lt $gt.Heads.Count; $c++) { [void]$sb.Append("<th bgcolor=""$($hb[$c])"" style=""$td;background:$($hb[$c]);color:$($hf[$c]);text-align:$(if ($c) { 'right' } else { 'left' })"">$(Format-Html $gt.Heads[$c])</th>") }
     [void]$sb.Append('</tr>')
     $n = $gt.Rows.Count - 1
     for ($i = 0; $i -le $n; $i++) {
@@ -5122,8 +5195,8 @@ function Get-ObrGradHtml($gt, $gr) {
         for ($c = 0; $c -lt $r.Count; $c++) {
             $v = $(if ($c) { ([decimal]$r[$c]).ToString('N2', $en) } else { Format-Html ([string]$r[$c]) })
             $w = $(if ($b -or $c -eq $r.Count - 1) { ';font-weight:bold' } else { '' })
-            $bg = $(if ($b) { ' bgcolor="#F4F4F4"' } else { '' })
-            [void]$sb.Append("<td$bg style=""$td;text-align:$(if ($c) { 'right' } else { 'left' })$w$(if ($b) { ';background:#F4F4F4;color:#222' })"">$v</td>")
+            $bc = $(if ($b) { $cs[$c] } else { $cb[$c] }); $bg = $(if ($bc) { " bgcolor=""$bc""" } else { '' })
+            [void]$sb.Append("<td$bg style=""$td;text-align:$(if ($c) { 'right' } else { 'left' })$w$(if ($bc) { ";background:$bc;color:#222" })"">$v</td>")
         }
         [void]$sb.Append('</tr>')
     }
@@ -5147,13 +5220,14 @@ function Invoke-ObrGradReport($set, $rule, [string[]]$to, [string]$folder, $prm,
     if ($null -ne $racuni) {                                                         # 1.43.0 / 1.44.0: spisak racuna
         $obl = [string]$prm.Raw.racuniOblik; if (@('164', 'BOJE', 'KARTICE', 'OBICNA') -notcontains $obl) { $obl = 'BOJE' }
         $gd = New-ObrGradDocs $gr $racuni $obl
-        $gdIn = ([string]$prm.Raw.racuni -eq 'DOK'); if ($gdIn) { $extra.More = @($gd) }
+        $gdIn = ([string]$prm.Raw.racuni -eq 'DOK'); if ($gdIn) { $extra.More = @($gd); $extra.Pal = $gd.Pal }
     }
+    if ($null -ne $gr.Colors) { $nh = $(if ($null -eq $TblLook) { 'H#334155' } else { '' }); $extra.ColHex = [string[]](@($nh) + $gr.Colors + @($nh)) }      # 1.45.0: boje kolona u Excelu i PDF-u ('H#...' = samo zaglavlje)
     $out = Write-ReportOut $rf.File 'Po gradovima' $gt.Heads $gt.Rows $null $extra $null $prm @{ Title = "$tip - $naziv"; Sub = "Prodaja po gradovima, $($gr.Lbl.ToLower().Replace('pdv', 'PDV'))  ·  period: $perText" }
     if ($gdIn) { $out.Kinds += ", računa $($gd.Count)"; $out.Note += ' Svi računi iz zbira su u istom dokumentu, poslije tabele po gradovima.' }
     elseif ($null -ne $gd) {                                                         # 1.43.0: poseban prilog - uvijek Excel
         $df = Join-Path ([IO.Path]::GetDirectoryName($rf.File)) ([IO.Path]::GetFileNameWithoutExtension($rf.File) + '_racuni.xlsx')
-        Write-Xlsx $df 'Računi' $gd.Heads $gd.Rows $gd.Layout
+        Write-Xlsx $df 'Računi' $gd.Heads $gd.Rows $gd.Layout @{ Pal = $gd.Pal }
         $out.More = @(@($out.More) + $df); $out.Files = @(@($out.Files) + $df)
         $out.Kinds += " + spisak računa ($($gd.Count))"; $out.Note += ' Svi računi iz zbira su u prilogu _racuni.xlsx.'
     }
@@ -5219,7 +5293,8 @@ function Invoke-ObracunReport($conn, $set, $rule, [string[]]$to, [string]$folder
     $sets = @{}
     for ($i = 0; $i -lt $need.Count; $i++) { $sets[$need[$i]] = $ds.Tables[2 + $i] }
     if ($null -ne $gr) {
-        $pt = "$($PeriodNames[$prm.Period]) ($($per[0].ToString('dd.MM.yyyy')) - $($per[1].AddDays(-1).ToString('dd.MM.yyyy')))"
+        $d1 = $per[0].ToString('dd.MM.yyyy'); $d2 = $per[1].AddDays(-1).ToString('dd.MM.yyyy'); $pt = $(if ($d1 -eq $d2) { $d1 } else { "$d1 - $d2" })
+        $pn = [string]$PeriodNames[$prm.Period]; if ($pn -and $pn -ne 'period') { $pt = "$pn ($pt)" }      # 1.45.0: bez "period (...)", jedan dan = jedan datum
         $gRac = $null; if ($gDocs) { $gRac = $ds.Tables[$ds.Tables.Count - 1] }
         return Invoke-ObrGradReport $set $rule $to $folder $prm $gr $ds $sets $pt $vrste $now $gRac
     }
@@ -5417,7 +5492,7 @@ using System.Text.RegularExpressions;
 // Cer IT 3.63.0: isti fajl u aplikaciji - resursi\CerPdf.cs - za Posalji na e-mail; 1.31.0 / 3.64.0: strana Analitika).
 // Kolona: Head, Align (L / R / C), Pic (slika artikla), Wrap (dug tekst se lomi). Red: Band + Color (traka grupe) ili Cells
 // (kod slike: kljuc slike), Bold i Colors po celiji.
-public sealed class CerPdfCol { public string Head; public string Align; public bool Pic; public bool Wrap; }
+public sealed class CerPdfCol { public string Head; public string Align; public bool Pic; public bool Wrap; public string Hex; }
 public sealed class CerPdfRow { public string Band; public string Color; public string[] Cells; public bool[] Bold; public string[] Colors; }
 public sealed class CerPdfOpt {
     public string Title; public string Sub; public string Firm; public string Right; public string Footer; public string Accent; public string Created;
@@ -5791,6 +5866,8 @@ public static class CerPdf {
             double yy = st.Y;
             string hbg = o.HeadBg == null ? "#EEF1F4" : o.HeadBg;
             if (hbg.Length > 0) { sbp.Append(Rgb(hbg)).Append(" rg ").Append(F(mg)).Append(' ').Append(F(ph - yy - hdrH)).Append(' ').Append(F(avail)).Append(' ').Append(F(hdrH)).Append(" re f\n"); }
+            // 1.45.0: kolona sa svojom bojom (grad) - zaglavlje puna boja, bijeli tekst
+            for (int c = 0; c < n; c++) { if (Has(cols[c].Hex)) { sbp.Append(Rgb(cols[c].Hex.TrimStart('H'))).Append(" rg ").Append(F(xs[c])).Append(' ').Append(F(ph - yy - hdrH)).Append(' ').Append(F(wid[c])).Append(' ').Append(F(hdrH)).Append(" re f\n"); } }
             if (o.HeadBox) {
                 sbp.Append(Rgb(Has(o.HeadLine) ? o.HeadLine : "#C9D0D6")).Append(" RG 0.7 w ");
                 for (int c = 0; c <= n; c++) { sbp.Append(F(xs[c])).Append(' ').Append(F(ph - yy)).Append(" m ").Append(F(xs[c])).Append(' ').Append(F(ph - yy - hdrH)).Append(" l "); }
@@ -5810,7 +5887,7 @@ public static class CerPdf {
                     double tx = string.Equals(al, "R", StringComparison.OrdinalIgnoreCase) ? xs[c + 1] - pad - tw
                               : (string.Equals(al, "C", StringComparison.OrdinalIgnoreCase) || cols[c].Pic) ? xs[c] + (wid[c] - tw) / 2 : xs[c] + pad;
                     double bs = yy + pad + (hRows - ln.Length) * lh + li * lh + fs * 0.9;
-                    sbp.Append("BT /F2 ").Append(F(fs)).Append(" Tf ").Append(Rgb(Has(o.HeadFg) ? o.HeadFg : "#2B3138")).Append(" rg 1 0 0 1 ").Append(F(tx)).Append(' ').Append(F(ph - bs)).Append(" Tm (").Append(PdfStr(t)).Append(") Tj ET\n");
+                    sbp.Append("BT /F2 ").Append(F(fs)).Append(" Tf ").Append(Rgb(Has(cols[c].Hex) ? "#FFFFFF" : Has(o.HeadFg) ? o.HeadFg : "#2B3138")).Append(" rg 1 0 0 1 ").Append(F(tx)).Append(' ').Append(F(ph - bs)).Append(" Tm (").Append(PdfStr(t)).Append(") Tj ET\n");
                     li++;
                 }
             }
@@ -5887,6 +5964,9 @@ public static class CerPdf {
             string zbg = o.ZebraBg == null ? "#F7F9FA" : o.ZebraBg;
             if (st.Zebra % 2 == 1 && zbg.Length > 0) { sb.Append(Rgb(zbg)).Append(" rg ").Append(F(mg)).Append(' ').Append(F(ph - yy - rh)).Append(' ').Append(F(avail)).Append(' ').Append(F(rh)).Append(" re f\n"); }
             st.Zebra++;
+            for (int c = 0; c < n; c++) {
+                if (Has(cols[c].Hex) && cols[c].Hex[0] != 'H') { sb.Append(Tint(cols[c].Hex, r.Bold != null && c < r.Bold.Length && r.Bold[c] ? 0.15 : 0.07)).Append(" rg ").Append(F(xs[c])).Append(' ').Append(F(ph - yy - rh)).Append(' ').Append(F(wid[c])).Append(' ').Append(F(rh)).Append(" re f\n"); }
+            }
             for (int c = 0; c < n; c++) {
                 if (cols[c].Pic) {
                     string k = Cell(r, c);
@@ -6650,7 +6730,7 @@ function Write-CerPdf([string]$path, $cols, $rows, $o) {
         $cl = New-Object 'System.Collections.Generic.List[CerPdfCol]'
         foreach ($c in @($cc)) {
             $x = New-Object CerPdfCol
-            $x.Head = [string]$c.Head; $x.Align = [string]$c.Align; $x.Pic = [bool]$c.Pic; $x.Wrap = [bool]$c.Wrap
+            $x.Head = [string]$c.Head; $x.Align = [string]$c.Align; $x.Pic = [bool]$c.Pic; $x.Wrap = [bool]$c.Wrap; $x.Hex = [string]$c.Hex
             $cl.Add($x)
         }
         return , $cl }

@@ -566,12 +566,20 @@ function Show-ORepPdfPreview($panel, $spec, [string]$accent, [bool]$land, [strin
         }
         if ($null -ne $lk -and $lk.Linije -eq 'MREZA') { for ($i = 1; $i -lt $n; $i++) { $vl = New-Object System.Windows.Shapes.Rectangle; $vl.Width = 1; $vl.HorizontalAlignment = 'Left'; $vl.Fill = (& $br $lk.Grid); [System.Windows.Controls.Grid]::SetColumn($vl, $i); [void]$g.Children.Add($vl) } }
         $cells = @($vals)
+        if ($null -ne $spec.ColHex -and $cells.Count -eq $n) {                        # 4.13.0: kolona u svojoj boji (gradovi)
+            for ($i = 0; $i -lt $n; $i++) {
+                $ch = [string]$spec.ColHex[$i]; if (-not $ch) { continue }
+                $rc = New-Object System.Windows.Shapes.Rectangle
+                $rc.Fill = $(if ($kind -eq 'H') { & $br $ch } else { & $tint $ch $(if ($kind -eq 'S') { 0.15 } else { 0.07 }) }); [System.Windows.Controls.Grid]::SetColumn($rc, $i); [void]$g.Children.Add($rc)
+            }
+        }
         for ($i = 0; $i -lt [Math]::Min($cells.Count, $n); $i++) {
             $t = New-Object System.Windows.Controls.TextBlock
             $t.Text = [string]$cells[$i]; $t.FontSize = 9.5; $t.VerticalAlignment = 'Center'; $t.TextTrimming = 'CharacterEllipsis'
             $t.Margin = New-Object System.Windows.Thickness(4, 0, 4, 0)
             $t.Foreground = (& $br $(if ($kind -eq 'H') { $(if ($null -ne $lk) { $lk.HeadFg } else { '#2B3138' }) } else { '#1F2328' }))
             if ($kind -ne 'R') { $t.FontWeight = 'SemiBold' }
+            if ($kind -eq 'H' -and $null -ne $spec.ColHex -and $spec.ColHex[$i]) { $t.Foreground = (& $br '#FFFFFF') }
             if ($kind -ne 'H' -and $i -gt 0 -and $t.Text -match $numRx) { $t.TextAlignment = 'Right' }
             [System.Windows.Controls.Grid]::SetColumn($t, $i); [void]$g.Children.Add($t)
         }
@@ -585,7 +593,7 @@ function Show-ORepPdfPreview($panel, $spec, [string]$accent, [bool]$land, [strin
         for ($k = 0; $k -lt [Math]::Min(3, $groups.Count); $k++) {
             $grp = $groups[$k]
             $gt = $(if ($grp.Title) { [string]$grp.Title } else { [string]$grp.Name })
-            & $row $gt 'B' $(if ($mode -eq 'BANDS') { $accent } elseif ($null -ne $lk -and $lk.Grupe) { $lk.Base } else { $RepPdfBands[$k % $RepPdfBands.Count] })
+            & $row $gt 'B' $(if ($grp.Hex) { $grp.Hex } elseif ($mode -eq 'BANDS') { $accent } elseif ($null -ne $lk -and $lk.Grupe) { $lk.Base } else { $RepPdfBands[$k % $RepPdfBands.Count] })
             foreach ($rw in @($grp.Rows)) { & $row $rw 'R' '' }
             if ($null -ne $grp.Sub) { & $row $grp.Sub 'S' '' }
         }
@@ -1095,7 +1103,7 @@ function Update-ORepInfo {
     }
 }
 # verzija serverske skripte koja ide uz ovu verziju Cer IT-a (server\Posalji-Izvjestaje.ps1)
-$RepSrvBundled = [version]'1.44.0'
+$RepSrvBundled = [version]'1.45.0'
 
 # Pokreni job odmah (da se zahtjev ne ceka do sljedeceg kruga). $false + poruka ako ne moze.
 function Start-ORepJob($conn) {
@@ -1241,7 +1249,7 @@ function Show-ORepRule($row, [string]$newType = 'ZALIHE') {   # $row = DataRowVi
                      'RuObjPanel', 'RuObjNote', 'RuAnaHint', 'RuObrAna', 'RuObrSum', 'RuObrSumDims', 'RuZAna',
                      'RuArtCard', 'RuSqlCard', 'RuSql', 'RuSqlRun', 'RuSqlTpl', 'RuSqlInfo', 'RuSqlResTitle', 'RuSqlGrid', 'RuType', 'RuTypeHint', 'RuFiskBox', 'RuFisk', 'RuFiskInfo', 'RuSqlPeriod',
                      'RuSLayCard', 'RuSLayLayout', 'RuSLayGroupLbl', 'RuSLayGroup', 'RuSLayHint', 'RuSLayPreview', 'RuOLayCard', 'RuOLayLayout', 'RuOLayHint', 'RuOLayPreview',
-                     'RuOGradCard', 'RuOGradAdd', 'RuOGradDef', 'RuOGradVal', 'RuOGradRow', 'RuOGradRows', 'RuOGradHint', 'RuOGradPan', 'RuOGradDocs', 'RuOGradDocBox', 'RuOGradDocLay', 'RuOGradDocPrev', 'RuDocs', 'RuObrObjGrad',
+                     'RuOGradCard', 'RuOGradAdd', 'RuOGradDef', 'RuOGradVal', 'RuOGradRow', 'RuOGradRows', 'RuOGradHint', 'RuOGradPan', 'RuOGradClr', 'RuOGradDocs', 'RuOGradDocBox', 'RuOGradDocLay', 'RuOGradDocPrev', 'RuDocs', 'RuObrObjGrad',
                      'RuSqlDates', 'TxtFromRuSql', 'TxtToRuSql', 'RuSqlPeriodInfo', 'RuSqlLayout', 'RuSqlGroup', 'RuSqlVal', 'RuSqlTot', 'RuSqlAna', 'RuSqlSum',
                      'RuWatchCard', 'RuWCountBadge', 'RuWCount', 'RuWSearch', 'RuWFind', 'RuWListInfo', 'RuWRemove', 'RuWClear', 'RuWGrid', 'RuWEmpty', 'RuWKlas', 'RuWAkt', 'RuWWeb',
                      'RuWKlasHint', 'RuWObjHost', 'RuWEvAll', 'RuWEvNone', 'RuWEvents', 'RuWZalOpts', 'RuWZalObj', 'RuWZalSum', 'RuWZalGrOn', 'RuWZalGr', 'RuWCijOpts',
@@ -1737,6 +1745,9 @@ $RepObrLayouts = @(
 $RepGradNeed = [version]'1.42.0'
 $RepGradDocsNeed = [version]'1.43.0'                                         # spisak racuna uz mejl (acParametri.racuni = true)
 $RepGradDocNeed = [version]'1.44.0'                                          # 4.12.0: u istom dokumentu (racuni = DOK) i oblik spiska (racuniOblik)
+$RepGradClrNeed = [version]'1.45.0'                                          # 4.13.0: boje gradova (gradBoje, gradovi[].boja)
+$RepGradColors = @('#2563EB', '#C2410C', '#15803D', '#7C3AED', '#0E7490', '#BE185D', '#A16207', '#78350F', '#B91C1C', '#4D7C0F', '#4338CA', '#86198F')      # kao $GradColors na serveru
+function Get-ORepGradColor($r, $g) { if ($g.C) { return [string]$g.C }; return $RepGradColors[[Math]::Max(0, $r.Grad.IndexOf($g)) % $RepGradColors.Count] }
 $RepGradDocWhere = @(@{ Key = ''; Label = 'Bez spiska' }, @{ Key = 'DOK'; Label = 'U istom dokumentu (Excel i PDF)' }, @{ Key = 'PRILOG'; Label = 'Kao poseban Excel uz mejl' })
 $RepGradDocLays = @(@{ Key = '164'; Label = 'Kao Pantheonov ispis 164 (naslov, UKUPNO)' }, @{ Key = 'BOJE'; Label = 'Grupe u bojama (grad = boja)' },
                     @{ Key = 'KARTICE'; Label = 'Kartice (svaki grad na svom listu)' }, @{ Key = 'OBICNA'; Label = 'Obična tabela (kolona Grad, UKUPNO na kraju)' })
@@ -1772,7 +1783,8 @@ function Update-ORepGradDocPrev($r) {
         'KARTICE' { $spec.Mode = 'KARTICE'; $spec.SumTab = 'Računi Ukupno'; $spec.Groups = @(@{ Name = "Računi $($gn[0])"; Rows = $a; Sub = (& $s1 'UKUPNO') }, @{ Name = "Računi $($gn[1])"; Rows = $b; Sub = $null }) }
         default {
             $spec.Mode = $(if ($_ -eq 'BOJE') { 'GRUPE' } else { 'BANDS' })
-            $spec.Groups = @(@{ Name = $gn[0]; Title = "Grad: $($gn[0])"; Rows = $a; Sub = (& $s1 "UKUPNO $($gn[0])") }, @{ Name = $gn[1]; Title = "Grad: $($gn[1])"; Rows = $b; Sub = (& $s2 "UKUPNO $($gn[1])") })
+            $hx = @('', ''); if ($spec.Mode -eq 'GRUPE' -and $r.RuOGradClr.IsChecked -eq $true -and $r.Grad.Count -ge 2) { $hx = @((Get-ORepGradColor $r $r.Grad[0]), (Get-ORepGradColor $r $r.Grad[1])) }
+            $spec.Groups = @(@{ Name = $gn[0]; Hex = $hx[0]; Title = "Grad: $($gn[0])"; Rows = $a; Sub = (& $s1 "UKUPNO $($gn[0])") }, @{ Name = $gn[1]; Hex = $hx[1]; Title = "Grad: $($gn[1])"; Rows = $b; Sub = (& $s2 "UKUPNO $($gn[1])") })
         }
     }
     $spec.Note = $(if ($w -eq 'DOK') { 'Primjer podataka, skraćene kolone. Spisak je poslije tabele po gradovima: u Excelu na posebnom listu, u PDF-u ispod nje.' } else { 'Primjer podataka, skraćene kolone. Poseban Excel ..._racuni.xlsx uz isti mejl.' })
@@ -1782,7 +1794,7 @@ function Update-ORepGradDocPrev($r) {
 function New-ORepGradItem([string]$n, $objs) {
     $l = New-Object System.Collections.ArrayList
     foreach ($o in @($objs)) { $o = ([string]$o).Trim(); if ($o) { [void]$l.Add($o) } }
-    return @{ N = $n; O = $l; Open = $false }
+    return @{ N = $n; O = $l; Open = $false; C = '' }
 }
 function Set-ORepGradDefault($r) {
     $r.Grad = New-Object System.Collections.ArrayList
@@ -1790,7 +1802,9 @@ function Set-ORepGradDefault($r) {
 }
 function Initialize-ORepGrad($r, $raw) {
     $r.Grad = New-Object System.Collections.ArrayList
-    if ($null -ne $raw) { foreach ($g in @($raw.gradovi)) { if ($null -ne $g -and ([string]$g.naziv).Trim()) { [void]$r.Grad.Add((New-ORepGradItem ([string]$g.naziv).Trim() $g.objekti)) } } }
+    if ($null -ne $raw) { foreach ($g in @($raw.gradovi)) { if ($null -ne $g -and ([string]$g.naziv).Trim()) { $gi = New-ORepGradItem ([string]$g.naziv).Trim() $g.objekti; if ([string]$g.boja -match '^#[0-9A-Fa-f]{6}$') { $gi.C = ([string]$g.boja).ToUpperInvariant() }; [void]$r.Grad.Add($gi) } } }
+    $r.RuOGradClr.IsChecked = ($null -eq $raw -or $null -eq $raw.gradBoje -or [bool]$raw.gradBoje)      # 4.13.0
+    $r.RuOGradClr.Add_Click({ Update-ORepGradRows $state.RepDlg })
     if ($r.Grad.Count -eq 0) { Set-ORepGradDefault $r }
     # spisak racuna: gdje (racuni = DOK / true) i u kom obliku (4.11.0 bez racuniOblik = grupe u bojama)
     foreach ($x in $RepGradDocWhere) { [void]$r.RuOGradDocs.Items.Add($x.Label) }
@@ -1833,7 +1847,8 @@ function Update-ORepGradRows($r) {
     $ico = $r.Win.FindResource('IconFont')
     foreach ($g in $r.Grad) {
         $gr = New-Object System.Windows.Controls.Grid; $gr.Margin = New-Object System.Windows.Thickness(0, 0, 0, 6)
-        foreach ($cw in @(126, 0, 28, 28, 28)) {
+        $con = ($r.RuOGradClr.IsChecked -eq $true); $gr.Tag = $g
+        foreach ($cw in @($(if ($con) { 150 } else { 126 }), 0, 28, 28, 28)) {
             $cd = New-Object System.Windows.Controls.ColumnDefinition
             $cd.Width = $(if ($cw) { New-Object System.Windows.GridLength($cw) } else { New-Object System.Windows.GridLength(1, [System.Windows.GridUnitType]::Star) })
             [void]$gr.ColumnDefinitions.Add($cd)
@@ -1842,6 +1857,15 @@ function Update-ORepGradRows($r) {
         $tb.Text = $g.N; $tb.Height = 32; $tb.VerticalAlignment = 'Top'; $tb.Tag = $g; $tb.ToolTip = 'Naziv kolone u izvještaju'; $tb.MaxLength = 30
         $tb.Add_TextChanged({ param($s, $e) $s.Tag.N = $s.Text.Trim(); Update-ORepOLayPreview; Update-ORepGradHint $state.RepDlg })
         [void]$gr.Children.Add($tb); $g.Box = $tb
+        if ($con) {                                                              # 4.13.0: boja grada, klik = sljedeca boja
+            $tb.Margin = New-Object System.Windows.Thickness(24, 0, 0, 0)
+            $sw = New-Object System.Windows.Controls.Border
+            $sw.Width = 18; $sw.Height = 18; $sw.CornerRadius = New-Object System.Windows.CornerRadius(5); $sw.HorizontalAlignment = 'Left'; $sw.VerticalAlignment = 'Top'; $sw.Margin = New-Object System.Windows.Thickness(0, 7, 0, 0)
+            $sw.Background = New-Object System.Windows.Media.SolidColorBrush ([System.Windows.Media.ColorConverter]::ConvertFromString((Get-ORepGradColor $r $g)))
+            $sw.Cursor = [System.Windows.Input.Cursors]::Hand; $sw.ToolTip = 'Boja grada - klik: sljedeća boja'; $sw.Tag = $g
+            $sw.Add_MouseLeftButtonUp({ param($s, $e) Step-ORepGradColor $state.RepDlg $s.Tag })
+            [void]$gr.Children.Add($sw)
+        }
         $b = New-Object System.Windows.Controls.Button
         $b.Height = [double]::NaN; $b.MinHeight = 32; $b.Margin = New-Object System.Windows.Thickness(6, 0, 4, 0); $b.Padding = New-Object System.Windows.Thickness(8, 3, 8, 3); $b.HorizontalContentAlignment = 'Left'; $b.Tag = $g
         $t = New-Object System.Windows.Controls.TextBlock; $t.TextWrapping = 'Wrap'; $t.FontSize = 11.5; $b.Content = $t; $g.Txt = $t; $g.Btn = $b
@@ -1882,6 +1906,13 @@ function Update-ORepGradRows($r) {
     }
     Update-ORepGradHint $r
     Update-ORepOLayPreview
+}
+function Step-ORepGradColor($r, $g) {
+    $n = $RepGradColors.Count; $i = [array]::IndexOf($RepGradColors, (Get-ORepGradColor $r $g)); $to = $RepGradColors[($i + 1) % $n]
+    $used = @($r.Grad | Where-Object { $_ -ne $g } | ForEach-Object { Get-ORepGradColor $r $_ })
+    for ($k = 1; $k -lt $n; $k++) { $c = $RepGradColors[($i + $k) % $n]; if ($used -notcontains $c) { $to = $c; break } }      # boja koju nema drugi grad
+    $g.C = $to
+    Update-ORepGradRows $r
 }
 function Set-ORepGradText($g) {
     $g.Txt.Text = $(if ($g.O.Count) { $g.O -join ', ' } else { 'Izaberi objekte...' })
@@ -1954,6 +1985,7 @@ function Update-ORepOLayPreview {
             $first = $(switch ($rk) { 'dani' { 'Datum' } 'vrsta' { 'Vrsta dokumenta' } 'klas' { 'Klasifikacija' } 'artikal' { 'Artikal' } default { $RepGradVals[[Math]::Max(0, $r.RuOGradVal.SelectedIndex)].Label } })
             $spec.Heads = [string[]](@($first) + $gn + @('Ukupno')); $spec.W = @(@(1.3) + @($gn | ForEach-Object { 1.0 }) + @(1.15)); $spec.Sheet = 'Po gradovima'
             $lbl = $(switch ($rk) { 'dani' { @('04.11.2026', '05.11.2026') } 'vrsta' { @('3002 ...', '3121 ...') } 'klas' { @('P01', 'P02') } 'artikal' { @('410221 ...', '410222 ...') } default { @() } })
+            $gcl = $null; if ($r.RuOGradClr.IsChecked -eq $true) { $gcl = @(@('') + @($r.Grad | Select-Object -First 4 | ForEach-Object { Get-ORepGradColor $r $_ }) + @('')) }
             $sum = New-Object 'decimal[]' $gn.Count; $rws = New-Object System.Collections.ArrayList
             for ($a = 0; $a -lt [Math]::Max(1, $lbl.Count); $a++) {
                 $v = @(for ($q = 0; $q -lt $gn.Count; $q++) { [decimal](1250.4 + 731.15 * (($q * 3 + $a) % 5)) })
@@ -1962,9 +1994,11 @@ function Update-ORepOLayPreview {
             }
             $spec.Rows = $rws.ToArray(); $spec.Mode = 'PLAIN'
             $spec.Total = [string[]](@('UKUPNO') + @($sum | ForEach-Object { $_.ToString('N2', $c) }) + @(($sum | Measure-Object -Sum).Sum.ToString('N2', $c)))
+            $spec.ColHex = $gcl
             if ($ga.Count -gt 4) {                                            # pregled je uzak: prva 4 grada, pa ...
                 $ins = { param($v, $z) $q = [Collections.Generic.List[string]]::new([string[]]$v); $q.Insert($q.Count - 1, $z); return , $q.ToArray() }
                 $spec.Heads = & $ins $spec.Heads '…'; $spec.Total = & $ins $spec.Total '…'; $spec.Rows = @($spec.Rows | ForEach-Object { , (& $ins $_ '…') }); $spec.W = @(1.3, 1.0, 1.0, 1.0, 1.0, 0.35, 1.15)
+                if ($null -ne $gcl) { $spec.ColHex = @($gcl[0..4] + @('', '')) }
             }
             $h = 'Svaki grad je kolona sa zbirom svojih objekata; ista tabela je i u tekstu mejla.'
         }
@@ -2407,7 +2441,8 @@ function Get-ORepObrParams {
     if ($ok -contains 'Slika') { $o['slikaPx'] = [Math]::Max(24, [Math]::Min(200, [int](Get-APicSizeFromCombo $r.OCC.PicSize))) }
     if (Test-ORepGrad $r) {                                                         # 4.10.0: objekti su iz gradova, kolone stavki ne vaze
         foreach ($k in @('kolone', 'slikaPx')) { if ($o.Contains($k)) { $o.Remove($k) } }
-        $o['gradovi'] = @($r.Grad | ForEach-Object { [ordered]@{ naziv = $_.N; objekti = [string[]]$_.O.ToArray() } })
+        $o['gradovi'] = @($r.Grad | ForEach-Object { $x = [ordered]@{ naziv = $_.N; objekti = [string[]]$_.O.ToArray() }; if ($_.C) { $x['boja'] = $_.C }; $x })
+        if ($r.RuOGradClr.IsChecked -ne $true) { $o['gradBoje'] = $false }       # 4.13.0
         $o['objekti'] = [string[]]@($r.Grad | ForEach-Object { $_.O } | ForEach-Object { $_ })
         $gv = $RepGradVals[[Math]::Max(0, $r.RuOGradVal.SelectedIndex)].Key; if ($gv) { $o['gradIznos'] = $gv }
         $gw = $RepGradRows[[Math]::Max(0, $r.RuOGradRow.SelectedIndex)].Key; if ($gw) { $o['gradRed'] = $gw }
@@ -4475,6 +4510,9 @@ function Save-ORepRule([switch]$KeepOpen) {      # -KeepOpen: prozor ostaje otvo
             if ($null -ne $state.RepSrvVer -and $state.RepSrvVer -lt $RepGradNeed) {
                 # stara skripta ne zna za gradove i poslala bi detaljni obracun sa svim stavkama
                 Set-Msg $r.RuStatus "Izvještaj po gradovima pravi Posalji-Izvjestaje.ps1 $RepGradNeed (na serveru je $($state.RepSrvVer)). Prvo zamijeni skriptu na serveru - inače bi stigao detaljni obračun." 'err'; return
+            }
+            if ($r.RuOGradClr.IsChecked -eq $true -and $null -ne $state.RepSrvVer -and $state.RepSrvVer -lt $RepGradClrNeed) {
+                Set-Msg $r.RuStatus "Boje gradova pravi Posalji-Izvjestaje.ps1 $RepGradClrNeed - na serveru je $($state.RepSrvVer). Do zamjene skripte tabela stiže bez boja." 'muted' -NoToast
             }
             if ($r.RuOGradDocs.SelectedIndex -gt 0 -and $null -ne $state.RepSrvVer -and $state.RepSrvVer -lt $RepGradDocNeed) {
                 Set-Msg $r.RuStatus ("Spisak računa u ovom obliku pravi Posalji-Izvjestaje.ps1 $RepGradDocNeed - na serveru je $($state.RepSrvVer). Do zamjene skripte stiže " +

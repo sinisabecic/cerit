@@ -2,6 +2,14 @@
 
 Svaka verzija je opisana i u zaglavlju aplikacije (`src/00-Zaglavlje.ps1`). Najnovija je prva.
 
+## 4.13.0
+
+- **Izvještaji → Obračun po gradovima: svaki grad u svojoj boji** - ista boja u mejlu, PDF-u i Excelu (zaglavlje puna boja, iznosi svijetla nijansa), a kod oblika *Grupe u bojama* i *Kartice* i u spisku računa.
+  - Uključeno i za postojeća pravila. Kartica *Gradovi* → *Svaki grad u svojoj boji*; klik na kvadratić ispred grada bira sljedeću slobodnu boju.
+  - Iznosi u Excel tabeli po gradovima imaju separator hiljada i dvije decimale, a red UKUPNO je podebljan.
+- Period u mejlu i naslovu ovog izvještaja: jedan dan se piše kao jedan datum, a za izabrani period više ne piše *period period (...)*.
+- Potrebna skripta na serveru: `Posalji-Izvjestaje.ps1` **1.45.0**.
+
 ## 4.12.0
 
 - **Izvještaji → Obračun po gradovima: spisak računa u istom dokumentu** (kartica *Gradovi* → *Spisak računa*): *Bez spiska*, *U istom dokumentu (Excel i PDF)* ili *Kao poseban Excel uz mejl*.

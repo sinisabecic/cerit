@@ -1634,11 +1634,20 @@ function Show-OXlsxPreview($panel, $spec, $Look = 'AUTO', [int]$Firm = 0) {
         $g = New-Object System.Windows.Controls.Grid
         foreach ($x in $wts) { $cd = New-Object System.Windows.Controls.ColumnDefinition; $cd.Width = New-Object System.Windows.GridLength([double]$x, [System.Windows.GridUnitType]::Star); [void]$g.ColumnDefinitions.Add($cd) }
         if ($span) { $cells = @($span) } elseif ($null -ne $vals) { $cells = @($vals) } else { $cells = @() }      # bez $( ): jedan tekst ostaje niz
+        # 4.13.0: kolona u svojoj boji (gradovi) - zaglavlje puna boja, iznosi svijetla nijansa
+        if ($null -ne $spec.ColHex -and -not $span -and $cells.Count) {
+            for ($i = 0; $i -lt $n; $i++) {
+                $ch = [string]$spec.ColHex[$i]; if (-not $ch) { continue }
+                $rc = New-Object System.Windows.Shapes.Rectangle
+                $rc.Fill = (& $br $(if ($h -eq 20) { $ch } else { Get-TblMix $ch '#FFFFFF' $(if ($bold) { 0.82 } else { 0.92 }) })); [System.Windows.Controls.Grid]::SetColumn($rc, $i); [void]$g.Children.Add($rc)
+            }
+        }
         for ($i = 0; $i -lt [Math]::Min($cells.Count, $n); $i++) {
             $t = New-Object System.Windows.Controls.TextBlock
             $t.Text = [string]$cells[$i]; $t.FontSize = 10.5; $t.VerticalAlignment = 'Center'; $t.TextTrimming = 'CharacterEllipsis'
             $t.Margin = New-Object System.Windows.Thickness(6, 0, 6, 0); $t.Foreground = (& $br $fg)
             if ($bold) { $t.FontWeight = 'SemiBold' }
+            if ($null -ne $spec.ColHex -and $h -eq 20 -and $spec.ColHex[$i]) { $t.Foreground = (& $br '#FFFFFF') }
             if (-not $span -and $i -gt 0 -and $t.Text -match $numRx) { $t.TextAlignment = 'Right' }
             if ($span) { [System.Windows.Controls.Grid]::SetColumnSpan($t, $n) } else { [System.Windows.Controls.Grid]::SetColumn($t, $i) }
             [void]$g.Children.Add($t)
@@ -1659,9 +1668,10 @@ function Show-OXlsxPreview($panel, $spec, $Look = 'AUTO', [int]$Firm = 0) {
         for ($k = 0; $k -lt $groups.Count; $k++) {
             $grp = $groups[$k]
             if ($k -gt 0) { for ($i = 0; $i -lt $gap; $i++) { & $line $null '#FFFFFF' $false 8 '' } }
-            if ($titleRow) { & $line $null (& $pal $k 1) $true 18 ([string]$grp.Title) }
-            foreach ($rw in @($grp.Rows)) { & $line $rw (& $pal $k 0) $false 16 '' }
-            if ($null -ne $grp.Sub) { & $line $grp.Sub (& $pal $k 1) $true 16 '' }
+            $p0 = $(if ($grp.Hex) { Get-TblMix $grp.Hex '#FFFFFF' 0.9 } else { & $pal $k 0 }); $p1 = $(if ($grp.Hex) { Get-TblMix $grp.Hex '#FFFFFF' 0.62 } else { & $pal $k 1 })      # 4.13.0
+            if ($titleRow) { & $line $null $p1 $true 18 ([string]$grp.Title) }
+            foreach ($rw in @($grp.Rows)) { & $line $rw $p0 $false 16 '' }
+            if ($null -ne $grp.Sub) { & $line $grp.Sub $p1 $true 16 '' }
         }
         if ($spec.More) { & $line $null '#FFFFFF' $false 14 '   …' }
         if ($null -ne $spec.Total) { & $line $null '#FFFFFF' $false 8 ''; & $line $spec.Total '#F2F2F2' $true 17 '' }
