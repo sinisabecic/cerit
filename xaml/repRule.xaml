@@ -1069,6 +1069,8 @@
                   </StackPanel>
                 </UniformGrid>
                 <TextBlock Text="Skladišta / objekti (izdavalac dokumenta)" Style="{StaticResource Label}"/>
+                <TextBlock x:Name="RuObrObjGrad" Visibility="Collapsed" Margin="2,4,0,0" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"
+                           Text="Raspored je po gradovima: objekti se biraju u kartici Gradovi, ostali se ne računaju."/>
                 <StackPanel x:Name="RuObrObjHost"/>
               </StackPanel>
             </Border>
@@ -1089,6 +1091,41 @@
                 </Grid>
                 <TextBlock Visibility="Collapsed" x:Name="RuOLayHint" Margin="2,6,0,0" FontSize="11" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"/>
                 <StackPanel x:Name="RuOLayPreview"/>
+              </StackPanel>
+            </Border>
+            <!-- 4.10.0: raspored Po gradovima - grad = kolona = zbir svojih objekata (redove pravi Update-ORepGradRows) -->
+            <Border x:Name="RuOGradCard" Style="{StaticResource RuCard}" Visibility="Collapsed">
+              <StackPanel>
+                <Grid Margin="0,0,0,8">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                  </Grid.ColumnDefinitions>
+                  <TextBlock Text="Gradovi" Style="{StaticResource RuCardTitle}" Margin="0"/>
+                  <StackPanel Grid.Column="1" Orientation="Horizontal">
+                    <Button x:Name="RuOGradAdd" Height="26" MinHeight="26" Padding="10,0" Margin="0,0,6,0" FontSize="12" Content="Dodaj grad"/>
+                    <Button x:Name="RuOGradDef" Height="26" MinHeight="26" Padding="10,0" FontSize="12" Content="Podrazumijevani" ToolTip="Vrati početni spisak gradova i objekata"/>
+                  </StackPanel>
+                </Grid>
+                <Grid Margin="0,0,0,10">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="10"/>
+                    <ColumnDefinition Width="*"/>
+                  </Grid.ColumnDefinitions>
+                  <StackPanel>
+                    <TextBlock Text="Iznos" Style="{StaticResource Label}"/>
+                    <ComboBox x:Name="RuOGradVal" Height="34"/>
+                  </StackPanel>
+                  <StackPanel Grid.Column="2">
+                    <TextBlock Text="Redovi" Style="{StaticResource Label}"/>
+                    <ComboBox x:Name="RuOGradRow" Height="34"/>
+                  </StackPanel>
+                </Grid>
+                <StackPanel x:Name="RuOGradRows"/>
+                <TextBlock x:Name="RuOGradHint" Margin="2,6,0,0" FontSize="11.5" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"/>
+                <Button x:Name="RuOGradPan" Margin="0,8,0,0" Height="28" MinHeight="28" Padding="10,0" FontSize="12" HorizontalAlignment="Left" Content="Vrste kao u Pantheonovom ispisu"
+                        ToolTip="Označi vrste dokumenata i vrste idenata sa Pantheonovog ispisa Obračun izdatih računa, sumarno po identu (dnevna prodaja po PJ)"/>
               </StackPanel>
             </Border>
             <!-- 3.62.0: kolone u dokumentu - kao Prati artikal -->

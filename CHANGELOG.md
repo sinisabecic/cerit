@@ -2,6 +2,17 @@
 
 Svaka verzija je opisana i u zaglavlju aplikacije (`src/00-Zaglavlje.ps1`). Najnovija je prva.
 
+## 4.10.0
+
+- **Izvještaji → Obračun izdatih računa: raspored *Po gradovima*** (kartica *Dokument u prilogu* → *Raspored redova*), kao Pantheonov ispis *dnevna prodaja po PJ*.
+  - Svaki grad je kolona sa zbirom svojih objekata, zadnja kolona je *Ukupno*. Računaju se samo objekti iz spiska.
+  - Kartica **Gradovi**: naziv, objekti (kvačice), redoslijed kolona, dodavanje i uklanjanje, *Podrazumijevani*. Objekat je najviše u jednom gradu. Objekat kojeg nema u šifarniku je prijavljen.
+  - **Iznos** sa ili bez PDV-a. **Redovi**: samo UKUPNO, ili po danu, vrsti dokumenta, klasifikaciji ili artiklu.
+  - Tabela je u tekstu mejla i u prilogu (Excel, PDF ili oba). Iznosi se zaokružuju tek na kraju, kao u Pantheonu.
+  - Prvi izbor rasporeda u pravilu označi vrste dokumenata i idenata sa Pantheonovog ispisa (dugme *Vrste kao u Pantheonovom ispisu*) i isključi zaradu; oboje se može promijeniti.
+  - **Provjeri obračun** pokazuje iznos po gradu prije slanja.
+- Potrebna je nova skripta na serveru: `Posalji-Izvjestaje.ps1` **1.42.0**. Sa starijom se ovakvo pravilo ne može sačuvati (stigao bi detaljni obračun).
+
 ## 4.9.0
 
 - **Oblici ispisa → uređivač: pravi uređivač koda** (umjesto običnog tekstualnog polja).

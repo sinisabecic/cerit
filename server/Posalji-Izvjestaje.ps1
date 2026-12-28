@@ -123,6 +123,8 @@
     1.41.0 (Cer IT 4.4.0): Fiskalizovan DA (acParametri.fiskalizovano; bez kljuca = DA) za Obracun izdatih racuna, Prodaju po artiklu
     (i bez prodaje), Prodaju po korisniku i Prati artikal (dogadjaj Prodaja): broje se samo racuni sa fiskalnim brojem
     (tHE_Move.acFiskPrintNo). Prati artikal: racun fiskalizovan poslije zadnjeg izvjestaja dolazi u sljedecem.
+    1.42.0 (Cer IT 4.10.0): Obracun izdatih racuna - izgled GRADOVI: zbir prodaje po gradovima (grad = kolona = zbir svojih
+    objekata, acParametri.gradovi), iznos sa ili bez PDV-a, jedan red UKUPNO ili redovi po danu / vrsti / klasifikaciji / artiklu.
 
     Adresa SQL servera i baza su u fajlu Posalji-Izvjestaje.ini pored skripte (1.33.1 - nisu u kodu):
         Server = <server,port>     (kao u SSMS-u)
@@ -150,7 +152,7 @@ $ErrorActionPreference = 'Stop'
 $Here    = Split-Path -Parent $MyInvocation.MyCommand.Path
 $PwdFile = Join-Path $Here 'smtp.lozinka'
 $LogFile = Join-Path $Here 'izvjestaji.log'
-$Version = '1.41.0'
+$Version = '1.42.0'
 $DocOrg = 'IT sektor Podgorica'                         # 1.33.0: potpis u futeru PDF-a (umjesto naziva i verzije skripte)
 
 function Write-FileLog([string]$text) {
@@ -4963,6 +4965,116 @@ function Get-ObrCols($p) {
     if ($sel.Count -eq 0) { $sel = $ObrColDefault }
     return , ([string[]](@('Broj') + @($ObrColCat.Keys | Where-Object { $sel -contains $_ })))
 }
+# ---------- 1.42.0 (Cer IT 4.10.0): izgled GRADOVI - prodaja po gradovima ----------
+# acParametri: izgled = GRADOVI, gradovi = [{ naziv; objekti: [...] }] (redoslijed kolona), gradIznos = SaPDV (bez kljuca) / BezPDV,
+# gradRed = '' (samo UKUPNO) / dani / vrsta / klas / artikal. Racunaju se samo objekti iz spiska; objekat pripada prvom gradu u kome je.
+$GradRows = @{ 'dani' = 'Datum'; 'vrsta' = 'Vrsta dokumenta'; 'klas' = 'Klasifikacija'; 'artikal' = 'Artikal' }
+function Get-ObrGrad($p) {
+    if ($null -eq $p -or [string]$p.izgled -ne 'GRADOVI') { return $null }
+    $g = New-Object System.Collections.ArrayList; $map = @{}
+    foreach ($x in @($p.gradovi)) {
+        if ($null -eq $x) { continue }
+        $n = ([string]$x.naziv).Trim(); if (-not $n) { continue }
+        $i = $g.Add($n)
+        foreach ($o in @($x.objekti)) { $k = ([string]$o).Trim().ToUpperInvariant(); if ($k -and -not $map.ContainsKey($k)) { $map[$k] = $i } }
+    }
+    if ($g.Count -eq 0 -or $map.Count -eq 0) { throw 'Izvještaj po gradovima nema nijedan grad sa objektima - otvori pravilo u Cer IT-u i upiši gradove.' }
+    $red = [string]$p.gradRed; if (-not $GradRows.ContainsKey($red)) { $red = '' }
+    $bez = ([string]$p.gradIznos -eq 'BezPDV')
+    return @{ Names = [string[]]$g.ToArray(); Map = $map; Objekti = [string[]]@($map.Keys); Red = $red; Bez = $bez; Lbl = $(if ($bez) { 'Bez PDV' } else { 'Sa PDV' }) }
+}
+# upit: isti #b kao detaljni obracun (isti kriterijumi), a umjesto stavki zbir po redu i objektu; ostali zbirovi (ukupno, sumarno, analitika) isti
+function Get-ObrGradSql($gr) {
+    $a = $sqlObracun.IndexOf("SELECT`r`n    b.acDocType "); if ($a -lt 0) { $a = $sqlObracun.IndexOf("SELECT`n    b.acDocType ") }
+    $z = $sqlObracun.IndexOf('SELECT COUNT(DISTINCT b.acKey) AS Dokumenata')
+    if ($a -lt 0 -or $z -lt $a) { throw 'Upit obračuna po gradovima se ne može sastaviti.' }
+    $ex = "CAST(N'' AS nvarchar(10))"; $jn = ''; $grp = 'b.acIssuer'
+    if ($gr.Red) { $d = $SalesDimSql[$gr.Red]; $ex = $d.G; $jn = $d.J; $grp = "$($d.G), b.acIssuer" }
+    $s = "SELECT $ex AS Red, LTRIM(RTRIM(b.acIssuer)) AS Objekat, CAST(SUM(b.anPVForPay) AS decimal(28, 6)) AS SaPDV, CAST(SUM(b.anPVVATBase) AS decimal(28, 6)) AS BezPDV, COUNT(*) AS Stavki`nFROM #b b $jn`nGROUP BY $grp;`n`n"
+    return $sqlObracun.Substring(0, $a) + $s + $sqlObracun.Substring($z)
+}
+# zbir u memoriji: @{ Heads; Rows (redovi + UKUPNO); Total (iznos po gradu, zadnji = ukupno) }. Zaokruzuje se tek na kraju, kao u
+# Pantheonovom ispisu - Ukupno se zato moze razlikovati za cent-dva od zbira prikazanih kolona.
+function New-ObrGradTable($gr, $dt) {
+    $n = $gr.Names.Count; $col = $(if ($gr.Bez) { 'BezPDV' } else { 'SaPDV' })
+    $tot = New-Object 'decimal[]' ($n + 1); $by = @{}
+    foreach ($r in $dt.Rows) {
+        $o = (Get-Str $r['Objekat']).ToUpperInvariant(); if (-not $gr.Map.ContainsKey($o)) { continue }
+        $i = [int]$gr.Map[$o]; $v = [decimal]$r[$col]
+        $tot[$i] += $v; $tot[$n] += $v
+        if ($gr.Red) {
+            $k = $(if ($r['Red'] -is [datetime]) { ([datetime]$r['Red']).ToString('yyyy-MM-dd') } else { Get-Str $r['Red'] })
+            if (-not $by.ContainsKey($k)) { $by[$k] = New-Object 'decimal[]' ($n + 1) }
+            $by[$k][$i] += $v; $by[$k][$n] += $v
+        }
+    }
+    $rd = { param($a) for ($j = 0; $j -lt $a.Count; $j++) { $a[$j] = [Math]::Round($a[$j], 2, [MidpointRounding]::AwayFromZero) } }
+    & $rd $tot; foreach ($k in @($by.Keys)) { & $rd $by[$k] }
+    $rows = New-Object System.Collections.ArrayList
+    $keys = $(if ($gr.Red -eq 'artikal') { @($by.Keys | Sort-Object @{ Expression = { $by[$_][$n] }; Descending = $true }, @{ Expression = { $_ } }) } else { @($by.Keys | Sort-Object) })
+    foreach ($k in $keys) {
+        $l = $k; if ($gr.Red -eq 'dani') { $q = $k.Split('-'); $l = "$($q[2]).$($q[1]).$($q[0])" }
+        [void]$rows.Add([object[]](@($l) + @($by[$k] | ForEach-Object { $_ })))
+    }
+    [void]$rows.Add([object[]](@('UKUPNO') + @($tot | ForEach-Object { $_ })))
+    return @{ Heads = [string[]](@($(if ($gr.Red) { $GradRows[$gr.Red] } else { $gr.Lbl })) + $gr.Names + @('Ukupno')); Rows = $rows; Total = $tot }
+}
+# tabela u tekstu mejla (do 40 redova + UKUPNO)
+function Get-ObrGradHtml($gt, $gr) {
+    $en = [Globalization.CultureInfo]::GetCultureInfo('en-US'); $max = 40
+    $td = 'border:1px solid #D9D9D9;padding:6px 9px;white-space:nowrap'
+    $sb = New-Object System.Text.StringBuilder
+    [void]$sb.Append('<div style="overflow-x:auto"><table style="border-collapse:collapse;font-size:13px;margin-top:12px"><tr>')
+    for ($c = 0; $c -lt $gt.Heads.Count; $c++) { [void]$sb.Append("<th bgcolor=""#E4E4E4"" style=""$td;background:#E4E4E4;color:#222;text-align:$(if ($c) { 'right' } else { 'left' })"">$(Format-Html $gt.Heads[$c])</th>") }
+    [void]$sb.Append('</tr>')
+    $n = $gt.Rows.Count - 1
+    for ($i = 0; $i -le $n; $i++) {
+        if ($i -ge $max -and $i -lt $n) { if ($i -eq $max) { [void]$sb.Append("<tr><td colspan=""$($gt.Heads.Count)"" style=""$td;color:#888"">... još $($n - $max) redova - svi su u prilogu</td></tr>") }; continue }
+        $r = $gt.Rows[$i]; $b = ($i -eq $n)
+        [void]$sb.Append('<tr>')
+        for ($c = 0; $c -lt $r.Count; $c++) {
+            $v = $(if ($c) { ([decimal]$r[$c]).ToString('N2', $en) } else { Format-Html ([string]$r[$c]) })
+            $w = $(if ($b -or $c -eq $r.Count - 1) { ';font-weight:bold' } else { '' })
+            $bg = $(if ($b) { ' bgcolor="#F4F4F4"' } else { '' })
+            [void]$sb.Append("<td$bg style=""$td;text-align:$(if ($c) { 'right' } else { 'left' })$w$(if ($b) { ';background:#F4F4F4;color:#222' })"">$v</td>")
+        }
+        [void]$sb.Append('</tr>')
+    }
+    [void]$sb.Append('</table></div>')
+    return $sb.ToString()
+}
+# izvjestaj po gradovima ($ds: [0] zbir po redu i objektu, [1] ukupno, dalje dodatni zbirovi)
+function Invoke-ObrGradReport($set, $rule, [string[]]$to, [string]$folder, $prm, $gr, $ds, $sets, [string]$perText, $vrste, [datetime]$now) {
+    $naziv = Get-Str $rule['acNaziv']; $tot = $ds.Tables[1].Rows[0]
+    if ($ds.Tables[0].Rows.Count -eq 0) { return @{ Count = 0; Skipped = $true; File = $null; Msg = "nema nijedne stavke za period, gradove i kriterijume ($($PeriodNames[$prm.Period])) - izvještaj nije poslat" } }
+    $en = [Globalization.CultureInfo]::GetCultureInfo('en-US')
+    $gt = New-ObrGradTable $gr $ds.Tables[0]
+    $n = $gr.Names.Count; $all = $gt.Total[$n]
+    $rf = Get-ReportFile $rule $naziv $folder 'Obracun' $now
+    $tip = Get-RuleTypeLabel $prm 'OBRACUN' 'Obračun izdatih računa'
+    $pinfo = $(if ($prm.Zarada) { Get-ProfitInfo $tot['BezPDV'] $tot['Nabavna'] } else { $null })
+    $extra = @{ Summary = $null; Analytics = $null; Profit = $pinfo }
+    if (@($prm.Sumarno).Count -gt 0) { $extra.Summary = Get-SalesSummaryBlocks $prm.Sumarno $sets $tot $prm.Zarada }
+    if ($prm.Analitika -or $prm.Kartice) { $extra.Analytics = New-ObracunAnalytics $naziv $perText $tot $sets ([decimal]0) $pinfo }
+    $out = Write-ReportOut $rf.File 'Po gradovima' $gt.Heads $gt.Rows $null $extra $null $prm @{ Title = "$tip - $naziv"; Sub = "Prodaja po gradovima, $($gr.Lbl.ToLower().Replace('pdv', 'PDV'))  ·  period: $perText" }
+    $gl = (0..($n - 1) | ForEach-Object { $i = $_; "$($gr.Names[$i]): " + (@($gr.Map.Keys | Where-Object { $gr.Map[$_] -eq $i } | Sort-Object) -join ', ') }) -join '; '
+    $subject = Format-Subject $prm.Naslov '{prefiks} - {naziv} - {period}' $rf.Prefix $naziv $now $perText
+    $html = @"
+<div style="font-family:Segoe UI,Arial,sans-serif;font-size:14px;color:#222">
+<p>Poštovani,</p>
+<p><b>$(Format-Html $naziv)</b> - prodaja po gradovima $($gr.Lbl.ToLower().Replace('pdv', 'PDV')) za period <b>$(Format-Html $perText)</b>. Ista tabela je u prilogu.</p>
+$(Get-ObrGradHtml $gt $gr)
+<p style="font-size:13px;color:#444">Ukupno $($gr.Lbl.ToLower().Replace('pdv', 'PDV')): <b>$($all.ToString('N2', $en))</b> &nbsp;·&nbsp; dokumenata: $(([int]$tot['Dokumenata']).ToString('N0', $en)) &nbsp;·&nbsp; stavki: $(([int]$tot['Stavki']).ToString('N0', $en))</p>
+$(Get-ProfitMailHtml $extra.Profit (Get-AnaLook $prm))
+$(Get-AnaMailHtml $extra.Analytics $prm $out)
+$(Get-SummaryHtml $extra.Summary $out.Xlsx)
+<p style="color:#666;font-size:12px">Gradovi: $(Format-Html $gl).<br/>Vrste dokumenata: $(Format-Html ($vrste -join ', ')).$(Format-Html (Get-NabNote $tot $prm.Zarada))$(Format-Html $out.Note)</p>
+</div>
+"@
+    Send-ReportOut $set $to $subject $html $out $prm.Cc
+    $ccTxt = $(if ($prm.Cc.Count -gt 0) { ", cc: $($prm.Cc -join ', ')" } else { '' })
+    return @{ Count = $gt.Rows.Count; WithStock = $n; File = $out.Main; Msg = "po gradovima ($n), $($gr.Lbl.ToLower().Replace('pdv', 'PDV')) $($all.ToString('N2', $en)) ($($PeriodNames[$prm.Period])), $($out.Kinds)$ccTxt" }
+}
 function Invoke-ObracunReport($conn, $set, $rule, [string[]]$to, [string]$folder) {
     $naziv = Get-Str $rule['acNaziv']
     $prm = Get-RuleParams $rule
@@ -4984,7 +5096,8 @@ function Invoke-ObracunReport($conn, $set, $rule, [string[]]$to, [string]$folder
     Add-Need $need @($prm.Sumarno)
     if ($prm.Analitika -or $prm.Kartice) { Add-Need $need @('kupac', 'artikal', 'grupa', 'dani', 'vrsta', 'objekat') }
     # kolone (1.29.0): osobine artikla samo kad su izabrane (dodatni spojevi)
-    $keys = Get-ObrCols $p
+    $gr = Get-ObrGrad $p                                                    # 1.42.0: po gradovima (nema stavki ni kolona stavki)
+    $keys = $(if ($null -ne $gr) { , ([string[]]@('Broj')) } else { Get-ObrCols $p })
     $oc = ''; $oj = ''
     if ($keys -contains 'Slika' -or $keys -contains 'Dobavljac') { $oj += "`n    LEFT JOIN dbo.tHE_SetItem si ON si.acIdent = b.acIdent" }
     if ($keys -contains 'Slika') { $oc += ",`n    CAST(ISNULL(DATALENGTH(si.acPicture), 0) AS int) AS SlikaB" }
@@ -4993,9 +5106,10 @@ function Invoke-ObracunReport($conn, $set, $rule, [string[]]$to, [string]$folder
         $oc += ",`n    CASE WHEN LTRIM(RTRIM(ISNULL(si.acSupplier, ''))) = '' THEN N'' ELSE LTRIM(RTRIM(si.acSupplier)) + ISNULL(N' - ' + NULLIF(LTRIM(RTRIM(xsup.acName2)), ''), N'') END AS Dobavljac"
         $oj += "`n    LEFT JOIN dbo.tHE_SetSubj xsup ON xsup.acSubject = si.acSupplier"
     }
-    $ds = Get-DataSet $conn ($sqlObracun.Replace('__OBRCOLS__', $oc).Replace('__OBRJOINS__', $oj).Replace('__EXTRA__', (Get-DimExtraSql $need))) @{
+    $qObr = $(if ($null -ne $gr) { Get-ObrGradSql $gr } else { $sqlObracun })
+    $ds = Get-DataSet $conn ($qObr.Replace('__OBRCOLS__', $oc).Replace('__OBRJOINS__', $oj).Replace('__EXTRA__', (Get-DimExtraSql $need))) @{
         '@od' = @{ Type = [System.Data.SqlDbType]::DateTime; Value = $per[0] }; '@do' = @{ Type = [System.Data.SqlDbType]::DateTime; Value = $per[1] }
-        '@vrste' = (ConvertTo-XmlList $vrste); '@vrsteId' = (ConvertTo-XmlList (Get-ParamList $p 'vrsteIdenata')); '@objekti' = (ConvertTo-XmlList (Get-ParamList $p 'objekti'))
+        '@vrste' = (ConvertTo-XmlList $vrste); '@vrsteId' = (ConvertTo-XmlList (Get-ParamList $p 'vrsteIdenata')); '@objekti' = (ConvertTo-XmlList $(if ($null -ne $gr) { $gr.Objekti } else { Get-ParamList $p 'objekti' }))
         '@ncl' = [int]($exact.Count + $pats.Count); '@cle' = (ConvertTo-XmlList $exact); '@clp' = (ConvertTo-XmlList $pats)
         '@ident' = (& $txt 'ident'); '@naziv' = (& $txt 'naziv'); '@klas2' = (& $txt 'klas2'); '@kupac' = (& $txt 'kupac'); '@dob' = (& $txt 'dobavljac')
         '@odj' = (& $txt 'odjeljenje'); '@nos' = (& $txt 'nosilac'); '@odg' = (& $txt 'odgovorna'); '@np' = (& $txt 'nacinPlacanja'); '@pref' = $pref
@@ -5003,6 +5117,10 @@ function Invoke-ObracunReport($conn, $set, $rule, [string[]]$to, [string]$folder
     $dt = $ds.Tables[0]; $tot = $ds.Tables[1].Rows[0]
     $sets = @{}
     for ($i = 0; $i -lt $need.Count; $i++) { $sets[$need[$i]] = $ds.Tables[2 + $i] }
+    if ($null -ne $gr) {
+        $pt = "$($PeriodNames[$prm.Period]) ($($per[0].ToString('dd.MM.yyyy')) - $($per[1].AddDays(-1).ToString('dd.MM.yyyy')))"
+        return Invoke-ObrGradReport $set $rule $to $folder $prm $gr $ds $sets $pt $vrste $now
+    }
     if ($dt.Rows.Count -eq 0) { return @{ Count = 0; Skipped = $true; File = $null; Msg = "nema nijedne stavke za period i kriterijume ($($PeriodNames[$prm.Period])) - izvještaj nije poslat" } }
     # Excel (1.19.0, acParametri.izgled): '' = kao Pantheonov 164 (naslov vrste, stavke, UKUPNO vrsta dokumenta, prazan red; na kraju
     # UKUPNO), BOJE = iste grupe u bojama, KARTICE = svaka vrsta na svom listu + list Ukupno, OBICNA = jedna tabela sa kolonom Vrsta

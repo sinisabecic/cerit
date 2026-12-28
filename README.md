@@ -59,7 +59,7 @@ CerIT\
 | `25-Operacije-UI.ps1` | 285 | Dugme X u poljima pretrage, spisak ID-eva (lijepljenje, dugme Proširi - prozor sa formaterom i provjerom u bazi) i ostalo zajedničko za Operacije. |
 | `26-Artikal-prozor.ps1` | 937 | Prozor artikla: osnovni podaci, opis, polja po želji, atributi, slika, zaliha, kalkulacija. |
 | `27-Cijene-i-akcije.ps1` | 1098 | Cijene i akcije: dokumenti (nivelacije + dokumenti Cer IT-a) sa stavkama, cijene po objektima, uvoz i uklanjanje akcijskih popusta, vraćanje po dokumentu. |
-| `28-Izvjestaji.ps1` | 6337 | Izvještaji komercijalistima: pravila, tipovi, slanje (server Posalji-Izvjestaje.ps1 1.41.0 - Fiskalizovan DA, 4.4.0; tema tabele i za grupe, 4.3.0; izgled tabele u kartici Dokument u prilogu - gotovi stilovi, 27 boja, gustina - i zaglavlje firme, 19 tema kartica, 3.74.0; zarada bez nevažećih nabavnih cijena, 3.69.0; sektori u bazi i prozor Sektori, nosilac troška sa spiska u Obračunu, 3.68.0; sektor - obilježje izvještaja i kalendar tačnih datuma slanja, 3.67.0; zarada (RUC) i izgled kartica sa pregledom, 3.66.0; kolona Slika artikla, akcijske kolone, Marža %, više priloga u jednom mejlu); Zadnja slanja - dvoklik = Detalji slanja: mejl, prilog i podaci iz njega, greška, snimak pravila (3.54.0); tip Prati artikal - izbor artikala, šta se prati, PDF / Excel (3.58.0); prilog PDF / Excel za sve tipove, Prodaja - izbor artikala i kolone u dokumentu, dugme Ponovo mi pošalji izvještaj (Podešavanja slanja, Provjeri prijem) (3.60.0); Obračun - spisak artikala, Dokument u prilogu u kartici izgleda tabele i pregled PDF strane, prozor čekanja pokazuje šta server radi (3.61.0); kartica Dokument u prilogu kao Prati artikal, kolone po izboru u Obračunu, Bez prodaje i Vlastitom upitu (3.62.0); kartice u mejlu i animacije po izboru, faza servera dok se čeka (3.64.0). |
+| `28-Izvjestaji.ps1` | 6537 | Izvještaji komercijalistima: pravila, tipovi, slanje (server Posalji-Izvjestaje.ps1 1.42.0 - obračun po gradovima, 4.10.0; Fiskalizovan DA, 4.4.0; tema tabele i za grupe, 4.3.0; izgled tabele u kartici Dokument u prilogu - gotovi stilovi, 27 boja, gustina - i zaglavlje firme, 19 tema kartica, 3.74.0; zarada bez nevažećih nabavnih cijena, 3.69.0; sektori u bazi i prozor Sektori, nosilac troška sa spiska u Obračunu, 3.68.0; sektor - obilježje izvještaja i kalendar tačnih datuma slanja, 3.67.0; zarada (RUC) i izgled kartica sa pregledom, 3.66.0; kolona Slika artikla, akcijske kolone, Marža %, više priloga u jednom mejlu); Zadnja slanja - dvoklik = Detalji slanja: mejl, prilog i podaci iz njega, greška, snimak pravila (3.54.0); tip Prati artikal - izbor artikala, šta se prati, PDF / Excel (3.58.0); prilog PDF / Excel za sve tipove, Prodaja - izbor artikala i kolone u dokumentu, dugme Ponovo mi pošalji izvještaj (Podešavanja slanja, Provjeri prijem) (3.60.0); Obračun - spisak artikala, Dokument u prilogu u kartici izgleda tabele i pregled PDF strane, prozor čekanja pokazuje šta server radi (3.61.0); kartica Dokument u prilogu kao Prati artikal, kolone po izboru u Obračunu, Bez prodaje i Vlastitom upitu (3.62.0); kartice u mejlu i animacije po izboru, faza servera dok se čeka (3.64.0). |
 | `29-Potpis-u-mejlovima.ps1` | 1087 | Potpis u mejlovima: lijepljenje (Outlook, Word, web), Outlook .htm, slike kao cid, pregled, probni mejl; logo na karticama analitike i baneri (promocije) - slajder (animirani GIF) ili jedan ispod drugog (3.63.0); bez reda linkova ispod slajdera (3.67.0); Preuzmi potpis... - ZIP za ručno podešavanje potpisa (3.68.0). |
 | `30-Podesavanja.ps1` | 924 | Podešavanja (config.ini) i izgled; vrh prozora i Da li ste znali? (4.2.0); zauzeće fajlova zanimljivosti i zaglavlje menija u boji vrha (4.3.0). |
 | `31-Sifarnici.ps1` | 355 | Šifarnici: Korisnici, Objekti, Kupci, Kontakt osobe, SQL prijave (pregled, kolone, izmjena označenih); telefoni u pretrazi u bilo kom zapisu (3.46.0). |
@@ -326,7 +326,7 @@ stilove dobiju ga i imenovani stilovi Cer IT-a `AccentButton`, `BtnBase` (Defaul
 prednost); svaka greška ide u audit.log (`FLUENT STIL: ...`), a uspjeh sa brojem stilova (`FLUENT ucitan`) - i u napomenu
 u Podešavanjima (`Update-PCtlHint`).
 
-Server `Posalji-Izvjestaje.ps1` (1.41.0) radi u oba; posao SQL Server Agenta može ostati na `powershell.exe` ili preći na
+Server `Posalji-Izvjestaje.ps1` (1.42.0) radi u oba; posao SQL Server Agenta može ostati na `powershell.exe` ili preći na
 `"C:\Program Files\PowerShell\7\pwsh.exe" -NoProfile -ExecutionPolicy Bypass -File "C:\CEROVO\Izvjestaji\Posalji-Izvjestaje.ps1"`.
 
 ## Windows 11 ponašanje, gotovi stilovi tabela i zaglavlje firme (3.74.0)
@@ -466,6 +466,11 @@ svojim širinama i razmacima (bez izbora = isti tekst), sakrivene u ovoj sesiji 
 zadnja kolona doseže do desne ivice; zbijanje briše pojaseve trake koje su zauzimali samo upravo sakriveni redovi (`Merge-FrSpans`).
 Sve kroz `Set-FrAttrs`. Klik: `Write-FrObject` puni `$p.Hits` (stoti dio inca), `Find-FrHit` bira najmanji objekat pod tačkom,
 `Get-FrTagRange` nalazi oznaku po `Name`. `Get-FrSqlField` čita `sqlexp('select polje from tabela ...')`.
+
+Obračun po gradovima (28 i server, 4.10.0 / 1.42.0): `acParametri.izgled = GRADOVI`, `gradovi = [{ naziv, objekti }]` (redoslijed kolona),
+`gradIznos = BezPDV` (bez ključa = sa PDV), `gradRed = dani / vrsta / klas / artikal` (bez ključa = samo UKUPNO). Server: `Get-ObrGrad`,
+`Get-ObrGradSql` (isti `#b` kao detaljni obračun, zbir po redu i objektu), `New-ObrGradTable` (zaokruživanje tek na kraju),
+`Invoke-ObrGradReport`. App: `$RepGradDef`, `Update-ORepGradRows`, `Set-ORepGradPreset`; `RepObrCheck.sql` vraća ukupno i zbir po objektu.
 
 Fiskalizovan DA (28 i server, 4.4.0 / 1.41.0): `acParametri.fiskalizovano` (bez ključa = DA), `@fisk` u `$sqlSales`, `$sqlUnsold`,
 `$sqlObracun`, `$sqlWatch` i u provjerama (`RepSalesCheck.sql`, `RepUnsoldCheck.sql`, `RepObrCheck.sql`): `ISNULL(m.acFiskPrintNo, '') <> ''`.

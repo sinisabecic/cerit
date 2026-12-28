@@ -10,7 +10,10 @@ DECLARE @nobj int = (SELECT COUNT(*) FROM @obj);
 DECLARE @il TABLE (i varchar(16) COLLATE DATABASE_DEFAULT PRIMARY KEY);                   -- 3.61.0: izabrani artikli
 INSERT INTO @il (i) SELECT DISTINCT LTRIM(RTRIM(x.i.value('.', 'varchar(16)'))) FROM @idl.nodes('/r/i') x(i) WHERE LTRIM(RTRIM(x.i.value('.', 'varchar(16)'))) <> '';
 DECLARE @nil int = (SELECT COUNT(*) FROM @il);
-SELECT COUNT(DISTINCT m.acKey) AS Dokumenata, COUNT(*) AS Stavki, CAST(ISNULL(SUM(CASE WHEN ABS(mi.anPVVATBase) < 1e11 THEN mi.anPVVATBase ELSE 0 END), 0) AS decimal(28, 2)) AS Vrijednost
+-- 4.10.0: prvi red = ukupno, ostali = po objektu (izgled po gradovima)
+SELECT ISNULL(LTRIM(RTRIM(m.acIssuer)), '') AS Objekat, COUNT(DISTINCT m.acKey) AS Dokumenata, COUNT(*) AS Stavki, CAST(ISNULL(SUM(CASE WHEN ABS(mi.anPVVATBase) < 1e11 THEN mi.anPVVATBase ELSE 0 END), 0) AS decimal(28, 2)) AS Vrijednost,
+       CAST(ISNULL(SUM(CASE WHEN ABS(mi.anPVForPay) < 1e11 THEN mi.anPVForPay ELSE 0 END), 0) AS decimal(28, 6)) AS SaPDV,
+       CAST(ISNULL(SUM(CASE WHEN ABS(mi.anPVVATBase) < 1e11 THEN mi.anPVVATBase ELSE 0 END), 0) AS decimal(28, 6)) AS BezPDV
 FROM dbo.tHE_Move m
     JOIN @dt d ON d.v = m.acDocType
     JOIN dbo.tHE_MoveItem mi ON mi.acKey = m.acKey
@@ -36,4 +39,6 @@ WHERE m.adDate >= @od AND m.adDate < @do
   AND (@odg = '' OR u.acSubject LIKE @odg OR u.acUserId LIKE @odg)
   AND (@np = '' OR m.acPayMethod LIKE @np)
   AND (@pref = 0 OR (@pref = 1 AND mi.anQty > 0) OR (@pref = 2 AND mi.anQty < 0))
+GROUP BY GROUPING SETS ((), (m.acIssuer))
+ORDER BY GROUPING(m.acIssuer) DESC
 OPTION (RECOMPILE);
