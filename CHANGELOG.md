@@ -2,6 +2,14 @@
 
 Svaka verzija je opisana i u zaglavlju aplikacije (`src/00-Zaglavlje.ps1`). Najnovija je prva.
 
+## 4.11.0
+
+- **Izvještaji → Obračun izdatih računa: dugme *Računi*** pored *Provjeri obračun* - svi računi iz kojih je zbir, za period i kriterijume iz prozora (pravilo ne mora biti sačuvano).
+  - Izbor grada (kod ostalih rasporeda: objekta) sa brojem računa i iznosom, pretraga, zbir prikazanih računa, izbor kolona, izvoz u Excel i PDF.
+  - Dvoklik ili Enter otvara račun. Iznosi su zbir stavki koje ulaze u izvještaj. Najviše 50.000 računa.
+- **Po gradovima: *Uz mejl i spisak računa (Excel)*** - drugi prilog `..._racuni.xlsx`, računi grupisani po gradu sa zbirom za svaki grad (`acParametri.racuni`).
+- `Posalji-Izvjestaje.ps1` **1.43.0** (samo za spisak uz mejl; dugme *Računi* radi i bez zamjene skripte).
+
 ## 4.10.0
 
 - **Izvještaji → Obračun izdatih računa: raspored *Po gradovima*** (kartica *Dokument u prilogu* → *Raspored redova*), kao Pantheonov ispis *dnevna prodaja po PJ*.

@@ -1124,7 +1124,9 @@
                 </Grid>
                 <StackPanel x:Name="RuOGradRows"/>
                 <TextBlock x:Name="RuOGradHint" Margin="2,6,0,0" FontSize="11.5" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"/>
-                <Button x:Name="RuOGradPan" Margin="0,8,0,0" Height="28" MinHeight="28" Padding="10,0" FontSize="12" HorizontalAlignment="Left" Content="Vrste kao u Pantheonovom ispisu"
+                <CheckBox x:Name="RuOGradDocs" Margin="2,10,0,0" Content="Uz mejl i spisak računa (Excel)"
+                          ToolTip="Drugi prilog: svi računi po gradovima - broj, datum, vrsta, objekat, kupac i iznosi, sa zbirom za svaki grad"/>
+                <Button x:Name="RuOGradPan" Margin="0,10,0,0" Height="28" MinHeight="28" Padding="10,0" FontSize="12" HorizontalAlignment="Left" Content="Vrste kao u Pantheonovom ispisu"
                         ToolTip="Označi vrste dokumenata i vrste idenata sa Pantheonovog ispisa Obračun izdatih računa, sumarno po identu (dnevna prodaja po PJ)"/>
               </StackPanel>
             </Border>
@@ -1314,6 +1316,8 @@
         </Grid.ColumnDefinitions>
         <StackPanel Orientation="Horizontal" VerticalAlignment="Top">
           <Button x:Name="RuCheck" Height="38" Padding="16,0" Content="Provjeri artikle"/>
+          <Button x:Name="RuDocs" Height="38" Padding="14,0" Margin="8,0,0,0" Content="Računi" Visibility="Collapsed"
+                  ToolTip="Svi računi iz kojih je zbir, za izabrani period i kriterijume (dvoklik otvara račun)"/>
           <Button x:Name="RuPreview" Height="38" Padding="14,0" Margin="8,0,0,0" Content="Pregled mejla"
                   ToolTip="Sačuva pravilo i prikaže kako bi izgledao mejl sa prilogom - ništa se ne šalje"/>
         </StackPanel>

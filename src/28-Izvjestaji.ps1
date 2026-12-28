@@ -1095,7 +1095,7 @@ function Update-ORepInfo {
     }
 }
 # verzija serverske skripte koja ide uz ovu verziju Cer IT-a (server\Posalji-Izvjestaje.ps1)
-$RepSrvBundled = [version]'1.42.0'
+$RepSrvBundled = [version]'1.43.0'
 
 # Pokreni job odmah (da se zahtjev ne ceka do sljedeceg kruga). $false + poruka ako ne moze.
 function Start-ORepJob($conn) {
@@ -1241,7 +1241,7 @@ function Show-ORepRule($row, [string]$newType = 'ZALIHE') {   # $row = DataRowVi
                      'RuObjPanel', 'RuObjNote', 'RuAnaHint', 'RuObrAna', 'RuObrSum', 'RuObrSumDims', 'RuZAna',
                      'RuArtCard', 'RuSqlCard', 'RuSql', 'RuSqlRun', 'RuSqlTpl', 'RuSqlInfo', 'RuSqlResTitle', 'RuSqlGrid', 'RuType', 'RuTypeHint', 'RuFiskBox', 'RuFisk', 'RuFiskInfo', 'RuSqlPeriod',
                      'RuSLayCard', 'RuSLayLayout', 'RuSLayGroupLbl', 'RuSLayGroup', 'RuSLayHint', 'RuSLayPreview', 'RuOLayCard', 'RuOLayLayout', 'RuOLayHint', 'RuOLayPreview',
-                     'RuOGradCard', 'RuOGradAdd', 'RuOGradDef', 'RuOGradVal', 'RuOGradRow', 'RuOGradRows', 'RuOGradHint', 'RuOGradPan', 'RuObrObjGrad',
+                     'RuOGradCard', 'RuOGradAdd', 'RuOGradDef', 'RuOGradVal', 'RuOGradRow', 'RuOGradRows', 'RuOGradHint', 'RuOGradPan', 'RuOGradDocs', 'RuDocs', 'RuObrObjGrad',
                      'RuSqlDates', 'TxtFromRuSql', 'TxtToRuSql', 'RuSqlPeriodInfo', 'RuSqlLayout', 'RuSqlGroup', 'RuSqlVal', 'RuSqlTot', 'RuSqlAna', 'RuSqlSum',
                      'RuWatchCard', 'RuWCountBadge', 'RuWCount', 'RuWSearch', 'RuWFind', 'RuWListInfo', 'RuWRemove', 'RuWClear', 'RuWGrid', 'RuWEmpty', 'RuWKlas', 'RuWAkt', 'RuWWeb',
                      'RuWKlasHint', 'RuWObjHost', 'RuWEvAll', 'RuWEvNone', 'RuWEvents', 'RuWZalOpts', 'RuWZalObj', 'RuWZalSum', 'RuWZalGrOn', 'RuWZalGr', 'RuWCijOpts',
@@ -1352,6 +1352,7 @@ function Show-ORepRule($row, [string]$newType = 'ZALIHE') {   # $row = DataRowVi
         $r.RuDesc.Text = "$($ti.Desc) Izgled tabele se bira u kartici Dokument u prilogu (grupe po vrsti dokumenta, kartice, obična tabela ili po gradovima)."
         $r.RuKlasLbl.Text = 'Primarna klasifikacija'; $r.RuKlasLbl.ToolTip = 'Opciono; prazno = sve; P03% = sve što počinje sa P03'
         $r.RuCheck.Content = 'Provjeri obračun'
+        Show-Visible $r.RuDocs $true; $r.RuDocs.Add_Click({ Show-ORepObrDocs })            # 4.11.0
         if ($null -eq $src) { $r.RuPrefix.Text = $ti.Prefix; $r.RuAkt.IsChecked = $false }
         Initialize-ORepObr $r $parJson
         Initialize-ORepObrLayout $r (Get-ORepParams $parJson).Raw
@@ -1734,6 +1735,7 @@ $RepObrLayouts = @(
 # acParametri: izgled = GRADOVI, gradovi = [{ naziv; objekti }] (redoslijed kolona), gradIznos = BezPDV (bez kljuca = SaPDV), gradRed =
 # dani / vrsta / klas / artikal (bez kljuca = samo UKUPNO). Racunaju se samo objekti iz spiska; objekat je najvise u jednom gradu.
 $RepGradNeed = [version]'1.42.0'
+$RepGradDocsNeed = [version]'1.43.0'                                         # spisak racuna uz mejl (acParametri.racuni)
 $RepGradDef = @(
     @('Bar', 'MP OBJEKAT BAR', 'VP OBJEKAT BAR'), @('Budva', 'MP BUDVA', 'VP BUDVA'), @('CITY SHOP', 'MP CITY SHOP', 'VP CITY SHOP'),
     @('PJ STOV. BR', 'MP STOVARIŠTE BAR', 'VP STOVARIŠTE BAR'), @('Podgorica', 'MP PC PODGORICA', 'VP PC PODGORICA'),
@@ -1760,6 +1762,7 @@ function Initialize-ORepGrad($r, $raw) {
     $r.Grad = New-Object System.Collections.ArrayList
     if ($null -ne $raw) { foreach ($g in @($raw.gradovi)) { if ($null -ne $g -and ([string]$g.naziv).Trim()) { [void]$r.Grad.Add((New-ORepGradItem ([string]$g.naziv).Trim() $g.objekti)) } } }
     if ($r.Grad.Count -eq 0) { Set-ORepGradDefault $r }
+    $r.RuOGradDocs.IsChecked = ($null -ne $raw -and [bool]$raw.racuni)          # 4.11.0
     $r.GradSaved = ($null -ne $raw -and [string]$raw.izgled -eq 'GRADOVI')
     $gv = $(if ($null -ne $raw) { [string]$raw.gradIznos } else { '' }); $gw = $(if ($null -ne $raw) { [string]$raw.gradRed } else { '' })
     foreach ($x in $RepGradVals) { [void]$r.RuOGradVal.Items.Add($x.Label) }
@@ -2370,6 +2373,7 @@ function Get-ORepObrParams {
         $o['objekti'] = [string[]]@($r.Grad | ForEach-Object { $_.O } | ForEach-Object { $_ })
         $gv = $RepGradVals[[Math]::Max(0, $r.RuOGradVal.SelectedIndex)].Key; if ($gv) { $o['gradIznos'] = $gv }
         $gw = $RepGradRows[[Math]::Max(0, $r.RuOGradRow.SelectedIndex)].Key; if ($gw) { $o['gradRed'] = $gw }
+        if ($r.RuOGradDocs.IsChecked -eq $true) { $o['racuni'] = $true }         # 4.11.0
     }
     if ($r.RuObrAna.IsChecked -eq $true) { $o['analitika'] = $true }
     if ($r.RuObrSum.IsChecked -eq $true -and $null -ne $r.ObrSumBoxes) {
@@ -2379,7 +2383,8 @@ function Get-ORepObrParams {
     return $o
 }
 function ConvertTo-ORepLike([string]$s) { $s = ([string]$s).Trim(); if (-not $s) { return '' }; return ($s -replace '\[', '[[]' -replace '_', '[_]') }
-function Invoke-ORepObrCheck {
+# kriterijumi iz prozora -> parametri upita (Provjeri obracun i Racuni); greska se ispise i vraca $null
+function Get-ORepObrQuery {
     $r = $state.RepDlg
     $o = Get-ORepObrParams
     if (@($o.vrste).Count -eq 0) { Set-Msg $r.RuCheckInfo 'Izaberi bar jednu vrstu dokumenta.' 'err'; return }
@@ -2391,14 +2396,21 @@ function Invoke-ORepObrCheck {
     $per = $dp.Per
     $k = Split-ORepKlas $r.RuKlas.Text
     $txt = { param($n) @{ Type = [System.Data.SqlDbType]::NVarChar; Size = 200; Value = (ConvertTo-ORepLike $(if ($o.Contains($n)) { [string]$o[$n] } else { '' })) } }
-    try {
-        Invoke-OSql $r.Conn $sqlRepObrCheck @{
+    $prm = @{
             '@od' = @{ Type = [System.Data.SqlDbType]::DateTime; Value = $per[0] }; '@do' = @{ Type = [System.Data.SqlDbType]::DateTime; Value = $per[1] }
             '@vrste' = (New-OXmlParam @($o.vrste)); '@vrsteId' = (New-OXmlParam @($o.vrsteIdenata)); '@objekti' = (New-OXmlParam @($o.objekti))
             '@ncl' = [int]($k.Exact.Count + $k.Pats.Count); '@cle' = (New-OXmlParam $k.Exact); '@clp' = (New-OXmlParam $k.Pats)
             '@ident' = (& $txt 'ident'); '@naziv' = (& $txt 'naziv'); '@klas2' = (& $txt 'klas2'); '@kupac' = (& $txt 'kupac'); '@dob' = (& $txt 'dobavljac')
             '@odj' = (& $txt 'odjeljenje'); '@nos' = (& $txt 'nosilac'); '@odg' = (& $txt 'odgovorna'); '@np' = (& $txt 'nacinPlacanja'); '@pref' = [int]$o.prefiks
-            '@idl' = (New-OXmlParam @(if ($o.Contains('identi')) { $o['identi'] })); '@fisk' = (Get-ORepFiskArg $r) } 'table' 300
+            '@idl' = (New-OXmlParam @(if ($o.Contains('identi')) { $o['identi'] })); '@fisk' = (Get-ORepFiskArg $r) }
+    return @{ O = $o; Per = $per; Prm = $prm; Grad = $gOn }
+}
+function Invoke-ORepObrCheck {
+    $r = $state.RepDlg
+    $qq = Get-ORepObrQuery; if ($null -eq $qq) { return }
+    $o = $qq.O; $per = $qq.Per; $gOn = $qq.Grad
+    try {
+        Invoke-OSql $r.Conn $sqlRepObrCheck $qq.Prm 'table' 300
         $t = $state.ORes.Tables[0].Rows[0]
         $en = [System.Globalization.CultureInfo]::GetCultureInfo('en-US')
         Set-Msg $r.RuCheckInfo ("$($per[0].ToString('dd.MM.')) - $($per[1].AddDays(-1).ToString('dd.MM.yyyy')): dokumenata $(([int]$t['Dokumenata']).ToString('N0', $en)), " +
@@ -2409,6 +2421,128 @@ function Invoke-ORepObrCheck {
             $f2 = { param($v) [Math]::Round([decimal]$v, 2, [MidpointRounding]::AwayFromZero).ToString('N2', $en) }
             "`r`n" + (@($r.Grad | ForEach-Object { $z = [decimal]0; foreach ($q in $_.O) { if ($by.ContainsKey($q)) { $z += $by[$q] } }; "$($_.N): $(& $f2 $z)" }) -join '  ·  ') + "  ·  UKUPNO $(if ($gc -eq 'BezPDV') { 'bez' } else { 'sa' }) PDV: $(& $f2 $t[$gc])" })) 'text'
     } catch { Set-Msg $r.RuCheckInfo ('Greška: ' + $_.Exception.Message) 'err' }
+}
+
+# ---------- 4.11.0: racuni iz kojih je zbir u obracunu ----------
+# Isti upit i kriterijumi kao Provjeri obracun (RepObrCheck.sql), samo zbir po dokumentu umjesto po objektu. Iznosi su zbir stavki
+# koje ulaze u izvjestaj - kod kriterijuma po artiklu manji su od iznosa cijelog racuna. Najvise 50.000 racuna.
+$repRacuniXaml = Get-CerText 'xaml\repRacuni.xaml'
+$RepDocsMax = 50000
+function Get-ORepObrDocsSql {
+    $a = $sqlRepObrCheck.IndexOf("SELECT ISNULL(LTRIM(RTRIM(m.acIssuer)), '') AS Objekat"); $b = $sqlRepObrCheck.IndexOf('FROM dbo.tHE_Move m'); $c = $sqlRepObrCheck.IndexOf('GROUP BY GROUPING SETS')
+    if ($a -lt 0 -or $b -lt $a -or $c -lt $b) { throw 'Upit za spisak računa se ne može sastaviti.' }
+    $v = { param($f) "CAST(SUM(CASE WHEN ABS(mi.$f) < 1e11 THEN mi.$f ELSE 0 END) AS decimal(28, 6)) AS" }
+    $sel = "SELECT TOP ($($RepDocsMax + 1)) m.acKey AS k, LTRIM(RTRIM(m.acKeyView)) AS Broj, LTRIM(RTRIM(m.acDocType)) AS Vrsta,`n" +
+           "       ISNULL((SELECT MAX(dt.acName) FROM dbo.tPA_SetDocType dt WHERE dt.acDocType = m.acDocType), '') AS VrstaNaziv, m.adDate AS Datum,`n" +
+           "       LTRIM(RTRIM(ISNULL(m.acIssuer, ''))) AS Objekat, LTRIM(RTRIM(ISNULL(m.acReceiver, ''))) AS Kupac, ISNULL(MAX(s.acName2), '') AS KupacNaziv,`n" +
+           "       CASE WHEN ISNULL(m.acFiskPrintNo, '') <> '' THEN 'DA' ELSE 'NE' END AS Fiskalizovan, COUNT(*) AS Stavki,`n" +
+           "       $(& $v 'anPVVATBase') BezPDV, $(& $v 'anPVForPay') SaPDV`n"
+    return $sqlRepObrCheck.Substring(0, $a) + $sel + $sqlRepObrCheck.Substring($b, $c - $b) +
+           "GROUP BY m.acKey, m.acKeyView, m.acDocType, m.adDate, m.acIssuer, m.acReceiver, m.acFiskPrintNo`nORDER BY m.adDate, m.acKeyView`nOPTION (RECOMPILE);"
+}
+$RepDocCols = @(
+    @{ Path = 'Grad';         Head = 'Grad';         W = 0.9; Cell = 'CellLeft';   Hdr = 'HdrLeft' },
+    @{ Path = 'Objekat';      Head = 'Objekat';      W = 1.4; Cell = 'CellLeft';   Hdr = 'HdrLeft' },
+    @{ Path = 'Broj';         Head = 'Broj';         W = 1.2; Cell = 'CellLeft';   Hdr = 'HdrLeft' },
+    @{ Path = 'Datum';        Head = 'Datum';        W = 0.9; Cell = 'CellCenter'; Hdr = 'HdrCenter'; Fmt = 'dd.MM.yyyy' },
+    @{ Path = 'Vrsta';        Head = 'Vrsta';        W = 0.65; Cell = 'CellCenter'; Hdr = 'HdrCenter' },
+    @{ Path = 'VrstaNaziv';   Head = 'Naziv vrste';  W = 1.4; Cell = 'CellLeft';   Hdr = 'HdrLeft' },
+    @{ Path = 'KupacNaziv';   Head = 'Kupac';        W = 1.6; Cell = 'CellLeft';   Hdr = 'HdrLeft' },
+    @{ Path = 'Fiskalizovan'; Head = 'Fiskal.';      W = 0.7; Cell = 'CellCenter'; Hdr = 'HdrCenter' },
+    @{ Path = 'Stavki';       Head = 'Stavki';       W = 0.7; Cell = 'CellRight';  Hdr = 'HdrRight' },
+    @{ Path = 'BezPDV';       Head = 'Bez PDV';      W = 0.95; Cell = 'CellRight';  Hdr = 'HdrRight'; Fmt = 'N2' },
+    @{ Path = 'SaPDV';        Head = 'Sa PDV';       W = 0.95; Cell = 'CellRight';  Hdr = 'HdrRight'; Fmt = 'N2' }
+)
+function Show-ORepObrDocs {
+    $r = $state.RepDlg
+    $qq = Get-ORepObrQuery; if ($null -eq $qq) { return }
+    $w = New-WpfWindow $repRacuniXaml
+    Add-Chrome $w
+    $w.Owner = (Get-CerOwner $r.Win)
+    $map = @{}; $names = New-Object System.Collections.ArrayList
+    if ($qq.Grad) { foreach ($g in $r.Grad) { [void]$names.Add($g.N); foreach ($q in $g.O) { $map[$q.Trim().ToUpperInvariant()] = $g.N } } }
+    $rd = @{ Win = $w; Conn = $r.Conn; Prm = $qq.Prm; IsGrad = $qq.Grad; Map = $map; Names = $names; Table = $null; More = $false; Fill = $false
+             Grid = $w.FindName('RdGrid'); Search = $w.FindName('RdSearch'); Info = $w.FindName('RdInfo'); Pick = $w.FindName('RdYear') }
+    $state.RepDocs = $rd
+    $per = "$($qq.Per[0].ToString('dd.MM.yyyy')) - $($qq.Per[1].AddDays(-1).ToString('dd.MM.yyyy'))"
+    $w.FindName('RdTitle').Text = "Računi u obračunu  ·  $per"
+    $w.FindName('RdHint').Text = 'Iznosi su zbir stavki koje ulaze u izvještaj. Dvoklik ili Enter otvara račun.'
+    $rd.Grid.AutoGenerateColumns = $false; $rd.Grid.IsReadOnly = $true; $rd.Grid.SelectionMode = 'Single'
+    foreach ($c in $RepDocCols) { if ($c.Path -eq 'Grad' -and -not $qq.Grad) { continue }; [void]$rd.Grid.Columns.Add((New-TextColumn $c $w)) }
+    [void](Enable-CerColumnChooser $w $rd.Grid $(if ($qq.Grad) { 'ObracunRacuniGrad' } else { 'ObracunRacuni' }))
+    Add-OClearButton $rd.Search $w
+    $rd.Pick.Add_SelectionChanged({ if (-not $state.RepDocs.Fill) { Update-ORepObrDocsFilter } })
+    $rd.Search.Add_TextChanged({ Update-ORepObrDocsFilter })
+    $rd.Search.Add_PreviewKeyDown({ param($s, $e) if ($e.Key -eq 'Down' -and $state.RepDocs.Grid.Items.Count -gt 0) { [void]$state.RepDocs.Grid.Focus(); $e.Handled = $true } })
+    $rd.Grid.Add_MouseDoubleClick({ param($s, $e) if (Get-Ancestor $e.OriginalSource ([System.Windows.Controls.DataGridRow])) { Open-ORepObrDoc } })
+    $rd.Grid.Add_PreviewKeyDown({ param($s, $e) if ($e.Key -eq 'Return') { Open-ORepObrDoc; $e.Handled = $true } })
+    $w.FindName('RdOpen').Add_Click({ Open-ORepObrDoc })
+    Register-CerGridCtx $rd.Grid @{ Items = @(@{ Btn = $w.FindName('RdOpen'); T = 'Otvori račun'; K = 'Enter' }, $CtxCopyDoc); ExportBtn = $w.FindName('RdExcel') }
+    Set-CerExportButton $w $w.FindName('RdExcel') { $k = $state.RepDocs; Invoke-ExportGrid $k.Grid 'Računi u obračunu' $k.Info $k.Win $k.Conn } { $k = $state.RepDocs; Export-GridPdf $k.Grid 'Računi u obračunu' $k.Info $k.Win }
+    $w.Add_ContentRendered({ Update-ORepObrDocs; [void]$state.RepDocs.Grid.Focus() })
+    [void]$w.ShowDialog()
+    $state.RepDocs = $null
+}
+function Format-ORepMoney($v) { return [Math]::Round([decimal]$v, 2, [MidpointRounding]::AwayFromZero).ToString('N2', [System.Globalization.CultureInfo]::GetCultureInfo('en-US')) }
+function Update-ORepObrDocs {
+    $rd = $state.RepDocs
+    Set-Busy $rd.Win $true
+    Set-Msg $rd.Info 'Učitavam...' 'muted'
+    try {
+        Invoke-OSql $rd.Conn (Get-ORepObrDocsSql) $rd.Prm 'table' 300
+        $dt = $state.ORes.Tables[0]
+        $rd.More = $dt.Rows.Count -gt $RepDocsMax
+        if ($rd.More) { $dt.Rows.RemoveAt($dt.Rows.Count - 1) }
+        [void]$dt.Columns.Add('Grad', [string]); [void]$dt.Columns.Add('Rb', [int])      # Rb = redoslijed gradova iz pravila
+        $sum = @{}; $cnt = @{}; $all = [decimal]0
+        $order = New-Object System.Collections.ArrayList; foreach ($n in $rd.Names) { [void]$order.Add($n) }
+        foreach ($x in $dt.Rows) {
+            $ob = [string]$x['Objekat']
+            $x['Grad'] = [string]$rd.Map[$ob.ToUpperInvariant()]
+            $k = $(if ($rd.IsGrad) { [string]$x['Grad'] } else { $ob })
+            if ($order -notcontains $k) { [void]$order.Add($k) }
+            $x['Rb'] = $(if ($rd.IsGrad) { $order.IndexOf($k) } else { 0 })
+            $sum[$k] = [decimal]$sum[$k] + [decimal]$x['SaPDV']; $cnt[$k] = [int]$cnt[$k] + 1; $all += [decimal]$x['SaPDV']
+        }
+        if (-not $rd.IsGrad) { $order = @($order | Sort-Object) }
+        # izbor grada / objekta: broj racuna i iznos odmah u spisku; izbor ostaje poslije osvjezavanja
+        $sel = $(if ($null -ne $rd.Pick.SelectedItem) { [string]$rd.Pick.SelectedItem.Tag } else { '*' })
+        $rd.Fill = $true
+        $rd.Pick.Items.Clear()
+        $add = { param($txt, $tag) $it = New-Object System.Windows.Controls.ComboBoxItem; $it.Content = $txt; $it.Tag = $tag; [void]$rd.Pick.Items.Add($it); if ($tag -ceq $sel) { $rd.Pick.SelectedItem = $it } }
+        & $add "$(if ($rd.IsGrad) { 'Svi gradovi' } else { 'Svi objekti' })  ·  $($dt.Rows.Count) rač.  ·  $(Format-ORepMoney $all)" '*'
+        foreach ($k in $order) { & $add "$(if ($k) { $k } else { '(bez objekta)' })  ·  $([int]$cnt[$k]) rač.  ·  $(Format-ORepMoney ([decimal]$sum[$k]))" $k }
+        if ($null -eq $rd.Pick.SelectedItem) { $rd.Pick.SelectedIndex = 0 }
+        $rd.Fill = $false
+        $rd.Table = $dt
+        $dt.DefaultView.Sort = 'Rb, Objekat, Datum, Broj'
+        $rd.Grid.ItemsSource = $dt.DefaultView
+        Update-ORepObrDocsFilter
+        if ($rd.Grid.Items.Count -gt 0) { $rd.Grid.SelectedIndex = 0 }
+    }
+    catch { $rd.Fill = $false; Set-Msg $rd.Info ('Greška: ' + $_.Exception.Message) 'err' }
+    finally { Set-Busy $rd.Win $false }
+}
+function Update-ORepObrDocsFilter {
+    $rd = $state.RepDocs
+    if ($null -eq $rd -or $null -eq $rd.Table -or $null -eq $rd.Pick.SelectedItem) { return }
+    $f = @(); $k = [string]$rd.Pick.SelectedItem.Tag; $q = $rd.Search.Text.Trim()
+    if ($k -cne '*') { $f += "$(if ($rd.IsGrad) { 'Grad' } else { 'Objekat' }) = '$($k.Replace("'", "''"))'" }
+    if ($q) { $f += (Get-RowLikeAny @('Broj', 'Vrsta', 'VrstaNaziv', 'Kupac', 'KupacNaziv', 'Objekat', 'Grad') $q) }
+    $dv = $rd.Table.DefaultView
+    Set-CerRowFilter $dv ($f -join ' AND ')
+    $a = [decimal]0; $b = [decimal]0; foreach ($x in $dv) { $a += [decimal]$x['BezPDV']; $b += [decimal]$x['SaPDV'] }
+    $txt = "Računa: $($dv.Count)" + $(if ($dv.Count -ne $rd.Table.Rows.Count) { " od $($rd.Table.Rows.Count)" } else { '' }) + "  ·  bez PDV: $(Format-ORepMoney $a)  ·  sa PDV: $(Format-ORepMoney $b)"
+    if ($rd.More) { $txt += "  ·  prikazano prvih $RepDocsMax računa - izaberi kraći period" }
+    Set-Msg $rd.Info $txt $(if ($rd.More) { 'err' } else { 'text' }) -NoToast
+}
+function Open-ORepObrDoc {
+    $rd = $state.RepDocs
+    $it = $rd.Grid.SelectedItem
+    if ($it -isnot [System.Data.DataRowView]) { Set-Msg $rd.Info 'Izaberi račun u tabeli.' 'err'; return }
+    $state.DocLastChanged = $false
+    Show-ODocument 'D' ([string]$it['k']) $rd.Conn $rd.Win | Out-Null
+    if ($state.DocLastChanged) { Update-ORepObrDocs }
 }
 
 function Split-ORepKlas([string]$text) {
@@ -4302,6 +4436,9 @@ function Save-ORepRule([switch]$KeepOpen) {      # -KeepOpen: prozor ostaje otvo
             if ($null -ne $state.RepSrvVer -and $state.RepSrvVer -lt $RepGradNeed) {
                 # stara skripta ne zna za gradove i poslala bi detaljni obracun sa svim stavkama
                 Set-Msg $r.RuStatus "Izvještaj po gradovima pravi Posalji-Izvjestaje.ps1 $RepGradNeed (na serveru je $($state.RepSrvVer)). Prvo zamijeni skriptu na serveru - inače bi stigao detaljni obračun." 'err'; return
+            }
+            if ($r.RuOGradDocs.IsChecked -eq $true -and $null -ne $state.RepSrvVer -and $state.RepSrvVer -lt $RepGradDocsNeed) {
+                Set-Msg $r.RuStatus "Spisak računa uz mejl pravi Posalji-Izvjestaje.ps1 $RepGradDocsNeed - na serveru je $($state.RepSrvVer). Do zamjene skripte stiže samo zbir po gradovima." 'muted' -NoToast
             }
         } elseif ((Get-ORepObjPicked $r.OObj).Count -eq 0) { Set-Msg $r.RuStatus 'Izaberi bar jedan objekat (ili klikni Svi).' 'err'; return }
         $dp = Get-ORepDlgPeriod $r.RuObrPeriod $r.TxtFromRuObr $r.TxtToRuObr
