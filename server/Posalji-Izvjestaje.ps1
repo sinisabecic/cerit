@@ -123,6 +123,9 @@
     1.41.0 (Cer IT 4.4.0): Fiskalizovan DA (acParametri.fiskalizovano; bez kljuca = DA) za Obracun izdatih racuna, Prodaju po artiklu
     (i bez prodaje), Prodaju po korisniku i Prati artikal (dogadjaj Prodaja): broje se samo racuni sa fiskalnim brojem
     (tHE_Move.acFiskPrintNo). Prati artikal: racun fiskalizovan poslije zadnjeg izvjestaja dolazi u sljedecem.
+    1.44.0 (Cer IT 4.12.0): racuni i u istom dokumentu - acParametri.racuni = DOK (Excel: poseban list / listovi, PDF: poseban dio sa svojim
+    kolonama), true = poseban Excel kao u 1.43.0; oblik spiska racuniOblik = 164 / BOJE (bez kljuca) / KARTICE / OBICNA. Write-Xlsx: $extra.More;
+    Write-CerPdf: $o.Next. Tema tabele i zaglavlje firme vaze i za spisak.
     1.43.0 (Cer IT 4.11.0): po gradovima - acParametri.racuni: drugi prilog, Excel sa svim racunima iz zbira (grupa = grad, zbir grada).
     1.42.0 (Cer IT 4.10.0): Obracun izdatih racuna - izgled GRADOVI: zbir prodaje po gradovima (grad = kolona = zbir svojih
     objekata, acParametri.gradovi), iznos sa ili bez PDV-a, jedan red UKUPNO ili redovi po danu / vrsti / klasifikaciji / artiklu.
@@ -153,7 +156,7 @@ $ErrorActionPreference = 'Stop'
 $Here    = Split-Path -Parent $MyInvocation.MyCommand.Path
 $PwdFile = Join-Path $Here 'smtp.lozinka'
 $LogFile = Join-Path $Here 'izvjestaji.log'
-$Version = '1.43.0'
+$Version = '1.44.0'
 $DocOrg = 'IT sektor Podgorica'                         # 1.33.0: potpis u futeru PDF-a (umjesto naziva i verzije skripte)
 
 function Write-FileLog([string]$text) {
@@ -747,10 +750,44 @@ function Write-Xlsx([string]$path, [string]$sheetName, [string[]]$headers, $rows
         }
         [void]$specs.Add(@{ Name = $sheetName; Lines = $lines; Tab = $null })
     }
+    $mainLast = $specs[$specs.Count - 1]
+    # 1.44.0: dodatne tabele ($extra.More = @{ Sheet; Heads; Rows; Layout }) - svaka na svom listu (kartice: po jedan list za grupu)
+    if ($null -ne $extra -and $null -ne $extra.More) {
+        $usedM = @{ 'sumarno' = 1; 'analitika' = 1; 'history' = 1 }; foreach ($s0 in $specs) { $usedM[([string]$s0.Name).ToLower()] = 1 }
+        foreach ($mt in @($extra.More)) {
+            $mg = ($null -ne $mt.Layout -and @($mt.Layout.Groups).Count -gt 0)
+            if ($mg -and $mt.Layout.Sheets -and @($mt.Layout.Groups).Count -le 100) {
+                $gi = 0
+                foreach ($grp in $mt.Layout.Groups) {
+                    $lines = New-Object System.Collections.ArrayList
+                    foreach ($vals in $grp.Rows) { [void]$lines.Add(@{ Kind = 'data'; Vals = $vals; Pal = -1 }) }
+                    [void]$specs.Add(@{ Name = (Get-XlsxSheetName "$($mt.Sheet) $($grp.Key)" $usedM); Lines = $lines; Heads = $mt.Heads; Tab = $(if ($tabTheme) { $tabTheme } else { $XlsxPalette[$gi % $XlsxPalette.Count][1] }) })
+                    $gi++
+                }
+                continue
+            }
+            $lines = New-Object System.Collections.ArrayList
+            if ($mg) {
+                $gi = 0
+                foreach ($grp in $mt.Layout.Groups) {
+                    $k = $gi % $XlsxPalette.Count
+                    if ($gi -gt 0) { [void]$lines.Add(@{ Kind = 'gap' }) }
+                    [void]$lines.Add(@{ Kind = 'title'; Text = [string]$grp.Title; Pal = $k })
+                    foreach ($vals in $grp.Rows) { [void]$lines.Add(@{ Kind = 'data'; Vals = $vals; Pal = $k }) }
+                    $gi++
+                }
+            } else { foreach ($vals in $mt.Rows) { [void]$lines.Add(@{ Kind = 'data'; Vals = $vals; Pal = -1 }) } }
+            [void]$specs.Add(@{ Name = (Get-XlsxSheetName ([string]$mt.Sheet) $usedM); Lines = $lines; Heads = $mt.Heads; Tab = $null })
+        }
+    }
 
     $sheets = New-Object System.Collections.ArrayList
     $filters = New-Object System.Collections.ArrayList
     foreach ($spec in $specs) {
+        if ($null -ne $spec.Heads) {                                          # 1.44.0: dodatna tabela ima svoje kolone
+            $headers = [string[]]$spec.Heads; $nCol = $headers.Count; $lastCol = Get-XlsxColName ($nCol - 1)
+            $colNames = New-Object 'string[]' $nCol; for ($c = 0; $c -lt $nCol; $c++) { $colNames[$c] = Get-XlsxColName $c }
+        }
         $lines = $spec.Lines
         $widths = New-Object 'int[]' $nCol
         $sd = New-Object System.Text.StringBuilder
@@ -866,7 +903,7 @@ function Write-Xlsx([string]$path, [string]$sheetName, [string[]]$headers, $rows
         $nRow = [Math]::Max(1, $r)
         # 1.32.0: zarada (RUC) ispod tabele zadnjeg lista sa podacima - prazan red, pa natpis (spojene prve kolone) i iznos u boji zarade
         $endRow = $nRow; $merges = New-Object System.Collections.ArrayList
-        if ($null -ne $extra -and $null -ne $extra.Foot -and $nCol -ge 2 -and [object]::ReferenceEquals($spec, $specs[$specs.Count - 1])) {
+        if ($null -ne $extra -and $null -ne $extra.Foot -and $nCol -ge 2 -and [object]::ReferenceEquals($spec, $mainLast)) {
             $lc = [Math]::Max(1, [Math]::Min(3, $nCol - 1))                    # natpis preko prvih $lc kolona, iznos u sljedecoj
             $fr = $nRow + 1
             foreach ($ft in @($extra.Foot)) {
@@ -4211,7 +4248,7 @@ function Write-ReportOut([string]$file, [string]$sheet, [string[]]$heads, $rows,
     $of = Get-OutFormat $prm
     # 1.31.0: analitika se racuna i za kartice u mejlu; u prilogu (list Excela, prva strana PDF-a) samo kad je izabrana
     $anaOn = ($null -ne $extra -and $null -ne $extra.Analytics -and ($null -eq $prm -or $prm.Analitika))
-    if ($null -ne $extra -and $null -ne $extra.Analytics -and -not $anaOn) { $extra = @{ Summary = $extra.Summary; Analytics = $null; Profit = $extra.Profit } }
+    if ($null -ne $extra -and $null -ne $extra.Analytics -and -not $anaOn) { $extra = @{ Summary = $extra.Summary; Analytics = $null; Profit = $extra.Profit; More = $extra.More } }
     # 1.32.0: zarada (RUC) u prilogu - Excel: istaknuti redovi ispod tabele, PDF: traka ispod naslova; izgled kartica za PDF Analitiku
     $look = Get-AnaLook $prm
     if ($null -ne $extra -and $null -ne $extra.Profit) { $extra.Foot = Get-ProfitFoot $extra.Profit }
@@ -4246,6 +4283,10 @@ function Write-ReportOut([string]$file, [string]$sheet, [string[]]$heads, $rows,
                  Pics = $(if ($null -ne $pics) { $pics.Data } else { $null }); Accent = $script:MailAccent
                  Ana = $(if ($anaOn) { $extra.Analytics } else { $null }); Look = $look
                  Strip = $(if ($null -ne $extra -and $null -ne $extra.Profit) { $extra.Profit } else { $null }) }
+        if ($null -ne $extra -and $null -ne $extra.More) {                                # 1.44.0: racuni u istom PDF-u
+            $m1 = @($extra.More)[0]; $pd2 = ConvertTo-PdfData $m1.Heads $m1.Rows $m1.Layout $null
+            $po.Next = @{ Cols = $pd2.Cols; Rows = $pd2.Rows; Title = [string]$m1.Title }
+        }
         $np = Write-CerPdf $pf $pd.Cols $pd.Rows $po
         Write-FileLog "PDF $([IO.Path]::GetFileName($pf)): $(@($pd.Rows).Count) redova, $np strana, $([Math]::Round((Get-Item -LiteralPath $pf).Length / 1KB)) KB, $([Math]::Round($swp.Elapsed.TotalSeconds, 1)) s."
         if ($null -ne $pics -and (Get-Item -LiteralPath $pf).Length -gt 18MB) {
@@ -5029,7 +5070,8 @@ FROM #b b
 GROUP BY b.acKey, b.acKeyView, b.acDocType, b.acIssuer
 ORDER BY MIN(b.Datum), b.acKeyView;
 '@
-function New-ObrGradDocs($gr, $dt) {
+# $obl: 164 (naslov grada, racuni, UKUPNO, prazan red), BOJE (grupe u bojama), KARTICE (grad = list), OBICNA (kolona Grad)
+function New-ObrGradDocs($gr, $dt, [string]$obl = 'BOJE') {
     $r2 = { param($v) [Math]::Round([decimal]$v, 2, [MidpointRounding]::AwayFromZero) }
     $n = $gr.Names.Count; $g = @(for ($i = 0; $i -lt $n; $i++) { @{ Rows = (New-Object System.Collections.ArrayList); St = 0; B = [decimal]0; S = [decimal]0 } })
     $cnt = 0; $st = 0; $tb = [decimal]0; $ts = [decimal]0
@@ -5042,8 +5084,27 @@ function New-ObrGradDocs($gr, $dt) {
     $sum = { param($l, $c, $b, $s) , [object[]]@($l, '', '', '', '', '', $c, (& $r2 $b), (& $r2 ($s - $b)), (& $r2 $s)) }
     $groups = New-Object System.Collections.ArrayList
     for ($i = 0; $i -lt $n; $i++) { if ($g[$i].Rows.Count) { [void]$groups.Add(@{ Key = $gr.Names[$i]; Rows = $g[$i].Rows; Sub = (& $sum '' $g[$i].St $g[$i].B $g[$i].S) }) } }
-    return @{ Heads = [string[]]@('Broj', 'Datum', 'Vrsta', 'Naziv vrste', 'Objekat', 'Kupac', 'Stavki', 'Bez PDV', 'PDV', 'Sa PDV'); Count = $cnt
-              Layout = (New-GroupedLayout 'GRUPE' 'Grad' $groups (& $sum 'UKUPNO' $st $tb $ts)) }
+    $heads = [string[]]@('Broj', 'Datum', 'Vrsta', 'Naziv vrste', 'Objekat', 'Kupac', 'Stavki', 'Bez PDV', 'PDV', 'Sa PDV')
+    $tot = & $sum 'UKUPNO' $st $tb $ts
+    $res = @{ Heads = $heads; Rows = $null; Layout = $null; Count = $cnt; Sheet = 'Računi'; Title = "Računi ($cnt)" }
+    if ($obl -eq 'OBICNA') {
+        $res.Heads = [string[]](@('Grad') + $heads); $res.Rows = New-Object System.Collections.ArrayList
+        foreach ($q in $groups) { foreach ($x in $q.Rows) { [void]$res.Rows.Add([object[]](@($q.Key) + $x)) } }
+        $tot[0] = ''; [void]$res.Rows.Add([object[]](@('UKUPNO') + $tot))
+    } elseif ($obl -eq '164') {
+        $res.Rows = New-Object System.Collections.ArrayList
+        foreach ($q in $groups) {
+            [void]$res.Rows.Add([object[]]@("Grad: $($q.Key)", '', '', '', '', '', '', '', '', ''))
+            foreach ($x in $q.Rows) { [void]$res.Rows.Add($x) }
+            $q.Sub[0] = "UKUPNO $($q.Key)"; [void]$res.Rows.Add($q.Sub)
+            [void]$res.Rows.Add([object[]]@('', '', '', '', '', '', '', '', '', ''))
+        }
+        [void]$res.Rows.Add($tot)
+    } else {
+        $res.Layout = New-GroupedLayout $(if ($obl -eq 'KARTICE') { 'KARTICE' } else { 'GRUPE' }) 'Grad' $groups $tot
+        if ($obl -ne 'KARTICE') { foreach ($q in $res.Layout.Groups) { if ($q.Key -ne 'UKUPNO') { $q.Rows[$q.Rows.Count - 1][0] = "UKUPNO $($q.Key)"; $q.Title = "Grad: $($q.Key)  ·  računa: $($q.Rows.Count - 1)" } else { $q.Title = 'UKUPNO (svi gradovi)' } } }
+    }
+    return $res
 }
 # tabela u tekstu mejla (do 40 redova + UKUPNO)
 function Get-ObrGradHtml($gt, $gr) {
@@ -5082,11 +5143,17 @@ function Invoke-ObrGradReport($set, $rule, [string[]]$to, [string]$folder, $prm,
     $extra = @{ Summary = $null; Analytics = $null; Profit = $pinfo }
     if (@($prm.Sumarno).Count -gt 0) { $extra.Summary = Get-SalesSummaryBlocks $prm.Sumarno $sets $tot $prm.Zarada }
     if ($prm.Analitika -or $prm.Kartice) { $extra.Analytics = New-ObracunAnalytics $naziv $perText $tot $sets ([decimal]0) $pinfo }
+    $gd = $null; $gdIn = $false
+    if ($null -ne $racuni) {                                                         # 1.43.0 / 1.44.0: spisak racuna
+        $obl = [string]$prm.Raw.racuniOblik; if (@('164', 'BOJE', 'KARTICE', 'OBICNA') -notcontains $obl) { $obl = 'BOJE' }
+        $gd = New-ObrGradDocs $gr $racuni $obl
+        $gdIn = ([string]$prm.Raw.racuni -eq 'DOK'); if ($gdIn) { $extra.More = @($gd) }
+    }
     $out = Write-ReportOut $rf.File 'Po gradovima' $gt.Heads $gt.Rows $null $extra $null $prm @{ Title = "$tip - $naziv"; Sub = "Prodaja po gradovima, $($gr.Lbl.ToLower().Replace('pdv', 'PDV'))  ·  period: $perText" }
-    if ($null -ne $racuni) {                                                         # 1.43.0: spisak racuna - uvijek Excel, poseban prilog
-        $gd = New-ObrGradDocs $gr $racuni
+    if ($gdIn) { $out.Kinds += ", računa $($gd.Count)"; $out.Note += ' Svi računi iz zbira su u istom dokumentu, poslije tabele po gradovima.' }
+    elseif ($null -ne $gd) {                                                         # 1.43.0: poseban prilog - uvijek Excel
         $df = Join-Path ([IO.Path]::GetDirectoryName($rf.File)) ([IO.Path]::GetFileNameWithoutExtension($rf.File) + '_racuni.xlsx')
-        Write-Xlsx $df 'Računi' $gd.Heads $null $gd.Layout
+        Write-Xlsx $df 'Računi' $gd.Heads $gd.Rows $gd.Layout
         $out.More = @(@($out.More) + $df); $out.Files = @(@($out.Files) + $df)
         $out.Kinds += " + spisak računa ($($gd.Count))"; $out.Note += ' Svi računi iz zbira su u prilogu _racuni.xlsx.'
     }
@@ -5363,6 +5430,8 @@ public sealed class CerPdfOpt {
     public string MarkPath; public string MarkColor; public string MarkName; public bool MarkWater;
     // 1.37.0 / Cer IT 3.72.0: izgled tabele - zaglavlje (podloga, tekst, linija ispod; "" = bez podloge), naizmjenicni redovi
     // (ZebraBg; "" = bez), linije (Grid: -1 kao ranije, 0 bez, 1 izmedju redova, 2 mreza). Bez ovih polja izgled je kao ranije.
+    // 1.44.0: druga tabela sa svojim kolonama (racuni po gradovima)
+    public IList<CerPdfCol> Cols2; public IList<CerPdfRow> Rows2; public string Title2;
     public string HeadBg; public string HeadFg; public string HeadLine; public double HeadLineW; public string ZebraBg; public string GridColor; public int Grid = -1;
     // 1.38.0 / Cer IT 3.74.0: razmak u celiji (Pad, 0 = 3,2), okvir zaglavlja u boji linije (HeadBox), zaglavlje firme (logo JPEG i
     // tekst A / B iz Pantheona - kao na fakturama): FirmHead 0 bez, 1 prva strana, 2 svaka strana
@@ -5551,6 +5620,11 @@ public static class CerPdf {
         // sirine kolona (kao 1.26.0): prirodna sirina, najmanja (Wrap: do najduze rijeci / 44 pt), tvrda (najduza rijec);
         // kad ni najmanje ne staju: manja slova (po 0,5 pt, do 5,5 pt), pa manje slike, pa sve srazmjerno.
         // Sirina teksta je linearna u velicini slova: sirine (1/1000 em) se racunaju jednom, isti rezultat kao racun u svakom krugu.
+        // 1.44.0: racun sirina je u calcCols jer se radi za svaku tabelu dokumenta (cols / rows / n se mijenjaju za drugu)
+        double fs0 = fs; double picPt0 = picPt;
+        double[] wid = null; double[] xs = null; string[][] hLines = null; int hRows = 1; double hdrH = 0;
+        Action calcCols = delegate {
+        fs = fs0; picPt = picPt0;
         int[] maxRaw = new int[n]; int[] maxWord = new int[n]; int[] headWord = new int[n];
         for (int c = 0; c < n; c++) {
             CerPdfCol col = cols[c];
@@ -5589,7 +5663,7 @@ public static class CerPdf {
             else if (picPt > 24) { picPt = Math.Max(24.0, Math.Round(picPt * 0.8, 1)); }
             else { break; }
         }
-        double[] wid = (double[])nat.Clone();
+        wid = (double[])nat.Clone();
         double sum = 0; for (int c = 0; c < n; c++) { sum += wid[c]; }
         if (sum > avail) {
             double flex = 0.0; for (int c = 0; c < n; c++) { flex += wid[c] - min[c]; }
@@ -5614,12 +5688,14 @@ public static class CerPdf {
             double ws = 0.0; foreach (int c in wi) { ws += wid[c]; }
             if (ws > 0) { double extra = avail - sum; foreach (int c in wi) { wid[c] += extra * wid[c] / ws; } }
         }
-        double[] xs = new double[n + 1]; xs[0] = mg;
+        xs = new double[n + 1]; xs[0] = mg;
         for (int c = 0; c < n; c++) { xs[c + 1] = xs[c] + wid[c]; }
-        string[][] hLines = new string[n][];
+        hLines = new string[n][];
         for (int c = 0; c < n; c++) { hLines[c] = SplitLines(cols[c].Head ?? "", true, fs, wid[c] - 2 * pad, 3); }
-        int hRows = 1; for (int c = 0; c < n; c++) { hRows = Math.Max(hRows, hLines[c].Length); }
-        double hdrH = hRows * lh + 2 * pad + 1;
+        hRows = 1; for (int c = 0; c < n; c++) { hRows = Math.Max(hRows, hLines[c].Length); }
+        hdrH = hRows * lh + 2 * pad + 1;
+        };
+        calcCols();
         // slike: jedan XObject po kljucu (kljuc bez obzira na velika / mala slova)
         Dictionary<string, Img> imgs = new Dictionary<string, Img>(StringComparer.OrdinalIgnoreCase);
         List<string> imgOrder = new List<string>();
@@ -5771,6 +5847,21 @@ public static class CerPdf {
                 colHead();
             } else { startPage(); }
         } else { startPage(); }
+        for (int part = 0; part < (o.Cols2 != null && o.Rows2 != null ? 2 : 1); part++) {
+        if (part == 1) {
+            // druga tabela: ispod prve ako ima mjesta (inace nova strana), naslov dijela, svoje kolone
+            cols = o.Cols2; rows = o.Rows2; n = cols.Count;
+            calcCols();
+            StringBuilder sb2 = st.Page; double y2 = st.Y + 16;
+            if (y2 + 22 + hdrH + 8 * (lh + 2 * pad) > bottom) { sb2 = new StringBuilder(); st.Page = sb2; st.Pages.Add(sb2); y2 = head(sb2) + 2; }      // nema mjesta ispod: nova strana
+            if (Has(o.Title2)) {
+                sb2.Append(Rgb(accent)).Append(" rg ").Append(F(mg)).Append(' ').Append(F(ph - y2 - 15)).Append(" 3 15 re f\n");
+                sb2.Append("BT /F2 12 Tf ").Append(Rgb("#1F2328")).Append(" rg 1 0 0 1 ").Append(F(mg + 9)).Append(' ').Append(F(ph - y2 - 11.5)).Append(" Tm (").Append(PdfStr(o.Title2)).Append(") Tj ET\n");
+                y2 += 22;
+            }
+            st.Y = y2;
+            colHead();
+        }
         int nRows = rows.Count;
         Meas nextM = null;
         for (int ri = 0; ri < nRows; ri++) {
@@ -5834,6 +5925,7 @@ public static class CerPdf {
         }
         if (nRows == 0) {
             st.Page.Append("BT /F1 9 Tf ").Append(Rgb("#5F6B76")).Append(" rg 1 0 0 1 ").Append(F(mg)).Append(' ').Append(F(ph - st.Y - 16)).Append(" Tm (").Append(PdfStr("Nema redova.")).Append(") Tj ET\n");
+        }
         }
         // podnozje: tekst lijevo, Strana i / n desno
         int np = st.Pages.Count;
@@ -6554,14 +6646,17 @@ function ConvertTo-PdfStrip($pi, $look) {
     return $list.ToArray()
 }
 function Write-CerPdf([string]$path, $cols, $rows, $o) {
-    $cl = New-Object 'System.Collections.Generic.List[CerPdfCol]'
-    foreach ($c in @($cols)) {
-        $x = New-Object CerPdfCol
-        $x.Head = [string]$c.Head; $x.Align = [string]$c.Align; $x.Pic = [bool]$c.Pic; $x.Wrap = [bool]$c.Wrap
-        $cl.Add($x)
-    }
+    $mkC = { param($cc)
+        $cl = New-Object 'System.Collections.Generic.List[CerPdfCol]'
+        foreach ($c in @($cc)) {
+            $x = New-Object CerPdfCol
+            $x.Head = [string]$c.Head; $x.Align = [string]$c.Align; $x.Pic = [bool]$c.Pic; $x.Wrap = [bool]$c.Wrap
+            $cl.Add($x)
+        }
+        return , $cl }
+    $mkR = { param($rr)
     $rl = New-Object 'System.Collections.Generic.List[CerPdfRow]'
-    foreach ($r in $rows) {
+    foreach ($r in $rr) {
         $x = New-Object CerPdfRow
         if ($null -ne $r.Band) { $x.Band = [string]$r.Band; $x.Color = [string]$r.Color }
         else {
@@ -6571,7 +6666,10 @@ function Write-CerPdf([string]$path, $cols, $rows, $o) {
         }
         $rl.Add($x)
     }
+    return , $rl }
+    $cl = & $mkC $cols; $rl = & $mkR $rows
     $po = New-Object CerPdfOpt
+    if ($null -ne $o.Next) { $po.Cols2 = & $mkC $o.Next.Cols; $po.Rows2 = & $mkR $o.Next.Rows; $po.Title2 = [string]$o.Next.Title }      # 1.44.0
     $po.Title = [string]$o.Title; $po.Sub = [string]$o.Sub; $po.Firm = [string]$o.Firm; $po.Right = [string]$o.Right; $po.Footer = [string]$o.Footer
     $po.Accent = [string]$o.Accent; $po.Created = [string]$o.Created; $po.Landscape = [bool]$o.Landscape
     $tl = $(if ($null -ne $o.Tbl) { $o.Tbl } else { $TblLook })                       # 3.72.0 / 1.37.0: izgled tabele

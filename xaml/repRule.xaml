@@ -1124,8 +1124,18 @@
                 </Grid>
                 <StackPanel x:Name="RuOGradRows"/>
                 <TextBlock x:Name="RuOGradHint" Margin="2,6,0,0" FontSize="11.5" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"/>
-                <CheckBox x:Name="RuOGradDocs" Margin="2,10,0,0" Content="Uz mejl i spisak računa (Excel)"
-                          ToolTip="Drugi prilog: svi računi po gradovima - broj, datum, vrsta, objekat, kupac i iznosi, sa zbirom za svaki grad"/>
+                <Border Margin="0,12,0,0" Padding="0,10,0,0" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource CardStrokeBrush}">
+                  <StackPanel>
+                    <TextBlock Text="Spisak računa" Style="{StaticResource Label}"/>
+                    <ComboBox x:Name="RuOGradDocs" Height="34"
+                              ToolTip="Svi računi iz kojih je zbir: broj, datum, vrsta, objekat, kupac i iznosi, sa zbirom za svaki grad"/>
+                    <StackPanel x:Name="RuOGradDocBox" Visibility="Collapsed">
+                      <TextBlock Text="Oblik spiska" Style="{StaticResource Label}" Margin="2,8,0,4"/>
+                      <ComboBox x:Name="RuOGradDocLay" Height="34"/>
+                      <StackPanel x:Name="RuOGradDocPrev" Margin="0,8,0,0"/>
+                    </StackPanel>
+                  </StackPanel>
+                </Border>
                 <Button x:Name="RuOGradPan" Margin="0,10,0,0" Height="28" MinHeight="28" Padding="10,0" FontSize="12" HorizontalAlignment="Left" Content="Vrste kao u Pantheonovom ispisu"
                         ToolTip="Označi vrste dokumenata i vrste idenata sa Pantheonovog ispisa Obračun izdatih računa, sumarno po identu (dnevna prodaja po PJ)"/>
               </StackPanel>

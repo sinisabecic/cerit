@@ -1095,7 +1095,7 @@ function Update-ORepInfo {
     }
 }
 # verzija serverske skripte koja ide uz ovu verziju Cer IT-a (server\Posalji-Izvjestaje.ps1)
-$RepSrvBundled = [version]'1.43.0'
+$RepSrvBundled = [version]'1.44.0'
 
 # Pokreni job odmah (da se zahtjev ne ceka do sljedeceg kruga). $false + poruka ako ne moze.
 function Start-ORepJob($conn) {
@@ -1241,7 +1241,7 @@ function Show-ORepRule($row, [string]$newType = 'ZALIHE') {   # $row = DataRowVi
                      'RuObjPanel', 'RuObjNote', 'RuAnaHint', 'RuObrAna', 'RuObrSum', 'RuObrSumDims', 'RuZAna',
                      'RuArtCard', 'RuSqlCard', 'RuSql', 'RuSqlRun', 'RuSqlTpl', 'RuSqlInfo', 'RuSqlResTitle', 'RuSqlGrid', 'RuType', 'RuTypeHint', 'RuFiskBox', 'RuFisk', 'RuFiskInfo', 'RuSqlPeriod',
                      'RuSLayCard', 'RuSLayLayout', 'RuSLayGroupLbl', 'RuSLayGroup', 'RuSLayHint', 'RuSLayPreview', 'RuOLayCard', 'RuOLayLayout', 'RuOLayHint', 'RuOLayPreview',
-                     'RuOGradCard', 'RuOGradAdd', 'RuOGradDef', 'RuOGradVal', 'RuOGradRow', 'RuOGradRows', 'RuOGradHint', 'RuOGradPan', 'RuOGradDocs', 'RuDocs', 'RuObrObjGrad',
+                     'RuOGradCard', 'RuOGradAdd', 'RuOGradDef', 'RuOGradVal', 'RuOGradRow', 'RuOGradRows', 'RuOGradHint', 'RuOGradPan', 'RuOGradDocs', 'RuOGradDocBox', 'RuOGradDocLay', 'RuOGradDocPrev', 'RuDocs', 'RuObrObjGrad',
                      'RuSqlDates', 'TxtFromRuSql', 'TxtToRuSql', 'RuSqlPeriodInfo', 'RuSqlLayout', 'RuSqlGroup', 'RuSqlVal', 'RuSqlTot', 'RuSqlAna', 'RuSqlSum',
                      'RuWatchCard', 'RuWCountBadge', 'RuWCount', 'RuWSearch', 'RuWFind', 'RuWListInfo', 'RuWRemove', 'RuWClear', 'RuWGrid', 'RuWEmpty', 'RuWKlas', 'RuWAkt', 'RuWWeb',
                      'RuWKlasHint', 'RuWObjHost', 'RuWEvAll', 'RuWEvNone', 'RuWEvents', 'RuWZalOpts', 'RuWZalObj', 'RuWZalSum', 'RuWZalGrOn', 'RuWZalGr', 'RuWCijOpts',
@@ -1735,7 +1735,11 @@ $RepObrLayouts = @(
 # acParametri: izgled = GRADOVI, gradovi = [{ naziv; objekti }] (redoslijed kolona), gradIznos = BezPDV (bez kljuca = SaPDV), gradRed =
 # dani / vrsta / klas / artikal (bez kljuca = samo UKUPNO). Racunaju se samo objekti iz spiska; objekat je najvise u jednom gradu.
 $RepGradNeed = [version]'1.42.0'
-$RepGradDocsNeed = [version]'1.43.0'                                         # spisak racuna uz mejl (acParametri.racuni)
+$RepGradDocsNeed = [version]'1.43.0'                                         # spisak racuna uz mejl (acParametri.racuni = true)
+$RepGradDocNeed = [version]'1.44.0'                                          # 4.12.0: u istom dokumentu (racuni = DOK) i oblik spiska (racuniOblik)
+$RepGradDocWhere = @(@{ Key = ''; Label = 'Bez spiska' }, @{ Key = 'DOK'; Label = 'U istom dokumentu (Excel i PDF)' }, @{ Key = 'PRILOG'; Label = 'Kao poseban Excel uz mejl' })
+$RepGradDocLays = @(@{ Key = '164'; Label = 'Kao Pantheonov ispis 164 (naslov, UKUPNO)' }, @{ Key = 'BOJE'; Label = 'Grupe u bojama (grad = boja)' },
+                    @{ Key = 'KARTICE'; Label = 'Kartice (svaki grad na svom listu)' }, @{ Key = 'OBICNA'; Label = 'Obična tabela (kolona Grad, UKUPNO na kraju)' })
 $RepGradDef = @(
     @('Bar', 'MP OBJEKAT BAR', 'VP OBJEKAT BAR'), @('Budva', 'MP BUDVA', 'VP BUDVA'), @('CITY SHOP', 'MP CITY SHOP', 'VP CITY SHOP'),
     @('PJ STOV. BR', 'MP STOVARIŠTE BAR', 'VP STOVARIŠTE BAR'), @('Podgorica', 'MP PC PODGORICA', 'VP PC PODGORICA'),
@@ -1749,6 +1753,32 @@ $RepGradDocTypes = @('3002', '3003', '3004', '3005', '3006', '3007', '3008', '30
                      '3221', '3231', '3241', '3242', '3251', '3261', '3262', '3263', '3264', '3271', '3291', '3292', '3293', '3294', '3295', '3296', '32A1', '32C1')
 $RepGradItTypes = @('100', '101', '200', '201', '202', '210', '211', '300', '400', '500', '505', '600', '700', '701', '702', '703', '704', '705', '706', '800', 'R0', 'R1', 'R5', 'R8', 'U1', 'U8')
 function Test-ORepGrad($r) { return ($null -ne $r -and $r.Tip -eq 'OBRACUN' -and $null -ne $r.RuOLayLayout -and $r.RuOLayLayout.SelectedIndex -ge 0 -and $RepObrLayouts[$r.RuOLayLayout.SelectedIndex].Key -eq 'GRADOVI') }
+# pregled spiska racuna (primjer podataka), u temi tabele iz kartice Dokument u prilogu
+function Update-ORepGradDocPrev($r) {
+    if ($null -eq $r -or $null -eq $r.RuOGradDocPrev -or $r.RuOGradDocs.Items.Count -eq 0) { return }
+    $w = $RepGradDocWhere[[Math]::Max(0, $r.RuOGradDocs.SelectedIndex)].Key
+    Show-Visible $r.RuOGradDocBox ($w -ne '')
+    if (-not $w -or -not (Test-ORepGrad $r) -or $r.RuOGradDocLay.Items.Count -eq 0) { return }
+    $gn = @($r.Grad | ForEach-Object { if ($_.N) { $_.N } else { '?' } }); if ($gn.Count -lt 2) { $gn = @($gn + @('...', '...')) }
+    $a = @([string[]]@('26-3002-000001', '05.11.2026', 'MP objekat', '1.200,00', '1.452,00'), [string[]]@('26-3121-000014', '05.11.2026', 'VP objekat', '350,00', '423,50'))
+    $b = @(, [string[]]@('26-3002-000019', '05.11.2026', 'MP objekat', '80,00', '96,80'))
+    $s1 = { param($l) [string[]]@($l, '', '', '1.550,00', '1.875,50') }; $s2 = { param($l) [string[]]@($l, '', '', '80,00', '96,80') }
+    $spec = @{ Heads = @('Broj', 'Datum', 'Objekat', 'Bez PDV', 'Sa PDV'); W = @(1.5, 1.1, 1.2, 1.0, 1.0); Sheet = 'Računi'; Extra = @(); Total = [string[]]@('UKUPNO', '', '', '1.630,00', '1.972,30') }
+    switch ($RepGradDocLays[[Math]::Max(0, $r.RuOGradDocLay.SelectedIndex)].Key) {
+        'OBICNA' {
+            $spec.Mode = 'PLAIN'; $spec.Heads = @('Grad', 'Broj', 'Datum', 'Bez PDV', 'Sa PDV')
+            $spec.Rows = @(@($a | ForEach-Object { , [string[]]@($gn[0], $_[0], $_[1], $_[3], $_[4]) }) + @($b | ForEach-Object { , [string[]]@($gn[1], $_[0], $_[1], $_[3], $_[4]) }))
+        }
+        'KARTICE' { $spec.Mode = 'KARTICE'; $spec.SumTab = 'Računi Ukupno'; $spec.Groups = @(@{ Name = "Računi $($gn[0])"; Rows = $a; Sub = (& $s1 'UKUPNO') }, @{ Name = "Računi $($gn[1])"; Rows = $b; Sub = $null }) }
+        default {
+            $spec.Mode = $(if ($_ -eq 'BOJE') { 'GRUPE' } else { 'BANDS' })
+            $spec.Groups = @(@{ Name = $gn[0]; Title = "Grad: $($gn[0])"; Rows = $a; Sub = (& $s1 "UKUPNO $($gn[0])") }, @{ Name = $gn[1]; Title = "Grad: $($gn[1])"; Rows = $b; Sub = (& $s2 "UKUPNO $($gn[1])") })
+        }
+    }
+    $spec.Note = $(if ($w -eq 'DOK') { 'Primjer podataka, skraćene kolone. Spisak je poslije tabele po gradovima: u Excelu na posebnom listu, u PDF-u ispod nje.' } else { 'Primjer podataka, skraćene kolone. Poseban Excel ..._racuni.xlsx uz isti mejl.' })
+    if ($w -eq 'DOK' -and (Get-ORepPrevMode $r) -eq 'PDF') { Show-ORepPdfPreview $r.RuOGradDocPrev $spec (Get-ORepAccent $r) (Get-ORepPdfLand $r) 'Računi' (Get-ORepTblLook $r) }
+    else { Show-OXlsxPreview $r.RuOGradDocPrev $spec (Get-ORepTblLook $r) }
+}
 function New-ORepGradItem([string]$n, $objs) {
     $l = New-Object System.Collections.ArrayList
     foreach ($o in @($objs)) { $o = ([string]$o).Trim(); if ($o) { [void]$l.Add($o) } }
@@ -1762,7 +1792,14 @@ function Initialize-ORepGrad($r, $raw) {
     $r.Grad = New-Object System.Collections.ArrayList
     if ($null -ne $raw) { foreach ($g in @($raw.gradovi)) { if ($null -ne $g -and ([string]$g.naziv).Trim()) { [void]$r.Grad.Add((New-ORepGradItem ([string]$g.naziv).Trim() $g.objekti)) } } }
     if ($r.Grad.Count -eq 0) { Set-ORepGradDefault $r }
-    $r.RuOGradDocs.IsChecked = ($null -ne $raw -and [bool]$raw.racuni)          # 4.11.0
+    # spisak racuna: gdje (racuni = DOK / true) i u kom obliku (4.11.0 bez racuniOblik = grupe u bojama)
+    foreach ($x in $RepGradDocWhere) { [void]$r.RuOGradDocs.Items.Add($x.Label) }
+    foreach ($x in $RepGradDocLays) { [void]$r.RuOGradDocLay.Items.Add($x.Label) }
+    $rw = $(if ($null -eq $raw -or -not $raw.racuni) { 0 } elseif ([string]$raw.racuni -eq 'DOK') { 1 } else { 2 })
+    $r.RuOGradDocs.SelectedIndex = $rw
+    $rl = $(if ($null -ne $raw) { [array]::IndexOf([string[]]@($RepGradDocLays | ForEach-Object { $_.Key }), [string]$raw.racuniOblik) } else { -1 })
+    $r.RuOGradDocLay.SelectedIndex = $(if ($rl -ge 0) { $rl } else { 1 })
+    foreach ($cb in @($r.RuOGradDocs, $r.RuOGradDocLay)) { $cb.Add_SelectionChanged({ Update-ORepGradDocPrev $state.RepDlg }) }
     $r.GradSaved = ($null -ne $raw -and [string]$raw.izgled -eq 'GRADOVI')
     $gv = $(if ($null -ne $raw) { [string]$raw.gradIznos } else { '' }); $gw = $(if ($null -ne $raw) { [string]$raw.gradRed } else { '' })
     foreach ($x in $RepGradVals) { [void]$r.RuOGradVal.Items.Add($x.Label) }
@@ -1960,6 +1997,7 @@ function Update-ORepOLayPreview {
     else { Show-OXlsxPreview $r.RuOLayPreview $spec (Get-ORepTblLook $r) -Firm (Get-ORepFirmNum $r) }
     if ($li -gt 0 -and $null -ne $state.RepSrvVer -and $state.RepSrvVer -lt [version]'1.19.0') { $h += " Na serveru je Posalji-Izvjestaje.ps1 $($state.RepSrvVer) - ovaj izgled pravi 1.19.0 (do zamjene stiže izgled kao ispis 164)." }
     $r.RuOLayHint.Text = $h
+    Update-ORepGradDocPrev $r                                                # 4.12.0: ista tema i format
 }
 
 # Primjer naziva Excel fajla (isto pravilo kao u Posalji-Izvjestaje.ps1)
@@ -2373,7 +2411,8 @@ function Get-ORepObrParams {
         $o['objekti'] = [string[]]@($r.Grad | ForEach-Object { $_.O } | ForEach-Object { $_ })
         $gv = $RepGradVals[[Math]::Max(0, $r.RuOGradVal.SelectedIndex)].Key; if ($gv) { $o['gradIznos'] = $gv }
         $gw = $RepGradRows[[Math]::Max(0, $r.RuOGradRow.SelectedIndex)].Key; if ($gw) { $o['gradRed'] = $gw }
-        if ($r.RuOGradDocs.IsChecked -eq $true) { $o['racuni'] = $true }         # 4.11.0
+        $dw = $RepGradDocWhere[[Math]::Max(0, $r.RuOGradDocs.SelectedIndex)].Key     # 4.11.0 / 4.12.0: spisak racuna
+        if ($dw) { $o['racuni'] = $(if ($dw -eq 'DOK') { 'DOK' } else { $true }); $o['racuniOblik'] = $RepGradDocLays[[Math]::Max(0, $r.RuOGradDocLay.SelectedIndex)].Key }
     }
     if ($r.RuObrAna.IsChecked -eq $true) { $o['analitika'] = $true }
     if ($r.RuObrSum.IsChecked -eq $true -and $null -ne $r.ObrSumBoxes) {
@@ -4437,8 +4476,9 @@ function Save-ORepRule([switch]$KeepOpen) {      # -KeepOpen: prozor ostaje otvo
                 # stara skripta ne zna za gradove i poslala bi detaljni obracun sa svim stavkama
                 Set-Msg $r.RuStatus "Izvještaj po gradovima pravi Posalji-Izvjestaje.ps1 $RepGradNeed (na serveru je $($state.RepSrvVer)). Prvo zamijeni skriptu na serveru - inače bi stigao detaljni obračun." 'err'; return
             }
-            if ($r.RuOGradDocs.IsChecked -eq $true -and $null -ne $state.RepSrvVer -and $state.RepSrvVer -lt $RepGradDocsNeed) {
-                Set-Msg $r.RuStatus "Spisak računa uz mejl pravi Posalji-Izvjestaje.ps1 $RepGradDocsNeed - na serveru je $($state.RepSrvVer). Do zamjene skripte stiže samo zbir po gradovima." 'muted' -NoToast
+            if ($r.RuOGradDocs.SelectedIndex -gt 0 -and $null -ne $state.RepSrvVer -and $state.RepSrvVer -lt $RepGradDocNeed) {
+                Set-Msg $r.RuStatus ("Spisak računa u ovom obliku pravi Posalji-Izvjestaje.ps1 $RepGradDocNeed - na serveru je $($state.RepSrvVer). Do zamjene skripte stiže " +
+                    $(if ($state.RepSrvVer -lt $RepGradDocsNeed) { 'samo zbir po gradovima.' } else { 'poseban Excel sa grupama u bojama.' })) 'muted' -NoToast
             }
         } elseif ((Get-ORepObjPicked $r.OObj).Count -eq 0) { Set-Msg $r.RuStatus 'Izaberi bar jedan objekat (ili klikni Svi).' 'err'; return }
         $dp = Get-ORepDlgPeriod $r.RuObrPeriod $r.TxtFromRuObr $r.TxtToRuObr

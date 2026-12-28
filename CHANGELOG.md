@@ -2,6 +2,14 @@
 
 Svaka verzija je opisana i u zaglavlju aplikacije (`src/00-Zaglavlje.ps1`). Najnovija je prva.
 
+## 4.12.0
+
+- **Izvještaji → Obračun po gradovima: spisak računa u istom dokumentu** (kartica *Gradovi* → *Spisak računa*): *Bez spiska*, *U istom dokumentu (Excel i PDF)* ili *Kao poseban Excel uz mejl*.
+  - Excel: poslije tabele po gradovima, na listu *Računi* (kartice: po jedan list za grad i list *Računi Ukupno*). PDF: ispod tabele, ili na novoj strani kad nema mjesta.
+- **Oblik spiska**: kao Pantheonov ispis 164, grupe u bojama, kartice, obična tabela - isti oblici kao u ostalim obračunima. Pregled je odmah ispod izbora. Tema tabele, boja i zaglavlje firme važe i za spisak.
+- Pravila sačuvana u 4.11.0 ostaju kakva su bila (poseban Excel, grupe u bojama).
+- Potrebna skripta na serveru: `Posalji-Izvjestaje.ps1` **1.44.0**.
+
 ## 4.11.0
 
 - **Izvještaji → Obračun izdatih računa: dugme *Računi*** pored *Provjeri obračun* - svi računi iz kojih je zbir, za period i kriterijume iz prozora (pravilo ne mora biti sačuvano).
