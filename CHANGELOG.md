@@ -2,6 +2,11 @@
 
 Svaka verzija je opisana i u zaglavlju aplikacije (`src/00-Zaglavlje.ps1`). Najnovija je prva.
 
+## 4.16.1
+
+- **Tabele u mejlu, Outlook za Windows**: uklonjen uzrok bijele linije ispod brojeva i viška prostora iznad teksta u ćelijama. Redovi su sada niži, a tekst je po sredini. Važi za sve stilove tabele.
+- Potrebna skripta na serveru: `Posalji-Izvjestaje.ps1` **1.48.1**.
+
 ## 4.16.0
 
 - **Izvještaji: Analitika u tekstu mejla po izboru** (ispod *Kartice pokazatelja u tekstu mejla*). Svaka izabrana stavka je tabela u mejlu, i kad se šalje bez priloga.
