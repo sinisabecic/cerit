@@ -123,6 +123,7 @@
     1.41.0 (Cer IT 4.4.0): Fiskalizovan DA (acParametri.fiskalizovano; bez kljuca = DA) za Obracun izdatih racuna, Prodaju po artiklu
     (i bez prodaje), Prodaju po korisniku i Prati artikal (dogadjaj Prodaja): broje se samo racuni sa fiskalnim brojem
     (tHE_Move.acFiskPrintNo). Prati artikal: racun fiskalizovan poslije zadnjeg izvjestaja dolazi u sljedecem.
+    1.47.1 (Cer IT 4.15.1): jace nijanse iza brojeva u tabelama mejla - u tamnoj temi Outlooka izgledale su providno.
     1.47.0 (Cer IT 4.15.0): acParametri.bezNedjelje = true (prodaja, obracun, vlastiti upit): period Juce poslat ponedjeljkom je subota, a u
            ostalim periodima se dokumenti sa datumom u nedjelju ne racunaju (prodaja i obracun). U mejlu pise prethodni radni dan / bez nedjelje.
     1.46.0 (Cer IT 4.14.0): mejl bez priloga - acParametri.prilog = false (svi tipovi): tabela je u tekstu mejla, prvih mejlTabela.redova redova
@@ -163,7 +164,7 @@ $ErrorActionPreference = 'Stop'
 $Here    = Split-Path -Parent $MyInvocation.MyCommand.Path
 $PwdFile = Join-Path $Here 'smtp.lozinka'
 $LogFile = Join-Path $Here 'izvjestaji.log'
-$Version = '1.47.0'
+$Version = '1.47.1'
 $DocOrg = 'IT sektor Podgorica'                         # 1.33.0: potpis u futeru PDF-a (umjesto naziva i verzije skripte)
 
 function Write-FileLog([string]$text) {
@@ -4239,6 +4240,9 @@ $script:TypeColors = @{}
 # =====================================================================
 # acParametri.prilog = false: nema fajla uz mejl, tabela je u tekstu mejla. acParametri.mejlTabela = { stil, redova }:
 # KLASICNA (bez), LINIJE, ZEBRA, MREZA, TAMNO, ZBIJENA; samo po gradovima i REDOVI (grad = red, udio) i KARTICE (kartica po gradu).
+# 1.47.1: Outlook u tamnoj temi obrne svjetlinu boja, pa je sasvim svijetla nijansa skoro ista kao pozadina prozora (kao da je providna).
+# Udio bijele u nijansi grada: redovi i UKUPNO - dovoljno jako da i obrnuta boja bude puna, a crn tekst citljiv u svijetloj temi
+$MailTint = 0.78; $MailSumTint = 0.55
 $MailTblKinds = @('KLASICNA', 'LINIJE', 'ZEBRA', 'MREZA', 'TAMNO', 'ZBIJENA', 'REDOVI', 'KARTICE')
 function Test-NoAttach($prm) { return ($null -ne $prm -and $null -ne $prm.Raw -and $null -ne $prm.Raw.prilog -and @('0', 'false', 'ne') -contains ([string]$prm.Raw.prilog).ToLowerInvariant()) }
 function Get-MailTbl($prm) {
@@ -4253,13 +4257,13 @@ function New-MailTblHtml($cols, $rows, [string]$stil) {
     $acc = [string]$script:MailAccent; $hbg = ''; $hfg = '#FFFFFF'
     if ($null -ne $TblLook) { $acc = [string]$TblLook.Base; if ($TblLook.HeadBg) { $hbg = [string]$TblLook.HeadBg; $hfg = [string]$TblLook.HeadFg } }
     $anyHex = (@($cols | Where-Object { $_.Hex }).Count -gt 0)
-    $o = @{ Pad = '6px 9px'; Font = 13; Line = 'border:1px solid #D9D9D9'; HBg = $(if ($hbg) { $hbg } elseif ($anyHex) { '#334155' } else { '#E4E4E4' }); HFg = $(if ($hbg) { $hfg } elseif ($anyHex) { '#FFFFFF' } else { '#222222' }); Zebra = ''; SBg = '#F4F4F4'; SFg = '#222222'; Tint = 0.93; STint = 0.86; SLine = '' }
+    $o = @{ Pad = '6px 9px'; Font = 13; Line = 'border:1px solid #D9D9D9'; HBg = $(if ($hbg) { $hbg } elseif ($anyHex) { '#334155' } else { '#E4E4E4' }); HFg = $(if ($hbg) { $hfg } elseif ($anyHex) { '#FFFFFF' } else { '#222222' }); Zebra = ''; SBg = '#CBD5E1'; SFg = '#222222'; Tint = $MailTint; STint = $MailSumTint; SLine = '' }
     switch ($stil) {
         'LINIJE'  { $o.Line = 'border-bottom:1px solid #E5E7EB'; $o.HBg = ''; $o.HFg = Get-TblMix $acc '#000000' 0.35; $o.SBg = ''; $o.Tint = 0; $o.STint = 0; $o.SLine = ';border-top:2px solid ' + $acc; $o.Pad = '8px 10px' }
-        'ZEBRA'   { $o.Line = ''; $o.HBg = $(if ($hbg) { $hbg } else { $acc }); $o.HFg = $(if ($hbg) { $hfg } else { '#FFFFFF' }); $o.Zebra = Get-TblMix $acc '#FFFFFF' 0.92; $o.SBg = Get-TblMix $acc '#FFFFFF' 0.80; $o.Tint = 0; $o.STint = 0.78; $o.Pad = '7px 10px' }
-        'MREZA'   { $o.Line = 'border:1px solid #94A3B8'; $o.HBg = Get-TblMix $acc '#FFFFFF' 0.82; $o.HFg = Get-TblMix $acc '#000000' 0.45; $o.SBg = '#FFFFFF'; $o.Tint = 0; $o.STint = 0; $o.SLine = ';border-top:3px double #475569' }
+        'ZEBRA'   { $o.Line = ''; $o.HBg = $(if ($hbg) { $hbg } else { $acc }); $o.HFg = $(if ($hbg) { $hfg } else { '#FFFFFF' }); $o.Zebra = Get-TblMix $acc '#FFFFFF' 0.84; $o.SBg = Get-TblMix $acc '#FFFFFF' $MailSumTint; $o.Tint = 0; $o.Pad = '7px 10px' }
+        'MREZA'   { $o.Line = 'border:1px solid #94A3B8'; $o.HBg = Get-TblMix $acc '#FFFFFF' $MailTint; $o.HFg = Get-TblMix $acc '#000000' 0.45; $o.SBg = '#CBD5E1'; $o.Tint = 0; $o.SLine = ';border-top:3px double #475569' }
         'TAMNO'   { $o.Line = 'border-bottom:1px solid #E2E8F0'; $o.HBg = '#1F2937'; $o.HFg = '#FFFFFF'; $o.SBg = '#1F2937'; $o.SFg = '#FFFFFF'; $o.Tint = 0; $o.STint = 0; $o.Pad = '8px 10px' }
-        'ZBIJENA' { $o.Line = 'border-bottom:1px solid #E5E7EB'; $o.Pad = '2px 6px'; $o.Font = 11; $o.Zebra = '#F8FAFC'; $o.Tint = 0 }
+        'ZBIJENA' { $o.Line = 'border-bottom:1px solid #E5E7EB'; $o.Pad = '2px 6px'; $o.Font = 11; $o.Zebra = '#E8EDF3'; $o.Tint = 0 }
     }
     $al = @($cols | ForEach-Object { if ($_.Align -eq 'R') { 'right' } elseif ($_.Align -eq 'C') { 'center' } else { 'left' } })
     $base = 'padding:' + $o.Pad + $(if ($o.Line) { ';' + $o.Line })
@@ -4271,7 +4275,7 @@ function New-MailTblHtml($cols, $rows, [string]$stil) {
         if ($x) {
             switch ($stil) {
                 'LINIJE' { $fg = $x; $ex = ";border-bottom:3px solid $x" }
-                'MREZA'  { $bg = Get-TblMix $x '#FFFFFF' 0.82; $fg = Get-TblMix $x '#000000' 0.35 }
+                'MREZA'  { $bg = Get-TblMix $x '#FFFFFF' $MailTint; $fg = Get-TblMix $x '#000000' 0.35 }
                 'TAMNO'  { $ex = ";border-top:4px solid $x" }
                 default  { $bg = $x; $fg = '#FFFFFF' }
             }
@@ -5333,13 +5337,13 @@ function Get-ObrGradHtml($gt, $gr, $mt) {
                 $bar = $(if ($wd -ge 1) { "<table cellspacing=""0"" cellpadding=""0"" style=""border-collapse:collapse""><tr><td width=""$wd"" height=""10"" bgcolor=""$($hx[$i])"" style=""width:${wd}px;height:10px;background:$($hx[$i]);font-size:1px;line-height:10px"">&nbsp;</td></tr></table>" } else { '&nbsp;' })
                 [void]$sb.Append("<tr><td style=""$td;border-left:5px solid $($hx[$i]);font-weight:bold;color:$($hx[$i])"">$(Format-Html $gr.Names[$i])</td><td style=""$td;text-align:right"">$(([decimal]$tr[$i + 1]).ToString('N2', $en))</td><td style=""$td;text-align:right;color:#666"">$($pc[$i].ToString('0.0 %', $en))</td><td style=""$td"">$bar</td></tr>")
             }
-            [void]$sb.Append("<tr><td bgcolor=""#F1F5F9"" style=""$td;background:#F1F5F9;border-left:5px solid #334155;font-weight:bold"">UKUPNO</td><td bgcolor=""#F1F5F9"" style=""$td;background:#F1F5F9;text-align:right;font-weight:bold"">$($all.ToString('N2', $en))</td><td bgcolor=""#F1F5F9"" colspan=""2"" style=""$td;background:#F1F5F9"">&nbsp;</td></tr></table>")
+            [void]$sb.Append("<tr><td bgcolor=""#CBD5E1"" style=""$td;background:#CBD5E1;border-left:5px solid #334155;font-weight:bold"">UKUPNO</td><td bgcolor=""#CBD5E1"" style=""$td;background:#CBD5E1;text-align:right;font-weight:bold"">$($all.ToString('N2', $en))</td><td bgcolor=""#CBD5E1"" colspan=""2"" style=""$td;background:#CBD5E1"">&nbsp;</td></tr></table>")
         } else {
             [void]$sb.Append('<table cellspacing="0" cellpadding="0" style="border-collapse:separate;margin-top:12px"><tr>')
             for ($i = 0; $i -lt $nG; $i++) {
                 if ($i -and $i % 3 -eq 0) { [void]$sb.Append('</tr><tr>') }
-                $lt = Get-TblMix $hx[$i] '#FFFFFF' 0.92
-                [void]$sb.Append("<td valign=""top"" style=""padding:0 8px 8px 0""><table cellspacing=""0"" cellpadding=""0"" width=""180"" style=""border-collapse:collapse;width:180px""><tr><td bgcolor=""$lt"" style=""background:$lt;border-left:5px solid $($hx[$i]);padding:9px 12px""><div style=""font-size:12px;font-weight:bold;color:$($hx[$i])"">$(Format-Html $gr.Names[$i])</div><div style=""font-size:18px;font-weight:bold;color:#1F2937;padding-top:3px;white-space:nowrap"">$(([decimal]$tr[$i + 1]).ToString('N2', $en))</div><div style=""font-size:11px;color:#666;padding-top:2px"">$($pc[$i].ToString('0.0 %', $en)) od ukupno</div></td></tr></table></td>")
+                $lt = Get-TblMix $hx[$i] '#FFFFFF' $MailTint; $dk = Get-TblMix $hx[$i] '#000000' 0.35
+                [void]$sb.Append("<td valign=""top"" style=""padding:0 8px 8px 0""><table cellspacing=""0"" cellpadding=""0"" width=""180"" style=""border-collapse:collapse;width:180px""><tr><td bgcolor=""$lt"" style=""background:$lt;border-left:5px solid $($hx[$i]);padding:9px 12px""><div style=""font-size:12px;font-weight:bold;color:$dk"">$(Format-Html $gr.Names[$i])</div><div style=""font-size:18px;font-weight:bold;color:#1F2937;padding-top:3px;white-space:nowrap"">$(([decimal]$tr[$i + 1]).ToString('N2', $en))</div><div style=""font-size:11px;color:#444;padding-top:2px"">$($pc[$i].ToString('0.0 %', $en)) od ukupno</div></td></tr></table></td>")
             }
             $cs3 = [Math]::Min(3, $nG)
             [void]$sb.Append("</tr><tr><td colspan=""$cs3"" style=""padding:0 8px 0 0""><table cellspacing=""0"" cellpadding=""0"" width=""100%"" style=""border-collapse:collapse;width:100%""><tr><td bgcolor=""#1F2937"" style=""background:#1F2937;padding:10px 14px;color:#FFFFFF;font-size:13px;font-weight:bold"">UKUPNO</td><td bgcolor=""#1F2937"" align=""right"" style=""background:#1F2937;padding:10px 14px;color:#FFFFFF;font-size:18px;font-weight:bold;text-align:right;white-space:nowrap"">$($all.ToString('N2', $en))</td></tr></table></td></tr></table>")
@@ -5363,8 +5367,8 @@ function Get-ObrGradHtml($gt, $gr, $mt) {
     $nb = '#E4E4E4'; $nf = '#222222'
     if ($null -ne $gr.Colors) { $nb = '#334155'; $nf = '#FFFFFF'; if ($null -ne $TblLook -and $TblLook.HeadBg) { $nb = [string]$TblLook.HeadBg; $nf = [string]$TblLook.HeadFg } }
     for ($c = 0; $c -lt $nc; $c++) {
-        $hb[$c] = $nb; $hf[$c] = $nf; $cb[$c] = ''; $cs[$c] = '#F4F4F4'
-        if ($null -ne $gr.Colors -and $c -gt 0 -and $c -lt $nc - 1) { $x = $gr.Colors[$c - 1]; $hb[$c] = $x; $hf[$c] = '#FFFFFF'; $cb[$c] = Get-TblMix $x '#FFFFFF' 0.93; $cs[$c] = Get-TblMix $x '#FFFFFF' 0.86 }
+        $hb[$c] = $nb; $hf[$c] = $nf; $cb[$c] = ''; $cs[$c] = '#CBD5E1'
+        if ($null -ne $gr.Colors -and $c -gt 0 -and $c -lt $nc - 1) { $x = $gr.Colors[$c - 1]; $hb[$c] = $x; $hf[$c] = '#FFFFFF'; $cb[$c] = Get-TblMix $x '#FFFFFF' $MailTint; $cs[$c] = Get-TblMix $x '#FFFFFF' $MailSumTint }
     }
     [void]$sb.Append('<div style="overflow-x:auto"><table style="border-collapse:collapse;font-size:13px;margin-top:12px"><tr>')
     for ($c = 0; $c -lt $gt.Heads.Count; $c++) { [void]$sb.Append("<th bgcolor=""$($hb[$c])"" style=""$td;background:$($hb[$c]);color:$($hf[$c]);text-align:$(if ($c) { 'right' } else { 'left' })"">$(Format-Html $gt.Heads[$c])</th>") }

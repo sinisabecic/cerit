@@ -1125,7 +1125,7 @@ function Update-ORepInfo {
     }
 }
 # verzija serverske skripte koja ide uz ovu verziju Cer IT-a (server\Posalji-Izvjestaje.ps1)
-$RepSrvBundled = [version]'1.47.0'
+$RepSrvBundled = [version]'1.47.1'
 
 # Pokreni job odmah (da se zahtjev ne ceka do sljedeceg kruga). $false + poruka ako ne moze.
 function Start-ORepJob($conn) {
@@ -2051,12 +2051,12 @@ function New-ORepMailThumb($r, [string]$k) {
             & $put (& $cell $gn[$a] '' $x $true 'Left' @(3, 0, 0, 0) $x) ($a + 1) 0; & $put (& $cell $am[$a] '' '#222222' $false 'Right' $null '') ($a + 1) 1; & $put (& $cell $sh[$a] '' '#666666' $false 'Right' $null '') ($a + 1) 2
             $bar = New-Object System.Windows.Controls.Border; $bar.Height = 7; $bar.Width = 34 * $fr[$a]; $bar.HorizontalAlignment = 'Left'; $bar.Margin = New-Object System.Windows.Thickness(4, 0, 0, 0); $bar.Background = ConvertTo-ORepBrush $x; & $put $bar ($a + 1) 3
         }
-        & $put (& $cell 'UKUPNO' '#F1F5F9' '#222222' $true 'Left' @(3, 0, 0, 0) '#334155') 3 0; & $put (& $cell '1.981,55' '#F1F5F9' '#222222' $true 'Right' $null '') 3 1; & $put (& $cell '' '#F1F5F9' '#222222' $false 'Left' $null '') 3 2 2
+        & $put (& $cell 'UKUPNO' '#CBD5E1' '#222222' $true 'Left' @(3, 0, 0, 0) '#334155') 3 0; & $put (& $cell '1.981,55' '#CBD5E1' '#222222' $true 'Right' $null '') 3 1; & $put (& $cell '' '#CBD5E1' '#222222' $false 'Left' $null '') 3 2 2
     } elseif ($k -eq 'KARTICE') {
         & $grid 5 @($gn | ForEach-Object { 1.0 }); $am = @('1.250,40', '731,15', '656,22')
         for ($a = 0; $a -lt $gn.Count; $a++) {
             $x = $(if ($gc[$a]) { $gc[$a] } else { $acc })
-            $c1 = New-Object System.Windows.Controls.Border; $c1.Margin = New-Object System.Windows.Thickness(0, 0, $(if ($a -lt $gn.Count - 1) { 4 } else { 0 }), 4); $c1.Background = ConvertTo-ORepBrush (Get-TblMix $x '#FFFFFF' 0.92); $c1.BorderThickness = New-Object System.Windows.Thickness(3, 0, 0, 0); $c1.BorderBrush = ConvertTo-ORepBrush $x
+            $c1 = New-Object System.Windows.Controls.Border; $c1.Margin = New-Object System.Windows.Thickness(0, 0, $(if ($a -lt $gn.Count - 1) { 4 } else { 0 }), 4); $c1.Background = ConvertTo-ORepBrush (Get-TblMix $x '#FFFFFF' 0.78); $c1.BorderThickness = New-Object System.Windows.Thickness(3, 0, 0, 0); $c1.BorderBrush = ConvertTo-ORepBrush $x
             $s = New-Object System.Windows.Controls.StackPanel; $s.VerticalAlignment = 'Center'
             [void]$s.Children.Add((& $cell $gn[$a] '' $x $true 'Left' $null '')); [void]$s.Children.Add((& $cell $am[$a] '' '#1F2937' $true 'Left' $null '')); $c1.Child = $s
             [System.Windows.Controls.Grid]::SetRowSpan($c1, 4); & $put $c1 0 $a
@@ -2071,7 +2071,7 @@ function New-ORepMailThumb($r, [string]$k) {
             $x = $hx[$c]; $bg = ''; $fg = '#FFFFFF'; $ln = $null; $lc = ''
             switch ($k) {
                 'LINIJE' { $fg = $(if ($x) { $x } else { Get-TblMix $acc '#000000' 0.35 }); $ln = @(0, 0, 0, 2); $lc = $(if ($x) { $x } else { $acc }) }
-                'MREZA' { $y = $(if ($x) { $x } else { $acc }); $bg = Get-TblMix $y '#FFFFFF' 0.82; $fg = Get-TblMix $y '#000000' 0.4; $ln = @($(if ($c) { 0 } else { 1 }), 1, 1, 1); $lc = '#94A3B8' }
+                'MREZA' { $y = $(if ($x) { $x } else { $acc }); $bg = Get-TblMix $y '#FFFFFF' 0.78; $fg = Get-TblMix $y '#000000' 0.4; $ln = @($(if ($c) { 0 } else { 1 }), 1, 1, 1); $lc = '#94A3B8' }
                 'TAMNO' { $bg = '#1F2937'; if ($x) { $ln = @(0, 3, 0, 0); $lc = $x } }
                 'ZEBRA' { $bg = $(if ($x) { $x } elseif ($hBg) { $hBg } else { $acc }); if (-not $x) { $fg = $hFg } }
                 default { $bg = $(if ($x) { $x } elseif ($hBg) { $hBg } elseif ($clr) { '#334155' } else { '#E4E4E4' }); $fg = $(if ($x) { '#FFFFFF' } elseif ($hBg) { $hFg } elseif ($clr) { '#FFFFFF' } else { '#222222' }) }
@@ -2080,12 +2080,12 @@ function New-ORepMailThumb($r, [string]$k) {
             for ($a = 0; $a -lt 3; $a++) {
                 $sum = ($a -eq 2); $bg = ''; $fg = '#222222'; $ln = @(0, 0, 0, 1); $lc = '#E5E7EB'
                 switch ($k) {
-                    'KLASICNA' { $ln = @($(if ($c) { 0 } else { 1 }), 0, 1, 1); $lc = '#D9D9D9'; $bg = $(if ($x) { Get-TblMix $x '#FFFFFF' $(if ($sum) { 0.82 } else { 0.93 }) } elseif ($sum) { '#F4F4F4' } else { '' }) }
+                    'KLASICNA' { $ln = @($(if ($c) { 0 } else { 1 }), 0, 1, 1); $lc = '#D9D9D9'; $bg = $(if ($x) { Get-TblMix $x '#FFFFFF' $(if ($sum) { 0.55 } else { 0.78 }) } elseif ($sum) { '#CBD5E1' } else { '' }) }
                     'LINIJE' { if ($a -eq 1) { $lc = $acc } elseif ($sum) { $ln = $null } }
-                    'ZEBRA' { $ln = $null; $bg = $(if ($sum) { Get-TblMix $(if ($x) { $x } else { $acc }) '#FFFFFF' 0.78 } elseif ($a -eq 1) { Get-TblMix $acc '#FFFFFF' 0.92 } else { '' }) }
-                    'MREZA' { $ln = @($(if ($c) { 0 } else { 1 }), 0, 1, $(if ($a -eq 1) { 2 } else { 1 })); $lc = '#94A3B8' }
+                    'ZEBRA' { $ln = $null; $bg = $(if ($sum) { Get-TblMix $(if ($x) { $x } else { $acc }) '#FFFFFF' 0.55 } elseif ($a -eq 1) { Get-TblMix $acc '#FFFFFF' 0.84 } else { '' }) }
+                    'MREZA' { if ($sum) { $bg = $(if ($x) { Get-TblMix $x '#FFFFFF' 0.55 } else { '#CBD5E1' }) }; $ln = @($(if ($c) { 0 } else { 1 }), 0, 1, $(if ($a -eq 1) { 2 } else { 1 })); $lc = '#94A3B8' }
                     'TAMNO' { if ($sum) { $bg = '#1F2937'; $fg = '#FFFFFF'; $ln = $null } }
-                    'ZBIJENA' { if ($sum) { $bg = $(if ($x) { Get-TblMix $x '#FFFFFF' 0.86 } else { '#F4F4F4' }) } elseif ($a -eq 1) { $bg = '#F8FAFC' } }
+                    'ZBIJENA' { if ($sum) { $bg = $(if ($x) { Get-TblMix $x '#FFFFFF' 0.55 } else { '#CBD5E1' }) } elseif ($a -eq 1) { $bg = '#E8EDF3' } }
                 }
                 & $put (& $cell $dat[$a][$c] $bg $fg ($sum -or ($grad -and $c -eq 3)) (& $al $c) $ln $lc) ($a + 1) $c
             }

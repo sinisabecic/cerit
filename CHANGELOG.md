@@ -2,6 +2,11 @@
 
 Svaka verzija je opisana i u zaglavlju aplikacije (`src/00-Zaglavlje.ps1`). Najnovija je prva.
 
+## 4.15.1
+
+- **Tabele u mejlu u tamnoj temi Outlooka**: iza brojeva je sada puna boja. Outlook u tamnoj temi obrne svjetlinu boja, pa su dosadašnje vrlo svijetle nijanse izgledale kao providne. Red UKUPNO je u jačoj boji grada, ostali redovi u svjetlijoj; važi za sve stilove koji imaju pozadinu i za svijetlu temu.
+- Potrebna skripta na serveru: `Posalji-Izvjestaje.ps1` **1.47.1**.
+
 ## 4.15.0
 
 - **Izvještaji: Bez nedjelje (neradni dan)** - kvačica u kartici *Period* (prodaja, obračun izdatih računa, vlastiti upit).
