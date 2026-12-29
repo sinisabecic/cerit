@@ -2,6 +2,13 @@
 
 Svaka verzija je opisana i u zaglavlju aplikacije (`src/00-Zaglavlje.ps1`). Najnovija je prva.
 
+## 4.17.0
+
+- **Analitika u tekstu mejla: Po načinu plaćanja** (prodaja i obračun) - virman, kredit, gotovina, kartice po bankama..., nazivi iz Pantheonovog šifarnika načina plaćanja, sa iznosom, udjelom i redom UKUPNO.
+  - Račun plaćen na više načina dijeli se srazmjerno plaćanjima, povrat se oduzima. Račun bez upisanih plaćanja, i neplaćeni dio, idu na način plaćanja sa računa.
+- Nazivi stavki analitike su u jednom redu kad u prozoru ima mjesta.
+- Potrebna skripta na serveru: `Posalji-Izvjestaje.ps1` **1.49.0**.
+
 ## 4.16.1
 
 - **Tabele u mejlu, Outlook za Windows**: uklonjen uzrok bijele linije ispod brojeva i viška prostora iznad teksta u ćelijama. Redovi su sada niži, a tekst je po sredini. Važi za sve stilove tabele.

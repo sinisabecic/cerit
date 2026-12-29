@@ -1125,7 +1125,7 @@ function Update-ORepInfo {
     }
 }
 # verzija serverske skripte koja ide uz ovu verziju Cer IT-a (server\Posalji-Izvjestaje.ps1)
-$RepSrvBundled = [version]'1.48.1'
+$RepSrvBundled = [version]'1.49.0'
 
 # Pokreni job odmah (da se zahtjev ne ceka do sljedeceg kruga). $false + poruka ako ne moze.
 function Start-ORepJob($conn) {
@@ -4121,9 +4121,11 @@ $RepMaItems = [ordered]@{
     'grupa'    = @{ L = 'Primarne klasifikacije (P01, P02...)'; Z = $true };    'klas'       = @{ L = 'Top sekundarne klasifikacije'; Top = $true; Z = $true }
     'brend'    = @{ L = 'Top brendovi'; Top = $true; Z = $true };               'proizv'     = @{ L = 'Top proizvođači'; Top = $true; Z = $true }
     'dob'      = @{ L = 'Top dobavljači'; Top = $true; Z = $true };             'korisnik'   = @{ L = 'Top korisnici (nosilac troška)'; Top = $true }
+    'placanje' = @{ L = 'Po načinu plaćanja'; Tip = 'Virman, kredit, gotovina, kartice po bankama... Račun plaćen na više načina se dijeli po plaćanjima.'; V = [version]'1.49.0' }      # 4.17.0
     'objekat'  = @{ L = 'Po objektima' };                                       'vrsta'      = @{ L = 'Po vrsti dokumenta' }
     'dani'     = @{ L = 'Po danima' };                                          'mjesec'     = @{ L = 'Po mjesecima' }
 }
+function Get-ORepMaNeed($keys) { $v = $RepMaNeed; foreach ($k in $keys) { if ($null -ne $RepMaItems[$k].V -and $RepMaItems[$k].V -gt $v) { $v = $RepMaItems[$k].V } }; return $v }
 function Test-ORepMaStock($r) { return ($r.Tip -eq 'ZALIHE' -or ($r.Tip -eq 'PROD_ARTIKAL' -and $null -ne $r.RuModeUnsold -and $r.RuModeUnsold.IsChecked -eq $true)) }
 function Test-ORepMaKey($r, [string]$k) {
     $it = $RepMaItems[$k]
@@ -4144,8 +4146,10 @@ function Initialize-ORepMa($r, $p) {
         $cb = New-Object System.Windows.Controls.CheckBox; $cb.Margin = New-Object System.Windows.Thickness(0, 4, 6, 4)
         $tb = New-Object System.Windows.Controls.TextBlock; $tb.Text = $RepMaItems[$k].L; $tb.TextWrapping = 'Wrap'; $tb.MaxWidth = 138; $tb.FontSize = 12; $cb.Content = $tb
         $cb.IsChecked = ($sel -contains $k); $cb.Add_Click({ Update-ORepMa $state.RepDlg })
+        if ($RepMaItems[$k].Tip) { $cb.ToolTip = $RepMaItems[$k].Tip }
         $r.MaBoxes[$k] = $cb; [void]$r.RuMaItems.Children.Add($cb)
     }
+    $r.RuMaItems.Add_SizeChanged({ param($s, $e) foreach ($c in $s.Children) { $c.Content.MaxWidth = [Math]::Max(100, $s.ActualWidth / 2 - 36) } })      # naziv u jednom redu kad ima mjesta
     $r.RuMaNone.Add_Click({ $d = $state.RepDlg; foreach ($c in $d.MaBoxes.Values) { $c.IsChecked = $false }; Update-ORepMa $d })
 }
 function Update-ORepMa($r) {
@@ -4154,12 +4158,12 @@ function Update-ORepMa($r) {
     $on = Get-ORepMaKeys $r; $z = Test-ORepMaStock $r
     $r.RuMaNone.IsEnabled = ($on.Count -gt 0)
     Show-Visible $r.RuMaTopRow (@($on | Where-Object { $RepMaItems[$_].Top }).Count -gt 0)
-    $old = ($null -ne $state.RepSrvVer -and $state.RepSrvVer -lt $RepMaNeed)
+    $nv = Get-ORepMaNeed $on; $old = ($null -ne $state.RepSrvVer -and $state.RepSrvVer -lt $nv)
     $r.RuMaHint.Text = $(if ($on.Count -eq 0) { 'Izaberi šta da se vidi u mejlu. Bez izbora su, uz kartice pokazatelja, dva grafikona kao do sada.' }
                          elseif ($z) { "Izabrano: $($on.Count). Svaka stavka je tabela sa vrijednošću zalihe i udjelom." }
                          else { "Izabrano: $($on.Count). Svaka stavka je tabela sa iznosom i udjelom" + $(if ($r.RuZarada.IsChecked -eq $true) { ', zaradom (RUC) i maržom.' } else { '. Za zaradu i maržu uključi Zarada (RUC) i marža.' }) }) +
                        $(if ($on.Count -gt 0) { ' Šalje se i bez priloga; Analitika u prilogu ostaje cijela.' } else { '' }) +
-                       $(if ($on.Count -gt 0 -and $old) { "  Pažnja: potrebna je Posalji-Izvjestaje.ps1 $RepMaNeed, na serveru je $($state.RepSrvVer)." } else { '' })
+                       $(if ($on.Count -gt 0 -and $old) { "  Pažnja: potrebna je Posalji-Izvjestaje.ps1 $nv, na serveru je $($state.RepSrvVer)." } else { '' })
     $r.RuMaHint.SetResourceReference([System.Windows.Controls.TextBlock]::ForegroundProperty, $(if ($on.Count -gt 0 -and $old) { 'WarnBrush' } else { 'MutedBrush' }))
 }
 function Update-ORepKpiState {
@@ -4894,8 +4898,8 @@ function Save-ORepRule([switch]$KeepOpen) {      # -KeepOpen: prozor ostaje otvo
     $mk = Get-ORepMaKeys $r                                                    # 4.16.0 (server 1.48.0)
     if ($mk.Count -gt 0) {
         $pj['mejlAnalitika'] = [ordered]@{ stavke = [string[]]$mk; prvih = [int]$r.RuMaTop.SelectedItem }
-        if ($null -ne $state.RepSrvVer -and $state.RepSrvVer -lt $RepMaNeed) {
-            Set-Msg $r.RuStatus "Stavke analitike u mejlu pravi Posalji-Izvjestaje.ps1 $RepMaNeed - na serveru je $($state.RepSrvVer). Do zamjene skripte mejl stiže bez njih." 'muted' -NoToast
+        if ($null -ne $state.RepSrvVer -and $state.RepSrvVer -lt (Get-ORepMaNeed $mk)) {
+            Set-Msg $r.RuStatus "Izabrane stavke analitike u mejlu pravi Posalji-Izvjestaje.ps1 $(Get-ORepMaNeed $mk) - na serveru je $($state.RepSrvVer). Do zamjene skripte mejl stiže bez njih ili bez načina plaćanja." 'muted' -NoToast
         }
     }
     $ml = Get-ORepMailParams $r                                                # 4.14.0: bez priloga, stil tabele u mejlu (server 1.46.0)

@@ -123,6 +123,8 @@
     1.41.0 (Cer IT 4.4.0): Fiskalizovan DA (acParametri.fiskalizovano; bez kljuca = DA) za Obracun izdatih racuna, Prodaju po artiklu
     (i bez prodaje), Prodaju po korisniku i Prati artikal (dogadjaj Prodaja): broje se samo racuni sa fiskalnim brojem
     (tHE_Move.acFiskPrintNo). Prati artikal: racun fiskalizovan poslije zadnjeg izvjestaja dolazi u sljedecem.
+    1.49.0 (Cer IT 4.17.0): mejlAnalitika.stavke 'placanje' - po nacinu placanja (virman, kredit, kartice po bankama, gotovina); racun placen na vise
+           nacina se dijeli srazmjerno (tHE_MoveCash, inace nacin iz zaglavlja).
     1.48.1 (Cer IT 4.16.1): tabele u mejlu bez bijele linije ispod brojeva i bez viska prostora iznad teksta u Outlooku za Windows.
     1.48.0 (Cer IT 4.16.0): acParametri.mejlAnalitika = { stavke, prvih } - izabrane stavke analitike u tekstu mejla (top artikli, kupci, brendovi...,
            po primarnim klasifikacijama, objektima, danima), sa udjelom, RUC-om i marzom; nazivi klasifikacija iz tHE_SetItemCateg.
@@ -167,7 +169,7 @@ $ErrorActionPreference = 'Stop'
 $Here    = Split-Path -Parent $MyInvocation.MyCommand.Path
 $PwdFile = Join-Path $Here 'smtp.lozinka'
 $LogFile = Join-Path $Here 'izvjestaji.log'
-$Version = '1.48.1'
+$Version = '1.49.0'
 $DocOrg = 'IT sektor Podgorica'                         # 1.33.0: potpis u futeru PDF-a (umjesto naziva i verzije skripte)
 
 function Write-FileLog([string]$text) {
@@ -3244,10 +3246,35 @@ $SalesDimSql = @{
                     G = "CASE WHEN b.acCostDrv = '' THEN N'(bez nosioca troška)' ELSE b.acCostDrv + ISNULL(N' - ' + NULLIF(LTRIM(RTRIM(cd.acName)), ''), N'') END"; O = '' }
     'mjesec'   = @{ J = ''; G = "RIGHT('0' + CAST(MONTH(b.Datum) AS varchar(2)), 2) + '.' + CAST(YEAR(b.Datum) AS varchar(4))"; O = 'MIN(b.Datum)' }
 }
+# 1.49.0: po nacinu placanja. Racun moze biti placen na vise nacina (tHE_MoveCash: dio kartica, dio gotovina) - iznosi racuna se dijele
+# srazmjerno placanjima; povrat (acIsRefund) se oduzima. Dio koji nije u placanjima, i racun bez njih (virman), ide na nacin placanja iz
+# zaglavlja (tHE_Move). Placanja razlicitog znaka (nejasno): cijeli racun na nacin iz zaglavlja. Udjeli racuna su uvijek 1, pa je UKUPNO isto.
+$SalesDimSql['placanje'] = @{ Sql = @'
+;WITH k AS (SELECT DISTINCT b.acKey FROM #b b),
+h AS (SELECT k.acKey, LTRIM(RTRIM(m.acPayMethod)) AS pm, CAST(ISNULL(m.anForPay, 0) AS float) AS fp FROM k JOIN dbo.tHE_Move m ON m.acKey = k.acKey),
+p AS (SELECT mc.acKey, LTRIM(RTRIM(mc.acPayMethod)) AS pm, SUM(CASE WHEN mc.acIsRefund = 'T' THEN -ABS(CAST(mc.anAmount AS float)) ELSE CAST(mc.anAmount AS float) END) AS a
+      FROM k JOIN dbo.tHE_MoveCash mc ON mc.acKey = k.acKey GROUP BY mc.acKey, LTRIM(RTRIM(mc.acPayMethod))),
+t AS (SELECT p.acKey, SUM(p.a) AS s, CASE WHEN ABS(SUM(p.a)) >= 0.01 AND (MIN(p.a) >= 0 OR MAX(p.a) <= 0) THEN 1 ELSE 0 END AS ok FROM p GROUP BY p.acKey),
+d AS (SELECT h.acKey, h.pm, ISNULL(t.ok, 0) AS ok, CASE WHEN t.ok = 1 AND t.s * h.fp > 0 AND ABS(h.fp) - ABS(t.s) > 0.05 THEN h.fp ELSE t.s END AS osn, t.s
+      FROM h LEFT JOIN t ON t.acKey = h.acKey),
+w AS (SELECT p.acKey, p.pm, p.a / NULLIF(d.osn, 0) AS w FROM p JOIN d ON d.acKey = p.acKey WHERE d.ok = 1
+      UNION ALL SELECT d.acKey, d.pm, (d.osn - d.s) / NULLIF(d.osn, 0) FROM d WHERE d.ok = 1 AND d.osn <> d.s
+      UNION ALL SELECT d.acKey, d.pm, 1 FROM d WHERE d.ok = 0)
+SELECT x.G AS Grupa, COUNT(DISTINCT b.acIdent) AS Artikala, CAST(SUM(b.anQty * w.w) AS decimal(28, 3)) AS Kolicina, COUNT(DISTINCT b.acKey) AS Dokumenata,
+       CAST(SUM(b.anPVVATBase * w.w) AS decimal(28, 2)) AS BezPDV, CAST(SUM(b.anPVVAT * w.w) AS decimal(28, 2)) AS PDV, CAST(SUM(b.anPVForPay * w.w) AS decimal(28, 2)) AS SaPDV,
+       CAST(SUM(b.anNab * w.w) AS decimal(28, 2)) AS Nabavna
+FROM #b b
+    JOIN w ON w.acKey = b.acKey
+    LEFT JOIN dbo.tHE_SetPayMet pm ON pm.acPayMethod = w.pm
+    CROSS APPLY (SELECT CASE WHEN w.pm = '' THEN N'(bez načina plaćanja)' ELSE ISNULL(NULLIF(LTRIM(RTRIM(pm.acName)), ''), w.pm) END AS G) x
+GROUP BY x.G
+ORDER BY SUM(b.anPVForPay * w.w) DESC;
+'@ }
 # Dodatni SQL zbirovi (sumarna tabela, analitika) nad #b, redom kako su u $need
 function Get-DimExtraSql($need) {
     return (@($need) | ForEach-Object {
         $d = $SalesDimSql[$_]
+        if ($d.Sql) { return $d.Sql }                                             # 1.49.0: svoj upit (nacin placanja)
         $sqlSalesDim.Replace('__J__', $d.J).Replace('__G__', $d.G).Replace('__O__', $(if ($d.O) { $d.O } else { 'SUM(b.anPVForPay) DESC' }))
     }) -join "`n"
 }
@@ -3892,6 +3919,7 @@ $MailAnaItems = [ordered]@{
     'proizv'     = @{ D = 'proizv';   T = 'Top {0} proizvođača'; Top = $true }
     'dob'        = @{ D = 'dob';      T = 'Top {0} dobavljača'; Top = $true }
     'korisnik'   = @{ D = 'korisnik'; T = 'Top {0} korisnika (nosilac troška)'; Top = $true }
+    'placanje'   = @{ D = 'placanje'; T = 'Po načinu plaćanja' }                 # 1.49.0
     'objekat'    = @{ D = 'objekat';  T = 'Po objektima' }
     'vrsta'      = @{ D = 'vrsta';    T = 'Po vrsti dokumenta' }
     'dani'       = @{ D = 'dani';     T = 'Po danima' }
