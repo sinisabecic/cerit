@@ -1582,7 +1582,7 @@ function Set-OPicImpImage($r, [bool]$up) {
         $r['Original'] = (Format-OPicKB $bytes.Length) + '  ·  ' + $ow + ' × ' + $oh
         $r['Nova'] = (Format-OPicKB $new.Length) + '  ·  ' + $PicSize + ' × ' + $PicSize
         $r['Bytes'] = $new
-        $r['Thumb'] = (New-OBitmap $new 100)
+        $r['Thumb'] = (New-OBitmap $new 100).PSObject.BaseObject                # 4.17.1: bez PSObject omotaca - inace WPF ne prikaze slicicu
         $r['Status'] = ''
     } catch {
         $m = $_.Exception.Message
@@ -1663,8 +1663,8 @@ function Update-OPicImpInfo {
     Show-Visible $p.Empty ($n -eq 0)
 }
 # nove slike (fajlovi i folderi) u spisak: prilagode se jedna po jedna (napredak, Prekini), pa provjera u bazi
-# 3.66.0: $idMap = putanja -> ident (slika prevucena na red artikla ide tom artiklu, bez obzira na naziv fajla)
-function Add-OPicImpFiles([string[]]$paths, $idMap = $null) {
+# 4.17.1: ident je UVIJEK naziv fajla (do tada je slika pustena na red tabele isla tom redu, pa je 837218.jpg mogla zavrsiti na 837219)
+function Add-OPicImpFiles([string[]]$paths) {
     $p = $state.PicImp
     if ($null -eq $p) { return }
     $files = New-Object System.Collections.ArrayList
@@ -1701,7 +1701,7 @@ function Add-OPicImpFiles([string[]]$paths, $idMap = $null) {
             $r = $p.Table.NewRow()
             $r['Fajl'] = [System.IO.Path]::GetFileName($f)
             $r['Putanja'] = $f
-            $r['Ident'] = $(if ($null -ne $idMap -and $idMap.ContainsKey($f)) { [string]$idMap[$f] } else { [System.IO.Path]::GetFileNameWithoutExtension($f).Trim() })
+            $r['Ident'] = [System.IO.Path]::GetFileNameWithoutExtension($f).Trim()
             $r['Pravi'] = ''; $r['Naziv'] = ''; $r['Trenutna'] = ''; $r['Stara'] = 0; $r['Ok'] = $false
             Set-OPicImpImage $r $up
             $p.Table.Rows.Add($r)
@@ -1834,8 +1834,8 @@ function Update-OPicImpRefresh($done) {
         foreach ($d in $done) { if ($oiGrid.ItemsSource.Table.Select("Ident = '$($d.Id.Replace("'", "''"))'").Count -gt 0) { Update-OPicRow $d.Id } }
     }
 }
-# 3.66.0: $Files = slike / folderi prevuceni na tabelu Artikli ili Slike (dodaju se cim se prozor pokaze), $IdMap kao Add-OPicImpFiles
-function Show-OPicImport([string[]]$Files = $null, $IdMap = $null) {
+# 3.66.0: $Files = slike / folderi prevuceni na tabelu Artikli ili Slike (dodaju se cim se prozor pokaze)
+function Show-OPicImport([string[]]$Files = $null) {
     $owner = $oWin
     $w = New-WpfWindow $picImportXaml
     Add-Chrome $w
@@ -1845,7 +1845,7 @@ function Show-OPicImport([string[]]$Files = $null, $IdMap = $null) {
     [void]$t.Columns.Add('Ok', [bool]); [void]$t.Columns.Add('Stara', [long]); [void]$t.Columns.Add('Bytes', [object]); [void]$t.Columns.Add('Thumb', [object])
     $p = @{ Win = $w; Table = $t; Grid = $w.FindName('ImpGrid'); Status = $w.FindName('ImpStatus'); Info = $w.FindName('ImpInfo')
             Go = $w.FindName('ImpGo'); Clear = $w.FindName('ImpClear'); Remove = $w.FindName('ImpRemove'); Up = $w.FindName('ImpUp')
-            Empty = $w.FindName('ImpEmpty'); Rect = $w.FindName('ImpDropRect'); Conn = $null; Pend = $null; PendMap = $null; Init = $null }
+            Empty = $w.FindName('ImpEmpty'); Rect = $w.FindName('ImpDropRect'); Conn = $null; Pend = $null; Init = $null }
     $state.PicImp = $p
     $p.Up.IsChecked = ($oiChkUp.IsChecked -eq $true)
     $w.FindName('ImpTarget').Text = "Prilagođava se na $PicSize × $PicSize px JPG, kvalitet $PicQuality (Podešavanja - Slike)"
@@ -1872,10 +1872,10 @@ function Show-OPicImport([string[]]$Files = $null, $IdMap = $null) {
         param($s, $e)
         $state.PicImp.Rect.SetResourceReference([System.Windows.Shapes.Shape]::StrokeProperty, 'ControlStrokeBrush')
         if ($state.LoaderHold -or -not $e.Data.GetDataPresent([System.Windows.DataFormats]::FileDrop)) { return }
-        $state.PicImp.Pend = [string[]]$e.Data.GetData([System.Windows.DataFormats]::FileDrop); $state.PicImp.PendMap = $null
+        $state.PicImp.Pend = [string[]]$e.Data.GetData([System.Windows.DataFormats]::FileDrop)
         $e.Handled = $true
         # obrada poslije prevlacenja (Explorer ne ceka dok se slike prilagode)
-        Invoke-Later $state.PicImp.Win { $f = $state.PicImp.Pend; $m = $state.PicImp.PendMap; $state.PicImp.Pend = $null; $state.PicImp.PendMap = $null; if ($f) { Add-OPicImpFiles $f $m } }
+        Invoke-Later $state.PicImp.Win { $f = $state.PicImp.Pend; $state.PicImp.Pend = $null; if ($f) { Add-OPicImpFiles $f } }
     })
     $w.FindName('ImpPick').Add_Click({
         $dlg = New-Object Microsoft.Win32.OpenFileDialog
@@ -1899,11 +1899,11 @@ function Show-OPicImport([string[]]$Files = $null, $IdMap = $null) {
     Update-OPicImpInfo
     if ($null -ne $Files -and @($Files).Count -gt 0) {
         # slike prevucene na tabelu: dodaju se kad se prozor pokaze (napredak prilagodjavanja se vidi u prozoru)
-        $p.Init = @{ Files = [string[]]@($Files); Map = $IdMap }
+        $p.Init = @{ Files = [string[]]@($Files) }
         $w.Add_ContentRendered({
             $i = $state.PicImp.Init; $state.PicImp.Init = $null
-            if ($null -ne $i) { $state.PicImp.Pend = $i.Files; $state.PicImp.PendMap = $i.Map
-                Invoke-Later $state.PicImp.Win { $f = $state.PicImp.Pend; $m = $state.PicImp.PendMap; $state.PicImp.Pend = $null; $state.PicImp.PendMap = $null; if ($f) { Add-OPicImpFiles $f $m } } }
+            if ($null -ne $i) { $state.PicImp.Pend = $i.Files
+                Invoke-Later $state.PicImp.Win { $f = $state.PicImp.Pend; $state.PicImp.Pend = $null; if ($f) { Add-OPicImpFiles $f } } }
         })
     }
     try { [void]$w.ShowDialog() }
@@ -1914,7 +1914,7 @@ $oWin.FindName('BtnPicImpOA').Add_Click({ Show-OPicImport })          # isto dug
 
 # ---------- 3.66.0: PREVLACENJE SLIKA NA TABELU ARTIKLI I SLIKE ----------
 # Slike (ili folder sa slikama) prevucene iz Explorera na tabelu Artikli ili Slike otvore Uvoz slika sa njima (kao dugme Uvoz slika,
-# bez biranja fajlova): naziv fajla = ident. Jedna slika pusten na red artikla ide tom artiklu (naziv fajla tada nije bitan).
+# bez biranja fajlova): naziv fajla = ident, bez obzira na red tabele na koji je pustena (4.17.1).
 # Dok se prevlaci, tabela dobija isprekidan okvir i natpis sta ce se desiti. Napomena: kad je Cer IT pokrenut kao administrator,
 # Windows ne dozvoljava prevlacenje iz Explorera (obicnog korisnika) - tada ostaje dugme Uvoz slika.
 function Get-ODropFiles($e) {
@@ -1930,33 +1930,11 @@ function Get-ODropPicInfo($files) {
     }
     return @{ Pics = $n; Dirs = $dirs }
 }
-# red tabele ispod misa: @{ Ident; Naziv } ili $null
-function Get-ODropRow($grid, $e) {
-    try {
-        $el = $grid.InputHitTest($e.GetPosition($grid))
-        while ($null -ne $el -and $el -isnot [System.Windows.Controls.DataGridRow] -and -not [object]::ReferenceEquals($el, $grid)) {
-            if ($el -is [System.Windows.Media.Visual]) { $el = [System.Windows.Media.VisualTreeHelper]::GetParent($el) }
-            elseif ($el -is [System.Windows.FrameworkContentElement]) { $el = $el.Parent }
-            else { $el = $null }
-        }
-        if ($el -is [System.Windows.Controls.DataGridRow] -and $el.Item -is [System.Data.DataRowView]) {
-            $rv = $el.Item
-            if ($rv.Row.Table.Columns.Contains('Ident')) {
-                $id = ([string]$rv['Ident']).Trim()
-                if ($id) { return @{ Ident = $id; Naziv = $(if ($rv.Row.Table.Columns.Contains('Naziv')) { ([string]$rv['Naziv']).Trim() } else { '' }) } }
-            }
-        }
-    } catch { }
-    return $null
-}
 # natpis dok se prevlaci; $null = nista za uvoz (nisu slike)
-function Get-ODropText($files, $row) {
+function Get-ODropText($files) {
     $pi = Get-ODropPicInfo $files
     if ($pi.Pics + $pi.Dirs -eq 0) { return $null }
-    if ($pi.Pics -eq 1 -and $pi.Dirs -eq 0 -and @($files).Count -eq 1 -and $null -ne $row) {
-        $nz = $row.Naziv; if ($nz.Length -gt 42) { $nz = $nz.Substring(0, 41) + '…' }
-        return "Pusti - slika ide artiklu $($row.Ident)" + $(if ($nz) { "  ·  $nz" } else { '' })
-    }
+    if ($pi.Pics -eq 1 -and $pi.Dirs -eq 0 -and @($files).Count -eq 1) { return "Pusti - slika ide artiklu $([System.IO.Path]::GetFileNameWithoutExtension([string]@($files)[0]).Trim())  ·  naziv fajla = ident" }
     $t = 'Pusti za uvoz: ' + $(if ($pi.Pics -gt 0) { Get-OPicWord $pi.Pics } else { '' }) + $(if ($pi.Pics -gt 0 -and $pi.Dirs -gt 0) { ' i ' } else { '' }) +
          $(if ($pi.Dirs -eq 1) { 'folder sa slikama' } elseif ($pi.Dirs -gt 1) { "$($pi.Dirs) foldera sa slikama" } else { '' })
     return $t + '  ·  naziv fajla = ident'
@@ -1975,7 +1953,7 @@ function Initialize-OPicDrop([string]$sfx, $grid) {
     $over = {
         param($s, $e)
         $t = $null
-        if (-not $state.LoaderHold) { $t = Get-ODropText (Get-ODropFiles $e) (Get-ODropRow $s.Tag.Grid $e) }
+        if (-not $state.LoaderHold) { $t = Get-ODropText (Get-ODropFiles $e) }
         $e.Effects = $(if ($null -ne $t) { [System.Windows.DragDropEffects]::Copy } else { [System.Windows.DragDropEffects]::None })
         Set-ODropOverlay $s.Tag.Sfx $t
         $e.Handled = $true
@@ -1997,12 +1975,9 @@ function Initialize-OPicDrop([string]$sfx, $grid) {
         $pi = Get-ODropPicInfo $files
         if ($pi.Pics + $pi.Dirs -eq 0) { return }
         $e.Handled = $true
-        $map = $null
-        $row = Get-ODropRow $s.Tag.Grid $e
-        if ($pi.Pics -eq 1 -and $pi.Dirs -eq 0 -and @($files).Count -eq 1 -and $null -ne $row) { $map = @{ ([string]$files[0]) = $row.Ident } }
         # prozor se otvara poslije prevlacenja (Explorer ne ceka zatvaranje prozora)
-        $state.PicDropPend = @{ Files = [string[]]@($files); Map = $map }
-        Invoke-Later $oWin { $d = $state.PicDropPend; $state.PicDropPend = $null; if ($null -ne $d) { Show-OPicImport $d.Files $d.Map } }
+        $state.PicDropPend = @{ Files = [string[]]@($files) }
+        Invoke-Later $oWin { $d = $state.PicDropPend; $state.PicDropPend = $null; if ($null -ne $d) { Show-OPicImport $d.Files } }
     })
 }
 $state.PicDropPend = $null

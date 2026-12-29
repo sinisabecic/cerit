@@ -2,6 +2,13 @@
 
 Svaka verzija je opisana i u zaglavlju aplikacije (`src/00-Zaglavlje.ps1`). Najnovija je prva.
 
+## 4.17.1
+
+- **Uvoz slika (Artikli, Slike): ident je uvijek naziv fajla.** Jedna slika prevučena na red tabele je do sada išla artiklu iz tog reda (od 3.66.0), pa je npr. `837218.jpg` mogla otići artiklu 837219. Sada red ispod miša nije bitan. Ako artikla sa tim identom nema, slika se ne uvozi.
+- Dok se slika prevlači, piše kom identu ide (iz naziva fajla).
+- Ispravka: u prozoru *Uvoz slika artikala* sličica je bila prazan bijeli kvadrat, sada se vidi.
+- Skripta na serveru se ne mijenja (1.49.0).
+
 ## 4.17.0
 
 - **Analitika u tekstu mejla: Po načinu plaćanja** (prodaja i obračun) - virman, kredit, gotovina, kartice po bankama..., nazivi iz Pantheonovog šifarnika načina plaćanja, sa iznosom, udjelom i redom UKUPNO.

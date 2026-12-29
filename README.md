@@ -50,7 +50,7 @@ CerIT\
 | `16-Operacije-kolone.ps1` | 226 | Kolone tabela u Operacijama. |
 | `17-Operacije-pomocne.ps1` | 565 | Pomoćne funkcije Operacija: konekcija, tabele sa kvačicama, izbor, spisak ID-eva (samo ispravni ID-evi iz teksta). |
 | `18-Webshop-i-Artikli.ps1` | 714 | Artikli (pretraga, izmjene, kolone; kolone atributa - Kolone - Atributi, 3.64.0; izmjena bilo kog atributa, 3.65.0); Webshop (ID-evi) je od 3.34.4 skriven iz menija. |
-| `19-Slike.ps1` | 2010 | Slike artikala (stranica Slike); kolona Slika artikla u Artiklima (sličice u pozadini, keš u privremenom folderu, klik = slika preko cijelog ekrana) i slike za izvoz (Excel / PDF / mejl); Uvoz slika prevlačenjem (3.44.0); Izvoz slika u folder - original ili obrađene: dimenzije, popunjavanje, JPG / PNG / WEBP / BMP, kvalitet, izoštravanje, pregled prije / poslije (3.52.0; WEBP preko `cwebp.exe`); moji šabloni izvoza u Brzom izboru, bijela pozadina samo dopunjuje proporciju (3.53.0); prevlačenje slika na tabelu Artikli / Slike (3.66.0). |
+| `19-Slike.ps1` | 1985 | Slike artikala (stranica Slike); kolona Slika artikla u Artiklima (sličice u pozadini, keš u privremenom folderu, klik = slika preko cijelog ekrana) i slike za izvoz (Excel / PDF / mejl); Uvoz slika prevlačenjem (3.44.0); Izvoz slika u folder - original ili obrađene: dimenzije, popunjavanje, JPG / PNG / WEBP / BMP, kvalitet, izoštravanje, pregled prije / poslije (3.52.0; WEBP preko `cwebp.exe`); moji šabloni izvoza u Brzom izboru, bijela pozadina samo dopunjuje proporciju (3.53.0); prevlačenje slika na tabelu Artikli / Slike (3.66.0). |
 | `20-Dokumenti.ps1` | 555 | Dokumenti (tHE_Move): pretraga, identi, vrste, kolone, nosilac troška, kupac. |
 | `21-Narudzbe.ps1` | 204 | Narudžbenice (tHE_Order): period kao u Dokumentima, identi artikala (3.56.0); kalendar u poljima datuma. |
 | `22-Dokument-izgled.ps1` | 6 | Prozori dokumenta i PDF / štampe (XAML). |
@@ -629,8 +629,7 @@ Cer IT: `$RepLookThemes` / `$RepLookProfit` (iste boje kao skripta - test `t_loo
 (WPF kartice kao u mejlu), `Invoke-ORepLookPlay` / `Invoke-ORepLookHover` (animacija i efekat u pregledu), `Get-ORepLookParams`.
 
 Prevlačenje slika: `DropHostOA` / `DropHostOP` (AllowDrop) sa prekrivačem `DropOA` / `DropOP`; `Initialize-OPicDrop`,
-`Get-ODropRow` (red ispod miša), `Get-ODropText`; `Show-OPicImport $Files $IdMap`, `Add-OPicImpFiles $paths $idMap`
-(jedna slika na red artikla = ident tog reda).
+`Get-ODropText`; `Show-OPicImport $Files`, `Add-OPicImpFiles $paths`. Ident je uvijek naziv fajla, bez obzira na red ispod miša (4.17.1).
 
 ## Analitika u PDF-u, kartice po izboru, faze servera, kolone atributa (3.64.0)
 
