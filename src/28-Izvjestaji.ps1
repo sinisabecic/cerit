@@ -1103,7 +1103,7 @@ function Update-ORepInfo {
     }
 }
 # verzija serverske skripte koja ide uz ovu verziju Cer IT-a (server\Posalji-Izvjestaje.ps1)
-$RepSrvBundled = [version]'1.45.0'
+$RepSrvBundled = [version]'1.46.0'
 
 # Pokreni job odmah (da se zahtjev ne ceka do sljedeceg kruga). $false + poruka ako ne moze.
 function Start-ORepJob($conn) {
@@ -1255,7 +1255,7 @@ function Show-ORepRule($row, [string]$newType = 'ZALIHE') {   # $row = DataRowVi
                      'RuWKlasHint', 'RuWObjHost', 'RuWEvAll', 'RuWEvNone', 'RuWEvents', 'RuWZalOpts', 'RuWZalObj', 'RuWZalSum', 'RuWZalGrOn', 'RuWZalGr', 'RuWCijOpts',
                      'RuWCijPragOn', 'RuWCijPrag', 'RuWEmptyToo', 'RuWFmtPdf', 'RuWFmtXlsx', 'RuWFmtBoth', 'RuWLayout', 'RuWOrientPanel', 'RuWOrient', 'RuWPicPanel',
                      'RuWPicSize', 'RuWFmtHint', 'RuWColsBase', 'RuWColsAll', 'RuWCols', 'RuWColsHint', 'RuWHow',
-                     'RuFmtCard', 'RuFmtPdf', 'RuFmtXlsx', 'RuFmtBoth', 'RuFmtOrientPanel', 'RuFmtOrient', 'RuFmtHint',
+                     'RuFmtCard', 'RuFmtPdf', 'RuFmtXlsx', 'RuFmtBoth', 'RuFmtNone', 'RuWFmtNone', 'RuMailPanel', 'RuMailStyles', 'RuMailMaxRow', 'RuMailMax', 'RuMailInfo', 'RuTblTitle', 'RuFirmTitle', 'RuFmtOrientPanel', 'RuFmtOrient', 'RuFmtHint',
                      'RuSCount', 'RuSSearch', 'RuSFind', 'RuSListInfo', 'RuSRemove', 'RuSClear', 'RuSGrid', 'RuSEmpty',
                      'RuSColsCard', 'RuSColsBase', 'RuSColsAll', 'RuSCols', 'RuSPicPanel', 'RuSPicSize', 'RuSColsHint',
                      'RuFmtSeg', 'RuTblPanel', 'RuTblHost', 'RuTblGroups', 'RuFirmSeg', 'RuFirmNo', 'RuFirmFirst', 'RuFirmAll', 'RuFirmHint', 'RuPrevHead', 'RuPrevLabel', 'RuPrevSwitch', 'RuPrevPdf', 'RuPrevXls', 'RuZPrevBox', 'RuZPdfPreview', 'RuKpiPanel', 'RuKpi', 'RuKpiHint',
@@ -1338,6 +1338,7 @@ function Show-ORepRule($row, [string]$newType = 'ZALIHE') {   # $row = DataRowVi
     Show-Visible $r.RuFmtCard $false                                          # 3.61.0: izbor formata je u kartici izgleda tabele (Move-ORepFmtPanel)
     Initialize-ORepFisk $r $parJson                                            # 4.4.0: Fiskalizovan DA
     if (-not $watch) { Initialize-ORepFormat $r $parJson } else { Initialize-ORepTblPick $r $parJson -Watch }      # 3.74.0: izgled tabele i zaglavlje firme i za Prati artikal
+    Initialize-ORepMail $r $parJson                                            # 4.14.0: bez priloga, stil tabele u mejlu
     Initialize-ORepDates $r $parJson                                           # 3.67.0: tacni datumi u rasporedu
     if ($watch) {
         $need = @()
@@ -1767,6 +1768,7 @@ function Test-ORepGrad($r) { return ($null -ne $r -and $r.Tip -eq 'OBRACUN' -and
 # pregled spiska racuna (primjer podataka), u temi tabele iz kartice Dokument u prilogu
 function Update-ORepGradDocPrev($r) {
     if ($null -eq $r -or $null -eq $r.RuOGradDocPrev -or $r.RuOGradDocs.Items.Count -eq 0) { return }
+    Update-ORepMail $r                                                       # 4.14.0: nazivi i boje gradova u stilovima
     $w = $RepGradDocWhere[[Math]::Max(0, $r.RuOGradDocs.SelectedIndex)].Key
     Show-Visible $r.RuOGradDocBox ($w -ne '')
     if (-not $w -or -not (Test-ORepGrad $r) -or $r.RuOGradDocLay.Items.Count -eq 0) { return }
@@ -1857,13 +1859,13 @@ function Update-ORepGradRows($r) {
         $tb.Text = $g.N; $tb.Height = 32; $tb.VerticalAlignment = 'Top'; $tb.Tag = $g; $tb.ToolTip = 'Naziv kolone u izvještaju'; $tb.MaxLength = 30
         $tb.Add_TextChanged({ param($s, $e) $s.Tag.N = $s.Text.Trim(); Update-ORepOLayPreview; Update-ORepGradHint $state.RepDlg })
         [void]$gr.Children.Add($tb); $g.Box = $tb
-        if ($con) {                                                              # 4.13.0: boja grada, klik = sljedeca boja
+        if ($con) {                                                              # 4.13.0: boja grada; 4.14.0: klik otvara paletu
             $tb.Margin = New-Object System.Windows.Thickness(24, 0, 0, 0)
             $sw = New-Object System.Windows.Controls.Border
             $sw.Width = 18; $sw.Height = 18; $sw.CornerRadius = New-Object System.Windows.CornerRadius(5); $sw.HorizontalAlignment = 'Left'; $sw.VerticalAlignment = 'Top'; $sw.Margin = New-Object System.Windows.Thickness(0, 7, 0, 0)
             $sw.Background = New-Object System.Windows.Media.SolidColorBrush ([System.Windows.Media.ColorConverter]::ConvertFromString((Get-ORepGradColor $r $g)))
-            $sw.Cursor = [System.Windows.Input.Cursors]::Hand; $sw.ToolTip = 'Boja grada - klik: sljedeća boja'; $sw.Tag = $g
-            $sw.Add_MouseLeftButtonUp({ param($s, $e) Step-ORepGradColor $state.RepDlg $s.Tag })
+            $sw.Cursor = [System.Windows.Input.Cursors]::Hand; $sw.ToolTip = 'Boja grada - klik otvara paletu'; $sw.Tag = $g
+            $sw.Add_MouseLeftButtonUp({ param($s, $e) Show-ORepGradPalette $state.RepDlg $s.Tag $s })
             [void]$gr.Children.Add($sw)
         }
         $b = New-Object System.Windows.Controls.Button
@@ -1907,12 +1909,198 @@ function Update-ORepGradRows($r) {
     Update-ORepGradHint $r
     Update-ORepOLayPreview
 }
-function Step-ORepGradColor($r, $g) {
-    $n = $RepGradColors.Count; $i = [array]::IndexOf($RepGradColors, (Get-ORepGradColor $r $g)); $to = $RepGradColors[($i + 1) % $n]
-    $used = @($r.Grad | Where-Object { $_ -ne $g } | ForEach-Object { Get-ORepGradColor $r $_ })
-    for ($k = 1; $k -lt $n; $k++) { $c = $RepGradColors[($i + $k) % $n]; if ($used -notcontains $c) { $to = $c; break } }      # boja koju nema drugi grad
-    $g.C = $to
+# 4.14.0: paleta za boju grada (klik na kvadratic). Sve boje nose bijeli tekst (kontrast najmanje 4,5) - zaglavlje u mejlu, PDF-u i Excelu
+$RepGradPalette = @(
+    '#2C70DC', '#177E92', '#158173', '#15853E', '#4E8014', '#8D6F17', '#AD5F1C', '#D53A22', '#DC2947', '#D5228B', '#B333DD', '#64748B',
+    '#1E5ABA', '#136677', '#11695D', '#116C32', '#3F6811', '#725A12', '#8C4D16', '#AD2F1C', '#B61D37', '#AE1C71', '#951EBD', '#515E71',
+    '#174691', '#0F505D', '#0D5249', '#0D5427', '#31510D', '#59460E', '#6D3C11', '#882516', '#8F172B', '#891659', '#751894', '#3F4958',
+    '#103267', '#0A3942', '#093A34', '#093C1C', '#233909', '#3F320A', '#4E2B0C', '#611A0F', '#67101F', '#621040', '#54116B', '#2D343E')
+function Get-ORepWhiteContrast([string]$hex) {
+    $v = foreach ($i in 1, 3, 5) { $x = [Convert]::ToInt32($hex.Substring($i, 2), 16) / 255.0; if ($x -le 0.03928) { $x / 12.92 } else { [Math]::Pow(($x + 0.055) / 1.055, 2.4) } }
+    return 1.05 / (0.2126 * $v[0] + 0.7152 * $v[1] + 0.0722 * $v[2] + 0.05)
+}
+# upisana boja: '' = neispravna; svijetla se potamni dok bijeli tekst ne bude citljiv
+function ConvertTo-ORepGradHex([string]$t) {
+    $t = $t.Trim().TrimStart('#').ToUpperInvariant()
+    if ($t -match '^[0-9A-F]{3}$') { $t = -join ($t.ToCharArray() | ForEach-Object { "$_$_" }) }
+    if ($t -notmatch '^[0-9A-F]{6}$') { return '' }
+    $h = "#$t"
+    for ($k = 0; $k -lt 60 -and (Get-ORepWhiteContrast $h) -lt 4.5; $k++) { $h = Get-TblMix $h '#000000' 0.04 }
+    return $h
+}
+function Set-ORepGradColor($r, $g, [string]$hex) {
+    if ($null -ne $r.GradPop) { $r.GradPop.IsOpen = $false; $r.GradPop = $null }
+    $g.C = $hex
     Update-ORepGradRows $r
+}
+function Show-ORepGradPalette($r, $g, $at) {
+    if ($null -ne $r.GradPop) { $r.GradPop.IsOpen = $false }
+    $cur = Get-ORepGradColor $r $g; $used = @{}
+    foreach ($o in $r.Grad) { if ($o -ne $g) { $c = Get-ORepGradColor $r $o; $used[$c] = $(if ($used[$c]) { "$($used[$c]), $($o.N)" } else { [string]$o.N }) } }
+    $pop = New-Object System.Windows.Controls.Primitives.Popup
+    $pop.PlacementTarget = $at; $pop.Placement = 'Bottom'; $pop.StaysOpen = $false; $pop.AllowsTransparency = $true
+    $bd = New-Object System.Windows.Controls.Border
+    $bd.CornerRadius = New-Object System.Windows.CornerRadius(8); $bd.BorderThickness = New-Object System.Windows.Thickness(1); $bd.Padding = New-Object System.Windows.Thickness(12); $bd.Margin = New-Object System.Windows.Thickness(0, 4, 8, 8)
+    $bd.SetResourceReference([System.Windows.Controls.Border]::BackgroundProperty, 'CardBrush'); $bd.SetResourceReference([System.Windows.Controls.Border]::BorderBrushProperty, 'CardStrokeBrush')
+    $sp = New-Object System.Windows.Controls.StackPanel; $sp.Width = 324
+    $lab = { param([string]$t, [double]$top, [string]$br) $x = New-Object System.Windows.Controls.TextBlock; $x.Text = $t; $x.FontSize = 11; $x.TextWrapping = 'Wrap'; $x.Margin = New-Object System.Windows.Thickness(3, $top, 0, 4); $x.SetResourceReference([System.Windows.Controls.TextBlock]::ForegroundProperty, $br); return $x }
+    [void]$sp.Children.Add((& $lab "Boja: $(if ($g.N) { $g.N } else { 'grad' })" 0 'TextBrush'))
+    foreach ($set in @(@{ L = 'Osnovne'; C = $RepGradColors }, @{ L = 'Sve nijanse'; C = $RepGradPalette })) {
+        [void]$sp.Children.Add((& $lab $set.L 6 'MutedBrush'))
+        $ug = New-Object System.Windows.Controls.Primitives.UniformGrid; $ug.Columns = 12
+        foreach ($c in $set.C) {
+            $ring = New-Object System.Windows.Controls.Border; $ring.Padding = New-Object System.Windows.Thickness(2); $ring.CornerRadius = New-Object System.Windows.CornerRadius(7); $ring.BorderThickness = New-Object System.Windows.Thickness(2)
+            if ($c -eq $cur) { $ring.SetResourceReference([System.Windows.Controls.Border]::BorderBrushProperty, 'TextBrush') } else { $ring.BorderBrush = [System.Windows.Media.Brushes]::Transparent }
+            $sw = New-Object System.Windows.Controls.Border; $sw.Height = 19; $sw.CornerRadius = New-Object System.Windows.CornerRadius(4); $sw.Background = ConvertTo-ORepBrush $c; $sw.Cursor = [System.Windows.Input.Cursors]::Hand
+            $sw.ToolTip = $(if ($used[$c]) { "$c  -  već ima: $($used[$c])" } else { $c }); $sw.Tag = @{ G = $g; C = $c }
+            if ($used[$c]) { $d = New-Object System.Windows.Shapes.Ellipse; $d.Width = 6; $d.Height = 6; $d.Fill = [System.Windows.Media.Brushes]::White; $d.HorizontalAlignment = 'Center'; $d.VerticalAlignment = 'Center'; $sw.Child = $d }
+            $sw.Add_MouseLeftButtonUp({ param($s, $e) $e.Handled = $true; Set-ORepGradColor $state.RepDlg $s.Tag.G $s.Tag.C })
+            $ring.Child = $sw; [void]$ug.Children.Add($ring)
+        }
+        [void]$sp.Children.Add($ug)
+    }
+    if ($used.Count) { [void]$sp.Children.Add((& $lab 'Tačka: boju već ima drugi grad.' 4 'MutedBrush')) }
+    $dp = New-Object System.Windows.Controls.DockPanel; $dp.Margin = New-Object System.Windows.Thickness(0, 8, 0, 0)
+    $tb = New-Object System.Windows.Controls.TextBox; $tb.Text = $cur; $tb.Width = 96; $tb.Height = 32; $tb.MaxLength = 7; $tb.ToolTip = 'Svoja boja, npr. #1D4ED8 (svijetla se potamni da bijeli naslov bude čitljiv)'
+    $ok = New-Object System.Windows.Controls.Button; $ok.Content = 'Primijeni'; $ok.Height = 32; $ok.Margin = New-Object System.Windows.Thickness(6, 0, 0, 0); $ok.Tag = @{ G = $g; T = $tb }
+    $au = New-Object System.Windows.Controls.Button; $au.Content = 'Automatska'; $au.Height = 32; $au.HorizontalAlignment = 'Right'; $au.Tag = $g; $au.ToolTip = 'Boja po redoslijedu grada'
+    $ok.Add_Click({ param($s, $e) $h = ConvertTo-ORepGradHex $s.Tag.T.Text; if ($h) { Set-ORepGradColor $state.RepDlg $s.Tag.G $h } else { $s.Tag.T.SelectAll(); [void]$s.Tag.T.Focus() } })
+    $tb.Tag = $ok
+    $tb.Add_KeyDown({ param($s, $e) if ($e.Key -eq 'Return') { $e.Handled = $true; $s.Tag.RaiseEvent((New-Object System.Windows.RoutedEventArgs([System.Windows.Controls.Primitives.ButtonBase]::ClickEvent))) } })
+    $au.Add_Click({ param($s, $e) Set-ORepGradColor $state.RepDlg $s.Tag '' })
+    [void]$dp.Children.Add($tb); [void]$dp.Children.Add($ok); [void]$dp.Children.Add($au)
+    [void]$sp.Children.Add($dp); $bd.Child = $sp; $pop.Child = $bd
+    [void]$at.Parent.Children.Add($pop)                                          # u stablu prozora: boje teme
+    $r.GradPop = $pop; $pop.IsOpen = $true
+}
+# ---------- 4.14.0: mejl bez priloga (acParametri.prilog = false) i stil tabele u mejlu (mejlTabela) - server 1.46.0 ----------
+$RepMailNeed = [version]'1.46.0'
+$RepMailStyles = @(
+    @{ Key = 'KLASICNA'; Label = 'Klasična' }, @{ Key = 'LINIJE'; Label = 'Linije' }, @{ Key = 'ZEBRA'; Label = 'Zebra' }, @{ Key = 'MREZA'; Label = 'Mreža' },
+    @{ Key = 'TAMNO'; Label = 'Tamno zaglavlje' }, @{ Key = 'ZBIJENA'; Label = 'Zbijena' }, @{ Key = 'REDOVI'; Label = 'Grad u redu, sa udjelom'; Grad = $true }, @{ Key = 'KARTICE'; Label = 'Kartica po gradu'; Grad = $true })
+$RepMailMax = @(25, 50, 100, 200, 500)
+function Test-ORepNoAtt($r) { if ($null -eq $r) { return $false }; if ($r.Tip -eq 'PRATI') { return ($null -ne $r.RuWFmtNone -and $r.RuWFmtNone.IsChecked -eq $true) }; return ($null -ne $r.RuFmtNone -and $r.RuFmtNone.IsChecked -eq $true) }
+function Get-ORepMailStyle($r) { $k = [string]$r.MailStil; $s = @($RepMailStyles | Where-Object { $_.Key -eq $k }); if ($s.Count -eq 0 -or ($s[0].Grad -and -not (Test-ORepGrad $r))) { return 'KLASICNA' }; return $k }
+function Initialize-ORepMail($r, [string]$json) {
+    if ($null -eq $r.RuMailPanel) { return }
+    $p = $null; if ($json) { try { $p = $json | ConvertFrom-Json } catch { $p = $null } }
+    $r.MailStil = 'KLASICNA'; $mx = 100
+    if ($null -ne $p -and $null -ne $p.mejlTabela) { if ($p.mejlTabela.stil) { $r.MailStil = [string]$p.mejlTabela.stil }; if ($p.mejlTabela.redova) { $mx = [int]$p.mejlTabela.redova } }
+    foreach ($n in $RepMailMax) { [void]$r.RuMailMax.Items.Add("$n") }
+    if ($RepMailMax -notcontains $mx) { [void]$r.RuMailMax.Items.Add("$mx") }
+    $r.RuMailMax.SelectedItem = "$mx"
+    $hp = $(if ($r.Tip -eq 'PRATI') { $r.RuWFmtHint } else { $r.RuFmtHint })
+    $r.RuMailPanel.Parent.Children.Remove($r.RuMailPanel); $hp.Parent.Children.Insert($hp.Parent.Children.IndexOf($hp) + 1, $r.RuMailPanel)
+    if ($null -ne $p -and $p.prilog -eq $false) { if ($r.Tip -eq 'PRATI') { $r.RuWFmtNone.IsChecked = $true } else { $r.RuFmtNone.IsChecked = $true } }
+    $r.MailOn = $true
+    if ($r.Tip -eq 'PRATI') { Update-ORepWatchState } else { Update-ORepFormatState }
+    Update-ORepFileName
+}
+# umanjen prikaz stila (primjer podataka) u bojama gradova / temi tabele
+function New-ORepMailThumb($r, [string]$k) {
+    $grad = Test-ORepGrad $r; $clr = ($grad -and $r.RuOGradClr.IsChecked -eq $true)
+    $tl = Get-ORepTblLook $r; $acc = $(if ($null -ne $tl) { [string]$tl.Base } else { [string](Get-ORepAccent $r) })
+    $hBg = ''; $hFg = '#FFFFFF'; if ($null -ne $tl -and $tl.HeadBg) { $hBg = [string]$tl.HeadBg; $hFg = [string]$tl.HeadFg }
+    $box = New-Object System.Windows.Controls.Border; $box.Background = [System.Windows.Media.Brushes]::White; $box.Padding = New-Object System.Windows.Thickness(6); $box.Height = 84; $box.CornerRadius = New-Object System.Windows.CornerRadius(5); $box.ClipToBounds = $true
+    $cell = { param([string]$t, [string]$bg, [string]$fg, [bool]$bold, [string]$al, $line, [string]$lc)
+        $b = New-Object System.Windows.Controls.Border; $x = New-Object System.Windows.Controls.TextBlock; $x.Text = $t; $x.FontSize = $(if ($k -eq 'ZBIJENA') { 6.5 } else { 8 }); $x.Foreground = ConvertTo-ORepBrush $fg; $x.TextAlignment = $al; $x.VerticalAlignment = 'Center'; $x.TextTrimming = 'CharacterEllipsis'
+        if ($bold) { $x.FontWeight = 'Bold' }
+        $b.Padding = New-Object System.Windows.Thickness(3, 0, 3, 0); if ($bg) { $b.Background = ConvertTo-ORepBrush $bg }
+        if ($line) { $b.BorderThickness = New-Object System.Windows.Thickness($line[0], $line[1], $line[2], $line[3]); $b.BorderBrush = ConvertTo-ORepBrush $lc }
+        $b.Child = $x; return $b }
+    $gn = @('Bar', 'Budva'); $gc = @('', '')
+    if ($grad) { $q = @($r.Grad | Select-Object -First 3); $gn = @($q | ForEach-Object { if ($_.N) { $_.N } else { '?' } }); $gc = @($q | ForEach-Object { if ($clr) { Get-ORepGradColor $r $_ } else { '' } }); while ($gn.Count -lt 2) { $gn += '?'; $gc += '' } }
+    $g = New-Object System.Windows.Controls.Grid
+    $grid = { param([int]$rows, $w) for ($i = 0; $i -lt $rows; $i++) { $g.RowDefinitions.Add((New-Object System.Windows.Controls.RowDefinition)) }
+        foreach ($x in $w) { $cd = New-Object System.Windows.Controls.ColumnDefinition; $cd.Width = New-Object System.Windows.GridLength($x, [System.Windows.GridUnitType]::Star); $g.ColumnDefinitions.Add($cd) } }
+    $put = { param($e, [int]$ro, [int]$co, [int]$sp = 1) [System.Windows.Controls.Grid]::SetRow($e, $ro); [System.Windows.Controls.Grid]::SetColumn($e, $co); [System.Windows.Controls.Grid]::SetColumnSpan($e, $sp); [void]$g.Children.Add($e) }
+    if ($k -eq 'REDOVI') {
+        $gn = @($gn[0..1]); & $grid 4 @(1.3, 1.1, 0.8, 1.2)
+        $i = 0; foreach ($h in @('Grad', 'Iznos', 'Udio', '')) { & $put (& $cell $h '#334155' '#FFFFFF' $true $(if ($i) { 'Right' } else { 'Left' }) $null '') 0 $i; $i++ }
+        $am = @('1.250,40', '731,15'); $sh = @('63 %', '37 %'); $fr = @(1.0, 0.58)
+        for ($a = 0; $a -lt 2; $a++) {
+            $x = $(if ($gc[$a]) { $gc[$a] } else { $acc })
+            & $put (& $cell $gn[$a] '' $x $true 'Left' @(3, 0, 0, 0) $x) ($a + 1) 0; & $put (& $cell $am[$a] '' '#222222' $false 'Right' $null '') ($a + 1) 1; & $put (& $cell $sh[$a] '' '#666666' $false 'Right' $null '') ($a + 1) 2
+            $bar = New-Object System.Windows.Controls.Border; $bar.Height = 7; $bar.Width = 34 * $fr[$a]; $bar.HorizontalAlignment = 'Left'; $bar.Margin = New-Object System.Windows.Thickness(4, 0, 0, 0); $bar.Background = ConvertTo-ORepBrush $x; & $put $bar ($a + 1) 3
+        }
+        & $put (& $cell 'UKUPNO' '#F1F5F9' '#222222' $true 'Left' @(3, 0, 0, 0) '#334155') 3 0; & $put (& $cell '1.981,55' '#F1F5F9' '#222222' $true 'Right' $null '') 3 1; & $put (& $cell '' '#F1F5F9' '#222222' $false 'Left' $null '') 3 2 2
+    } elseif ($k -eq 'KARTICE') {
+        & $grid 5 @($gn | ForEach-Object { 1.0 }); $am = @('1.250,40', '731,15', '656,22')
+        for ($a = 0; $a -lt $gn.Count; $a++) {
+            $x = $(if ($gc[$a]) { $gc[$a] } else { $acc })
+            $c1 = New-Object System.Windows.Controls.Border; $c1.Margin = New-Object System.Windows.Thickness(0, 0, $(if ($a -lt $gn.Count - 1) { 4 } else { 0 }), 4); $c1.Background = ConvertTo-ORepBrush (Get-TblMix $x '#FFFFFF' 0.92); $c1.BorderThickness = New-Object System.Windows.Thickness(3, 0, 0, 0); $c1.BorderBrush = ConvertTo-ORepBrush $x
+            $s = New-Object System.Windows.Controls.StackPanel; $s.VerticalAlignment = 'Center'
+            [void]$s.Children.Add((& $cell $gn[$a] '' $x $true 'Left' $null '')); [void]$s.Children.Add((& $cell $am[$a] '' '#1F2937' $true 'Left' $null '')); $c1.Child = $s
+            [System.Windows.Controls.Grid]::SetRowSpan($c1, 4); & $put $c1 0 $a
+        }
+        & $put (& $cell 'UKUPNO' '#1F2937' '#FFFFFF' $true 'Left' $null '') 4 0 $gn.Count
+    } else {
+        $gn = @($gn[0..1]); $hd = $(if ($grad) { @('Datum') + $gn + @('Ukupno') } else { @('Šifra', 'Naziv', 'Količina', 'Iznos') }); $hx = @('', $gc[0], $gc[1], ''); if (-not $grad) { $hx = @('', '', '', '') }
+        $dat = $(if ($grad) { @(@('27.12.', '1.250', '731', '1.981'), @('28.12.', '656', '940', '1.596'), @('UKUPNO', '1.906', '1.671', '3.577')) } else { @(@('410221', 'Artikal A', '2', '24,50'), @('410222', 'Artikal B', '1', '9,90'), @('UKUPNO', '', '3', '34,40')) })
+        & $grid 4 @(1.15, 1.0, 1.0, 1.0); if ($k -eq 'ZBIJENA') { $g.Height = 46; $g.VerticalAlignment = 'Top' }
+        $al = { param($c) if ($c -eq 0 -or ($c -eq 1 -and -not $grad)) { 'Left' } else { 'Right' } }
+        for ($c = 0; $c -lt 4; $c++) {
+            $x = $hx[$c]; $bg = ''; $fg = '#FFFFFF'; $ln = $null; $lc = ''
+            switch ($k) {
+                'LINIJE' { $fg = $(if ($x) { $x } else { Get-TblMix $acc '#000000' 0.35 }); $ln = @(0, 0, 0, 2); $lc = $(if ($x) { $x } else { $acc }) }
+                'MREZA' { $y = $(if ($x) { $x } else { $acc }); $bg = Get-TblMix $y '#FFFFFF' 0.82; $fg = Get-TblMix $y '#000000' 0.4; $ln = @($(if ($c) { 0 } else { 1 }), 1, 1, 1); $lc = '#94A3B8' }
+                'TAMNO' { $bg = '#1F2937'; if ($x) { $ln = @(0, 3, 0, 0); $lc = $x } }
+                'ZEBRA' { $bg = $(if ($x) { $x } elseif ($hBg) { $hBg } else { $acc }); if (-not $x) { $fg = $hFg } }
+                default { $bg = $(if ($x) { $x } elseif ($hBg) { $hBg } elseif ($clr) { '#334155' } else { '#E4E4E4' }); $fg = $(if ($x) { '#FFFFFF' } elseif ($hBg) { $hFg } elseif ($clr) { '#FFFFFF' } else { '#222222' }) }
+            }
+            & $put (& $cell $hd[$c] $bg $fg $true (& $al $c) $ln $lc) 0 $c
+            for ($a = 0; $a -lt 3; $a++) {
+                $sum = ($a -eq 2); $bg = ''; $fg = '#222222'; $ln = @(0, 0, 0, 1); $lc = '#E5E7EB'
+                switch ($k) {
+                    'KLASICNA' { $ln = @($(if ($c) { 0 } else { 1 }), 0, 1, 1); $lc = '#D9D9D9'; $bg = $(if ($x) { Get-TblMix $x '#FFFFFF' $(if ($sum) { 0.82 } else { 0.93 }) } elseif ($sum) { '#F4F4F4' } else { '' }) }
+                    'LINIJE' { if ($a -eq 1) { $lc = $acc } elseif ($sum) { $ln = $null } }
+                    'ZEBRA' { $ln = $null; $bg = $(if ($sum) { Get-TblMix $(if ($x) { $x } else { $acc }) '#FFFFFF' 0.78 } elseif ($a -eq 1) { Get-TblMix $acc '#FFFFFF' 0.92 } else { '' }) }
+                    'MREZA' { $ln = @($(if ($c) { 0 } else { 1 }), 0, 1, $(if ($a -eq 1) { 2 } else { 1 })); $lc = '#94A3B8' }
+                    'TAMNO' { if ($sum) { $bg = '#1F2937'; $fg = '#FFFFFF'; $ln = $null } }
+                    'ZBIJENA' { if ($sum) { $bg = $(if ($x) { Get-TblMix $x '#FFFFFF' 0.86 } else { '#F4F4F4' }) } elseif ($a -eq 1) { $bg = '#F8FAFC' } }
+                }
+                & $put (& $cell $dat[$a][$c] $bg $fg ($sum -or ($grad -and $c -eq 3)) (& $al $c) $ln $lc) ($a + 1) $c
+            }
+        }
+    }
+    $box.Child = $g
+    return $box
+}
+function Update-ORepMail($r) {
+    if ($null -eq $r -or $null -eq $r.MailOn -or $null -eq $r.RuMailPanel) { return }
+    $no = Test-ORepNoAtt $r; $grad = Test-ORepGrad $r
+    Show-Visible $r.RuMailPanel ($no -or $grad)
+    if (-not ($no -or $grad)) { return }
+    $sel = Get-ORepMailStyle $r
+    $r.RuMailStyles.Children.Clear()
+    foreach ($s in $RepMailStyles) {
+        if ($s.Grad -and -not $grad) { continue }
+        $o = New-Object System.Windows.Controls.Border; $o.CornerRadius = New-Object System.Windows.CornerRadius(8); $o.BorderThickness = New-Object System.Windows.Thickness(2); $o.Padding = New-Object System.Windows.Thickness(4); $o.Margin = New-Object System.Windows.Thickness(0, 0, 8, 8); $o.Cursor = [System.Windows.Input.Cursors]::Hand
+        $o.Background = [System.Windows.Media.Brushes]::Transparent; $o.SetResourceReference([System.Windows.Controls.Border]::BorderBrushProperty, $(if ($s.Key -eq $sel) { 'AccentBrush' } else { 'CardStrokeBrush' }))
+        $sp = New-Object System.Windows.Controls.StackPanel; [void]$sp.Children.Add((New-ORepMailThumb $r $s.Key))
+        $t = New-Object System.Windows.Controls.TextBlock; $t.Text = $s.Label; $t.FontSize = 11; $t.Margin = New-Object System.Windows.Thickness(2, 5, 0, 1); $t.SetResourceReference([System.Windows.Controls.TextBlock]::ForegroundProperty, 'TextBrush'); if ($s.Key -eq $sel) { $t.FontWeight = 'SemiBold' }
+        [void]$sp.Children.Add($t); $o.Child = $sp; $o.Tag = $s.Key
+        $o.Add_MouseLeftButtonUp({ param($x, $e) $q = $state.RepDlg; $q.MailStil = [string]$x.Tag; Update-ORepMail $q })
+        [void]$r.RuMailStyles.Children.Add($o)
+    }
+    Show-Visible $r.RuMailMaxRow $no
+    $old = ($null -ne $state.RepSrvVer -and $state.RepSrvVer -lt $RepMailNeed)
+    $h = $(if ($no -and $grad) { 'Mejl ima tabelu po gradovima' + $(if ($RepGradDocWhere[[Math]::Max(0, $r.RuOGradDocs.SelectedIndex)].Key) { ' i ispod nje spisak računa' } else { '' }) + ', bez fajla.' }
+           elseif ($no) { 'Tabela je u tekstu mejla, bez fajla. Slike artikala se ne prikazuju, a red UKUPNO je uvijek na kraju.' }
+           else { 'Izgled tabele u tekstu mejla; prilog ima svoj izgled.' })
+    if ($old) { $h += "  Pažnja: ovo pravi Posalji-Izvjestaje.ps1 $RepMailNeed - na serveru je $($state.RepSrvVer)" + $(if ($no) { ' (do zamjene stiže prilog).' } else { ' (do zamjene stiže klasična tabela).' }) }
+    $r.RuMailInfo.Text = $h
+    $r.RuMailInfo.SetResourceReference([System.Windows.Controls.TextBlock]::ForegroundProperty, $(if ($old) { 'WarnBrush' } else { 'MutedBrush' }))
+}
+function Get-ORepMailParams($r) {
+    $o = [ordered]@{}
+    if ($null -eq $r.MailOn) { return $o }
+    $no = Test-ORepNoAtt $r; if ($no) { $o['prilog'] = $false }
+    if (-not $no -and -not (Test-ORepGrad $r)) { return $o }
+    $m = [ordered]@{}; $k = Get-ORepMailStyle $r; if ($k -ne 'KLASICNA') { $m['stil'] = $k }
+    if ($no) { $n = [int]$r.RuMailMax.SelectedItem; if ($n -ne 100) { $m['redova'] = $n } }
+    if ($m.Count) { $o['mejlTabela'] = $m }
+    return $o
 }
 function Set-ORepGradText($g) {
     $g.Txt.Text = $(if ($g.O.Count) { $g.O -join ', ' } else { 'Izaberi objekte...' })
@@ -2046,7 +2234,8 @@ function Update-ORepFileName {
     $base = "$($pre)_$($nm)_$((Get-Date).ToString('yyyy-MM-dd_HHmm'))"
     $r.RuFileName.Text = "Fajl u prilogu: $base.xlsx"
     $ff = $(if ($r.Tip -eq 'PRATI' -and $null -ne $r.RuWFmtPdf) { Get-ORepWatchFormat $r } elseif ($null -ne $r.RuFmtPdf -and $null -ne $r.FmtOn) { Get-ORepFormat $r } else { 'XLSX' })      # 3.58.0 / 3.60.0
-    $r.RuFileName.Text = $(switch ($ff) { 'XLSX' { "Fajl u prilogu: $base.xlsx" } 'OBA' { "Fajlovi u prilogu: $base.pdf i $base.xlsx" } default { "Fajl u prilogu: $base.pdf" } })
+    if (Test-ORepNoAtt $r) { $ff = 'BEZ' }
+    $r.RuFileName.Text = $(switch ($ff) { 'BEZ' { 'Bez priloga: tabela je u tekstu mejla.' } 'XLSX' { "Fajl u prilogu: $base.xlsx" } 'OBA' { "Fajlovi u prilogu: $base.pdf i $base.xlsx" } default { "Fajl u prilogu: $base.pdf" } })
     if ($null -ne $r.RuSubjectPreview -and $null -ne $r.RuSubject) {
         $per = ''
         if ($r.Tip -and @('ZALIHE', 'PRATI') -notcontains $r.Tip) {
@@ -3040,7 +3229,7 @@ function Initialize-ORepWatch($r, [string]$parJson, $src) {
     $r.RuWEmptyToo.IsChecked = $wp.Prazno
     # dokument u prilogu
     switch ($wp.Format) { 'XLSX' { $r.RuWFmtXlsx.IsChecked = $true } 'OBA' { $r.RuWFmtBoth.IsChecked = $true } default { $r.RuWFmtPdf.IsChecked = $true } }
-    foreach ($c in @($r.RuWFmtPdf, $r.RuWFmtXlsx, $r.RuWFmtBoth)) { $c.Add_Checked({ Update-ORepWatchState; Update-ORepFileName }) }
+    foreach ($c in @($r.RuWFmtPdf, $r.RuWFmtXlsx, $r.RuWFmtBoth, $r.RuWFmtNone)) { $c.Add_Checked({ Update-ORepWatchState; Update-ORepFileName }) }
     foreach ($l in $RepWatchLayouts.Values) { [void]$r.RuWLayout.Items.Add($l) }
     $r.RuWLayout.SelectedIndex = [Math]::Max(0, [array]::IndexOf([string[]]@($RepWatchLayouts.Keys), $wp.Izgled))
     $r.RuWLayout.ToolTip = "Grupe po događaju: prodaja, ulaz, zaliha... svaka grupa sa naslovom i bojom.`nGrupe po artiklu: sve promjene jednog artikla zajedno.`nObična tabela: redovi jedan ispod drugog."
@@ -3128,9 +3317,11 @@ function Update-ORepWatchState {
     $r.RuWZalGr.IsEnabled = ($zalOn -and $r.RuWZalGrOn.IsChecked -eq $true)
     $r.RuWCijPrag.IsEnabled = ($cijOn -and $r.RuWCijPragOn.IsChecked -eq $true)
     $fmt = Get-ORepWatchFormat $r
-    Show-Visible $r.RuWOrientPanel ($fmt -ne 'XLSX')
+    $no = Test-ORepNoAtt $r; Set-ORepNoAttTbl $r $no; Update-ORepMail $r          # 4.14.0
+    Show-Visible $r.RuWFmtHint (-not $no)
+    Show-Visible $r.RuWOrientPanel ($fmt -ne 'XLSX' -and -not $no)
     $pic = ($r.WCols['Slika'].IsChecked -eq $true)
-    Show-Visible $r.RuWPicPanel $pic
+    Show-Visible $r.RuWPicPanel ($pic -and -not $no)
     $r.RuWFmtHint.Text = $(switch ($fmt) {
         'XLSX' { 'Excel sa svim promjenama: brojevi i datumi kao vrijednosti (filter, sortiranje, zbir).' }
         'OBA'  { 'Dva priloga u istom mejlu: PDF za čitanje (i na telefonu) i Excel za dalju obradu.' }
@@ -3407,7 +3598,7 @@ function Initialize-ORepFormat($r, [string]$json) {
     $r.RuFmtOrient.Add_SelectionChanged({ Update-ORepLayPreviewAny })
     $r.FmtOn = $true
     Initialize-ORepTblPick $r $json                                            # 3.72.0 / 3.74.0: izgled tabele, zaglavlje firme
-    foreach ($c in @($r.RuFmtPdf, $r.RuFmtXlsx, $r.RuFmtBoth)) { $c.Add_Checked({ Update-ORepFormatState; Update-ORepFileName }) }
+    foreach ($c in @($r.RuFmtPdf, $r.RuFmtXlsx, $r.RuFmtBoth, $r.RuFmtNone)) { $c.Add_Checked({ Update-ORepFormatState; Update-ORepFileName }) }
     Initialize-ORepKpi $r $p
     Update-ORepFormatState
 }
@@ -3424,7 +3615,7 @@ function Initialize-ORepTblPick($r, [string]$json, [switch]$Watch) {
         $hp = $r.RuWFmtHint.Parent
         if ($hp -is [System.Windows.Controls.Panel]) { $hp.Children.Insert($hp.Children.IndexOf($r.RuWFmtHint) + 1, $r.RuTblPanel) }
     }
-    $r.TblPick = New-CerTblPicker $r.RuTblHost { $rr = $state.RepDlg; Update-ORepLayPreviewAny; Update-ORepTblHint $rr }
+    $r.TblPick = New-CerTblPicker $r.RuTblHost { $rr = $state.RepDlg; Update-ORepLayPreviewAny; Update-ORepTblHint $rr; Update-ORepMail $rr }
     $k = $(if ($null -ne $p) { $p.izgledTabele } else { $null })
     Set-CerTblPick $r.TblPick $(if ($null -ne $k) { Get-TblLook $k.tema $k.zaglavlje $k.zebra $k.linije $k.gustina } else { $null })
     if ($null -ne $r.RuTblGroups) {                                            # 4.3.0: tema i za grupe
@@ -4135,7 +4326,8 @@ function Update-ORepFormatState {
     $r = $state.RepDlg
     if ($null -eq $r -or $null -eq $r.FmtOn) { return }
     $f = Get-ORepFormat $r
-    Show-Visible $r.RuFmtOrientPanel ($f -ne 'XLSX')
+    $no = Test-ORepNoAtt $r                                                   # 4.14.0: bez priloga
+    Show-Visible $r.RuFmtOrientPanel ($f -ne 'XLSX' -and -not $no)
     $old = ($null -ne $state.RepSrvVer -and $state.RepSrvVer -lt $RepFmtNeed)
     $r.RuFmtHint.Text = $(switch ($f) {
         'PDF' { 'PDF za čitanje i štampu (i na telefonu): grupe kao trake u boji (i kartice), zbirovi podebljani, zaglavlje kolona na svakoj strani. Analitika (ako je izabrana) je prva strana PDF-a; sumarna tabela je u mejlu (list Sumarno samo uz Excel).' }
@@ -4146,6 +4338,23 @@ function Update-ORepFormatState {
     Update-ORepSalesColsState
     Update-ORepColCardState $r.OCC; Update-ORepColCardState $r.QCC             # 3.62.0
     Update-ORepLayCardFormat $r $f                                            # 3.61.0: naslov, dodaci i pregled kartice
+    Set-ORepNoAttView $r $no
+    Update-ORepMail $r
+}
+# bez priloga: nema pregleda dokumenta, zaglavlja firme ni strane PDF-a; tema tabele ostaje (vazi i za tabelu u mejlu)
+function Set-ORepNoAttView($r, [bool]$no) {
+    Show-Visible $r.RuFmtHint (-not $no); Show-Visible $r.RuPrevHead (-not $no)
+    if ($null -ne $r.LayCard -and $r.LayCard.Prev) { $pv = $r.Win.FindName($r.LayCard.Prev); if ($null -ne $pv) { $pv.MaxHeight = $(if ($no) { 0 } else { [double]::PositiveInfinity }) } }
+    if ($null -ne $r.RuOGradDocPrev) { $r.RuOGradDocPrev.MaxHeight = $(if ($no) { 0 } else { [double]::PositiveInfinity }) }
+    if ($null -ne $r.RuZPdfPreview) { $r.RuZPdfPreview.MaxHeight = $(if ($no) { 0 } else { [double]::PositiveInfinity }) }
+    if ($null -ne $r.LayCard) { $cb = $r.Win.FindName($r.LayCard.Ana); if ($null -ne $cb) { $cb.IsEnabled = -not $no; $cb.ToolTip = $(if ($no) { 'Analitika ide u prilog. Za mejl bez priloga koristi kartice pokazatelja u tekstu mejla.' } else { $null }) } }
+    Set-ORepNoAttTbl $r $no
+}
+function Set-ORepNoAttTbl($r, [bool]$no) {
+    foreach ($e in @($r.RuFirmTitle, $r.RuFirmSeg, $r.RuFirmHint)) { if ($null -ne $e) { $e.MaxHeight = $(if ($no) { 0 } else { [double]::PositiveInfinity }) } }
+    if ($null -ne $r.RuTblTitle) { $r.RuTblTitle.Text = $(if ($no) { 'Boja tabele' } else { 'Izgled tabele (Excel i PDF)' }) }
+    if ($null -ne $r.TblPick -and $null -ne $r.TblPick.Root) { $kp = $r.TblPick.Sw[''].Parent; foreach ($e in $r.TblPick.Root.Children) { if ($e -ne $kp) { Show-Visible $e (-not $no) } } }      # stil bira Stil tabele u mejlu, ovdje samo boja
+    if ($null -ne $r.RuTblGroups) { Show-Visible $r.RuTblGroups (-not $no) }
 }
 
 # ---------- 3.60.0: prodaja - artikli (kao Prati artikal) i kolone u dokumentu ----------
@@ -4588,6 +4797,11 @@ function Save-ORepRule([switch]$KeepOpen) {      # -KeepOpen: prozor ostaje otvo
         }
         $fn = Get-ORepFirmNum $r
         if ($fn -gt 0) { $pj['zaglavljeFirme'] = $(if ($fn -eq 2) { 'SVAKA' } else { 'PRVA' }) }
+    }
+    $ml = Get-ORepMailParams $r                                                # 4.14.0: bez priloga, stil tabele u mejlu (server 1.46.0)
+    foreach ($k in @($ml.Keys)) { $pj[$k] = $ml[$k] }
+    if ($ml.Count -and $null -ne $state.RepSrvVer -and $state.RepSrvVer -lt $RepMailNeed) {
+        Set-Msg $r.RuStatus "$(if ($ml.Contains('prilog')) { 'Mejl bez priloga' } else { 'Stil tabele u mejlu' }) pravi Posalji-Izvjestaje.ps1 $RepMailNeed - na serveru je $($state.RepSrvVer). Do zamjene skripte $(if ($ml.Contains('prilog')) { 'stiže prilog' } else { 'stiže klasična tabela' })." 'muted' -NoToast
     }
     $subj = $r.RuSubject.Text.Trim()
     if ($subj -and $subj -ne $r.SubjectDefault) { $pj['naslov'] = $subj }

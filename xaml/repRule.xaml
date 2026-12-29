@@ -304,21 +304,29 @@
                 <TextBlock x:Name="RuKpiHint" Margin="0,8,0,0" FontSize="11" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"/>
               </StackPanel>
               <Border x:Name="RuFmtSeg" Style="{StaticResource SegTrack}" HorizontalAlignment="Stretch">
-                <UniformGrid Columns="3">
-                  <RadioButton x:Name="RuFmtPdf" GroupName="RuFmt" Style="{StaticResource SegRadio}">
+                <Grid>
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="0.9*"/>
+                    <ColumnDefinition Width="1.05*"/>
+                    <ColumnDefinition Width="0.8*"/>
+                    <ColumnDefinition Width="1.35*"/>
+                  </Grid.ColumnDefinitions>
+                  <RadioButton x:Name="RuFmtPdf" Grid.Column="0" GroupName="RuFmt" Style="{StaticResource SegRadio}">
                     <StackPanel Orientation="Horizontal">
                       <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xEA90;" FontSize="13" VerticalAlignment="Center" Margin="0,0,7,0"/>
                       <TextBlock Text="PDF" VerticalAlignment="Center"/>
                     </StackPanel>
                   </RadioButton>
-                  <RadioButton x:Name="RuFmtXlsx" GroupName="RuFmt" Style="{StaticResource SegRadio}">
+                  <RadioButton x:Name="RuFmtXlsx" Grid.Column="1" GroupName="RuFmt" Style="{StaticResource SegRadio}">
                     <StackPanel Orientation="Horizontal">
                       <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE80A;" FontSize="13" VerticalAlignment="Center" Margin="0,0,7,0"/>
                       <TextBlock Text="Excel" VerticalAlignment="Center"/>
                     </StackPanel>
                   </RadioButton>
-                  <RadioButton x:Name="RuFmtBoth" GroupName="RuFmt" Style="{StaticResource SegRadio}" Content="PDF i Excel"/>
-                </UniformGrid>
+                  <RadioButton x:Name="RuFmtBoth" Grid.Column="2" GroupName="RuFmt" Style="{StaticResource SegRadio}" Content="Oba" ToolTip="PDF i Excel"/>
+                  <RadioButton x:Name="RuFmtNone" Grid.Column="3" GroupName="RuFmt" Style="{StaticResource SegRadio}" Content="Bez priloga"
+                               ToolTip="Samo mejl: tabela je u tekstu mejla, fajl se ne šalje"/>
+                </Grid>
               </Border>
               <StackPanel x:Name="RuFmtOrientPanel">
                 <TextBlock Text="Strana PDF-a" Style="{StaticResource Label}"/>
@@ -326,11 +334,11 @@
               </StackPanel>
               <!-- 3.72.0 / 3.74.0: izgled tabele i zaglavlje firme u prilogu (Posalji-Izvjestaje.ps1 1.37.0 / 1.38.0); premjesta se u karticu tipa -->
               <StackPanel x:Name="RuTblPanel">
-                <TextBlock Text="Izgled tabele (Excel i PDF)" Style="{StaticResource Label}" Margin="0,14,0,6"/>
+                <TextBlock x:Name="RuTblTitle" Text="Izgled tabele (Excel i PDF)" Style="{StaticResource Label}" Margin="0,14,0,6"/>
                 <StackPanel x:Name="RuTblHost"/>
                 <CheckBox x:Name="RuTblGroups" Margin="0,10,0,0" FontSize="12" Content="Tema važi i za grupe (naslovi i redovi grupa, kartice i trake u PDF-u)"
                           ToolTip="Uključeno: grupisani podaci dobijaju nijanse izabrane teme umjesto dosadašnjih boja (narandžasta, plava, zelena...). Bez teme opcija nema efekta."/>
-                <TextBlock Text="Zaglavlje firme (kao na fakturama)" Style="{StaticResource Label}" Margin="0,14,0,6"/>
+                <TextBlock x:Name="RuFirmTitle" Text="Zaglavlje firme (kao na fakturama)" Style="{StaticResource Label}" Margin="0,14,0,6"/>
                 <Border x:Name="RuFirmSeg" Style="{StaticResource SegTrack}" HorizontalAlignment="Stretch"
                         ToolTip="Logo i podaci firme iz Pantheona (Kompanija - tekst za ispis) na vrhu PDF-a i Excela">
                   <UniformGrid Columns="3">
@@ -342,6 +350,16 @@
                 <TextBlock x:Name="RuFirmHint" Margin="2,6,0,0" FontSize="11" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"/>
               </StackPanel>
               <TextBlock x:Name="RuFmtHint" Margin="2,10,0,0" FontSize="11" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"/>
+              <!-- 4.14.0: tabela u tekstu mejla (bez priloga, i po gradovima); premjesta se ispod napomene uz format -->
+              <StackPanel x:Name="RuMailPanel" Visibility="Collapsed" Margin="0,14,0,0">
+                <TextBlock Text="Stil tabele u mejlu" Style="{StaticResource Label}" Margin="0,0,0,6"/>
+                <UniformGrid x:Name="RuMailStyles" Columns="2" Margin="0,0,-8,0"/>
+                <StackPanel x:Name="RuMailMaxRow" Orientation="Horizontal" Margin="0,4,0,0">
+                  <TextBlock Text="Najviše redova u mejlu" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                  <ComboBox x:Name="RuMailMax" Width="100" Height="34" ToolTip="Ostatak se ne šalje; u mejlu piše koliko redova nije prikazano"/>
+                </StackPanel>
+                <TextBlock x:Name="RuMailInfo" Margin="2,8,0,0" FontSize="11" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"/>
+              </StackPanel>
               <Grid x:Name="RuPrevHead" Margin="0,12,0,4">
                 <Grid.ColumnDefinitions>
                   <ColumnDefinition Width="*"/>
@@ -568,21 +586,29 @@
               <StackPanel>
                 <TextBlock Text="Dokument u prilogu" Style="{StaticResource RuCardTitle}"/>
                 <Border Style="{StaticResource SegTrack}" HorizontalAlignment="Stretch">
-                  <UniformGrid Columns="3">
-                    <RadioButton x:Name="RuWFmtPdf" GroupName="RuWFmt" Style="{StaticResource SegRadio}">
+                  <Grid>
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="0.9*"/>
+                      <ColumnDefinition Width="1.05*"/>
+                      <ColumnDefinition Width="0.8*"/>
+                      <ColumnDefinition Width="1.35*"/>
+                    </Grid.ColumnDefinitions>
+                    <RadioButton x:Name="RuWFmtPdf" Grid.Column="0" GroupName="RuWFmt" Style="{StaticResource SegRadio}">
                       <StackPanel Orientation="Horizontal">
                         <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xEA90;" FontSize="13" VerticalAlignment="Center" Margin="0,0,7,0"/>
                         <TextBlock Text="PDF" VerticalAlignment="Center"/>
                       </StackPanel>
                     </RadioButton>
-                    <RadioButton x:Name="RuWFmtXlsx" GroupName="RuWFmt" Style="{StaticResource SegRadio}">
+                    <RadioButton x:Name="RuWFmtXlsx" Grid.Column="1" GroupName="RuWFmt" Style="{StaticResource SegRadio}">
                       <StackPanel Orientation="Horizontal">
                         <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE80A;" FontSize="13" VerticalAlignment="Center" Margin="0,0,7,0"/>
                         <TextBlock Text="Excel" VerticalAlignment="Center"/>
                       </StackPanel>
                     </RadioButton>
-                    <RadioButton x:Name="RuWFmtBoth" GroupName="RuWFmt" Style="{StaticResource SegRadio}" Content="PDF i Excel"/>
-                  </UniformGrid>
+                    <RadioButton x:Name="RuWFmtBoth" Grid.Column="2" GroupName="RuWFmt" Style="{StaticResource SegRadio}" Content="Oba" ToolTip="PDF i Excel"/>
+                    <RadioButton x:Name="RuWFmtNone" Grid.Column="3" GroupName="RuWFmt" Style="{StaticResource SegRadio}" Content="Bez priloga"
+                                 ToolTip="Samo mejl: tabela je u tekstu mejla, fajl se ne šalje"/>
+                  </Grid>
                 </Border>
                 <Grid Margin="0,10,0,0">
                   <Grid.ColumnDefinitions>

@@ -2,6 +2,18 @@
 
 Svaka verzija je opisana i u zaglavlju aplikacije (`src/00-Zaglavlje.ps1`). Najnovija je prva.
 
+## 4.14.0
+
+- **Izvještaji: mejl bez priloga** - u kartici *Dokument u prilogu*, uz *PDF*, *Excel* i *Oba* (PDF i Excel), sada i **Bez priloga**. Važi za sve tipove izvještaja.
+  - Tabela je u tekstu mejla, fajl se ne pravi. *Najviše redova u mejlu*: 25 do 500 (podrazumijevano 100). Ako ih ima više, piše koliko nije prikazano, a red UKUPNO je uvijek na kraju.
+  - Slike artikala i Analitika idu samo uz prilog; kartice pokazatelja u mejlu rade i bez njega.
+  - Po gradovima: ako je uključen spisak računa, i on je u mejlu.
+- **Stil tabele u mejlu**, sa pregledom u bojama izvještaja: *Klasična*, *Linije*, *Zebra*, *Mreža*, *Tamno zaglavlje*, *Zbijena*, a za obračun po gradovima i *Grad u redu, sa udjelom* i *Kartica po gradu*. Po gradovima važi i kad se šalje prilog.
+- **Po gradovima: paleta za boju grada** - klik na kvadratić otvara 60 boja, polje za svoju boju (#RRGGBB) i *Automatska*. Tačka označava boju koju već ima drugi grad. Presvijetla boja se potamni da bijeli naslov ostane čitljiv.
+- Postojeća pravila šalju isto kao do sada.
+- Ispravka na serveru: poslije uspješnog slanja bez fajla brisanje priloga više ne javlja grešku.
+- Potrebna skripta na serveru: `Posalji-Izvjestaje.ps1` **1.46.0**. Do zamjene i dalje stiže prilog.
+
 ## 4.13.0
 
 - **Izvještaji → Obračun po gradovima: svaki grad u svojoj boji** - ista boja u mejlu, PDF-u i Excelu (zaglavlje puna boja, iznosi svijetla nijansa), a kod oblika *Grupe u bojama* i *Kartice* i u spisku računa.

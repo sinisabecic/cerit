@@ -123,6 +123,9 @@
     1.41.0 (Cer IT 4.4.0): Fiskalizovan DA (acParametri.fiskalizovano; bez kljuca = DA) za Obracun izdatih racuna, Prodaju po artiklu
     (i bez prodaje), Prodaju po korisniku i Prati artikal (dogadjaj Prodaja): broje se samo racuni sa fiskalnim brojem
     (tHE_Move.acFiskPrintNo). Prati artikal: racun fiskalizovan poslije zadnjeg izvjestaja dolazi u sljedecem.
+    1.46.0 (Cer IT 4.14.0): mejl bez priloga - acParametri.prilog = false (svi tipovi): tabela je u tekstu mejla, prvih mejlTabela.redova redova
+           (100, najvise 500) i UKUPNO, ne pravi se fajl. Stil tabele u mejlu: mejlTabela.stil (KLASICNA, LINIJE, ZEBRA, MREZA, TAMNO, ZBIJENA; po
+           gradovima i REDOVI, KARTICE). Bez tih kljuceva mejl je isti kao do sada. Brisanje fajla poslije slanja ne javlja gresku kad fajla nema.
     1.45.0 (Cer IT 4.13.0): po gradovima - svaki grad u svojoj boji (mejl, PDF, Excel, i grupe u spisku racuna); acParametri.gradBoje = false
     iskljucuje, gradovi[].boja = izabrana boja. Period od jednog dana je jedan datum.
     1.44.0 (Cer IT 4.12.0): racuni i u istom dokumentu - acParametri.racuni = DOK (Excel: poseban list / listovi, PDF: poseban dio sa svojim
@@ -158,7 +161,7 @@ $ErrorActionPreference = 'Stop'
 $Here    = Split-Path -Parent $MyInvocation.MyCommand.Path
 $PwdFile = Join-Path $Here 'smtp.lozinka'
 $LogFile = Join-Path $Here 'izvjestaji.log'
-$Version = '1.45.0'
+$Version = '1.46.0'
 $DocOrg = 'IT sektor Podgorica'                         # 1.33.0: potpis u futeru PDF-a (umjesto naziva i verzije skripte)
 
 function Write-FileLog([string]$text) {
@@ -2834,7 +2837,7 @@ function Invoke-ReportCore($conn, $set, $rule, [string[]]$to, [string]$folder) {
     $html = @"
 <div style="font-family:Segoe UI,Arial,sans-serif;font-size:14px;color:#222">
 <p>Poštovani,</p>
-<p>u prilogu je spisak artikala na dan <b>$($now.ToString('dd.MM.yyyy.'))</b> u <b>$($now.ToString('HH:mm'))</b>.</p>
+<p>$($out.Gdje) spisak artikala na dan <b>$($now.ToString('dd.MM.yyyy.'))</b> u <b>$($now.ToString('HH:mm'))</b>.</p>
 <table style="border-collapse:collapse;font-size:13px">
 <tr><td style="padding:3px 14px 3px 0;color:#666">Izvještaj</td><td style="padding:3px 0"><b>$(Format-Html $naziv)</b></td></tr>
 <tr><td style="padding:3px 14px 3px 0;color:#666">Klasifikacije</td><td style="padding:3px 0">$(Format-Html $klas)</td></tr>
@@ -2844,6 +2847,7 @@ function Invoke-ReportCore($conn, $set, $rule, [string[]]$to, [string]$folder) {
 </table>
 $anaHtml
 $sumHtml
+$($out.Body)
 <p style="color:#666;font-size:12px">Zaliha je zbir objekata: $(Format-Html ($objekti -join ', ')).$(if ([bool]$rule['anSamoSaZalihom']) { ' Samo artikli sa zalihom.' })$(if ([bool]$rule['anSamoAktivni']) { ' Samo aktivni artikli.' })$(if ($web) { ' Samo artikli na webshopu.' })$(if ($bez) { ' Samo artikli bez zalihe (0 ili manje).' })$(if ($rp.Zakljucani) { ' Samo zaključani artikli.' })$(if ($rp.Uslov -gt 0) { " Zaliha $(@('', '≥', '≤', '=')[$rp.Uslov]) $($rp.Vrijednost.ToString('N4', $en))." })$(if ($sl.Dim -eq 'objekat') { ' U Excelu: artikal se ponavlja za svaki objekat u kome ima zalihu (kolone Objekat i Zaliha u objektu).' })$(Format-Html $picNote)</p>
 </div>
 "@
@@ -3845,7 +3849,7 @@ function Get-AnaCss($l) {
 function Get-AnaMailHtml($ana, $prm, $out) {
     if ($null -eq $ana -or $null -eq $prm -or -not $prm.Kartice) { return '' }
     $where = ''
-    if ($prm.Analitika -and $null -ne $out) {
+    if ($prm.Analitika -and $null -ne $out -and -not $out.NoAtt) {
         $w = @()
         if ($out.Format -ne 'XLSX') { $w += 'PDF - prva strana' }
         if ($out.Xlsx) { $w += 'Excel - list Analitika' }
@@ -4207,6 +4211,111 @@ function Get-SummaryHtml($blocks, [bool]$xlsx = $true) {
 $TypeAccent = @{ 'ZALIHE' = '#C77C12'; 'PRATI' = '#0F7B8A'; 'PROD_OBJEKAT' = '#1D9E75'; 'PROD_KORISNIK' = '#7F77DD'; 'PROD_KUPAC' = '#378ADD'
                  'OBRACUN' = '#C2185B'; 'PROD_ARTIKAL' = '#D85A30'; 'SQL' = '#5B6B7F' }
 $script:TypeColors = @{}
+# =====================================================================
+#  1.46.0: MEJL BEZ PRILOGA I STILOVI TABELE U MEJLU (Cer IT 4.14.0)
+# =====================================================================
+# acParametri.prilog = false: nema fajla uz mejl, tabela je u tekstu mejla. acParametri.mejlTabela = { stil, redova }:
+# KLASICNA (bez), LINIJE, ZEBRA, MREZA, TAMNO, ZBIJENA; samo po gradovima i REDOVI (grad = red, udio) i KARTICE (kartica po gradu).
+$MailTblKinds = @('KLASICNA', 'LINIJE', 'ZEBRA', 'MREZA', 'TAMNO', 'ZBIJENA', 'REDOVI', 'KARTICE')
+function Test-NoAttach($prm) { return ($null -ne $prm -and $null -ne $prm.Raw -and $null -ne $prm.Raw.prilog -and @('0', 'false', 'ne') -contains ([string]$prm.Raw.prilog).ToLowerInvariant()) }
+function Get-MailTbl($prm) {
+    $m = $(if ($null -ne $prm -and $null -ne $prm.Raw) { $prm.Raw.mejlTabela } else { $null })
+    $k = ([string]$m.stil).Trim().ToUpperInvariant(); if ($MailTblKinds -notcontains $k) { $k = 'KLASICNA' }
+    $n = 0; [void][int]::TryParse([string]$m.redova, [ref]$n)
+    return @{ Stil = $k; Max = $(if ($n -gt 0) { [Math]::Max(10, [Math]::Min(500, $n)) } else { 100 }); Set = ($n -gt 0); NoAtt = (Test-NoAttach $prm) }
+}
+# $cols: @{ Head; Align = L/R/C; Hex }, $rows: @{ Cells; Sum } | @{ Band; Color } | @{ More = tekst }. Samo inline stilovi i bgcolor (Outlook).
+function New-MailTblHtml($cols, $rows, [string]$stil) {
+    $n = @($cols).Count
+    $acc = [string]$script:MailAccent; $hbg = ''; $hfg = '#FFFFFF'
+    if ($null -ne $TblLook) { $acc = [string]$TblLook.Base; if ($TblLook.HeadBg) { $hbg = [string]$TblLook.HeadBg; $hfg = [string]$TblLook.HeadFg } }
+    $anyHex = (@($cols | Where-Object { $_.Hex }).Count -gt 0)
+    $o = @{ Pad = '6px 9px'; Font = 13; Line = 'border:1px solid #D9D9D9'; HBg = $(if ($hbg) { $hbg } elseif ($anyHex) { '#334155' } else { '#E4E4E4' }); HFg = $(if ($hbg) { $hfg } elseif ($anyHex) { '#FFFFFF' } else { '#222222' }); Zebra = ''; SBg = '#F4F4F4'; SFg = '#222222'; Tint = 0.93; STint = 0.86; SLine = '' }
+    switch ($stil) {
+        'LINIJE'  { $o.Line = 'border-bottom:1px solid #E5E7EB'; $o.HBg = ''; $o.HFg = Get-TblMix $acc '#000000' 0.35; $o.SBg = ''; $o.Tint = 0; $o.STint = 0; $o.SLine = ';border-top:2px solid ' + $acc; $o.Pad = '8px 10px' }
+        'ZEBRA'   { $o.Line = ''; $o.HBg = $(if ($hbg) { $hbg } else { $acc }); $o.HFg = $(if ($hbg) { $hfg } else { '#FFFFFF' }); $o.Zebra = Get-TblMix $acc '#FFFFFF' 0.92; $o.SBg = Get-TblMix $acc '#FFFFFF' 0.80; $o.Tint = 0; $o.STint = 0.78; $o.Pad = '7px 10px' }
+        'MREZA'   { $o.Line = 'border:1px solid #94A3B8'; $o.HBg = Get-TblMix $acc '#FFFFFF' 0.82; $o.HFg = Get-TblMix $acc '#000000' 0.45; $o.SBg = '#FFFFFF'; $o.Tint = 0; $o.STint = 0; $o.SLine = ';border-top:3px double #475569' }
+        'TAMNO'   { $o.Line = 'border-bottom:1px solid #E2E8F0'; $o.HBg = '#1F2937'; $o.HFg = '#FFFFFF'; $o.SBg = '#1F2937'; $o.SFg = '#FFFFFF'; $o.Tint = 0; $o.STint = 0; $o.Pad = '8px 10px' }
+        'ZBIJENA' { $o.Line = 'border-bottom:1px solid #E5E7EB'; $o.Pad = '2px 6px'; $o.Font = 11; $o.Zebra = '#F8FAFC'; $o.Tint = 0 }
+    }
+    $al = @($cols | ForEach-Object { if ($_.Align -eq 'R') { 'right' } elseif ($_.Align -eq 'C') { 'center' } else { 'left' } })
+    $base = 'padding:' + $o.Pad + $(if ($o.Line) { ';' + $o.Line })
+    $st = New-Object 'string[]' $n; $ss = New-Object 'string[]' $n; $tb = New-Object 'string[]' $n; $ts = New-Object 'string[]' $n
+    $sb = New-Object System.Text.StringBuilder
+    [void]$sb.Append("<div style=""overflow-x:auto""><table cellspacing=""0"" cellpadding=""0"" style=""border-collapse:collapse;font-size:$($o.Font)px;margin-top:12px""><tr>")
+    for ($c = 0; $c -lt $n; $c++) {
+        $x = [string]$cols[$c].Hex; $bg = $o.HBg; $fg = $o.HFg; $ex = ''
+        if ($x) {
+            switch ($stil) {
+                'LINIJE' { $fg = $x; $ex = ";border-bottom:3px solid $x" }
+                'MREZA'  { $bg = Get-TblMix $x '#FFFFFF' 0.82; $fg = Get-TblMix $x '#000000' 0.35 }
+                'TAMNO'  { $ex = ";border-top:4px solid $x" }
+                default  { $bg = $x; $fg = '#FFFFFF' }
+            }
+        } elseif ($stil -eq 'LINIJE') { $ex = ";border-bottom:3px solid $acc" } elseif ($stil -eq 'TAMNO' -and $anyHex) { $ex = ';border-top:4px solid #1F2937' }
+        $nw = $(if ($cols[$c].Wrap) { '' } else { ';white-space:nowrap' })
+        $b1 = ''; $b2 = ''; if ($bg) { $b1 = ' bgcolor="' + $bg + '"'; $b2 = ';background:' + $bg }
+        [void]$sb.Append('<th' + $b1 + ' style="' + $base + $b2 + ';color:' + $fg + ';text-align:' + $al[$c] + $ex + ';white-space:nowrap">' + (Format-Html ([string]$cols[$c].Head)) + '</th>')
+        $tb[$c] = $(if ($x -and $o.Tint) { Get-TblMix $x '#FFFFFF' $o.Tint } else { '' })
+        $ts[$c] = $(if ($x -and $o.STint) { Get-TblMix $x '#FFFFFF' $o.STint } else { $o.SBg })
+        $st[$c] = "$base;text-align:$($al[$c])$nw"
+        $ss[$c] = "$base;text-align:$($al[$c]);white-space:nowrap;font-weight:bold;color:$($o.SFg)$($o.SLine)"
+    }
+    [void]$sb.Append('</tr>')
+    $i = 0
+    foreach ($r in $rows) {
+        if ($null -ne $r.More) { [void]$sb.Append("<tr><td colspan=""$n"" style=""$base;color:#888"">$(Format-Html ([string]$r.More))</td></tr>"); continue }
+        if ($null -ne $r.Band) {
+            $x = $(if ($r.Color) { [string]$r.Color } else { $acc }); $i = 0
+            $bs = $(switch ($stil) { 'LINIJE' { "color:$x;border-bottom:2px solid $x;padding-top:14px" } 'MREZA' { $q = Get-TblMix $x '#FFFFFF' 0.82; "background:$q;color:$(Get-TblMix $x '#000000' 0.35)" } default { "background:$x;color:#FFFFFF" } })
+            $bb = $(if ($bs -match '^background:(#[0-9A-Fa-f]{6})') { ' bgcolor="' + $Matches[1] + '"' } else { '' })
+            [void]$sb.Append("<tr><td colspan=""$n""$bb style=""$base;$bs;font-weight:bold"">$(Format-Html ([string]$r.Band))</td></tr>"); continue
+        }
+        [void]$sb.Append('<tr>')
+        for ($c = 0; $c -lt $n; $c++) {
+            if ($r.Sum) { $bg = $ts[$c]; $q = $ss[$c] } else { $bg = $(if ($o.Zebra -and ($i % 2)) { $o.Zebra } else { $tb[$c] }); $q = $st[$c]; if ($cols[$c].Bold) { $q += ';font-weight:bold' } }
+            if ($null -ne $r.Colors -and $r.Colors[$c]) { $q += ";color:$($r.Colors[$c])" }
+            [void]$sb.Append('<td'); if ($bg) { [void]$sb.Append(' bgcolor="' + $bg + '"') }
+            [void]$sb.Append(' style="' + $q); if ($bg) { [void]$sb.Append(";background:$bg") }
+            [void]$sb.Append('">').Append((Format-Html ([string]$r.Cells[$c]))).Append('</td>')
+        }
+        [void]$sb.Append('</tr>'); $i++
+    }
+    [void]$sb.Append('</table></div>')
+    return $sb.ToString()
+}
+function Test-MailSumRow($r) { foreach ($v in @($r)) { if ($v -is [string] -and $v.Trim() -match '^UKUPNO\b') { return $true } }; return $false }
+# tabela priloga kao tabela u mejlu: prvih Max redova, zadnji redovi UKUPNO uvijek; slike se izostavljaju. $en: brojevi 1,234.56 kao ostatak mejla
+function Get-MailTableHtml([string[]]$heads, $rows, $layout, $prm, [string[]]$colHex, [bool]$en = $true) {
+    $mt = Get-MailTbl $prm; $max = $mt.Max
+    if ($en) { $WatchCul = [Globalization.CultureInfo]::GetCultureInfo('en-US') }             # vazi i u ConvertTo-PdfCellText
+    $gr = $(if ($null -ne $layout -and @($layout.Groups).Count -gt 0) { @($layout.Groups) } else { @(@{ Rows = $rows }) })
+    $isG = ($null -ne $layout -and @($layout.Groups).Count -gt 0)
+    $total = 0; $left = $max; $ng = New-Object System.Collections.ArrayList; $last = $null
+    foreach ($g in $gr) {
+        $gn = $g.Rows.Count; $total += $gn; if ($gn) { $last = $g.Rows }
+        if ($left -le 0 -or $gn -eq 0) { continue }
+        $tk = [Math]::Min($left, $gn); $left -= $tk
+        $part = New-Object System.Collections.ArrayList; for ($q = 0; $q -lt $tk; $q++) { [void]$part.Add($g.Rows[$q]) }
+        [void]$ng.Add(@{ Key = $g.Key; Title = $g.Title; Hex = $g.Hex; Rows = $part })
+    }
+    if ($total -eq 0) { return '' }
+    $tail = New-Object System.Collections.ArrayList
+    if ($total -gt $max) { for ($q = $last.Count - 1; $q -ge [Math]::Max(0, $last.Count - 3); $q--) { if (Test-MailSumRow $last[$q]) { $tail.Insert(0, $last[$q]) } else { break } } }
+    $rest = $total - $max - $tail.Count
+    # jedan prolaz: iste decimale u svim redovima, i u redu UKUPNO
+    if ($tail.Count) { if ($isG) { [void]$ng.Add(@{ Title = [string][char]1; Rows = $tail }) } else { foreach ($x in $tail) { [void]$ng[0].Rows.Add($x) } } }
+    $pd = ConvertTo-PdfData $heads $ng[0].Rows $(if ($isG) { @{ Groups = $ng } } else { $null }) $null
+    $keep = @(for ($c = 0; $c -lt $pd.Cols.Count; $c++) { if (-not $pd.Cols[$c].Pic) { $c } })
+    $cols = @(foreach ($c in $keep) { @{ Head = $pd.Cols[$c].Head; Align = $pd.Cols[$c].Align; Wrap = $pd.Cols[$c].Wrap; Hex = $(if ($null -ne $colHex -and $c -lt $colHex.Count -and [string]$colHex[$c] -match '^#') { $colHex[$c] } else { '' }) } })
+    $list = New-Object System.Collections.ArrayList; $moreAt = $(if ($rest -gt 0) { "... još $($rest.ToString('N0', [Globalization.CultureInfo]::GetCultureInfo('en-US'))) redova (u mejlu je prvih $max)" } else { '' })
+    foreach ($r in $pd.Rows) {
+        if ($null -ne $r.Band) { if ([string]$r.Band -eq [string][char]1) { if ($moreAt) { [void]$list.Add(@{ More = $moreAt }); $moreAt = '' } } else { [void]$list.Add(@{ Band = $r.Band; Color = $r.Color }) }; continue }
+        [void]$list.Add(@{ Cells = @(foreach ($c in $keep) { $r.Cells[$c] }); Sum = ($null -ne $r.Bold); Colors = $(if ($null -ne $r.Colors) { @(foreach ($c in $keep) { $r.Colors[$c] }) } else { $null }) })
+    }
+    if ($moreAt) { $list.Insert([Math]::Max(0, $list.Count - $(if ($isG) { 0 } else { $tail.Count })), @{ More = $moreAt }) }
+    return New-MailTblHtml $cols $list $(if (@('REDOVI', 'KARTICE') -contains $mt.Stil) { 'KLASICNA' } else { $mt.Stil })
+}
 function Get-OutFormat($prm) {
     $f = 'XLSX'; $land = $true
     $p = $(if ($null -ne $prm) { $prm.Raw } else { $null })
@@ -4300,6 +4409,10 @@ function ConvertTo-PdfData([string[]]$heads, $rows, $layout, $pics) {
 # Vraca @{ Main; More; Files; Xlsx (u prilogu je Excel); Note (napomena za mejl); Kinds (PDF / Excel / PDF i Excel) }
 function Write-ReportOut([string]$file, [string]$sheet, [string[]]$heads, $rows, $layout, $extra, $pics, $prm, $pdfo) {
     $of = Get-OutFormat $prm
+    if (Test-NoAttach $prm) {                                                            # 1.46.0: samo mejl
+        $body = $(if ($sheet -eq 'Po gradovima') { '' } else { Get-MailTableHtml $heads $rows $layout $prm $(if ($null -ne $extra) { $extra.ColHex } else { $null }) })
+        return @{ Main = ''; More = @(); Files = @(); Xlsx = $false; Note = ''; Kinds = 'bez priloga'; Format = 'BEZ'; NoAtt = $true; Body = $body; Gdje = 'ispod je' }
+    }
     # 1.31.0: analitika se racuna i za kartice u mejlu; u prilogu (list Excela, prva strana PDF-a) samo kad je izabrana
     $anaOn = ($null -ne $extra -and $null -ne $extra.Analytics -and ($null -eq $prm -or $prm.Analitika))
     if ($null -ne $extra -and $null -ne $extra.Analytics -and -not $anaOn) { $extra = @{ Summary = $extra.Summary; Analytics = $null; Profit = $extra.Profit; More = $extra.More; Pal = $extra.Pal; ColHex = $extra.ColHex } }
@@ -4355,7 +4468,7 @@ function Write-ReportOut([string]$file, [string]$sheet, [string[]]$heads, $rows,
         if ($of.Format -eq 'OBA') { [void]$files.Add($pf) } else { [void]$files.Insert(0, $pf) }
     }
     $kinds = (@($files | ForEach-Object { if ([IO.Path]::GetExtension($_) -eq '.pdf') { 'PDF' } else { 'Excel' } })) -join ' i '
-    return @{ Main = [string]$files[0]; More = @($files | Select-Object -Skip 1); Files = @($files); Xlsx = ($of.Format -ne 'PDF'); Note = $note; Kinds = $kinds; Format = $of.Format }
+    return @{ Main = [string]$files[0]; More = @($files | Select-Object -Skip 1); Files = @($files); Xlsx = ($of.Format -ne 'PDF'); Note = $note; Kinds = $kinds; Format = $of.Format; NoAtt = $false; Body = ''; Gdje = 'u prilogu je' }
 }
 # Slanje sa svim prilozima; dodatni prilozi (drugi format) se poslije brisu (glavni brise pozivalac, kao do sada)
 function Send-ReportOut($set, [string[]]$to, [string]$subject, [string]$html, $out, [string[]]$cc) {
@@ -4605,7 +4718,7 @@ function Invoke-SalesReport($conn, $set, $rule, [string[]]$to, [string]$folder) 
     $html = @"
 <div style="font-family:Segoe UI,Arial,sans-serif;font-size:14px;color:#222">
 <p>Poštovani,</p>
-<p>u prilogu je izvještaj <b>$(Format-Html $tipLbl)</b> za period <b>$(Format-Html $perText)</b>.</p>
+<p>$($out.Gdje) izvještaj <b>$(Format-Html $tipLbl)</b> za period <b>$(Format-Html $perText)</b>.</p>
 <table style="border-collapse:collapse;font-size:13px">
 <tr><td style="padding:3px 14px 3px 0;color:#666">Izvještaj</td><td style="padding:3px 0"><b>$(Format-Html $naziv)</b></td></tr>
 <tr><td style="padding:3px 14px 3px 0;color:#666">Dokumenata</td><td style="padding:3px 0">$(([int]$tot['Dokumenata']).ToString('N0', $en))</td></tr>
@@ -4616,6 +4729,7 @@ $(Get-ProfitMailHtml $extra.Profit (Get-AnaLook $prm))
 $(if ($topHtml -and -not $prm.Kartice) { "<p style=""margin-top:14px;color:#666;font-size:12px"">Najviše (sa PDV):</p><table style=""border-collapse:collapse;font-size:13px"">$topHtml</table>" })
 $(Get-AnaMailHtml $extra.Analytics $prm $out)
 $(Get-SummaryHtml $extra.Summary $out.Xlsx)
+$($out.Body)
 <p style="color:#666;font-size:12px">$note$(Format-Html $picNote)</p>
 </div>
 "@
@@ -4824,11 +4938,11 @@ function Invoke-UnsoldReport($conn, $set, $rule, [string[]]$to, [string]$folder,
     if ($prm.UnAktivni) { $note += ' Samo aktivni artikli.' }
     if ($prm.UnSaZalihom) { $note += ' Samo artikli sa zalihom.' }
     if ($prm.Top -gt 0 -and $items.Count -gt $prm.Top) { $note += $(if ($sl.Layout) { " U tabeli prvih $($prm.Top) po vrijednosti zalihe u svakoj grupi." } else { " U tabeli prvih $($prm.Top) po vrijednosti zalihe (od $($items.Count))." }) }
-    if ($sl.Layout) { $note += " Excel: $(if ($sl.Layout -eq 'KARTICE') { 'kartice' } else { 'grupe' }) po koloni $(Format-Html $SummaryDims[$sl.Dim])." }
+    if ($sl.Layout) { $note += " $(if ($out.NoAtt) { 'Grupe' } elseif ($sl.Layout -eq 'KARTICE') { 'Excel: kartice' } else { 'Excel: grupe' }) po koloni $(Format-Html $SummaryDims[$sl.Dim])." }
     $html = @"
 <div style="font-family:Segoe UI,Arial,sans-serif;font-size:14px;color:#222">
 <p>Poštovani,</p>
-<p>u prilogu je spisak artikala <b>bez prodaje</b> za period <b>$(Format-Html $perText)</b>.</p>
+<p>$($out.Gdje) spisak artikala <b>bez prodaje</b> za period <b>$(Format-Html $perText)</b>.</p>
 <table style="border-collapse:collapse;font-size:13px">
 <tr><td style="padding:3px 14px 3px 0;color:#666">Izvještaj</td><td style="padding:3px 0"><b>$(Format-Html $naziv)</b></td></tr>
 <tr><td style="padding:3px 14px 3px 0;color:#666">Artikala bez prodaje</td><td style="padding:3px 0"><b>$($items.Count.ToString('N0', $en))</b></td></tr>
@@ -4836,6 +4950,7 @@ function Invoke-UnsoldReport($conn, $set, $rule, [string[]]$to, [string]$folder,
 </table>
 $(Get-AnaMailHtml $extra.Analytics $prm $out)
 $(Get-SummaryHtml $extra.Summary $out.Xlsx)
+$($out.Body)
 <p style="color:#666;font-size:12px">$note$(Format-Html $out.Note)</p>
 </div>
 "@
@@ -5029,7 +5144,7 @@ function Invoke-SqlReport($conn, $set, $rule, [string[]]$to, [string]$folder) {
     $html = @"
 <div style="font-family:Segoe UI,Arial,sans-serif;font-size:14px;color:#222">
 <p>Poštovani,</p>
-<p>u prilogu je izvještaj <b>$(Format-Html $naziv)</b> ($(Format-Html $tipNaziv)) od $($now.ToString('dd.MM.yyyy.')) u $($now.ToString('HH:mm')).</p>
+<p>$($out.Gdje) izvještaj <b>$(Format-Html $naziv)</b> ($(Format-Html $tipNaziv)) od $($now.ToString('dd.MM.yyyy.')) u $($now.ToString('HH:mm')).</p>
 <table style="border-collapse:collapse;font-size:13px">
 <tr><td style="padding:3px 14px 3px 0;color:#666">Redova</td><td style="padding:3px 0"><b>$($dt.Rows.Count.ToString('N0', $en))</b>$capTxt</td></tr>
 <tr><td style="padding:3px 14px 3px 0;color:#666">Kolona</td><td style="padding:3px 0">$($heads.Count)</td></tr>
@@ -5037,6 +5152,7 @@ function Invoke-SqlReport($conn, $set, $rule, [string[]]$to, [string]$folder) {
 </table>
 $(Get-AnaMailHtml $parts.Extra.Analytics $prm $out)
 $(Get-SummaryHtml $parts.Extra.Summary $out.Xlsx)
+$($out.Body)
 $(if ($out.Note) { '<p style="color:#666;font-size:12px">' + (Format-Html $out.Note.Trim()) + '</p>' })
 </div>
 "@
@@ -5172,8 +5288,51 @@ function New-ObrGradDocs($gr, $dt, [string]$obl = 'BOJE') {
     return $res
 }
 # tabela u tekstu mejla (do 40 redova + UKUPNO)
-function Get-ObrGradHtml($gt, $gr) {
+# 1.46.0: stil tabele u mejlu (mejlTabela.stil); KLASICNA = kao do sada
+function Get-ObrGradHtml($gt, $gr, $mt) {
     $en = [Globalization.CultureInfo]::GetCultureInfo('en-US'); $max = 40
+    if ($null -eq $mt) { $mt = @{ Stil = 'KLASICNA'; Max = 40; Set = $false; NoAtt = $false } }
+    if ($mt.Set -or $mt.NoAtt) { $max = $mt.Max }
+    $moreTxt = $(if ($mt.NoAtt) { "redova (u mejlu je prvih $max)" } else { 'redova - svi su u prilogu' })
+    $nR = $gt.Rows.Count - 1; $nG = $gr.Names.Count
+    if (@('REDOVI', 'KARTICE') -contains $mt.Stil) {
+        $tr = $gt.Rows[$nR]; $all = [decimal]$tr[$nG + 1]; $sb = New-Object System.Text.StringBuilder
+        $hx = @(for ($i = 0; $i -lt $nG; $i++) { if ($null -ne $gr.Colors) { [string]$gr.Colors[$i] } else { [string]$script:MailAccent } })
+        $pc = @(for ($i = 0; $i -lt $nG; $i++) { if ($all) { [double]([decimal]$tr[$i + 1] / $all) } else { 0.0 } })
+        $pm = [double]($pc | Measure-Object -Maximum).Maximum                          # najduza traka = najveci grad
+        if ($mt.Stil -eq 'REDOVI') {
+            $td = 'padding:8px 12px;border-bottom:1px solid #E5E7EB;white-space:nowrap'
+            [void]$sb.Append("<table cellspacing=""0"" cellpadding=""0"" style=""border-collapse:collapse;font-size:13px;margin-top:12px""><tr>")
+            foreach ($h in @(@('Grad', 'left', ''), @((Format-Html $gr.Lbl), 'right', ''), @('Udio', 'right', ''), @('&nbsp;', 'left', ';width:170px'))) { [void]$sb.Append("<th bgcolor=""#334155"" style=""padding:8px 12px;background:#334155;color:#FFFFFF;text-align:$($h[1])$($h[2])"">$($h[0])</th>") }
+            [void]$sb.Append('</tr>')
+            for ($i = 0; $i -lt $nG; $i++) {
+                $wd = $(if ($pm -gt 0) { [int][Math]::Round(150 * [Math]::Max(0.0, $pc[$i]) / $pm) } else { 0 })
+                $bar = $(if ($wd -ge 1) { "<table cellspacing=""0"" cellpadding=""0"" style=""border-collapse:collapse""><tr><td width=""$wd"" height=""10"" bgcolor=""$($hx[$i])"" style=""width:${wd}px;height:10px;background:$($hx[$i]);font-size:1px;line-height:10px"">&nbsp;</td></tr></table>" } else { '&nbsp;' })
+                [void]$sb.Append("<tr><td style=""$td;border-left:5px solid $($hx[$i]);font-weight:bold;color:$($hx[$i])"">$(Format-Html $gr.Names[$i])</td><td style=""$td;text-align:right"">$(([decimal]$tr[$i + 1]).ToString('N2', $en))</td><td style=""$td;text-align:right;color:#666"">$($pc[$i].ToString('0.0 %', $en))</td><td style=""$td"">$bar</td></tr>")
+            }
+            [void]$sb.Append("<tr><td bgcolor=""#F1F5F9"" style=""$td;background:#F1F5F9;border-left:5px solid #334155;font-weight:bold"">UKUPNO</td><td bgcolor=""#F1F5F9"" style=""$td;background:#F1F5F9;text-align:right;font-weight:bold"">$($all.ToString('N2', $en))</td><td bgcolor=""#F1F5F9"" colspan=""2"" style=""$td;background:#F1F5F9"">&nbsp;</td></tr></table>")
+        } else {
+            [void]$sb.Append('<table cellspacing="0" cellpadding="0" style="border-collapse:separate;margin-top:12px"><tr>')
+            for ($i = 0; $i -lt $nG; $i++) {
+                if ($i -and $i % 3 -eq 0) { [void]$sb.Append('</tr><tr>') }
+                $lt = Get-TblMix $hx[$i] '#FFFFFF' 0.92
+                [void]$sb.Append("<td valign=""top"" style=""padding:0 8px 8px 0""><table cellspacing=""0"" cellpadding=""0"" width=""180"" style=""border-collapse:collapse;width:180px""><tr><td bgcolor=""$lt"" style=""background:$lt;border-left:5px solid $($hx[$i]);padding:9px 12px""><div style=""font-size:12px;font-weight:bold;color:$($hx[$i])"">$(Format-Html $gr.Names[$i])</div><div style=""font-size:18px;font-weight:bold;color:#1F2937;padding-top:3px;white-space:nowrap"">$(([decimal]$tr[$i + 1]).ToString('N2', $en))</div><div style=""font-size:11px;color:#666;padding-top:2px"">$($pc[$i].ToString('0.0 %', $en)) od ukupno</div></td></tr></table></td>")
+            }
+            $cs3 = [Math]::Min(3, $nG)
+            [void]$sb.Append("</tr><tr><td colspan=""$cs3"" style=""padding:0 8px 0 0""><table cellspacing=""0"" cellpadding=""0"" width=""100%"" style=""border-collapse:collapse;width:100%""><tr><td bgcolor=""#1F2937"" style=""background:#1F2937;padding:10px 14px;color:#FFFFFF;font-size:13px;font-weight:bold"">UKUPNO</td><td bgcolor=""#1F2937"" align=""right"" style=""background:#1F2937;padding:10px 14px;color:#FFFFFF;font-size:18px;font-weight:bold;text-align:right;white-space:nowrap"">$($all.ToString('N2', $en))</td></tr></table></td></tr></table>")
+        }
+        if ($nR -lt 1) { return $sb.ToString() }
+        return $sb.ToString() + (Get-ObrGradHtml $gt $gr @{ Stil = 'LINIJE'; Max = $max; Set = $true; NoAtt = $mt.NoAtt })       # razrada (po danu, vrsti...) ispod
+    }
+    if ($mt.Stil -ne 'KLASICNA') {
+        $cols = @(for ($c = 0; $c -lt $gt.Heads.Count; $c++) { @{ Head = $gt.Heads[$c]; Align = $(if ($c) { 'R' } else { 'L' }); Bold = ($c -eq $gt.Heads.Count - 1); Hex = $(if ($null -ne $gr.Colors -and $c -gt 0 -and $c -le $nG) { $gr.Colors[$c - 1] } else { '' }) } })
+        $list = New-Object System.Collections.ArrayList
+        for ($i = 0; $i -le $nR; $i++) {
+            if ($i -ge $max -and $i -lt $nR) { if ($i -eq $max) { [void]$list.Add(@{ More = "... još $($nR - $max) $moreTxt" }) }; continue }
+            $r = $gt.Rows[$i]; [void]$list.Add(@{ Sum = ($i -eq $nR); Cells = @(for ($c = 0; $c -lt $r.Count; $c++) { if ($c) { ([decimal]$r[$c]).ToString('N2', $en) } else { [string]$r[$c] } }) })
+        }
+        return New-MailTblHtml $cols $list $mt.Stil
+    }
     $td = 'border:1px solid #D9D9D9;padding:6px 9px;white-space:nowrap'
     $sb = New-Object System.Text.StringBuilder
     # 1.45.0: boja grada - zaglavlje puna boja, iznosi svijetla nijansa; ostale kolone kao zaglavlje teme
@@ -5189,7 +5348,7 @@ function Get-ObrGradHtml($gt, $gr) {
     [void]$sb.Append('</tr>')
     $n = $gt.Rows.Count - 1
     for ($i = 0; $i -le $n; $i++) {
-        if ($i -ge $max -and $i -lt $n) { if ($i -eq $max) { [void]$sb.Append("<tr><td colspan=""$($gt.Heads.Count)"" style=""$td;color:#888"">... još $($n - $max) redova - svi su u prilogu</td></tr>") }; continue }
+        if ($i -ge $max -and $i -lt $n) { if ($i -eq $max) { [void]$sb.Append("<tr><td colspan=""$($gt.Heads.Count)"" style=""$td;color:#888"">... još $($n - $max) $moreTxt</td></tr>") }; continue }
         $r = $gt.Rows[$i]; $b = ($i -eq $n)
         [void]$sb.Append('<tr>')
         for ($c = 0; $c -lt $r.Count; $c++) {
@@ -5224,7 +5383,12 @@ function Invoke-ObrGradReport($set, $rule, [string[]]$to, [string]$folder, $prm,
     }
     if ($null -ne $gr.Colors) { $nh = $(if ($null -eq $TblLook) { 'H#334155' } else { '' }); $extra.ColHex = [string[]](@($nh) + $gr.Colors + @($nh)) }      # 1.45.0: boje kolona u Excelu i PDF-u ('H#...' = samo zaglavlje)
     $out = Write-ReportOut $rf.File 'Po gradovima' $gt.Heads $gt.Rows $null $extra $null $prm @{ Title = "$tip - $naziv"; Sub = "Prodaja po gradovima, $($gr.Lbl.ToLower().Replace('pdv', 'PDV'))  ·  period: $perText" }
-    if ($gdIn) { $out.Kinds += ", računa $($gd.Count)"; $out.Note += ' Svi računi iz zbira su u istom dokumentu, poslije tabele po gradovima.' }
+    $docHtml = ''
+    if ($out.NoAtt -and $null -ne $gd) {                                             # 1.46.0: bez priloga - spisak racuna u mejlu
+        $docHtml = '<p style="margin:20px 0 0 0;font-size:14px"><b>Računi (' + $gd.Count + ')</b></p>' + (Get-MailTableHtml $gd.Heads $gd.Rows $gd.Layout $prm $null)
+        $out.Kinds += ", računa $($gd.Count)"
+    }
+    elseif ($gdIn) { $out.Kinds += ", računa $($gd.Count)"; $out.Note += ' Svi računi iz zbira su u istom dokumentu, poslije tabele po gradovima.' }
     elseif ($null -ne $gd) {                                                         # 1.43.0: poseban prilog - uvijek Excel
         $df = Join-Path ([IO.Path]::GetDirectoryName($rf.File)) ([IO.Path]::GetFileNameWithoutExtension($rf.File) + '_racuni.xlsx')
         Write-Xlsx $df 'Računi' $gd.Heads $gd.Rows $gd.Layout @{ Pal = $gd.Pal }
@@ -5236,12 +5400,13 @@ function Invoke-ObrGradReport($set, $rule, [string[]]$to, [string]$folder, $prm,
     $html = @"
 <div style="font-family:Segoe UI,Arial,sans-serif;font-size:14px;color:#222">
 <p>Poštovani,</p>
-<p><b>$(Format-Html $naziv)</b> - prodaja po gradovima $($gr.Lbl.ToLower().Replace('pdv', 'PDV')) za period <b>$(Format-Html $perText)</b>. Ista tabela je u prilogu.</p>
-$(Get-ObrGradHtml $gt $gr)
+<p><b>$(Format-Html $naziv)</b> - prodaja po gradovima $($gr.Lbl.ToLower().Replace('pdv', 'PDV')) za period <b>$(Format-Html $perText)</b>.$(if (-not $out.NoAtt) { ' Ista tabela je u prilogu.' })</p>
+$(Get-ObrGradHtml $gt $gr (Get-MailTbl $prm))
 <p style="font-size:13px;color:#444">Ukupno $($gr.Lbl.ToLower().Replace('pdv', 'PDV')): <b>$($all.ToString('N2', $en))</b> &nbsp;·&nbsp; dokumenata: $(([int]$tot['Dokumenata']).ToString('N0', $en)) &nbsp;·&nbsp; stavki: $(([int]$tot['Stavki']).ToString('N0', $en))</p>
 $(Get-ProfitMailHtml $extra.Profit (Get-AnaLook $prm))
 $(Get-AnaMailHtml $extra.Analytics $prm $out)
 $(Get-SummaryHtml $extra.Summary $out.Xlsx)
+$docHtml
 <p style="color:#666;font-size:12px">Gradovi: $(Format-Html $gl).<br/>Vrste dokumenata: $(Format-Html ($vrste -join ', ')).$(Format-Html (Get-NabNote $tot $prm.Zarada))$(Format-Html $out.Note)</p>
 </div>
 "@
@@ -5430,7 +5595,7 @@ function Invoke-ObracunReport($conn, $set, $rule, [string[]]$to, [string]$folder
     $html = @"
 <div style="font-family:Segoe UI,Arial,sans-serif;font-size:14px;color:#222">
 <p>Poštovani,</p>
-<p>u prilogu je <b>$(Format-Html (Get-RuleTypeLabel $prm 'OBRACUN' 'Obračun izdatih računa')) - detaljno</b> za period <b>$(Format-Html $perText)</b>.</p>
+<p>$($out.Gdje) <b>$(Format-Html (Get-RuleTypeLabel $prm 'OBRACUN' 'Obračun izdatih računa')) - detaljno</b> za period <b>$(Format-Html $perText)</b>.</p>
 <table style="border-collapse:collapse;font-size:13px">
 <tr><td style="padding:3px 14px 3px 0;color:#666">Izvještaj</td><td style="padding:3px 0"><b>$(Format-Html $naziv)</b></td></tr>
 <tr><td style="padding:3px 14px 3px 0;color:#666">Dokumenata</td><td style="padding:3px 0">$($docs.Count.ToString('N0', $en))</td></tr>
@@ -5443,6 +5608,7 @@ $(Get-ProfitMailHtml $extra.Profit (Get-AnaLook $prm))
 $(if ($typeHtml) { "<p style=""margin-top:14px;color:#666;font-size:12px"">Po vrstama dokumenata (dokumenata, vrijednost bez PDV):</p><table style=""border-collapse:collapse;font-size:13px"">$typeHtml</table>" })
 $(Get-AnaMailHtml $extra.Analytics $prm $out)
 $(Get-SummaryHtml $extra.Summary $out.Xlsx)
+$($out.Body)
 <p style="color:#666;font-size:12px">Vrste dokumenata: $(Format-Html ($vrste -join ', ')).$(Format-Html (Get-NabNote $tot $prm.Zarada))$(Format-Html $picNote)</p>
 </div>
 "@
@@ -7421,7 +7587,8 @@ function Invoke-WatchReport($conn, $set, $rule, [string[]]$to, [string]$folder) 
     $prefix = $rf.Prefix
     $files = New-Object System.Collections.ArrayList
     $title = "$tipLabel - $naziv"
-    if ($ev.Count -gt 0) {
+    $noAtt = Test-NoAttach $wp                                                    # 1.46.0: samo mejl
+    if ($ev.Count -gt 0 -and -not $noAtt) {
         if ($wp.Format -ne 'PDF') {
             $xf = $rf.File
             $layout = $null
@@ -7482,6 +7649,10 @@ function Invoke-WatchReport($conn, $set, $rule, [string[]]$to, [string]$folder) 
     if ($trs) {
         $tblHtml = '<table style="border-collapse:collapse;font-size:13px">' + $trs + '</table>'
         if ($ev.Count -gt 15) { $tblHtml += '<p style="color:#666;font-size:12px">... i još ' + ($ev.Count - 15) + ' u prilogu.</p>' }
+    }
+    if ($noAtt -and $ev.Count -gt 0) {
+        $layM = $(if ($null -ne $groups) { @{ Groups = @($groups | ForEach-Object { @{ Key = $_.Name; Title = $_.Title; Hex = $_.Color; Rows = $_.Rows } }) } } else { $null })
+        $tblHtml = Get-MailTableHtml $heads $xRows $layM $wp $null $false
     }
     $chipHtml = $(if ($chips) { '<p>' + $chips + '</p>' } else { '' })
     $firstTxt = $(if ($first) { ' Ovo je prvi izvještaj: početno stanje (i dokumenti od danas); sljedeći izvještaji donose promjene od prethodnog.' } else { '' })
@@ -7734,7 +7905,7 @@ try {
                     } else {
                         $poruka = $(if ($fromMail) { "Poslato na zahtjev iz mejla: $($res.Msg)." } else { "Poslato ručno: $($res.Msg)." })
                         if (-not $ov) { [void](Invoke-Exec $conn 'UPDATE dbo._Izvjestaji_Pravila SET adZadnjeSlanje = GETDATE() WHERE anId = @id;' @{ '@id' = $ruleId }) }
-                        Remove-Item $res.File -ErrorAction SilentlyContinue
+                        if ($res.File) { Remove-Item $res.File -ErrorAction SilentlyContinue }      # 1.46.0: i bez priloga
                     }
                 }
                 if (-not $isPreview) { $done++ }
@@ -7822,7 +7993,7 @@ try {
                 [void](Invoke-Exec $conn 'UPDATE dbo._Izvjestaji_Pravila SET adZadnjeSlanje = GETDATE() WHERE anId = @id;' @{ '@id' = $id })
                 Write-DbLog $conn $id $naziv $toText $cnt 'OK' "Poslato: $($res.Msg)." $false $cap
                 Write-FileLog "Pravilo $id ($naziv -> $toText): OK, $($res.Msg) (trajalo $([Math]::Round($swr.Elapsed.TotalSeconds, 1)) s)"
-                Remove-Item $res.File -ErrorAction SilentlyContinue
+                if ($res.File) { Remove-Item $res.File -ErrorAction SilentlyContinue }      # 1.46.0: i bez priloga
             }
             $done++
         }
