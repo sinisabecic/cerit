@@ -1,6 +1,6 @@
 ﻿<#
     Cer IT - alati za Pantheon ERP (CEROVO): Pokreni SSMS, Sesije i odjava, Negativne zalihe, Operacije, Sifarnici,
-    Podesavanja   -   WPF / macOS izgled   -   4.14.0
+    Podesavanja   -   WPF / macOS izgled   -   4.15.0
 
     - Sva podesavanja su u config.ini pored skripte (ili pored .exe-a): licenca, nalog, lozinka,
       server/baza, putanja SSMS-a, kolone i boje tabele Sesije, putanja audit loga.
@@ -43,6 +43,7 @@
     Pokrenut u Windows PowerShellu 5.1 sam se ponovo pokrene u pwsh.exe 7.6 (ako je instaliran), inace poruka sa uputstvom.
 
     Istorija:
+    4.15.0 - Izvjestaji: Bez nedjelje (neradni dan) - period Juce je ponedjeljkom subota; dugme Pon - Sub (server 1.47.0).
     4.14.0 - Izvjestaji: mejl bez priloga (svi tipovi, tabela u tekstu mejla), stil tabele u mejlu (8 stilova sa pregledom), paleta za boju
              grada (server 1.46.0).
     4.13.0 - Izvjestaji, Obracun po gradovima: svaki grad u svojoj boji - u mejlu, PDF-u i Excelu, i u spisku racuna (grupe u bojama);

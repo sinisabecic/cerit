@@ -127,6 +127,7 @@
               <TextBlock Text="Dani slanja" Style="{StaticResource Label}"/>
               <WrapPanel x:Name="RuDays">
                 <Button x:Name="RuWork" Height="30" MinHeight="30" Padding="10,0" Margin="6,0,6,0" Content="Pon - Pet"/>
+                <Button x:Name="RuWork6" Height="30" MinHeight="30" Padding="10,0" Margin="0,0,6,0" Content="Pon - Sub" ToolTip="Radni dani i subota"/>
                 <Button x:Name="RuAll" Height="30" MinHeight="30" Padding="10,0" Content="Svi"/>
               </WrapPanel>
               <TextBlock Text="Vrijeme slanja (jedno ili više: 07:30, 13:00)" Style="{StaticResource Label}" Margin="0,12,0,4"/>
@@ -723,6 +724,8 @@
                     </Grid>
                   </StackPanel>
                 </Grid>
+                <CheckBox x:Name="RuPeriodNs" Margin="0,10,0,0" Content="Bez nedjelje (neradni dan)"
+                          ToolTip="Juče: ponedjeljkom se šalje subota. Ostali periodi: dokumenti sa datumom u nedjelju se ne računaju."/>
                 <TextBlock x:Name="RuPeriodInfo" Margin="2,6,0,0" FontSize="11" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"/>
               </StackPanel>
             </Border>
@@ -932,6 +935,8 @@
                     </Grid>
                   </StackPanel>
                 </Grid>
+                <CheckBox x:Name="RuObrPeriodNs" Margin="0,10,0,0" Content="Bez nedjelje (neradni dan)"
+                          ToolTip="Juče: ponedjeljkom se šalje subota. Ostali periodi: dokumenti sa datumom u nedjelju se ne računaju."/>
                 <TextBlock x:Name="RuObrPeriodInfo" Margin="2,6,0,0" FontSize="11" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"/>
               </StackPanel>
             </Border>
@@ -1294,7 +1299,9 @@
                       </Grid>
                     </StackPanel>
                   </Grid>
-                  <TextBlock x:Name="RuSqlPeriodInfo" Margin="2,6,0,0" FontSize="11" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"/>
+                  <CheckBox x:Name="RuSqlPeriodNs" Margin="0,10,0,0" Content="Bez nedjelje (neradni dan)"
+                          ToolTip="Juče: ponedjeljkom se šalje subota. Ostali periodi: dokumenti sa datumom u nedjelju se ne računaju."/>
+                <TextBlock x:Name="RuSqlPeriodInfo" Margin="2,6,0,0" FontSize="11" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"/>
                 </StackPanel>
               </Border>
               <Border Style="{StaticResource RuCard}">

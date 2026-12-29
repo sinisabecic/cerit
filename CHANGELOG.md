@@ -2,6 +2,16 @@
 
 Svaka verzija je opisana i u zaglavlju aplikacije (`src/00-Zaglavlje.ps1`). Najnovija je prva.
 
+## 4.15.0
+
+- **Izvještaji: Bez nedjelje (neradni dan)** - kvačica u kartici *Period* (prodaja, obračun izdatih računa, vlastiti upit).
+  - Period *Juče*: ponedjeljkom se šalje **subota**. U naslovu i mejlu piše *prethodni radni dan* i datum.
+  - Ostali periodi (sedmica, mjesec...): dokumenti sa datumom u nedjelju se ne računaju, a u mejlu piše *bez nedjelje*. Isto važi za *Provjeri obračun* i *Računi*.
+  - Artikli bez prodaje: artikal prodat nedjeljom i dalje je prodat. Vlastiti upit: pomjera se samo *Juče*, ostale periode uređuje sam upit.
+- **Dani slanja**: dugme *Pon - Sub*.
+- Postojeća pravila rade kao do sada dok se kvačica ne uključi.
+- Potrebna skripta na serveru: `Posalji-Izvjestaje.ps1` **1.47.0**.
+
 ## 4.14.0
 
 - **Izvještaji: mejl bez priloga** - u kartici *Dokument u prilogu*, uz *PDF*, *Excel* i *Oba* (PDF i Excel), sada i **Bez priloga**. Važi za sve tipove izvještaja.

@@ -123,6 +123,8 @@
     1.41.0 (Cer IT 4.4.0): Fiskalizovan DA (acParametri.fiskalizovano; bez kljuca = DA) za Obracun izdatih racuna, Prodaju po artiklu
     (i bez prodaje), Prodaju po korisniku i Prati artikal (dogadjaj Prodaja): broje se samo racuni sa fiskalnim brojem
     (tHE_Move.acFiskPrintNo). Prati artikal: racun fiskalizovan poslije zadnjeg izvjestaja dolazi u sljedecem.
+    1.47.0 (Cer IT 4.15.0): acParametri.bezNedjelje = true (prodaja, obracun, vlastiti upit): period Juce poslat ponedjeljkom je subota, a u
+           ostalim periodima se dokumenti sa datumom u nedjelju ne racunaju (prodaja i obracun). U mejlu pise prethodni radni dan / bez nedjelje.
     1.46.0 (Cer IT 4.14.0): mejl bez priloga - acParametri.prilog = false (svi tipovi): tabela je u tekstu mejla, prvih mejlTabela.redova redova
            (100, najvise 500) i UKUPNO, ne pravi se fajl. Stil tabele u mejlu: mejlTabela.stil (KLASICNA, LINIJE, ZEBRA, MREZA, TAMNO, ZBIJENA; po
            gradovima i REDOVI, KARTICE). Bez tih kljuceva mejl je isti kao do sada. Brisanje fajla poslije slanja ne javlja gresku kad fajla nema.
@@ -161,7 +163,7 @@ $ErrorActionPreference = 'Stop'
 $Here    = Split-Path -Parent $MyInvocation.MyCommand.Path
 $PwdFile = Join-Path $Here 'smtp.lozinka'
 $LogFile = Join-Path $Here 'izvjestaji.log'
-$Version = '1.46.0'
+$Version = '1.47.0'
 $DocOrg = 'IT sektor Podgorica'                         # 1.33.0: potpis u futeru PDF-a (umjesto naziva i verzije skripte)
 
 function Write-FileLog([string]$text) {
@@ -2896,6 +2898,23 @@ $PeriodNames = [ordered]@{
     'ZADNJIH_180' = 'zadnjih 6 mjeseci'; 'ZADNJIH_365' = 'zadnjih 12 mjeseci'; 'GODINA' = 'ova godina'; 'PRET_GODINA' = 'prethodna godina'
     'OPCIONO' = 'period'
 }
+$PeriodNames0 = [ordered]@{}; foreach ($k in $PeriodNames.Keys) { $PeriodNames0[$k] = $PeriodNames[$k] }
+# 1.47.0: nedjelja je neradni dan (bezNedjelje). Nazivi perioda se postave za svako pravilo (Get-RuleParams)
+function Test-NoSunday($p) { return ($null -ne $p -and $null -ne $p.bezNedjelje -and @('1', 'true', 'da') -contains ([string]$p.bezNedjelje).ToLowerInvariant()) }
+# dokumenti sa datumom u nedjelju se izostavljaju; ne vazi za artikle bez prodaje (prodat nedjeljom je prodat) ni za vlastiti upit
+function Test-NoSundayDocs($p) { return ((Test-NoSunday $p) -and [string]$p.nacin -ne 'NEPRODATI' -and -not $p.sql) }
+function Set-PeriodNames($p) {
+    foreach ($k in $PeriodNames0.Keys) { $PeriodNames[$k] = $PeriodNames0[$k] }
+    if (-not (Test-NoSunday $p)) { return }
+    $PeriodNames['JUCE'] = 'prethodni radni dan'
+    if (Test-NoSundayDocs $p) { foreach ($k in $PeriodNames0.Keys) { if ($k -eq 'OPCIONO') { $PeriodNames[$k] = 'bez nedjelje' } elseif (@('DANAS', 'JUCE') -notcontains $k) { $PeriodNames[$k] = $PeriodNames0[$k] + ' bez nedjelje' } } }
+}
+function Add-NoSundaySql([string]$sql, $p) {
+    if (-not (Test-NoSundayDocs $p)) { return $sql }
+    $w = 'm.adDate >= @od AND m.adDate < @do'
+    if (-not $sql.Contains($w)) { throw 'Upit nema uslov perioda (bez nedjelje).' }
+    return $sql.Replace($w, "$w AND DATEDIFF(day, 0, m.adDate) % 7 <> 6")        # 01.01.1900. je ponedjeljak; ne zavisi od DATEFIRST
+}
 function ConvertTo-ParamDate($v) {
     if ($null -eq $v) { return $null }
     if ($v -is [datetime]) { return $v.Date }
@@ -2931,7 +2950,10 @@ function Get-Period([string]$key, [datetime]$now, $p = $null) {
             if ($do -lt $od) { throw "Opcioni period: datum do ($($do.ToString('dd.MM.yyyy'))) je prije datuma od ($($od.ToString('dd.MM.yyyy')))." }
             return @($od, $do.AddDays(1))
         }
-        default        { return @($d.AddDays(-1), $d) }                       # JUCE
+        default {                                                            # JUCE; 1.47.0: bez nedjelje je ponedjeljkom subota
+            $x = $d.AddDays(-1); if ((Test-NoSunday $p) -and $x.DayOfWeek -eq [DayOfWeek]::Sunday) { $x = $x.AddDays(-1) }
+            return @($x, $x.AddDays(1))
+        }
     }
 }
 # 1.38.0: zaglavlje firme (kao na fakturama) - tekstovi za ispis i logo iz Pantheona (tPA_SysParam), jednom po pokretanju.
@@ -3044,6 +3066,7 @@ function Get-RuleParams($rule) {
     }
     $script:TblLook = Get-RuleTblLook $p                                         # 1.37.0: Write-Xlsx / Write-CerPdf za ovo pravilo
     $script:FirmHead = Get-RuleFirmHead $p                                       # 1.38.0: zaglavlje firme
+    Set-PeriodNames $p                                                           # 1.47.0: bez nedjelje
     $obj = @(); $period = 'JUCE'; $top = 0; $bez = $false; $lock = $false; $subj = ''; $cc = @(); $uslov = 0; $vr = [decimal]0
     $izgled = ''; $razmak = 1; $naslovGrupe = $true; $slikaPx = 64
     $vrste = @(); $identi = ''; $nacin = ''; $ana = $false; $sumarno = @(); $unAkt = $true; $unZal = $false
@@ -4569,7 +4592,7 @@ function Invoke-SalesReport($conn, $set, $rule, [string[]]$to, [string]$folder) 
         Add-Need $need @($sl.Dim)
     }
     $sql = $sqlSales.Replace('__GROUPCOLS__', $cols).Replace('__JOINS__', $joins).Replace('__GROUPBY__', $grpBy).Replace('__EXTRA__', (Get-DimExtraSql $need))
-    $ds = Get-DataSet $conn $sql @{
+    $ds = Get-DataSet $conn (Add-NoSundaySql $sql $prm.Raw) @{
         '@od' = @{ Type = [System.Data.SqlDbType]::DateTime; Value = $per[0] }; '@do' = @{ Type = [System.Data.SqlDbType]::DateTime; Value = $per[1] }
         '@objekti' = (ConvertTo-XmlList $objekti); '@vrste' = (ConvertTo-XmlList $vrste)
         '@ncl' = [int]$kc.Count; '@cle' = (ConvertTo-XmlList $kc.Exact); '@clp' = (ConvertTo-XmlList $kc.Pats)
@@ -5447,6 +5470,7 @@ function Invoke-ObracunReport($conn, $set, $rule, [string[]]$to, [string]$folder
     }
     $gDocs = ($null -ne $gr -and [bool]$p.racuni)                            # 1.43.0
     $qObr = $(if ($null -ne $gr) { Get-ObrGradSql $gr } else { $sqlObracun })
+    $qObr = Add-NoSundaySql $qObr $p                                             # 1.47.0
     $ds = Get-DataSet $conn ($qObr.Replace('__OBRCOLS__', $oc).Replace('__OBRJOINS__', $oj).Replace('__EXTRA__', (Get-DimExtraSql $need) + $(if ($gDocs) { $sqlObrGradDocs } else { '' }))) @{
         '@od' = @{ Type = [System.Data.SqlDbType]::DateTime; Value = $per[0] }; '@do' = @{ Type = [System.Data.SqlDbType]::DateTime; Value = $per[1] }
         '@vrste' = (ConvertTo-XmlList $vrste); '@vrsteId' = (ConvertTo-XmlList (Get-ParamList $p 'vrsteIdenata')); '@objekti' = (ConvertTo-XmlList $(if ($null -ne $gr) { $gr.Objekti } else { Get-ParamList $p 'objekti' }))

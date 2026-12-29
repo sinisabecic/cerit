@@ -37,7 +37,27 @@ $RepPeriodNames = @{
     'ZADNJIH_180' = 'zadnjih 6 mjeseci'; 'ZADNJIH_365' = 'zadnjih 12 mjeseci'; 'GODINA' = 'ova godina'; 'PRET_GODINA' = 'prethodna godina'; 'OPCIONO' = 'period'
 }
 # isto kao Get-Period u skripti: @(od, do bez tog dana); OPCIONO = $od .. $do (ukljucivo), bez datuma $null
-function Get-ORepPeriod([string]$key, [datetime]$now, $od = $null, $do = $null) {
+# 4.15.0: nedjelja je neradni dan (acParametri.bezNedjelje, server 1.47.0): Juce je ponedjeljkom subota; prodaja i obracun ne racunaju nedjelju
+$RepNoSunNeed = [version]'1.47.0'
+function Add-ORepNoSundaySql([string]$sql, [bool]$on) {
+    if (-not $on) { return $sql }
+    $w = 'm.adDate >= @od AND m.adDate < @do'
+    if (-not $sql.Contains($w)) { throw 'Upit nema uslov perioda (bez nedjelje).' }
+    return $sql.Replace($w, "$w AND DATEDIFF(day, 0, m.adDate) % 7 <> 6")
+}
+function Test-ORepNoSun($r) {
+    if ($null -eq $r) { return $false }
+    $c = $(if ($r.Tip -eq 'OBRACUN') { $r.RuObrPeriodNs } elseif ($r.Tip -eq 'SQL') { $r.RuSqlPeriodNs } elseif ($r.Tip -like 'PROD_*') { $r.RuPeriodNs } else { $null })
+    return ($null -ne $c -and $c.IsChecked -eq $true)
+}
+function Get-ORepPeriodName($r, [string]$key) {
+    if (-not (Test-ORepNoSun $r)) { return $RepPeriodNames[$key] }
+    if ($key -eq 'JUCE') { return 'prethodni radni dan' }
+    if ($key -eq 'DANAS' -or $r.Tip -eq 'SQL' -or ($r.Tip -eq 'PROD_ARTIKAL' -and $r.RuModeUnsold.IsChecked -eq $true)) { return $RepPeriodNames[$key] }
+    if ($key -eq 'OPCIONO') { return 'bez nedjelje' }
+    return "$($RepPeriodNames[$key]) bez nedjelje"
+}
+function Get-ORepPeriod([string]$key, [datetime]$now, $od = $null, $do = $null, [bool]$noSun = $false) {
     $d = $now.Date
     $mon = $d.AddDays(-(([int]$d.DayOfWeek + 6) % 7))
     $m1 = New-Object DateTime($d.Year, $d.Month, 1)
@@ -56,7 +76,7 @@ function Get-ORepPeriod([string]$key, [datetime]$now, $od = $null, $do = $null) 
         'GODINA'       { return @($y1, $d.AddDays(1)) }
         'PRET_GODINA'  { return @($y1.AddYears(-1), $y1) }
         'OPCIONO'      { if ($null -eq $od -or $null -eq $do) { return $null }; return @(([datetime]$od).Date, ([datetime]$do).Date.AddDays(1)) }
-        default        { return @($d.AddDays(-1), $d) }
+        default        { $x = $d.AddDays(-1); if ($noSun -and $x.DayOfWeek -eq [DayOfWeek]::Sunday) { $x = $x.AddDays(-1) }; return @($x, $x.AddDays(1)) }
     }
 }
 # datum iz acParametri (yyyy-MM-dd; PowerShell 7 ga moze vec pretvoriti u DateTime)
@@ -129,6 +149,7 @@ function Format-ORepPeriodLabel($p) {
         if ($null -eq $p.Od -or $null -eq $p.Do) { return 'opciono (bez datuma)' }
         return "$(([datetime]$p.Od).ToString('dd.MM.yyyy')) - $(([datetime]$p.Do).ToString('dd.MM.yyyy'))"
     }
+    if ($null -ne $p.Raw -and $p.Raw.bezNedjelje -eq $true) { return "$($RepPeriods[$p.Period]), bez nedjelje" }      # 4.15.0
     return $RepPeriods[$p.Period]
 }
 # Kratak opis pravila u tabeli (kolona Detalji)
@@ -831,6 +852,7 @@ function Format-ORepDays([string]$mask) {
     if ($mask -eq '1111111') { return 'svaki dan' }
     if ($mask -eq '1111100') { return 'Pon - Pet' }
     if ($mask -eq '1111110') { return 'Pon - Sub' }
+    if ($mask -eq '1111110') { return 'Pon - Sub' }
     $d = @(); for ($i = 0; $i -lt 7; $i++) { if ($mask[$i] -eq '1') { $d += $RepDayNames[$i] } }
     return $(if ($d.Count -gt 0) { $d -join ', ' } else { '(nijedan)' })
 }
@@ -1103,7 +1125,7 @@ function Update-ORepInfo {
     }
 }
 # verzija serverske skripte koja ide uz ovu verziju Cer IT-a (server\Posalji-Izvjestaje.ps1)
-$RepSrvBundled = [version]'1.46.0'
+$RepSrvBundled = [version]'1.47.0'
 
 # Pokreni job odmah (da se zahtjev ne ceka do sljedeceg kruga). $false + poruka ako ne moze.
 function Start-ORepJob($conn) {
@@ -1255,7 +1277,7 @@ function Show-ORepRule($row, [string]$newType = 'ZALIHE') {   # $row = DataRowVi
                      'RuWKlasHint', 'RuWObjHost', 'RuWEvAll', 'RuWEvNone', 'RuWEvents', 'RuWZalOpts', 'RuWZalObj', 'RuWZalSum', 'RuWZalGrOn', 'RuWZalGr', 'RuWCijOpts',
                      'RuWCijPragOn', 'RuWCijPrag', 'RuWEmptyToo', 'RuWFmtPdf', 'RuWFmtXlsx', 'RuWFmtBoth', 'RuWLayout', 'RuWOrientPanel', 'RuWOrient', 'RuWPicPanel',
                      'RuWPicSize', 'RuWFmtHint', 'RuWColsBase', 'RuWColsAll', 'RuWCols', 'RuWColsHint', 'RuWHow',
-                     'RuFmtCard', 'RuFmtPdf', 'RuFmtXlsx', 'RuFmtBoth', 'RuFmtNone', 'RuWFmtNone', 'RuMailPanel', 'RuMailStyles', 'RuMailMaxRow', 'RuMailMax', 'RuMailInfo', 'RuTblTitle', 'RuFirmTitle', 'RuFmtOrientPanel', 'RuFmtOrient', 'RuFmtHint',
+                     'RuFmtCard', 'RuFmtPdf', 'RuFmtXlsx', 'RuFmtBoth', 'RuFmtNone', 'RuWFmtNone', 'RuPeriodNs', 'RuObrPeriodNs', 'RuSqlPeriodNs', 'RuWork6', 'RuMailPanel', 'RuMailStyles', 'RuMailMaxRow', 'RuMailMax', 'RuMailInfo', 'RuTblTitle', 'RuFirmTitle', 'RuFmtOrientPanel', 'RuFmtOrient', 'RuFmtHint',
                      'RuSCount', 'RuSSearch', 'RuSFind', 'RuSListInfo', 'RuSRemove', 'RuSClear', 'RuSGrid', 'RuSEmpty',
                      'RuSColsCard', 'RuSColsBase', 'RuSColsAll', 'RuSCols', 'RuSPicPanel', 'RuSPicSize', 'RuSColsHint',
                      'RuFmtSeg', 'RuTblPanel', 'RuTblHost', 'RuTblGroups', 'RuFirmSeg', 'RuFirmNo', 'RuFirmFirst', 'RuFirmAll', 'RuFirmHint', 'RuPrevHead', 'RuPrevLabel', 'RuPrevSwitch', 'RuPrevPdf', 'RuPrevXls', 'RuZPrevBox', 'RuZPdfPreview', 'RuKpiPanel', 'RuKpi', 'RuKpiHint',
@@ -1338,6 +1360,11 @@ function Show-ORepRule($row, [string]$newType = 'ZALIHE') {   # $row = DataRowVi
     Show-Visible $r.RuFmtCard $false                                          # 3.61.0: izbor formata je u kartici izgleda tabele (Move-ORepFmtPanel)
     Initialize-ORepFisk $r $parJson                                            # 4.4.0: Fiskalizovan DA
     if (-not $watch) { Initialize-ORepFormat $r $parJson } else { Initialize-ORepTblPick $r $parJson -Watch }      # 3.74.0: izgled tabele i zaglavlje firme i za Prati artikal
+    foreach ($n in @('RuPeriodNs', 'RuObrPeriodNs', 'RuSqlPeriodNs')) {        # 4.15.0: bez nedjelje
+        $r[$n].IsChecked = ($parJson -match '"bezNedjelje"\s*:\s*true')
+        $r[$n].Add_Click({ Update-ORepPeriodInfo; Update-ORepObrPeriodInfo; Update-ORepSqlPeriodInfo; Update-ORepFileName })
+    }
+    Update-ORepPeriodInfo; Update-ORepObrPeriodInfo; Update-ORepSqlPeriodInfo
     Initialize-ORepMail $r $parJson                                            # 4.14.0: bez priloga, stil tabele u mejlu
     Initialize-ORepDates $r $parJson                                           # 3.67.0: tacni datumi u rasporedu
     if ($watch) {
@@ -1444,6 +1471,7 @@ function Show-ORepRule($row, [string]$newType = 'ZALIHE') {   # $row = DataRowVi
     $r.RuName.Add_TextChanged({ Update-ORepFileName })
     $r.RuPrefix.Add_TextChanged({ Update-ORepFileName })
     Update-ORepFileName
+    $r.RuWork6.Add_Click({ for ($i = 0; $i -lt 7; $i++) { $state.RepDlg.Days[$i].IsChecked = ($i -lt 6) } })
     $r.RuWork.Add_Click({ for ($i = 0; $i -lt 7; $i++) { $state.RepDlg.Days[$i].IsChecked = ($i -lt 5) } })
     $r.RuAll.Add_Click({ foreach ($cb in $state.RepDlg.Days) { $cb.IsChecked = $true } })
     $r.RuCheck.Add_Click({
@@ -2242,7 +2270,7 @@ function Update-ORepFileName {
             $dp = $(if ($r.Tip -eq 'OBRACUN') { Get-ORepDlgPeriod $r.RuObrPeriod $r.TxtFromRuObr $r.TxtToRuObr }
                     elseif ($r.Tip -eq 'SQL') { Get-ORepDlgPeriod $r.RuSqlPeriod $r.TxtFromRuSql $r.TxtToRuSql }
                     else { Get-ORepDlgPeriod $r.RuPeriod $r.TxtFromRu $r.TxtToRu })
-            if ($null -ne $dp.Per) { $per = "$($RepPeriodNames[$dp.Key]) ($($dp.Per[0].ToString('dd.MM.yyyy')) - $($dp.Per[1].AddDays(-1).ToString('dd.MM.yyyy')))" }
+            if ($null -ne $dp.Per) { $per = "$(Get-ORepPeriodName $r $dp.Key) ($($dp.Per[0].ToString('dd.MM.yyyy')) - $($dp.Per[1].AddDays(-1).ToString('dd.MM.yyyy')))" }
         }
         $r.RuSubjectPreview.Text = 'Naslov mejla: ' + (Format-ORepSubject $r.RuSubject.Text $r.SubjectDefault $pre $r.RuName.Text.Trim() (Get-Date) $per)
     }
@@ -2269,7 +2297,7 @@ function Get-ORepDlgPeriod($combo, $tbFrom, $tbTo) {
         if ([datetime]$x2.Value -lt [datetime]$x1.Value) { $res.Err = 'Datum do je prije datuma od.'; return $res }
         $res.Od = ([datetime]$x1.Value).Date; $res.Do = ([datetime]$x2.Value).Date
     }
-    $res.Per = Get-ORepPeriod $pk (Get-Date) $res.Od $res.Do
+    $res.Per = Get-ORepPeriod $pk (Get-Date) $res.Od $res.Do (Test-ORepNoSun $state.RepDlg)
     return $res
 }
 # Opciono: polja od / do vidljiva; prazna se popune ovim mjesecem
@@ -2283,8 +2311,16 @@ function Show-ORepPeriodDates($combo, $panel, $tbFrom, $tbTo) {
 }
 function Format-ORepDlgPeriodInfo($dp) {
     if ($dp.Err) { return $dp.Err }
-    if ($dp.Key -eq 'OPCIONO') { return "Period: $($dp.Per[0].ToString('dd.MM.yyyy')) - $($dp.Per[1].AddDays(-1).ToString('dd.MM.yyyy')) (isti pri svakom slanju)" }
-    return "Kad bi se slalo sada: $($dp.Per[0].ToString('dd.MM.yyyy')) - $($dp.Per[1].AddDays(-1).ToString('dd.MM.yyyy'))"
+    $r = $state.RepDlg; $ns = ''
+    if (Test-ORepNoSun $r) {                                                   # 4.15.0
+        $ns = $(if ($dp.Key -eq 'JUCE') { '. Ponedjeljkom se šalje subota.' }
+                elseif ($r.Tip -eq 'SQL') { '. U ovom periodu nedjelju mora izostaviti sam upit.' }
+                elseif ($r.Tip -eq 'PROD_ARTIKAL' -and $r.RuModeUnsold.IsChecked -eq $true) { '. Artikal prodat nedjeljom se računa kao prodat.' }
+                else { '. Dokumenti sa datumom u nedjelju se ne računaju.' })
+        if ($null -ne $state.RepSrvVer -and $state.RepSrvVer -lt $RepNoSunNeed) { $ns += " Pažnja: potrebna je Posalji-Izvjestaje.ps1 $RepNoSunNeed, na serveru je $($state.RepSrvVer)." }
+    }
+    if ($dp.Key -eq 'OPCIONO') { return "Period: $($dp.Per[0].ToString('dd.MM.yyyy')) - $($dp.Per[1].AddDays(-1).ToString('dd.MM.yyyy')) (isti pri svakom slanju)$ns" }
+    return "Kad bi se slalo sada: $($dp.Per[0].ToString('dd.MM.yyyy')) - $($dp.Per[1].AddDays(-1).ToString('dd.MM.yyyy'))$ns"
 }
 function Update-ORepPeriodInfo {
     $r = $state.RepDlg
@@ -2352,7 +2388,7 @@ function Initialize-ORepSales($r, $pp) {
     if ($art) { $r.RuSumDims.ToolTip = 'Za artikle bez prodaje važe samo osobine artikla (klasifikacija, grupa, podgrupa, brend, proizvođač, dobavljač).' }
     $r.RuDtDef.ToolTip = "Podrazumijevani spisak: veleprodaja, maloprodaja i 32xx ($($RepSalesDocTypes.Count) vrsta)"
     $r.RuSum.Add_Click({ Update-ORepSalesMode })
-    $r.RuModeSold.Add_Click({ Update-ORepSalesMode }); $r.RuModeUnsold.Add_Click({ Update-ORepSalesMode })
+    $r.RuModeSold.Add_Click({ Update-ORepSalesMode; Update-ORepPeriodInfo }); $r.RuModeUnsold.Add_Click({ Update-ORepSalesMode; Update-ORepPeriodInfo })
     # vrste dokumenata: sve iz Pantheona, podrazumijevane (VP + MP) prve
     $r.SavedVrste = @($pp.Vrste)
     try {
@@ -2473,7 +2509,7 @@ function Invoke-ORepSalesCheck {
                                     "(prodatih artikala u periodu: $(([int]$t['Prodatih']).ToString('N0', $en)))") 'text'
             return
         }
-        Invoke-OSql $r.Conn $sqlRepSalesCheck $prm 'table' 300
+        Invoke-OSql $r.Conn (Add-ORepNoSundaySql $sqlRepSalesCheck (Test-ORepNoSun $r)) $prm 'table' 300
         $t = $state.ORes.Tables[0].Rows[0]
         if ([int]$t['Dokumenata'] -eq 0) { Set-Msg $r.RuCheckInfo "$($perTxt): nema prodaje - dok je tako, izvještaj se NE šalje (u logu: PRESKOČENO)." 'err'; return }
         Set-Msg $r.RuCheckInfo ("$($perTxt): dokumenata $(([int]$t['Dokumenata']).ToString('N0', $en)), artikala $(([int]$t['Artikala']).ToString('N0', $en)), " +
@@ -2673,7 +2709,7 @@ function Invoke-ORepObrCheck {
     $qq = Get-ORepObrQuery; if ($null -eq $qq) { return }
     $o = $qq.O; $per = $qq.Per; $gOn = $qq.Grad
     try {
-        Invoke-OSql $r.Conn $sqlRepObrCheck $qq.Prm 'table' 300
+        Invoke-OSql $r.Conn (Add-ORepNoSundaySql $sqlRepObrCheck (Test-ORepNoSun $r)) $qq.Prm 'table' 300
         $t = $state.ORes.Tables[0].Rows[0]
         $en = [System.Globalization.CultureInfo]::GetCultureInfo('en-US')
         Set-Msg $r.RuCheckInfo ("$($per[0].ToString('dd.MM.')) - $($per[1].AddDays(-1).ToString('dd.MM.yyyy')): dokumenata $(([int]$t['Dokumenata']).ToString('N0', $en)), " +
@@ -2700,7 +2736,7 @@ function Get-ORepObrDocsSql {
            "       LTRIM(RTRIM(ISNULL(m.acIssuer, ''))) AS Objekat, LTRIM(RTRIM(ISNULL(m.acReceiver, ''))) AS Kupac, ISNULL(MAX(s.acName2), '') AS KupacNaziv,`n" +
            "       CASE WHEN ISNULL(m.acFiskPrintNo, '') <> '' THEN 'DA' ELSE 'NE' END AS Fiskalizovan, COUNT(*) AS Stavki,`n" +
            "       $(& $v 'anPVVATBase') BezPDV, $(& $v 'anPVForPay') SaPDV`n"
-    return $sqlRepObrCheck.Substring(0, $a) + $sel + $sqlRepObrCheck.Substring($b, $c - $b) +
+    return (Add-ORepNoSundaySql ($sqlRepObrCheck.Substring(0, $a) + $sel + $sqlRepObrCheck.Substring($b, $c - $b)) (Test-ORepNoSun $state.RepDlg)) +
            "GROUP BY m.acKey, m.acKeyView, m.acDocType, m.adDate, m.acIssuer, m.acReceiver, m.acFiskPrintNo`nORDER BY m.adDate, m.acKeyView`nOPTION (RECOMPILE);"
 }
 $RepDocCols = @(
@@ -4797,6 +4833,12 @@ function Save-ORepRule([switch]$KeepOpen) {      # -KeepOpen: prozor ostaje otvo
         }
         $fn = Get-ORepFirmNum $r
         if ($fn -gt 0) { $pj['zaglavljeFirme'] = $(if ($fn -eq 2) { 'SVAKA' } else { 'PRVA' }) }
+    }
+    if (Test-ORepNoSun $r) {                                                   # 4.15.0 (server 1.47.0)
+        $pj['bezNedjelje'] = $true
+        if ($null -ne $state.RepSrvVer -and $state.RepSrvVer -lt $RepNoSunNeed) {
+            Set-Msg $r.RuStatus "Izvještaj bez nedjelje pravi Posalji-Izvjestaje.ps1 $RepNoSunNeed - na serveru je $($state.RepSrvVer). Do zamjene skripte ponedjeljkom stiže nedjelja." 'muted' -NoToast
+        }
     }
     $ml = Get-ORepMailParams $r                                                # 4.14.0: bez priloga, stil tabele u mejlu (server 1.46.0)
     foreach ($k in @($ml.Keys)) { $pj[$k] = $ml[$k] }
