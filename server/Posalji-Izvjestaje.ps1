@@ -123,6 +123,8 @@
     1.41.0 (Cer IT 4.4.0): Fiskalizovan DA (acParametri.fiskalizovano; bez kljuca = DA) za Obracun izdatih racuna, Prodaju po artiklu
     (i bez prodaje), Prodaju po korisniku i Prati artikal (dogadjaj Prodaja): broje se samo racuni sa fiskalnim brojem
     (tHE_Move.acFiskPrintNo). Prati artikal: racun fiskalizovan poslije zadnjeg izvjestaja dolazi u sljedecem.
+    1.48.0 (Cer IT 4.16.0): acParametri.mejlAnalitika = { stavke, prvih } - izabrane stavke analitike u tekstu mejla (top artikli, kupci, brendovi...,
+           po primarnim klasifikacijama, objektima, danima), sa udjelom, RUC-om i marzom; nazivi klasifikacija iz tHE_SetItemCateg.
     1.47.1 (Cer IT 4.15.1): jace nijanse iza brojeva u tabelama mejla - u tamnoj temi Outlooka izgledale su providno.
     1.47.0 (Cer IT 4.15.0): acParametri.bezNedjelje = true (prodaja, obracun, vlastiti upit): period Juce poslat ponedjeljkom je subota, a u
            ostalim periodima se dokumenti sa datumom u nedjelju ne racunaju (prodaja i obracun). U mejlu pise prethodni radni dan / bez nedjelje.
@@ -164,7 +166,7 @@ $ErrorActionPreference = 'Stop'
 $Here    = Split-Path -Parent $MyInvocation.MyCommand.Path
 $PwdFile = Join-Path $Here 'smtp.lozinka'
 $LogFile = Join-Path $Here 'izvjestaji.log'
-$Version = '1.47.1'
+$Version = '1.48.0'
 $DocOrg = 'IT sektor Podgorica'                         # 1.33.0: potpis u futeru PDF-a (umjesto naziva i verzije skripte)
 
 function Write-FileLog([string]$text) {
@@ -2818,7 +2820,8 @@ function Invoke-ReportCore($conn, $set, $rule, [string[]]$to, [string]$folder) {
     # analitika (1.14.0): pokazatelji i grafikoni zaliha (list Analitika)
     $extra = $null; $sumHtml = ''; $anaHtml = ''
     $of = Get-OutFormat $rp                                              # 1.27.0: PDF, Excel ili oba
-    if (@($rp.Sumarno).Count -gt 0 -or $rp.Analitika -or $rp.Kartice) {
+    $maHtml = ''; $maOn = ((Get-MailAna $rp).Keys.Count -gt 0)
+    if (@($rp.Sumarno).Count -gt 0 -or $rp.Analitika -or $rp.Kartice -or $maOn) {
         $items = New-Object System.Collections.ArrayList
         foreach ($r in $dt.Rows) {
             $z = [decimal]$r['ZalihaStat']; $kl = Get-Str $r['KlasStat']
@@ -2828,6 +2831,7 @@ function Invoke-ReportCore($conn, $set, $rule, [string[]]$to, [string]$folder) {
         }
         $extra = @{ Summary = $null; Analytics = $null }
         if (@($rp.Sumarno).Count -gt 0) { $extra.Summary = Get-ItemSummaryBlocks $items $rp.Sumarno; $sumHtml = Get-SummaryHtml $extra.Summary ($of.Format -ne 'PDF') }
+        if ($maOn) { Initialize-KlasNames $conn $rp; $maHtml = Get-MailAnaItemsHtml $rp $items }      # 1.48.0
         if ($rp.Analitika -or $rp.Kartice) { $extra.Analytics = New-StockAnalytics $naziv $items "na dan $((Get-Date).ToString('dd.MM.yyyy. HH:mm')), objekti: $($objekti -join ', ')" }
     }
     $out = Write-ReportOut $file 'Zalihe' $heads $rows $layout $extra $pics $rp @{ Title = "$(Get-RuleTypeLabel $rp 'ZALIHE' 'Artikli i zalihe') - $naziv"
@@ -2849,6 +2853,7 @@ function Invoke-ReportCore($conn, $set, $rule, [string[]]$to, [string]$folder) {
 <tr><td style="padding:3px 14px 3px 0;color:#666">Ukupna zaliha</td><td style="padding:3px 0">$($sum.ToString('N3', $en))</td></tr>
 </table>
 $anaHtml
+$maHtml
 $sumHtml
 $($out.Body)
 <p style="color:#666;font-size:12px">Zaliha je zbir objekata: $(Format-Html ($objekti -join ', ')).$(if ([bool]$rule['anSamoSaZalihom']) { ' Samo artikli sa zalihom.' })$(if ([bool]$rule['anSamoAktivni']) { ' Samo aktivni artikli.' })$(if ($web) { ' Samo artikli na webshopu.' })$(if ($bez) { ' Samo artikli bez zalihe (0 ili manje).' })$(if ($rp.Zakljucani) { ' Samo zaključani artikli.' })$(if ($rp.Uslov -gt 0) { " Zaliha $(@('', '≥', '≤', '=')[$rp.Uslov]) $($rp.Vrijednost.ToString('N4', $en))." })$(if ($sl.Dim -eq 'objekat') { ' U Excelu: artikal se ponavlja za svaki objekat u kome ima zalihu (kolone Objekat i Zaliha u objektu).' })$(Format-Html $picNote)</p>
@@ -3870,6 +3875,128 @@ function Get-AnaCss($l) {
     return $sb.ToString()
 }
 # Kartice u mejlu (1.31.0): samo kad su ukljucene u pravilu (acParametri.kartice; bez kljuca = Analitika); napomena gdje je Analitika u prilogu
+# =====================================================================
+#  1.48.0: STAVKE ANALITIKE U TEKSTU MEJLA PO IZBORU (Cer IT 4.16.0)
+# =====================================================================
+# acParametri.mejlAnalitika = { stavke: [...], prvih: 10 }. Svaka stavka je tabela sa trakom, ne zavisi od Analitike u prilogu.
+# Uz izabrane stavke kartice pokazatelja ostaju po svom izboru, a dva ugradjena grafikona se ne ponavljaju. Bez kljuca: kao do sada.
+$MailAnaItems = [ordered]@{
+    'artikal'    = @{ D = 'artikal';  T = 'Top {0} artikala'; Top = $true }
+    'artikalRUC' = @{ D = 'artikal';  T = 'Top {0} artikala po zaradi (RUC)'; Top = $true; Ruc = $true }
+    'kupac'      = @{ D = 'kupac';    T = 'Top {0} kupaca'; Top = $true }
+    'kupacRUC'   = @{ D = 'kupac';    T = 'Top {0} kupaca po zaradi (RUC)'; Top = $true; Ruc = $true }
+    'grupa'      = @{ D = 'grupa';    T = 'Po primarnim klasifikacijama' }
+    'klas'       = @{ D = 'klas';     T = 'Top {0} sekundarnih klasifikacija'; Top = $true }
+    'brend'      = @{ D = 'brend';    T = 'Top {0} brendova'; Top = $true }
+    'proizv'     = @{ D = 'proizv';   T = 'Top {0} proizvođača'; Top = $true }
+    'dob'        = @{ D = 'dob';      T = 'Top {0} dobavljača'; Top = $true }
+    'korisnik'   = @{ D = 'korisnik'; T = 'Top {0} korisnika (nosilac troška)'; Top = $true }
+    'objekat'    = @{ D = 'objekat';  T = 'Po objektima' }
+    'vrsta'      = @{ D = 'vrsta';    T = 'Po vrsti dokumenta' }
+    'dani'       = @{ D = 'dani';     T = 'Po danima' }
+    'mjesec'     = @{ D = 'mjesec';   T = 'Po mjesecima' }
+}
+$MailAnaStock = @('artikal', 'grupa', 'klas', 'brend', 'proizv', 'dob')           # zalihe i artikli bez prodaje: vrijednost zalihe
+function Get-MailAna($prm) {
+    $m = $(if ($null -ne $prm -and $null -ne $prm.Raw) { $prm.Raw.mejlAnalitika } else { $null })
+    $sel = @(if ($null -ne $m) { $m.stavke | ForEach-Object { [string]$_ } })
+    $k = @($MailAnaItems.Keys | Where-Object { $sel -contains $_ })
+    $n = 0; if ($null -ne $m) { [void][int]::TryParse([string]$m.prvih, [ref]$n) }
+    return @{ Keys = $k; N = $(if ($n -gt 0) { [Math]::Max(3, [Math]::Min(50, $n)) } else { 10 }) }
+}
+function Get-MailAnaNeed($prm) { return @((Get-MailAna $prm).Keys | ForEach-Object { $MailAnaItems[$_].D } | Select-Object -Unique) }
+# nazivi klasifikacija (P01 -> naziv) iz Pantheonovog sifarnika; bez njih ostaje samo sifra
+$script:KlasNames = $null
+function Initialize-KlasNames($conn, $prm) {
+    if ($null -ne $script:KlasNames -or @((Get-MailAna $prm).Keys | Where-Object { @('grupa', 'klas') -contains $_ }).Count -eq 0) { return }
+    $h = @{}
+    try { $t = Get-Table $conn 'SELECT LTRIM(RTRIM(acClassif)) AS k, LTRIM(RTRIM(acName)) AS n FROM dbo.tHE_SetItemCateg;'; foreach ($r in $t.Rows) { $h[(Get-Str $r['k']).ToUpperInvariant()] = Get-Str $r['n'] } }
+    catch { Write-FileLog "Nazivi klasifikacija se ne mogu ucitati ($($_.Exception.Message)) - u mejlu samo sifre." }
+    $script:KlasNames = $h
+}
+# $rows: @{ L; V; B (bez PDV); N (nabavna) }; $tot: @{ V; B; N }; $lbl = naziv iznosa; $zar = kolone RUC i Marza
+function New-MailAnaBlock($it, $rows, $tot, [int]$n, [string]$lbl, [bool]$zar) {
+    $en = [Globalization.CultureInfo]::GetCultureInfo('en-US')
+    $ruc = [bool]$it.Ruc
+    $all = $(if ($ruc) { [decimal]$tot.B - [decimal]$tot.N } else { [decimal]$tot.V })
+    foreach ($r in $rows) { $r.X = $(if ($ruc) { [decimal]$r.B - [decimal]$r.N } else { [decimal]$r.V }) }
+    $cnt = @($rows).Count; $max = $(if ($it.Top) { $n } else { 62 })
+    $list = @($(if ($it.Top) { $rows | Where-Object { $_.X -gt 0 } | Sort-Object { $_.X } -Descending } else { $rows }) | Select-Object -First $max)
+    if ($list.Count -eq 0) { return '' }
+    $big = [decimal]0; foreach ($r in $list) { if ($r.X -gt $big) { $big = $r.X } }
+    $col = $(if ($null -ne $TblLook) { [string]$TblLook.Base } else { [string]$script:MailAccent })
+    if ($ruc) { $col = '#15803D' }
+    $f = "font-family:'Segoe UI',Arial,sans-serif"; $td = "padding:5px 10px 5px 0;border-bottom:1px solid #E5E7EB;$f"; $num = "$td;text-align:right;white-space:nowrap"
+    $sb = New-Object System.Text.StringBuilder
+    $ttl = [string]::Format([string]$it.T, $list.Count)
+    [void]$sb.Append('<p style="margin:22px 0 4px 0;' + $f + ';font-size:14px;font-weight:bold">' + (Format-Html $ttl) + ' <span style="font-weight:normal;font-size:12px;color:#666">(' + (Format-Html $(if ($ruc) { 'RUC = bez PDV - nabavna' } else { $lbl })) + ')</span></p>')
+    [void]$sb.Append('<table cellspacing="0" cellpadding="0" border="0" style="border-collapse:collapse;font-size:12px"><tr>')
+    $heads = @(@($(if ($it.Top) { '#' } else { '' }), 'left'), @('Naziv', 'left'), @($(if ($ruc) { 'RUC' } else { 'Iznos' }), 'right'), @('Udio', 'right'))
+    if ($zar) { if (-not $ruc) { $heads += , @('RUC', 'right') }; $heads += , @("Mar$([char]0x17E)a", 'right') }
+    $heads += , @('', 'left')
+    foreach ($h in $heads) { [void]$sb.Append('<td style="padding:4px 10px 4px 0;border-bottom:2px solid ' + $col + ';' + $f + ';font-size:11px;color:#666;white-space:nowrap;text-align:' + $h[1] + '">' + $(if ($h[0]) { Format-Html $h[0] } else { '&nbsp;' }) + '</td>') }
+    [void]$sb.Append('</tr>')
+    $pct = { param($a, $b) if ([decimal]$b -ne 0) { ([double]([decimal]$a / [decimal]$b)).ToString('0.0 %', $en) } else { '-' } }
+    $line = { param($no, $name, $r, $x, $sum)
+        $bw = $(if ($sum) { ';font-weight:bold' } else { '' })
+        [void]$sb.Append('<tr><td style="' + $td + ';color:#888">' + $(if ($no) { $no } else { '&nbsp;' }) + '</td><td style="' + $td + $bw + '">' + (Format-Html ([string]$name)) + '</td><td style="' + $num + ';font-weight:bold">' + ([decimal]$x).ToString('N2', $en) +
+            '</td><td style="' + $num + ';color:#666">' + (& $pct $x $all) + '</td>')
+        if ($zar) {
+            $rv = [decimal]$r.B - [decimal]$r.N
+            if (-not $ruc) { [void]$sb.Append('<td style="' + $num + $bw + ';color:#15803D">' + $rv.ToString('N2', $en) + '</td>') }
+            [void]$sb.Append('<td style="' + $num + ';color:#666">' + (& $pct $rv $r.B) + '</td>')
+        }
+        $w = $(if (-not $sum -and $big -gt 0) { [int][Math]::Round(110 * [Math]::Max(0.0, [double]([decimal]$x / $big))) } else { 0 })
+        [void]$sb.Append('<td width="110" style="' + $td + ';width:110px">' + $(if ($w -ge 1) { '<table cellspacing="0" cellpadding="0" border="0" style="border-collapse:collapse"><tr><td width="' + $w + '" height="9" bgcolor="' + $col + '" style="width:' + $w + 'px;height:9px;background:' + $col + ';font-size:1px;line-height:9px">&nbsp;</td></tr></table>' } else { '&nbsp;' }) + '</td></tr>') }
+    $i = 0
+    foreach ($r in $list) { $i++; & $line $(if ($it.Top) { $i } else { '' }) $r.L $r $r.X $false }
+    if (-not $it.Top) {
+        if ($cnt -gt $list.Count) { [void]$sb.Append('<tr><td colspan="' + $heads.Count + '" style="' + $td + ';color:#888">' + "... još $($cnt - $list.Count) redova" + '</td></tr>') }
+        & $line '' 'UKUPNO' $tot $all $true
+    }
+    [void]$sb.Append('</table>')
+    return $sb.ToString()
+}
+function Get-KlasLabel([string]$d, [string]$k) {
+    if (@('grupa', 'klas') -notcontains $d -or $null -eq $script:KlasNames) { return $k }
+    $n = [string]$script:KlasNames[$k.ToUpperInvariant()]
+    if ($n -and $n -ne $k) { return "$k - $n" }
+    return $k
+}
+# prodaja i obracun: isti zbirovi (#b) kao sumarna tabela i analitika; $col = SaPDV / BezPDV
+function Get-MailAnaHtml($prm, $sets, $tot, [string]$col) {
+    $m = Get-MailAna $prm; if ($m.Keys.Count -eq 0) { return '' }
+    $lbl = $(if ($col -eq 'BezPDV') { 'bez PDV' } else { 'sa PDV' }); $o = ''
+    $tt = @{ V = [decimal]$tot[$col]; B = [decimal]$tot['BezPDV']; N = [decimal]$tot['Nabavna'] }
+    foreach ($k in $m.Keys) {
+        $it = $MailAnaItems[$k]; $st = $sets[$it.D]
+        if ($null -eq $st -or ($it.Ruc -and -not $prm.Zarada)) { continue }
+        $rows = @(foreach ($r in $st.Rows) {
+            $g = $r['Grupa']; $l = $(if ($g -is [datetime]) { $g.ToString('dd.MM.yyyy') } else { Get-KlasLabel $it.D (Get-Str $g) })
+            @{ L = $l; V = [decimal]$r[$col]; B = [decimal]$r['BezPDV']; N = [decimal]$r['Nabavna'] } })
+        $o += (New-MailAnaBlock $it $rows $tt $m.N $lbl ([bool]$prm.Zarada)) + "`n"
+    }
+    return $o
+}
+# zalihe i artikli bez prodaje: vrijednost zalihe
+function Get-MailAnaItemsHtml($prm, $items) {
+    $m = Get-MailAna $prm; $o = ''; if ($m.Keys.Count -eq 0) { return '' }
+    $sum = [decimal]0; foreach ($x in $items) { $sum += [decimal]$x.Vrijednost }
+    foreach ($k in $m.Keys) {
+        if ($MailAnaStock -notcontains $k) { continue }
+        $it = $MailAnaItems[$k]; $agg = [ordered]@{}
+        foreach ($x in $items) {
+            $l = $(switch ($k) { 'artikal' { "$($x.Ident) - $($x.Naziv)" } 'grupa' { Get-KlasLevel ([string]$x.Klas) 1 } 'klas' { [string]$x.Klas } 'brend' { [string]$x.Brend } 'proizv' { [string]$x.Proizv } default { [string]$x.Dob } })
+            if (-not $l) { $l = '(bez podatka)' }
+            if (-not $agg.Contains($l)) { $agg[$l] = [decimal]0 }
+            $agg[$l] += [decimal]$x.Vrijednost
+        }
+        $keys = $(if ($it.Top) { @($agg.Keys) } else { @($agg.Keys | Sort-Object) })
+        $rows = @(foreach ($q in $keys) { @{ L = (Get-KlasLabel $it.D $q); V = $agg[$q]; B = [decimal]0; N = [decimal]0 } })
+        $o += (New-MailAnaBlock $it $rows @{ V = $sum; B = [decimal]0; N = [decimal]0 } $m.N 'vrijednost zalihe' $false) + "`n"
+    }
+    return $o
+}
 function Get-AnaMailHtml($ana, $prm, $out) {
     if ($null -eq $ana -or $null -eq $prm -or -not $prm.Kartice) { return '' }
     $where = ''
@@ -3879,7 +4006,8 @@ function Get-AnaMailHtml($ana, $prm, $out) {
         if ($out.Xlsx) { $w += 'Excel - list Analitika' }
         $where = $w -join ', '
     }
-    return Get-AnaHtml $ana $where (Get-AnaLook $prm)
+    $lk = Get-AnaLook $prm; if ((Get-MailAna $prm).Keys.Count -gt 0) { $lk.NoCharts = $true }      # 1.48.0: izabrane stavke umjesto dva grafikona
+    return Get-AnaHtml $ana $where $lk
 }
 $script:BrandLogo = $null
 # Logo za kartice (Cer IT - Potpis i napomena: Logo na karticama): red acCid = cerit-logo@cerovo u _Izvjestaji_PotpisSlike.
@@ -4115,7 +4243,7 @@ function Get-AnaHtml($ana, [string]$where = '', $look = $null) {
     }
     $shown = 0
     foreach ($ch in @($ana.Charts)) {
-        if ($shown -ge 2 -or $ch.Type -eq 'line' -or @($ch.Vals).Count -eq 0) { continue }
+        if ($l.NoCharts -or $shown -ge 2 -or $ch.Type -eq 'line' -or @($ch.Vals).Count -eq 0) { continue }
         if ($ch.Profit -and -not $l.Zarada) { continue }
         $shown++
         $cats = @($ch.Cats); $vals = @($ch.Vals | ForEach-Object { [decimal]$_ })
@@ -4574,6 +4702,7 @@ function Invoke-SalesReport($conn, $set, $rule, [string[]]$to, [string]$folder) 
     $need = New-Object System.Collections.ArrayList
     Add-Need $need $sumDims
     if ($prm.Analitika -or $prm.Kartice) { Add-Need $need @('grupa', 'objekat', 'vrsta', 'dani') }
+    Add-Need $need (Get-MailAnaNeed $prm); Initialize-KlasNames $conn $prm       # 1.48.0
     # kolone (1.27.0): osobine artikla samo kad su izabrane (dodatni spojevi)
     $keys = Get-SalesCols $tip $prm
     # izgled (1.19.0): grupe / kartice po kriterijumu - red ima i grupu; zbir grupe je iz zbira po tom kriterijumu; Prvih N po grupi
@@ -4755,6 +4884,7 @@ function Invoke-SalesReport($conn, $set, $rule, [string[]]$to, [string]$folder) 
 $(Get-ProfitMailHtml $extra.Profit (Get-AnaLook $prm))
 $(if ($topHtml -and -not $prm.Kartice) { "<p style=""margin-top:14px;color:#666;font-size:12px"">Najviše (sa PDV):</p><table style=""border-collapse:collapse;font-size:13px"">$topHtml</table>" })
 $(Get-AnaMailHtml $extra.Analytics $prm $out)
+$(Get-MailAnaHtml $prm $sets $tot 'SaPDV')
 $(Get-SummaryHtml $extra.Summary $out.Xlsx)
 $($out.Body)
 <p style="color:#666;font-size:12px">$note$(Format-Html $picNote)</p>
@@ -4891,6 +5021,7 @@ function Invoke-UnsoldReport($conn, $set, $rule, [string[]]$to, [string]$folder,
     }
     $extra = @{ Summary = $null; Analytics = $null }
     if (@($prm.Sumarno).Count -gt 0) { $extra.Summary = Get-ItemSummaryBlocks $items $prm.Sumarno }
+    Initialize-KlasNames $conn $prm                                              # 1.48.0
     if ($prm.Analitika -or $prm.Kartice) { $extra.Analytics = New-UnsoldAnalytics $naziv $perText $items }
     # prvih N: po vrijednosti zalihe (sumarna tabela i analitika su za sve); kod grupa / kartica (1.19.0) u svakoj grupi
     $sl = Get-SalesLayout $prm 'PROD_ARTIKAL' $true
@@ -4976,6 +5107,7 @@ function Invoke-UnsoldReport($conn, $set, $rule, [string[]]$to, [string]$folder,
 <tr><td style="padding:3px 14px 3px 0;color:#666">Vrijednost zalihe (MP)</td><td style="padding:3px 0">$((($items | ForEach-Object { $_.Vrijednost } | Measure-Object -Sum).Sum -as [decimal]).ToString('N2', $en))</td></tr>
 </table>
 $(Get-AnaMailHtml $extra.Analytics $prm $out)
+$(Get-MailAnaItemsHtml $prm $items)
 $(Get-SummaryHtml $extra.Summary $out.Xlsx)
 $($out.Body)
 <p style="color:#666;font-size:12px">$note$(Format-Html $out.Note)</p>
@@ -5432,6 +5564,7 @@ $(Get-ObrGradHtml $gt $gr (Get-MailTbl $prm))
 <p style="font-size:13px;color:#444">Ukupno $($gr.Lbl.ToLower().Replace('pdv', 'PDV')): <b>$($all.ToString('N2', $en))</b> &nbsp;·&nbsp; dokumenata: $(([int]$tot['Dokumenata']).ToString('N0', $en)) &nbsp;·&nbsp; stavki: $(([int]$tot['Stavki']).ToString('N0', $en))</p>
 $(Get-ProfitMailHtml $extra.Profit (Get-AnaLook $prm))
 $(Get-AnaMailHtml $extra.Analytics $prm $out)
+$(Get-MailAnaHtml $prm $sets $tot $(if ($gr.Bez) { 'BezPDV' } else { 'SaPDV' }))
 $(Get-SummaryHtml $extra.Summary $out.Xlsx)
 $docHtml
 <p style="color:#666;font-size:12px">Gradovi: $(Format-Html $gl).<br/>Vrste dokumenata: $(Format-Html ($vrste -join ', ')).$(Format-Html (Get-NabNote $tot $prm.Zarada))$(Format-Html $out.Note)</p>
@@ -5461,6 +5594,7 @@ function Invoke-ObracunReport($conn, $set, $rule, [string[]]$to, [string]$folder
     $need = New-Object System.Collections.ArrayList
     Add-Need $need @($prm.Sumarno)
     if ($prm.Analitika -or $prm.Kartice) { Add-Need $need @('kupac', 'artikal', 'grupa', 'dani', 'vrsta', 'objekat') }
+    Add-Need $need (Get-MailAnaNeed $prm); Initialize-KlasNames $conn $prm       # 1.48.0
     # kolone (1.29.0): osobine artikla samo kad su izabrane (dodatni spojevi)
     $gr = Get-ObrGrad $p                                                    # 1.42.0: po gradovima (nema stavki ni kolona stavki)
     $keys = $(if ($null -ne $gr) { , ([string[]]@('Broj')) } else { Get-ObrCols $p })
@@ -5635,6 +5769,7 @@ function Invoke-ObracunReport($conn, $set, $rule, [string[]]$to, [string]$folder
 $(Get-ProfitMailHtml $extra.Profit (Get-AnaLook $prm))
 $(if ($typeHtml) { "<p style=""margin-top:14px;color:#666;font-size:12px"">Po vrstama dokumenata (dokumenata, vrijednost bez PDV):</p><table style=""border-collapse:collapse;font-size:13px"">$typeHtml</table>" })
 $(Get-AnaMailHtml $extra.Analytics $prm $out)
+$(Get-MailAnaHtml $prm $sets $tot 'BezPDV')
 $(Get-SummaryHtml $extra.Summary $out.Xlsx)
 $($out.Body)
 <p style="color:#666;font-size:12px">Vrste dokumenata: $(Format-Html ($vrste -join ', ')).$(Format-Html (Get-NabNote $tot $prm.Zarada))$(Format-Html $picNote)</p>

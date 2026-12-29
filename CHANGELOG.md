@@ -2,6 +2,15 @@
 
 Svaka verzija je opisana i u zaglavlju aplikacije (`src/00-Zaglavlje.ps1`). Najnovija je prva.
 
+## 4.16.0
+
+- **Izvještaji: Analitika u tekstu mejla po izboru** (ispod *Kartice pokazatelja u tekstu mejla*). Svaka izabrana stavka je tabela u mejlu, i kad se šalje bez priloga.
+  - Prodaja i obračun: top artikli, kupci, sekundarne klasifikacije, brendovi, proizvođači, dobavljači i korisnici; **sve primarne klasifikacije** (P01, P02...) sa nazivom i redom UKUPNO; po objektima, vrsti dokumenta, danima i mjesecima. Uz *Zarada (RUC) i marža*: kolone RUC i marža, i top artikli i kupci po zaradi.
+  - Zalihe i artikli bez prodaje: top artikli, klasifikacije, brendovi, proizvođači i dobavljači po vrijednosti zalihe.
+  - *Broj redova za Top liste*: 5 do 50.
+- Kartice pokazatelja su i dalje poseban izbor. Kad su izabrane stavke, dva dosadašnja grafikona se ne ponavljaju; bez izbora mejl je isti kao do sada. Prilog se ne mijenja.
+- Potrebna skripta na serveru: `Posalji-Izvjestaje.ps1` **1.48.0**.
+
 ## 4.15.1
 
 - **Tabele u mejlu u tamnoj temi Outlooka**: iza brojeva je sada puna boja. Outlook u tamnoj temi obrne svjetlinu boja, pa su dosadašnje vrlo svijetle nijanse izgledale kao providne. Red UKUPNO je u jačoj boji grada, ostali redovi u svjetlijoj; važi za sve stilove koji imaju pozadinu i za svijetlu temu.

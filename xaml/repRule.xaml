@@ -195,7 +195,23 @@
               <!-- 3.64.0: kartice pokazatelja u tekstu mejla (nezavisno od Analitike u prilogu); premjesta se ispod Analitike.
                    3.66.0: zarada (RUC) i marza, izgled kartica i analitike (tema, stil, animacija, efekat, sjenka, uglovi) sa pregledom -->
               <StackPanel x:Name="RuKpiPanel" Margin="0,10,0,0">
-                <CheckBox x:Name="RuKpi" Content="Kartice pokazatelja u tekstu mejla (i dva grafikona)"/>
+                <CheckBox x:Name="RuKpi" Content="Kartice pokazatelja u tekstu mejla"/>
+                <!-- 4.16.0: stavke analitike u tekstu mejla (acParametri.mejlAnalitika; server 1.48.0) -->
+                <Border x:Name="RuMaBox" Margin="0,12,0,0" Padding="14,12,14,12" CornerRadius="10" BorderThickness="1"
+                        BorderBrush="{DynamicResource ControlStrokeBrush}" Background="{DynamicResource BgBrush}">
+                  <StackPanel>
+                    <DockPanel>
+                      <Button x:Name="RuMaNone" DockPanel.Dock="Right" Height="28" MinHeight="28" Padding="10,0" Content="Nijedna"/>
+                      <TextBlock Text="Analitika u tekstu mejla" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                    </DockPanel>
+                    <UniformGrid x:Name="RuMaItems" Columns="2" Margin="0,6,0,0"/>
+                    <StackPanel x:Name="RuMaTopRow" Orientation="Horizontal" Margin="0,8,0,0">
+                      <TextBlock Text="Broj redova za Top liste" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                      <ComboBox x:Name="RuMaTop" Width="80" Height="32"/>
+                    </StackPanel>
+                    <TextBlock x:Name="RuMaHint" Margin="0,8,0,0" FontSize="11" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"/>
+                  </StackPanel>
+                </Border>
                 <CheckBox x:Name="RuZarada" Margin="0,8,0,0">
                   <TextBlock TextWrapping="Wrap"><Run x:Name="RuZaradaRun" Text="Zarada (RUC) i marža" FontWeight="SemiBold"/><Run Text=" - kartica u boji zarade, istaknut iznos u mejlu, traka na prvoj strani PDF-a i redovi ispod tabele u Excelu"/></TextBlock>
                 </CheckBox>
