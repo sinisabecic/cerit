@@ -48,6 +48,7 @@ $mBtnSet    = $lnWin.FindName('BtnSet')
 $mBtnFirma  = $lnWin.FindName('BtnFirma')
 $mBtnPrb    = $lnWin.FindName('BtnPrb')
 $mBtnKnt    = $lnWin.FindName('BtnKnt')
+$mBtnNet    = $lnWin.FindName('BtnNet')
 # 3.69.0 (novi izgled): glavne radnje u zaglavlju i kartica Stanje (povezuje ih Navigacija - 38); 3.70.0: kartice Pocetne
 $lnNav = [ordered]@{}
 foreach ($n in @('HdrSessL', 'HdrRepL', 'StateCardL')) { $lnNav[$n] = $lnWin.FindName($n) }
@@ -72,6 +73,7 @@ Show-Visible $mBtnSet  $false               # 3.69.0: Podesavanja su u bocnoj na
 Show-Visible $mBtnFirma $Perm.Sifarnici
 Show-Visible $mBtnPrb $AnyPerm            # lokalni podaci (bez baze)
 Show-Visible $mBtnKnt $AnyPerm
+Show-Visible $mBtnNet $Perm.Sesije
 # glavne radnje u zaglavlju Pocetne prema licenci (kartice i bocni meni: Navigacija - 38)
 foreach ($x in @(@('HdrSessL', $Perm.Sesije), @('HdrRepL', $Perm.Operacije))) { Show-Visible $lnNav[$x[0]] ([bool]$x[1]) }
 # velicina prozora u granicama ekrana (dizajn 1004 + bocni meni 236 = 1240 x 820; na malom ekranu manje, sadrzaj se pomjera)
@@ -88,7 +90,8 @@ $mHint.Text = (@(
     $(if ($Perm.Sifarnici) { 'Šifarnici' }),
     $(if ($Perm.Sifarnici) { 'Kompanija' }),
     $(if ($AnyPerm) { 'Problemi i rješenja' }),
-    $(if ($AnyPerm) { 'Kontakti' })
+    $(if ($AnyPerm) { 'Kontakti' }),
+    $(if ($Perm.Sesije) { 'Računari na mreži' })
 ) | Where-Object { $_ }) -join '    ·    '
 if (-not $AnyPerm) {
     Show-Visible $mAuth $false

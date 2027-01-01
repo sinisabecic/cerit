@@ -519,7 +519,7 @@ function Initialize-PLook {
     $pWin.FindName('ChkAnimP').Add_Click({
         if ($state.PLookLoading) { return }
         $state.AnimOn = ($this.IsChecked -eq $true); Save-PFx; Update-PLook
-        foreach ($w in @($mainWin, $lnWin, $sWin, $wWin, $oWin, $kWin, $pWin, $fWin, $prWin, $ktWin)) { if ($null -ne $w) { try { Set-WindowTheme $w } catch { } } }    # padajuci spiskovi
+        foreach ($w in @($mainWin, $lnWin, $sWin, $wWin, $oWin, $kWin, $pWin, $fWin, $prWin, $ktWin, $ntWin)) { if ($null -ne $w) { try { Set-WindowTheme $w } catch { } } }    # padajuci spiskovi
     })
     # 4.0.0: stil kontrola - Cer IT / Windows 11 Fluent (vazi odmah, za sve prozore)
     foreach ($rn in @('RdCtlCerP', 'RdCtlFluentP')) {
@@ -538,7 +538,7 @@ function Initialize-PLook {
             if ($state.PLookLoading) { return }
             $state.BadgeMode = $(if ($this.Name -eq 'RdBadgeDotP') { 'TACKA' } else { 'BEDZ' })
             Save-PFx
-            foreach ($w in @($mainWin, $lnWin, $sWin, $wWin, $oWin, $kWin, $pWin, $fWin, $prWin, $ktWin)) { if ($null -ne $w) { try { Set-WindowTheme $w } catch { } } }
+            foreach ($w in @($mainWin, $lnWin, $sWin, $wWin, $oWin, $kWin, $pWin, $fWin, $prWin, $ktWin, $ntWin)) { if ($null -ne $w) { try { Set-WindowTheme $w } catch { } } }
         })
     }
     Update-PFxDemo

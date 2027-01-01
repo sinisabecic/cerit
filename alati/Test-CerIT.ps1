@@ -40,7 +40,8 @@ if (-not $badNames.Count) { Write-Ok 'bez rezervisanih imena i nedozvoljenih zna
 
 $numBad = @($mods | Where-Object { $_.Name -notmatch '^\d{2}-[\w-]+\.ps1$' })
 $numBad | ForEach-Object { Write-Err "naziv modula mora biti NN-Naziv.ps1: $($_.Name)" }
-$numDup = @($mods | Group-Object { $_.Name.Substring(0, 2) } | Where-Object { $_.Count -gt 1 })
+# dva modula sa istim brojem su obicno ostatak preimenovanja; 36 je namjerno dva (4.18.0: svi brojevi 00-43 su zauzeti, redoslijed je po nazivu)
+$numDup = @($mods | Group-Object { $_.Name.Substring(0, 2) } | Where-Object { $_.Count -gt 1 -and ((@($_.Group | ForEach-Object { $_.Name } | Sort-Object)) -join '|') -ne '36-Kontakti.ps1|36-Mreza.ps1' })
 $numDup | ForEach-Object { Write-Err "isti broj modula: $(($_.Group | ForEach-Object { $_.Name }) -join ', ')" }
 if ($mods.Count -and $mods[-1].Name -notmatch '-Start\.ps1$') { Write-Err "posljednji modul mora biti ...-Start.ps1 (on pokrece aplikaciju; moduli poslije njega se ne bi ucitali): $($mods[-1].Name)" }
 

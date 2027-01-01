@@ -19,6 +19,7 @@ $CerMods = @(
     @{ Key = 'Kompanija';   Title = 'Kompanija';           Glyph = 0xE731; Win = $fWin;  Tile = $mBtnFirma; On = [bool]$Perm.Sifarnici },
     @{ Key = 'Problemi';    Title = 'Problemi i rješenja'; Glyph = 0xE82F; Win = $prWin; Tile = $mBtnPrb;   On = [bool]$AnyPerm },
     @{ Key = 'Kontakti';    Title = 'Kontakti';            Glyph = 0xE77B; Win = $ktWin; Tile = $mBtnKnt;   On = [bool]$AnyPerm },
+    @{ Key = 'Mreza';       Title = 'Računari na mreži';   Glyph = 0xE968; Win = $ntWin; Tile = $mBtnNet;   On = [bool]$Perm.Sesije },      # 4.18.0
     @{ Key = 'Podesavanja'; Title = 'Podešavanja';         Glyph = 0xE713; Win = $pWin;  Tile = $mBtnSet;   On = [bool]$AnyPerm },
     @{ Key = 'SSMS';        Title = 'Pokreni SSMS';        Glyph = 0xE943; Win = $null;  Tile = $mBtnGo;    On = [bool]$Perm.SSMS }
 )
@@ -219,7 +220,7 @@ function Show-CerMain($target) {
 function Open-CerModule([string]$key) {
     $m = Get-CerMod $key
     if ($null -eq $m -or -not $m.On) { return $false }
-    if ($m.Key -ne 'Problemi' -and $m.Key -ne 'Kontakti' -and $m.Key -ne 'Podesavanja' -and -not (Get-Pass)) {
+    if ($m.Key -ne 'Problemi' -and $m.Key -ne 'Kontakti' -and $m.Key -ne 'Mreza' -and $m.Key -ne 'Podesavanja' -and -not (Get-Pass)) {
         Show-Toast 'Prijava je istekla - odjavi se i prijavi ponovo.' 'err'
         return $false
     }
@@ -2168,6 +2169,7 @@ function Initialize-CerSideItems {
     }
     Add-CerSideItem @{ Kind = 'hdr'; T = 'Tim i alati' }
     Add-CerSideItem @{ Act = 'mod'; Id = 'Kontakti'; Mod = 'Kontakti'; T = 'Kontakti'; G = 0xE77B; K = 'kontakti telefoni email kolege'; D = 'Kolege: brojevi, e-mail, odjeljenja i paketi.'; C = '#1E88E5' }
+    Add-CerSideItem @{ Act = 'mod'; Id = 'Mreza'; Mod = 'Mreza'; T = 'Računari na mreži'; G = 0xE968; K = 'racunari na mrezi mreza ip adresa ping upaljeni lokacije uredjaji stampaci'; D = 'Koji su računari upaljeni, po lokacijama.'; C = '#00897B' }
     Add-CerSideItem @{ Act = 'mod'; Id = 'Problemi'; Mod = 'Problemi'; T = 'Problemi i rješenja'; G = 0xE82F; K = 'problemi rjesenja baza znanja'; D = 'Baza znanja za česte tehničke probleme.'; C = '#B8860B' }
     Add-CerSideItem @{ Act = 'mod'; Id = 'SSMS'; Mod = 'SSMS'; T = 'Pokreni SSMS'; G = 0xE943; K = 'ssms sql server management studio'; Ext = $true; D = 'SQL Server Management Studio (posebna aplikacija).'; C = '#378ADD' }
     Add-CerSideItem @{ Act = 'mod'; Id = 'Podesavanja'; Mod = 'Podesavanja'; T = 'Podešavanja'; G = 0xE713; K = 'podesavanja tema server baza izgled'; Bottom = $true; Tip = 'Tema, server i baza, objekti za zalihe, slike artikla, polja po želji' }
@@ -2344,7 +2346,7 @@ function Hide-CerInnerNav($lb) {
     } catch { return 0 }
 }
 # traka stranice modula: dugme Pocetna i znak Cer IT (bocni meni ih ima) se sklanjaju
-$CerHomeBtns = @(@($sWin, 'BtnHomeS'), @($wWin, 'BtnHomeW'), @($oWin, 'BtnHomeO'), @($kWin, 'BtnHomeK'), @($pWin, 'BtnHomeP'), @($fWin, 'BtnHomeF'), @($prWin, 'BtnHomePr'), @($ktWin, 'BtnHomeKt'))
+$CerHomeBtns = @(@($sWin, 'BtnHomeS'), @($wWin, 'BtnHomeW'), @($oWin, 'BtnHomeO'), @($kWin, 'BtnHomeK'), @($pWin, 'BtnHomeP'), @($fWin, 'BtnHomeF'), @($prWin, 'BtnHomePr'), @($ktWin, 'BtnHomeKt'), @($ntWin, 'BtnHomeNt'))
 function Hide-CerTitleHome($win) {
     foreach ($x in $CerHomeBtns) {
         if (-not [object]::ReferenceEquals($x[0], $win)) { continue }
@@ -2574,7 +2576,7 @@ $fNav.Add_SelectionChanged({ Update-CerSideSel $fWin })
 
 # ---------- ukljucivanje u prozore ----------
 # Launcher i moduli: polje na sredini trake prozora (3.37.0: i Launcher, kao moduli)
-foreach ($x in @(@($lnWin, $lnBtnTheme), @($sWin, $sBtnTheme), @($wWin, $wBtnTheme), @($oWin, $oBtnTheme), @($kWin, $kBtnTheme), @($pWin, $pBtnTheme), @($fWin, $fBtnTheme), @($prWin, $prBtnTheme), @($ktWin, $ktBtnTheme))) {
+foreach ($x in @(@($lnWin, $lnBtnTheme), @($sWin, $sBtnTheme), @($wWin, $wBtnTheme), @($oWin, $oBtnTheme), @($kWin, $kBtnTheme), @($pWin, $pBtnTheme), @($fWin, $fBtnTheme), @($prWin, $prBtnTheme), @($ktWin, $ktBtnTheme), @($ntWin, $ntBtnTheme))) {
     try { Add-CerSearchBox $x[0] $x[1] } catch { Write-AuditLog "NAVIGACIJA pretraga ($($x[0].Title)): $($_.Exception.Message)" }
 }
 # Ctrl+K preko CerKeys (01-Osnova, petlja poruka - prije WPF-a): radi gdje god je fokus u prozoru; kad aktivni prozor nema

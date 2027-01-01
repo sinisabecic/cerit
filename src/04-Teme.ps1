@@ -723,7 +723,7 @@ function Set-AppLook([string]$base, [string]$accent, [string]$font, [int]$zoom) 
     if ($accent -and $ThemeAccents.Contains($accent)) { $state.Accent = $accent }
     if ($font) { $state.FontName = $font }
     if ($zoom -ge 80 -and $zoom -le 150) { $state.Zoom = $zoom }
-    foreach ($w in @($mainWin, $lnWin, $sWin, $wWin, $oWin, $kWin, $pWin, $fWin, $prWin, $ktWin)) { if ($null -ne $w) { Set-WindowTheme $w } }
+    foreach ($w in @($mainWin, $lnWin, $sWin, $wWin, $oWin, $kWin, $pWin, $fWin, $prWin, $ktWin, $ntWin)) { if ($null -ne $w) { Set-WindowTheme $w } }
     Update-ThemeButtons
     $kv = [ordered]@{ 'Izgled/Tema' = $state.Theme; 'Izgled/Akcent' = $state.Accent; 'Izgled/Font' = $state.FontName; 'Izgled/Velicina' = [string]$state.Zoom }
     $chg = [ordered]@{}
@@ -737,7 +737,7 @@ function Set-AppBar($color = $null, $shade = $null, $grad = $null, $rail = $null
     if ($null -ne $color) { $c = ([string]$color).Trim().ToUpperInvariant(); if ($c -ne 'AKCENT' -and $c -notmatch '^#[0-9A-F]{6}$') { $c = '' }; $state.BarColor = $c }
     if ($null -ne $shade) { $state.BarShade = [Math]::Max(10, [Math]::Min(100, [int]$shade)) }
     if ($null -ne $grad) { $state.BarGrad = [bool]$grad }
-    foreach ($w in @($mainWin, $lnWin, $sWin, $wWin, $oWin, $kWin, $pWin, $fWin, $prWin, $ktWin)) { if ($null -ne $w) { Set-WindowTheme $w } }
+    foreach ($w in @($mainWin, $lnWin, $sWin, $wWin, $oWin, $kWin, $pWin, $fWin, $prWin, $ktWin, $ntWin)) { if ($null -ne $w) { Set-WindowTheme $w } }
     $kv = [ordered]@{ 'Izgled/VrhBoja' = [string]$state.BarColor; 'Izgled/VrhNijansa' = $(if ([int]$state.BarShade -eq 100) { '' } else { [string]$state.BarShade })
                       'Izgled/VrhPrelaz' = $(if ($state.BarGrad) { '1' } else { '' }); 'Izgled/VrhMeni' = $(if ($state.BarRail) { '' } else { '0' }) }
     $chg = [ordered]@{}
@@ -757,7 +757,7 @@ function Set-AppGlass([string]$mode) {
     if (@('', 'Mica', 'Akril') -notcontains $mode) { $mode = '' }
     $state.Glass = $mode
     $state.GlassFailed = $false
-    foreach ($w in @($mainWin, $lnWin, $sWin, $wWin, $oWin, $kWin, $pWin, $fWin, $prWin, $ktWin)) { if ($null -ne $w) { Set-WindowTheme $w } }
+    foreach ($w in @($mainWin, $lnWin, $sWin, $wWin, $oWin, $kWin, $pWin, $fWin, $prWin, $ktWin, $ntWin)) { if ($null -ne $w) { Set-WindowTheme $w } }
     if ([string]$state.IniSaved['Izgled/Staklo'] -cne $mode -and (Update-IniFile $IniFile ([ordered]@{ 'Izgled/Staklo' = $mode }))) { $state.IniSaved['Izgled/Staklo'] = $mode }
 }
 # Ikonica aplikacije: putanja .ico ili '' (logotip / znak) - ikone svih prozora + config.ini [Izgled] Ikona
@@ -767,7 +767,7 @@ function Set-AppIconFile([string]$path) {
     $state.IconPath = $path
     $state.IconImage = $img
     $ic = Get-AppIcon; if ($ic) { $script:appIcon = $ic }
-    foreach ($w in @($mainWin, $lnWin, $sWin, $wWin, $oWin, $kWin, $pWin, $fWin, $prWin, $ktWin)) { if ($null -ne $w -and $ic) { try { $w.Icon = $ic } catch { } } }
+    foreach ($w in @($mainWin, $lnWin, $sWin, $wWin, $oWin, $kWin, $pWin, $fWin, $prWin, $ktWin, $ntWin)) { if ($null -ne $w -and $ic) { try { $w.Icon = $ic } catch { } } }
     if ([string]$state.IniSaved['Izgled/Ikona'] -cne $path -and (Update-IniFile $IniFile ([ordered]@{ 'Izgled/Ikona' = $path }))) { $state.IniSaved['Izgled/Ikona'] = $path }
     return $true
 }
@@ -778,7 +778,7 @@ function Set-AppLogo([string]$path) {
     $state.LogoPath = $path
     $state.LogoImage = $img
     $ic = Get-AppIcon; if ($ic) { $script:appIcon = $ic }
-    foreach ($w in @($mainWin, $lnWin, $sWin, $wWin, $oWin, $kWin, $pWin, $fWin, $prWin, $ktWin)) {
+    foreach ($w in @($mainWin, $lnWin, $sWin, $wWin, $oWin, $kWin, $pWin, $fWin, $prWin, $ktWin, $ntWin)) {
         if ($null -eq $w) { continue }
         Set-WindowTheme $w
         if ($ic) { try { $w.Icon = $ic } catch { } }

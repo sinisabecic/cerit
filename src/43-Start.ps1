@@ -1,6 +1,6 @@
 ﻿
 # ---------- Dugme Pocetna u traci svakog modula (3.70.0: skriveno - Pocetna je u bocnom meniju; ostaje za tastaturu / kod) ----------
-foreach ($hp in @(@($sWin, 'BtnHomeS'), @($wWin, 'BtnHomeW'), @($oWin, 'BtnHomeO'), @($kWin, 'BtnHomeK'), @($pWin, 'BtnHomeP'), @($fWin, 'BtnHomeF'), @($prWin, 'BtnHomePr'), @($ktWin, 'BtnHomeKt'))) {
+foreach ($hp in @(@($sWin, 'BtnHomeS'), @($wWin, 'BtnHomeW'), @($oWin, 'BtnHomeO'), @($kWin, 'BtnHomeK'), @($pWin, 'BtnHomeP'), @($fWin, 'BtnHomeF'), @($prWin, 'BtnHomePr'), @($ktWin, 'BtnHomeKt'), @($ntWin, 'BtnHomeNt'))) {
     $hb = $hp[0].FindName($hp[1])
     if ($null -ne $hb) { $hb.Add_Click({ Show-Home -Launcher }) }
 }
@@ -170,9 +170,10 @@ function Show-Launcher([string]$check) {
 function Invoke-Logout {
     $state.LoggedIn = $false
     $UpdTimer.Stop()            # prozori modula se zatvaraju bez povratka na Launcher
+    try { Stop-NetScan } catch { }                                          # 4.18.0: skeniranje mreze u toku
     try { Reset-CerSearchData } catch { }                                    # pretraga: podaci se citaju ponovo (3.36.0)
     try { if (-not $state.OneWin) { $cur = Get-CerCurMain $lnWin; if ($null -ne $cur) { Copy-CerBounds $cur $lnWin } } } catch { }     # 3.70.0: Pocetna na mjestu stranice
-    foreach ($w in @($sWin, $wWin, $oWin, $kWin, $pWin, $fWin, $prWin, $ktWin)) { try { if ($w.IsVisible) { $w.Close() } } catch { } }
+    foreach ($w in @($sWin, $wWin, $oWin, $kWin, $pWin, $fWin, $prWin, $ktWin, $ntWin)) { try { if ($w.IsVisible) { $w.Close() } } catch { } }
     $state.CerPageWin = $null; try { Set-CerShellTitle $null } catch { }       # 3.71.0: jedan prozor
     if ($mChkRem.IsChecked -ne $true) { $mPwdBox.Clear(); $mPwdText.Clear() }
     Write-AuditLog 'ODJAVA   iz Launchera'
@@ -187,7 +188,7 @@ function Invoke-Logout {
 function Exit-App {
     if ($state.AppClosing) { return }
     $state.AppClosing = $true
-    foreach ($w in @($sWin, $wWin, $oWin, $kWin, $pWin, $fWin, $prWin, $ktWin, $lnWin, $mainWin)) { try { if ($w.IsVisible) { $w.Close() } } catch { } }
+    foreach ($w in @($sWin, $wWin, $oWin, $kWin, $pWin, $fWin, $prWin, $ktWin, $ntWin, $lnWin, $mainWin)) { try { if ($w.IsVisible) { $w.Close() } } catch { } }
     if ([string]$state.IniSaved['Podaci/BrisiPreglede'] -eq '1') { try { [void](Clear-CerTemp) } catch { } }      # Podesavanja - Privremeni fajlovi (3.36.0)
     try { if ($OPool) { $OPool.Close(); $OPool.Dispose() } } catch { }
     [void]$mainWin.Dispatcher.BeginInvokeShutdown([System.Windows.Threading.DispatcherPriority]::Background)

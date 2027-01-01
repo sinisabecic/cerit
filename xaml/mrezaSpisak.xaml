@@ -1,0 +1,30 @@
+﻿<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Cer IT - Mreže po lokacijama" Tag="MacNoTitle" Width="640" SizeToContent="Height"
+        WindowStartupLocation="CenterOwner" ResizeMode="NoResize" ShowInTaskbar="False"
+        Background="{DynamicResource BgBrush}" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="13"
+        TextElement.Foreground="{DynamicResource TextBrush}" UseLayoutRounding="True" SnapsToDevicePixels="True">
+  <Window.Resources>__RES__</Window.Resources>
+  <!-- Cer IT 4.18.0: lokacije i njihove mreze, po jedna u redu. Cuva se u config.ini [Mreze]; logika: Show-NetEdit (36-Mreza.ps1). -->
+  <Grid>
+    <Grid.RowDefinitions>
+      <RowDefinition Height="*"/>
+      <RowDefinition Height="Auto"/>
+    </Grid.RowDefinitions>
+    <StackPanel Margin="28,20,28,20">
+      <TextBlock Text="Mreže po lokacijama" FontSize="20" FontWeight="Bold"/>
+      <TextBlock Margin="0,8,0,0" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"
+                 Text="Jedna lokacija u redu: naziv, pa mreža. Npr. Magacin = 192.168.1.0/24 ili Prodavnica = 10.1.x.x. Može se zalijepiti i iz Excela (dvije kolone)."/>
+      <TextBox x:Name="NlText" Style="{StaticResource MultiLineBox}" Margin="0,16,0,0" Height="300" TextWrapping="NoWrap" VerticalContentAlignment="Top"
+               VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" FontFamily="Cascadia Mono, Consolas"/>
+      <TextBlock x:Name="NlInfo" Margin="0,12,0,0" FontSize="12" TextWrapping="Wrap"/>
+    </StackPanel>
+    <Border Grid.Row="1" Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource CardStrokeBrush}"
+            BorderThickness="0,1,0,0" Padding="28,16">
+      <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+        <Button Content="Otkaži" Width="120" Margin="0,0,10,0" IsCancel="True"/>
+        <Button x:Name="NlSave" Width="170" Style="{StaticResource AccentButton}" Content="Sačuvaj"/>
+      </StackPanel>
+    </Border>
+  </Grid>
+</Window>

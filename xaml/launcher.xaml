@@ -285,6 +285,15 @@
                 <TextBlock Style="{StaticResource Hint}" FontSize="12.5" Margin="0,5,0,0" TextWrapping="Wrap" Text="Kolege i korisnici: brojevi, e-mail, odjeljenja i paketi."/>
               </StackPanel>
             </Button>
+            <Button x:Name="BtnNet" Style="{StaticResource TileButton}" Padding="18,18,18,16" Margin="7" MinHeight="148">
+              <StackPanel>
+                <Border Width="40" Height="40" CornerRadius="11" Background="#1F00897B" HorizontalAlignment="Left">
+                  <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE968;" FontSize="19" Foreground="#00897B" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Border>
+                <TextBlock Text="Računari na mreži" FontSize="14.5" FontWeight="SemiBold" Margin="0,14,0,0"/>
+                <TextBlock Style="{StaticResource Hint}" FontSize="12.5" Margin="0,5,0,0" TextWrapping="Wrap" Text="Koji su računari upaljeni, po lokacijama."/>
+              </StackPanel>
+            </Button>
             <Button x:Name="BtnPrb" Style="{StaticResource TileButton}" Padding="18,18,18,16" Margin="7" MinHeight="148">
               <StackPanel>
                 <Border Width="40" Height="40" CornerRadius="11" Background="#1FD4A017" HorizontalAlignment="Left">

@@ -2,6 +2,17 @@
 
 Svaka verzija je opisana i u zaglavlju aplikacije (`src/00-Zaglavlje.ps1`). Najnovija je prva.
 
+## 4.18.0
+
+- **Nova stranica: Računari na mreži** (Tim i alati) - koji su računari upaljeni, po lokacijama, sa nazivom računara i ko na njemu radi u Pantheonu.
+- Lokacije i mreže se unose dugmetom *Mreže...* (jedna u redu, može i lijepljenje iz Excela; `192.168.1.0/24` ili `10.1.x.x`, od /16 do /32). Čuvaju se samo u `config.ini` (`[Mreze]`).
+- Upaljen = odgovara na ping, ili upravo radi u bazi Pantheona, ili se vidi u ARP tabeli (samo mreža u kojoj je i ovaj računar).
+- Naziv: NetBIOS, sesija u bazi Pantheona, DNS, Active Directory (kolona *Naziv iz*). Iz Active Directoryja i sistem i opis računara.
+- Prikaz *Računari* ili *Svi uređaji* (štampači, kamere, ruteri...), kartice lokacija sa brojem upaljenih, pretraga, osvježavanje na 5 / 15 / 30 minuta, izvoz u Excel i PDF.
+- Velika mreža (/16): cijeli opseg se provjeri jednom, poslije samo segmenti u kojima je nešto nađeno; *Cijeli opseg* ponavlja sve.
+- Skeniranje radi u pozadini i kad se pređe na drugu stranicu; *Prekini* ili Esc ga zaustavlja. Samo čita: ništa se ne upisuje ni na računare ni u bazu.
+- Vide je administrator i moderator. Skripta na serveru se ne mijenja (1.49.0).
+
 ## 4.17.1
 
 - **Uvoz slika (Artikli, Slike): ident je uvijek naziv fajla.** Jedna slika prevučena na red tabele je do sada išla artiklu iz tog reda (od 3.66.0), pa je npr. `837218.jpg` mogla otići artiklu 837219. Sada red ispod miša nije bitan. Ako artikla sa tim identom nema, slika se ne uvozi.

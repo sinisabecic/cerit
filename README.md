@@ -10,8 +10,8 @@ CerIT\
 ├─ CerIT.ps1                 pokretanje iz izvornog koda (razvoj)
 ├─ Pokreni.bat, Testiraj.bat, Build.bat
 ├─ src\                      moduli (učitavaju se redom, po broju u nazivu)
-├─ xaml\                     izgled prozora (57 fajlova, styles.xaml = zajednički stilovi)
-├─ sql\                      SQL upiti (110 fajlova; mogu se otvoriti i pokrenuti u SSMS-u)
+├─ xaml\                     izgled prozora (60 fajlova, styles.xaml = zajednički stilovi)
+├─ sql\                      SQL upiti (111 fajlova; mogu se otvoriti i pokrenuti u SSMS-u)
 ├─ resursi\                  šablon za config.ini, ikonica, fontovi Inter (macOS izgled) i Figtree (PDF iz Cer IT-a, 4.6.0) - SIL OFL, CerPdf.cs i CerGif.cs (C#),
 │                            ikonice-sektora.txt (biblioteka ikonica sektora; Lucide, ISC - Lucide-LICENSE.txt),
 │                            CerKod.dll.gz (uređivač koda; AvalonEdit, MIT - AvalonEdit-LICENSE.txt, izvor alati\editor),
@@ -31,7 +31,7 @@ CerIT\
 
 | Modul | Redova | Sadržaj |
 |---|---:|---|
-| `00-Zaglavlje.ps1` | 600 | Opis aplikacije i istorija verzija (samo komentar). |
+| `00-Zaglavlje.ps1` | 622 | Opis aplikacije i istorija verzija (samo komentar). |
 | `01-Osnova.ps1` | 656 | Podrazumijevane vrijednosti, Win32 (runas /netonly, naslovna traka), jedna instanca. |
 | `02-Konfiguracija.ps1` | 833 | config.ini (čitanje, šablon, upis), licenca i dozvole, nalog, lozinka (DPAPI), način prijave Windows / SQL (3.47.0), logotipi; Set-IniSection - zamjena cijele sekcije (3.53.0). |
 | `03-Stilovi.ps1` | 21 | Fluent stilovi svih prozora (xaml/styles.xaml). |
@@ -40,7 +40,7 @@ CerIT\
 | `06-Excel-i-email.ps1` | 5180 | Izvoz u Excel (.xlsx bez Excela, izbor izgleda i pregled tabele, slike artikala u ćelijama), standardni prozor Pošalji na e-mail (primaoci, CC, BCC iz Kontakata, izgled priloga sa pregledom), meniji (Popup), dugme Izvoz (Excel / PDF), oblik ispisa PDF-a, izbor kolona, SQL (netonly); desni klik kroz cijelu aplikaciju (tabele i polja za tekst); filter u zaglavlju kolone u svim tabelama (3.44.0); izvoz u više fajlova po koloni (3.45.0), pravilo za nazive fajlova, Slika artikla i više priloga u mejlu (3.46.0); Pošalji na e-mail - prilog PDF / Excel / oba, PDF istim C# motorom kao server (3.63.0). |
 | `07-Dijalozi.ps1` | 194 | Prozor za potvrdu i obavještenje (4.2.0: kartica na zatamnjenom prozoru, ikonica vrste radnje); obavještenje sa rezultatom (3.48.0); unos jednog teksta (4.7.0). |
 | `08-Prijava.ps1` | 5 | Prozor za prijavu. |
-| `09-Launcher.ps1` | 1360 | Početna stranica: glavne radnje, kartice u grupama bočnog menija i Stanje prema licenci (3.70.0); vremenska prognoza (Open-Meteo, 3.71.0); Da li ste znali? - zanimljivosti (4.1.0; 4.2.0: red sa prognozom, vidjene, dopuna sa interneta); prijava Windows / SQL Server autentifikacija (3.47.0). |
+| `09-Launcher.ps1` | 1363 | Početna stranica: glavne radnje, kartice u grupama bočnog menija i Stanje prema licenci (3.70.0); vremenska prognoza (Open-Meteo, 3.71.0); Da li ste znali? - zanimljivosti (4.1.0; 4.2.0: red sa prognozom, vidjene, dopuna sa interneta); prijava Windows / SQL Server autentifikacija (3.47.0). |
 | `10-Sesije.ps1` | 651 | Sesije i odjava (KILL). |
 | `11-Automatska-odjava.ps1` | 509 | Serverska automatska odjava (panel i kolona). |
 | `12-Negativne-zalihe.ps1` | 452 | Negativne zalihe po skladištima. |
@@ -48,7 +48,7 @@ CerIT\
 | `14-Operacije.ps1` | 117 | Prozor Operacije i prozor za izbor (kupac, nosilac troška). |
 | `15-Operacije-SQL.ps1` | 68 | SQL upiti modula Operacije (sql/*.sql). |
 | `16-Operacije-kolone.ps1` | 226 | Kolone tabela u Operacijama. |
-| `17-Operacije-pomocne.ps1` | 565 | Pomoćne funkcije Operacija: konekcija, tabele sa kvačicama, izbor, spisak ID-eva (samo ispravni ID-evi iz teksta). |
+| `17-Operacije-pomocne.ps1` | 566 | Pomoćne funkcije Operacija: konekcija, tabele sa kvačicama, izbor, spisak ID-eva (samo ispravni ID-evi iz teksta). |
 | `18-Webshop-i-Artikli.ps1` | 714 | Artikli (pretraga, izmjene, kolone; kolone atributa - Kolone - Atributi, 3.64.0; izmjena bilo kog atributa, 3.65.0); Webshop (ID-evi) je od 3.34.4 skriven iz menija. |
 | `19-Slike.ps1` | 1985 | Slike artikala (stranica Slike); kolona Slika artikla u Artiklima (sličice u pozadini, keš u privremenom folderu, klik = slika preko cijelog ekrana) i slike za izvoz (Excel / PDF / mejl); Uvoz slika prevlačenjem (3.44.0); Izvoz slika u folder - original ili obrađene: dimenzije, popunjavanje, JPG / PNG / WEBP / BMP, kvalitet, izoštravanje, pregled prije / poslije (3.52.0; WEBP preko `cwebp.exe`); moji šabloni izvoza u Brzom izboru, bijela pozadina samo dopunjuje proporciju (3.53.0); prevlačenje slika na tabelu Artikli / Slike (3.66.0). |
 | `20-Dokumenti.ps1` | 555 | Dokumenti (tHE_Move): pretraga, identi, vrste, kolone, nosilac troška, kupac. |
@@ -68,13 +68,14 @@ CerIT\
 | `34-Podaci.ps1` | 784 | Problemi i Kontakti u bazi: konekcija, upis, uvoz (XML), Excel, PDF, meniji (Popup), šabloni, e-mail. |
 | `35-Problemi.ps1` | 434 | Problemi i rješenja (dbo._CerIT_Problemi): pretraga, dijalog, uvoz sa ključem, meniji. |
 | `36-Kontakti.ps1` | 550 | Kontakti (dbo._CerIT_Kontakti): pretraga, filteri, dijalog, uvoz sa ključem po broju, meniji. |
+| `36-Mreza.ps1` | 718 | Računari na mreži (4.18.0): koji su računari upaljeni, po lokacijama; mreže iz config.ini `[Mreze]`; ping u pozadini, nazivi iz NetBIOS-a, sesija Pantheona, DNS-a i Active Directoryja. |
 | `37-Azuriranje.ps1` | 482 | Ažuriranje aplikacije iz baze (dbo._CerIT_Verzije): provjera, zamjena fajla, objava verzije. |
-| `38-Navigacija.ps1` | 2631 | Pretraga cijele aplikacije (polje u traci, Ctrl+K): vrste pretrage (čipovi, Tab), nedavne pretrage, pretraga u bazi dok se kuca (artikli, dokumenti i narudžbenice po broju; 3.56.0), prekidač SQL, gašenje na klik van polja; spisak ID-eva - formatiranje pri lijepljenju, polje u više redova, artikli redom kao u spisku (3.59.0); ident uz Dokumenti / Narudžbenice - svi dokumenti sa artiklom, naziv - prvo Pretraži artikle po nazivu (3.60.0); jedan prozor (stranice na istom mjestu, X = izlaz) i zajednički bočni meni sa Pretraži meni, kartice Početne (3.70.0); stranica modula kao child prozor Početne (3.71.0). |
+| `38-Navigacija.ps1` | 2633 | Pretraga cijele aplikacije (polje u traci, Ctrl+K): vrste pretrage (čipovi, Tab), nedavne pretrage, pretraga u bazi dok se kuca (artikli, dokumenti i narudžbenice po broju; 3.56.0), prekidač SQL, gašenje na klik van polja; spisak ID-eva - formatiranje pri lijepljenju, polje u više redova, artikli redom kao u spisku (3.59.0); ident uz Dokumenti / Narudžbenice - svi dokumenti sa artiklom, naziv - prvo Pretraži artikle po nazivu (3.60.0); jedan prozor (stranice na istom mjestu, X = izlaz) i zajednički bočni meni sa Pretraži meni, kartice Početne (3.70.0); stranica modula kao child prozor Početne (3.71.0). |
 | `39-Kontekst-meni.ps1` | 241 | Desni klik: radnje modula za tabele (otvori, dokumenti / narudžbenice / akcije sa artiklom - bilo kad, dokumenti kupca, SQL prijave: promijeni naziv, odjavi, izmjene nad označenim, Artikli: Deaktiviraj / Ukloni sa Webshopa; Kupci: novi / promijeni šifru / obriši; Kontakt osobe: obriši); zajednički meni je u 06. |
 | `40-Logovi.ps1` | 1406 | Operacije - Logovi (3.55.0): ko je šta radio u Pantheonu - upit sastavljen prema tabelama i indeksima baze (LogMeta.sql: SysLog, Dnevnik događaja, ispisi, novi zapisi, `_Undo` istorija, obrisani ključevi; svaki izvor u TRY / CATCH), uzastopne izmjene = jedna radnja, rečenice, filteri (period, korisnik, dokument, ident), vrste radnji sa brojem, pretraga. |
 | `41-Logovi-detalji.ps1` | 772 | Logovi - detalji radnje: staro → novo po poljima (iz `_Undo`: red istorije = stanje prije, sljedeći red ili zapis = poslije), istorija zapisa, nazivi polja Pantheona; bez lozinki / PIN-ova / slika. |
 | `42-Rucni-SQL.ps1` | 440 | Ručni SQL upit (3.56.0): provjera samo čitanje (SELECT / WITH, bez izmjena, procedura, transakcija, GO; #privremene i @tabele dozvoljene), izvršavanje u pozadini (READ UNCOMMITTED, Poništi, 50.000 redova po rezultatu), prozor sa editorom, rezultatima po karticama, porukama, izvozom i kopiranjem. |
-| `43-Start.ps1` | 231 | Prijava (Windows / SQL) / odjava / izlaz, provjera nove verzije, start aplikacije. |
+| `43-Start.ps1` | 233 | Prijava (Windows / SQL) / odjava / izlaz, provjera nove verzije, start aplikacije. |
 
 Moduli su doslovni isječci jedne skripte, podijeljeni na granicama naredbi. Učitavaju se u **isti opseg**
 (dot-source), pa se ponašaju potpuno isto kao jedan fajl: funkcije i promjenljive iz ranijih modula vide se u kasnijim.
@@ -705,6 +706,15 @@ zaliha / cijena / akcija / osobine artikla poređenjem sa snimkom u `dbo._Izvjes
 uspješnog slanja (raspored ili Pošalji odmah primaocima pravila) - Pregled, `-DryRun` i slanje na drugu adresu ne pomjeraju
 praćenje. PDF pravi sama skripta (`Write-CerPdf`: Helvetica sa naslovom, zaglavljem kolona na svakoj strani, grupama u bojama i
 JPEG slikama), bez štampača i Office-a. Bez tabela praćenja ili sa starijom skriptom na serveru Cer IT čuva pravilo isključeno.
+
+## Računari na mreži (4.18.0)
+
+`36-Mreza.ps1`, `xaml/mreza.xaml`, `xaml/mrezaSpisak.xaml`, `sql/MrezaSesije.sql`. Mreže su samo u `config.ini`: `Mreza1 = Lokacija | opseg | segmenti`
+(`ConvertFrom-NetText` provjerava unos, `Save-NetCfg` upisuje cijelu sekciju `[Mreze]`).
+`$NetScanWorker` radi u posebnom runspace-u i šalje rezultate kroz `ConcurrentQueue` (`Receive-NetResults`, tajmer 200 ms): ping u grupama od 400 adresa,
+drugi pokušaj za one koji nisu odgovorili, NetBIOS Node Status (UDP 137), obrnuti DNS, Active Directory i sesije baze u svojim runspace-ovima.
+Redoslijed naziva je u `Update-NetRow`; *Računar* je TTL 65-128 (Windows), nalog u Active Directoryju ili sesija u Pantheonu.
+Opseg veći od 1.024 adrese pamti segmente /24 (treće polje). U izvornom kodu i dokumentaciji ne smije biti stvarnih adresa (repozitorijum je javan).
 
 ## Ažuriranje (nove verzije za ostale korisnike)
 

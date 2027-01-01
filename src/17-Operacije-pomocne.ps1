@@ -87,6 +87,7 @@ function Get-OActiveWindow {
     if ($null -ne $fWin -and $fWin.IsVisible -and (Test-CerWinActive $fWin)) { return $fWin }            # Kompanija
     if ($null -ne $prWin -and $prWin.IsVisible -and (Test-CerWinActive $prWin)) { return $prWin }        # Problemi i rjesenja
     if ($null -ne $ktWin -and $ktWin.IsVisible -and (Test-CerWinActive $ktWin)) { return $ktWin }        # Kontakti
+    if ($null -ne $ntWin -and $ntWin.IsVisible -and (Test-CerWinActive $ntWin)) { return $ntWin }        # Racunari na mrezi (4.18.0)
     if ($null -ne $kWin -and $kWin.IsVisible -and -not $oWin.IsVisible) { return $kWin }      # Sifarnici
     return $oWin
 }
