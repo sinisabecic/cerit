@@ -463,6 +463,8 @@ function Import-NetVia {
         $p = & $g "Lozinka${n}Sifrovana"
         $v["Server$n"] = & $g "Server$n"; $v["User$n"] = & $g "Nalog$n"; $v["Pass$n"] = $(if ($p) { [string](Unprotect-Password $p) } else { '' })
     }
+    $p = & $g 'LozinkaRadnjeSifrovana'                                        # 4.20.1: nalog koji je administrator na racunarima
+    $v.UserR = & $g 'NalogRadnje'; $v.PassR = $(if ($p) { [string](Unprotect-Password $p) } else { '' })
     return $v
 }
 function Save-NetVia($v) {
@@ -471,6 +473,8 @@ function Save-NetVia($v) {
         $enc = ''; if ($v["Pass$n"]) { try { $enc = Protect-Password $v["Pass$n"] } catch { return $false } }
         $u["MrezaServer/Server$n"] = $v["Server$n"]; $u["MrezaServer/Nalog$n"] = $v["User$n"]; $u["MrezaServer/Lozinka${n}Sifrovana"] = $enc
     }
+    $enc = ''; if ($v.PassR) { try { $enc = Protect-Password $v.PassR } catch { return $false } }
+    $u['MrezaServer/NalogRadnje'] = $v.UserR; $u['MrezaServer/LozinkaRadnjeSifrovana'] = $enc
     return (Update-IniFile $IniFile $u)
 }
 # serveri redom kojim se pokusavaju; rezervni bez naloga koristi nalog prvog
@@ -807,17 +811,18 @@ function Show-NetEdit {
     Add-Chrome $w
     $w.Owner = (Get-CerOwner $ntWin)
     $d = @{ Win = $w; Ok = $false }
-    foreach ($n in @('NlText', 'NlInfo', 'NlSave', 'NlVia', 'NlViaBox', 'NlSrv', 'NlUser', 'NlPwd', 'NlPwdL', 'NlTest', 'NlViaMsg', 'NlCmd', 'NlSrv2', 'NlUser2', 'NlPwd2', 'NlPwdL2')) { $d[$n] = $w.FindName($n) }
+    foreach ($n in @('NlText', 'NlInfo', 'NlSave', 'NlVia', 'NlViaBox', 'NlSrv', 'NlUser', 'NlPwd', 'NlPwdL', 'NlTest', 'NlViaMsg', 'NlCmd', 'NlSrv2', 'NlUser2', 'NlPwd2', 'NlPwdL2', 'NlUserR', 'NlPwdR', 'NlPwdLR')) { $d[$n] = $w.FindName($n) }
     $state.NetDlg = $d
     $wid = 0; foreach ($n in $s.Nets) { $wid = [Math]::Max($wid, $n.Name.Length) }
     $d.NlText.Text = (@($s.Nets | ForEach-Object { "$($_.Name.PadRight($wid)) = $($_.Cidr)" }) -join "`r`n")
     $v = $s.Via
     $d.NlVia.IsChecked = [bool]$v.On; $d.NlSrv.Text = $v.Server; $d.NlUser.Text = $v.User; $d.NlSrv2.Text = $v.Server2; $d.NlUser2.Text = $v.User2
     if ($v.Pass2) { $d.NlPwdL2.Text = 'Lozinka (sačuvana)' }
+    $d.NlUserR.Text = $v.UserR; if ($v.PassR) { $d.NlPwdLR.Text = 'Lozinka (sačuvana)' }
     if ($v.Pass) { $d.NlPwdL.Text = 'Lozinka (sačuvana)' }
     $d.NlVia.Add_Click({ Update-NetEdit })
-    foreach ($tb in @($d.NlSrv, $d.NlUser, $d.NlSrv2, $d.NlUser2)) { $tb.Add_TextChanged({ Update-NetEdit }) }
-    $d.NlPwd.Add_PasswordChanged({ Update-NetEdit }); $d.NlPwd2.Add_PasswordChanged({ Update-NetEdit })
+    foreach ($tb in @($d.NlSrv, $d.NlUser, $d.NlSrv2, $d.NlUser2, $d.NlUserR)) { $tb.Add_TextChanged({ Update-NetEdit }) }
+    $d.NlPwd.Add_PasswordChanged({ Update-NetEdit }); $d.NlPwd2.Add_PasswordChanged({ Update-NetEdit }); $d.NlPwdR.Add_PasswordChanged({ Update-NetEdit })
     $d.NlTest.Add_Click({ Start-NetViaTest })
     $d.Timer = New-Object System.Windows.Threading.DispatcherTimer; $d.Timer.Interval = [TimeSpan]::FromMilliseconds(150)
     $d.Timer.Add_Tick({ Update-NetViaTest })
@@ -842,11 +847,15 @@ function Get-NetViaInput {
         $n["Server$k"] = $d["NlSrv$k"].Text.Trim(); $n["User$k"] = $d["NlUser$k"].Text.Trim(); $n["Pass$k"] = [string]$d["NlPwd$k"].Password
         if (-not $n["Pass$k"] -and $n["Server$k"] -eq $v["Server$k"] -and $n["User$k"] -eq $v["User$k"]) { $n["Pass$k"] = [string]$v["Pass$k"] }
     }
+    $n.UserR = $d.NlUserR.Text.Trim(); $n.PassR = [string]$d.NlPwdR.Password
+    if (-not $n.PassR -and $n.UserR -eq $v.UserR) { $n.PassR = [string]$v.PassR }
+    if (-not $n.UserR) { $n.PassR = '' }
     if ($n.Server -notmatch '^[\w.-]+$') { $n.Msg = 'Upiši naziv ili IP adresu servera.' }
     elseif (-not $n.User) { $n.Msg = 'Upiši nalog na serveru (DOMEN\korisnik).' }
     elseif (-not $n.Pass) { $n.Msg = 'Upiši lozinku.' }
     elseif ($n.Server2 -and $n.Server2 -notmatch '^[\w.-]+$') { $n.Msg = 'Rezervni server: upiši naziv ili IP adresu.' }
     elseif ($n.Server2 -and $n.User2 -and -not $n.Pass2) { $n.Msg = 'Rezervni server: upiši lozinku za taj nalog.' }
+    elseif ($n.UserR -and -not $n.PassR) { $n.Msg = 'Nalog za radnje: upiši lozinku.' }
     if (-not $n.Server2) { $n.User2 = ''; $n.Pass2 = '' } elseif (-not $n.User2) { $n.Pass2 = '' }
     return $n
 }

@@ -2,6 +2,11 @@
 
 Svaka verzija je opisana i u zaglavlju aplikacije (`src/00-Zaglavlje.ps1`). Najnovija je prva.
 
+## 4.20.1
+
+- **Računari na mreži: poseban nalog za radnje** (*Mreže... - Nalog za radnje*): nalog koji je administrator na računarima, a ne mora imati pravo na serveru. Za vezu sa serverom i skeniranje ostaje nalog servera. Lokalni nalog na računarima se upisuje kao `.\korisnik`.
+- Poruka o nedovoljnim pravima navodi koji nalog je korišten.
+
 ## 4.20.0
 
 - **Računari na mreži: radnje na desni klik** (jedan ili više označenih, samo administrator): *Ugasi*, *Restartuj* (odmah ili za 1 - 60 minuta, sa porukom korisniku), *Otkaži zakazano gašenje*, *Upali* (Wake-on-LAN), *Pošalji poruku*, *Podaci o računaru* (ko je prijavljen, od kad je upaljen, model, serijski broj, RAM, diskovi, MAC), *Udaljena radna površina*.

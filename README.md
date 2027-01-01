@@ -31,7 +31,7 @@ CerIT\
 
 | Modul | Redova | Sadržaj |
 |---|---:|---|
-| `00-Zaglavlje.ps1` | 624 | Opis aplikacije i istorija verzija (samo komentar). |
+| `00-Zaglavlje.ps1` | 625 | Opis aplikacije i istorija verzija (samo komentar). |
 | `01-Osnova.ps1` | 656 | Podrazumijevane vrijednosti, Win32 (runas /netonly, naslovna traka), jedna instanca. |
 | `02-Konfiguracija.ps1` | 833 | config.ini (čitanje, šablon, upis), licenca i dozvole, nalog, lozinka (DPAPI), način prijave Windows / SQL (3.47.0), logotipi; Set-IniSection - zamjena cijele sekcije (3.53.0). |
 | `03-Stilovi.ps1` | 21 | Fluent stilovi svih prozora (xaml/styles.xaml). |
@@ -68,8 +68,8 @@ CerIT\
 | `34-Podaci.ps1` | 784 | Problemi i Kontakti u bazi: konekcija, upis, uvoz (XML), Excel, PDF, meniji (Popup), šabloni, e-mail. |
 | `35-Problemi.ps1` | 434 | Problemi i rješenja (dbo._CerIT_Problemi): pretraga, dijalog, uvoz sa ključem, meniji. |
 | `36-Kontakti.ps1` | 550 | Kontakti (dbo._CerIT_Kontakti): pretraga, filteri, dijalog, uvoz sa ključem po broju, meniji. |
-| `36-Mreza.ps1` | 999 | Računari na mreži (4.18.0): koji su računari upaljeni, po lokacijama; mreže iz config.ini `[Mreze]`; ping u pozadini, nazivi iz NetBIOS-a, sesija Pantheona, DNS-a i Active Directoryja. |
-| `36-Racunari-radnje.ps1` | 437 | Radnje nad računarima na mreži (4.20.0): gašenje, restart, otkazivanje, Wake-on-LAN, poruka, podaci, udaljena radna površina; zaštita servera, provjera naziva prije gašenja. |
+| `36-Mreza.ps1` | 1008 | Računari na mreži (4.18.0): koji su računari upaljeni, po lokacijama; mreže iz config.ini `[Mreze]`; ping u pozadini, nazivi iz NetBIOS-a, sesija Pantheona, DNS-a i Active Directoryja. |
+| `36-Racunari-radnje.ps1` | 442 | Radnje nad računarima na mreži (4.20.0): gašenje, restart, otkazivanje, Wake-on-LAN, poruka, podaci, udaljena radna površina; zaštita servera, provjera naziva prije gašenja. |
 | `37-Azuriranje.ps1` | 482 | Ažuriranje aplikacije iz baze (dbo._CerIT_Verzije): provjera, zamjena fajla, objava verzije. |
 | `38-Navigacija.ps1` | 2633 | Pretraga cijele aplikacije (polje u traci, Ctrl+K): vrste pretrage (čipovi, Tab), nedavne pretrage, pretraga u bazi dok se kuca (artikli, dokumenti i narudžbenice po broju; 3.56.0), prekidač SQL, gašenje na klik van polja; spisak ID-eva - formatiranje pri lijepljenju, polje u više redova, artikli redom kao u spisku (3.59.0); ident uz Dokumenti / Narudžbenice - svi dokumenti sa artiklom, naziv - prvo Pretraži artikle po nazivu (3.60.0); jedan prozor (stranice na istom mjestu, X = izlaz) i zajednički bočni meni sa Pretraži meni, kartice Početne (3.70.0); stranica modula kao child prozor Početne (3.71.0). |
 | `39-Kontekst-meni.ps1` | 241 | Desni klik: radnje modula za tabele (otvori, dokumenti / narudžbenice / akcije sa artiklom - bilo kad, dokumenti kupca, SQL prijave: promijeni naziv, odjavi, izmjene nad označenim, Artikli: Deaktiviraj / Ukloni sa Webshopa; Kupci: novi / promijeni šifru / obriši; Kontakt osobe: obriši); zajednički meni je u 06. |

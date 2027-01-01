@@ -1,6 +1,6 @@
 ﻿# =====================================================================
 #  RACUNARI NA MREZI - RADNJE (4.20.0), desni klik: udaljena radna povrsina, podaci, poruka, restart, gasenje, otkazivanje, paljenje.
-#  * Samo administrator (licenca kao za SSMS). Koristi se nalog iz Mreze... (config.ini [MrezaServer]): mreze do kojih ovaj racunar
+#  * Samo administrator (licenca kao za SSMS). Na racunarima se koristi Nalog za radnje iz Mreze... (4.20.1; prazan = nalog servera): mreze do kojih ovaj racunar
 #    ne moze direktno idu preko servera (Invoke-Command), a ostale sa ovog racunara.
 #  * Prije gasenja se provjeri naziv racunara na toj adresi: ako je adresu u medjuvremenu dobio drugi racunar, ne radi se nista.
 #  * Zasticeno: ovaj racunar, server baze i serveri za skeniranje se ne mogu ugasiti odavde; ostali serveri samo jedan po jedan, uz upisan naziv.
@@ -29,6 +29,9 @@ $NetOpsWork = {
         $ErrorActionPreference = 'Stop'
         $r = @{ K = 'res'; Ip = [string]$t.Ip; Ok = $false; Text = ''; Name = ''; Mac = ''; Os = ''; Auth = $false }
         $want = [string]$t.Name
+        if ($cred.UserName.StartsWith('.\')) {                                # .\nalog = lokalni nalog na samom racunaru
+            $cred = New-Object System.Management.Automation.PSCredential(($(if ($want) { $want } else { [string]$t.Ip }) + $cred.UserName.Substring(1)), $cred.Password)
+        }
         $same = { param([string]$a, [string]$b) if (-not $b) { return $true }; $a.Substring(0, [Math]::Min(15, $a.Length)) -ieq $b.Substring(0, [Math]::Min(15, $b.Length)) }
         $port = {
             param([int]$p)
@@ -64,7 +67,7 @@ $NetOpsWork = {
                 } catch { $last = [string]$_.Exception.Message; if ($null -ne $s) { try { Remove-CimSession $s } catch { } }; $s = $null }
             }
             if ($null -eq $s) {
-                if ($code -eq 5 -or $last -match 'Access is denied|0x80070005|E_ACCESSDENIED') { $r.Text = 'Nalog nema administratorska prava na ovom računaru.' }
+                if ($code -eq 5 -or $last -match 'Access is denied|0x80070005|E_ACCESSDENIED') { $r.Text = "Nalog $($cred.UserName) nema administratorska prava na ovom računaru (ili lozinka nije tačna). Mijenja se u: Mreže... - Nalog za radnje." }
                 elseif ($last) { $r.Text = 'Veza nije uspjela: ' + ($last -replace '\s+', ' ').Trim() }
                 else { $r.Text = "Veza nije uspjela (greška $code)." }
                 return $r
@@ -181,11 +184,12 @@ $NetOpsClient = {
         catch { [void]$errs.Add(@{ Srv = ''; Error = [string]$_.Exception.Message; Code = 0 }) }
         return @{ Ok = ($errs.Count -eq 0); Errs = $errs.ToArray() }
     }
+    $acc = & $mk $user $pass                                                 # nalog za racunare; za vezu sa serverom je njegov nalog
     foreach ($s in $srvs) {
         $st = @{ L = $false }
         try {
             $cred = & $mk $s.User $s.Pass
-            Invoke-Command -ComputerName $s.Srv -Credential $cred -SessionOption (New-PSSessionOption -OpenTimeout 15000 -NoMachineProfile) -ScriptBlock ([scriptblock]::Create($work)) -ArgumentList $targets, $op, $o, $cred, $cs -ErrorAction Stop |
+            Invoke-Command -ComputerName $s.Srv -Credential $cred -SessionOption (New-PSSessionOption -OpenTimeout 15000 -NoMachineProfile) -ScriptBlock ([scriptblock]::Create($work)) -ArgumentList $targets, $op, $o, $acc, $cs -ErrorAction Stop |
                 ForEach-Object { $st.L = $true; if ($_.K -eq 'res') { $q.Enqueue($_) } }
             return @{ Ok = $true; Errs = @() }
         } catch {
@@ -323,7 +327,8 @@ function Update-NetOpButtons {
 function Start-NetOp {
     $d = $state.NetOp
     if ($null -eq $d -or $d.Busy -or -not $d.NoRun.IsEnabled) { return }
-    $srvs = @(Get-NetSrvs $state.Net.Via)
+    $srvs = @(Get-NetSrvs $state.Net.Via); $v = $state.Net.Via
+    $acc = $(if ($v.UserR -and $v.PassR) { @{ User = $v.UserR; Pass = $v.PassR } } else { $srvs[0] })
     $sec = 0; if ($d.Def.Danger) { $sec = [int]$NetOpDelays[[Math]::Max(0, $d.NoDelay.SelectedIndex)][0] }
     $what = $(if ($d.Op -eq 'restart') { 'Restart' } else { 'Gašenje' })
     $o = @{ Msg = (Get-NetCleanMsg $d.NoMsg.Text); Secs = $sec; Force = ($d.NoForce.IsChecked -eq $true); Done = $(if ($sec) { "$what u $((Get-Date).AddSeconds($sec).ToString('HH:mm'))." } else { "$what je pokrenut$(if ($d.Op -eq 'off') { 'o' })." }) }
@@ -343,7 +348,7 @@ function Start-NetOp {
     foreach ($g in @(@($dir, @()), @($via, $srvs))) {
         if ($g[0].Count -eq 0) { continue }
         $ps = [PowerShell]::Create()
-        [void]$ps.AddScript($NetOpsClient.ToString()).AddArgument([object[]]$g[1]).AddArgument($srvs[0].User).AddArgument($srvs[0].Pass).AddArgument($NetOpsWork.ToString()).AddArgument($g[0].ToArray()).AddArgument($d.Op).AddArgument($o).AddArgument($NetOpsCs).AddArgument($d.Q)
+        [void]$ps.AddScript($NetOpsClient.ToString()).AddArgument([object[]]$g[1]).AddArgument($acc.User).AddArgument($acc.Pass).AddArgument($NetOpsWork.ToString()).AddArgument($g[0].ToArray()).AddArgument($d.Op).AddArgument($o).AddArgument($NetOpsCs).AddArgument($d.Q)
         [void]$d.Runs.Add(@{ Ps = $ps; H = $ps.BeginInvoke(); Ips = @($g[0] | ForEach-Object { $_.Ip }) })
     }
     $d.Busy = $true; $d.OkN = 0; $d.Secs = $sec
