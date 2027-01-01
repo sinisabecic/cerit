@@ -40,8 +40,8 @@ if (-not $badNames.Count) { Write-Ok 'bez rezervisanih imena i nedozvoljenih zna
 
 $numBad = @($mods | Where-Object { $_.Name -notmatch '^\d{2}-[\w-]+\.ps1$' })
 $numBad | ForEach-Object { Write-Err "naziv modula mora biti NN-Naziv.ps1: $($_.Name)" }
-# dva modula sa istim brojem su obicno ostatak preimenovanja; 36 je namjerno dva (4.18.0: svi brojevi 00-43 su zauzeti, redoslijed je po nazivu)
-$numDup = @($mods | Group-Object { $_.Name.Substring(0, 2) } | Where-Object { $_.Count -gt 1 -and ((@($_.Group | ForEach-Object { $_.Name } | Sort-Object)) -join '|') -ne '36-Kontakti.ps1|36-Mreza.ps1' })
+# dva modula sa istim brojem su obicno ostatak preimenovanja; 36 je namjerno tri (4.18.0: svi brojevi 00-43 su zauzeti, redoslijed je po nazivu)
+$numDup = @($mods | Group-Object { $_.Name.Substring(0, 2) } | Where-Object { $_.Count -gt 1 -and ((@($_.Group | ForEach-Object { $_.Name } | Sort-Object)) -join '|') -ne '36-Kontakti.ps1|36-Mreza.ps1|36-Racunari-radnje.ps1' })
 $numDup | ForEach-Object { Write-Err "isti broj modula: $(($_.Group | ForEach-Object { $_.Name }) -join ', ')" }
 if ($mods.Count -and $mods[-1].Name -notmatch '-Start\.ps1$') { Write-Err "posljednji modul mora biti ...-Start.ps1 (on pokrece aplikaciju; moduli poslije njega se ne bi ucitali): $($mods[-1].Name)" }
 
@@ -203,7 +203,7 @@ $defList = @($ast.FindAll({ param($n) $n -is [System.Management.Automation.Langu
 $defs = @{}; foreach ($d in $defList) { $defs[$d] = $true }
 $calls = @($ast.FindAll({ param($n) $n -is [System.Management.Automation.Language.CommandAst] }, $true) | ForEach-Object { $_.GetCommandName() } |
            Where-Object { $_ -and $_ -match '^[A-Za-z]+-[A-Za-z]\w*$' } | Sort-Object -Unique)
-$undef = @($calls | Where-Object { -not $defs.ContainsKey($_) -and $_ -ne 'Get-CerText' -and $_ -ne 'Get-CerBase64' -and -not (Get-Command $_ -ErrorAction SilentlyContinue) })
+$undef = @($calls | Where-Object { -not $defs.ContainsKey($_) -and $_ -ne 'Get-CerText' -and $_ -ne 'Get-CerBase64' -and -not (Get-Command $_ -ErrorAction SilentlyContinue) -and -not ($env:OS -ne 'Windows_NT' -and $_ -match '-Cim[A-Z]') })      # Cim komande postoje samo na Windowsu
 $undef | ForEach-Object { Write-Err "poziv funkcije koja nije definisana: $_" }
 if (-not $undef.Count) { Write-Ok "$($defs.Count) funkcija, $($calls.Count) razlicitih poziva - svi pokriveni" }
 $dup = @($defList | Group-Object | Where-Object { $_.Count -gt 1 })

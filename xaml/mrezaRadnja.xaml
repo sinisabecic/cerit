@@ -1,0 +1,51 @@
+﻿<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Cer IT - Radnja nad računarima" Tag="MacNoTitle" Width="820" Height="600" MinWidth="640" MinHeight="460"
+        WindowStartupLocation="CenterOwner" ResizeMode="CanResize" ShowInTaskbar="False"
+        Background="{DynamicResource BgBrush}" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="13"
+        TextElement.Foreground="{DynamicResource TextBrush}" UseLayoutRounding="True" SnapsToDevicePixels="True">
+  <Window.Resources>__RES__</Window.Resources>
+  <!-- Cer IT 4.20.0: ugasi, restartuj, otkazi, upali, poruka, podaci - spisak racunara, opcije i rezultat po racunaru.
+       Kod: Show-NetOp (36-Racunari-radnje.ps1). -->
+  <Grid>
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto"/>
+      <RowDefinition Height="*"/>
+      <RowDefinition Height="Auto"/>
+      <RowDefinition Height="Auto"/>
+    </Grid.RowDefinitions>
+    <StackPanel Margin="28,20,28,12">
+      <TextBlock x:Name="NoTitle" FontSize="20" FontWeight="Bold" TextWrapping="Wrap"/>
+      <TextBlock x:Name="NoSub" Margin="0,6,0,0" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"/>
+      <TextBlock x:Name="NoWarn" Margin="0,8,0,0" TextWrapping="Wrap" FontWeight="SemiBold" Foreground="{DynamicResource WarnBrush}" Visibility="Collapsed"/>
+    </StackPanel>
+    <Border Grid.Row="1" Margin="28,0" Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1" CornerRadius="12" Padding="6">
+      <DataGrid x:Name="NoGrid" SelectionMode="Extended"/>
+    </Border>
+    <StackPanel Grid.Row="2" Margin="28,12,28,14">
+      <StackPanel x:Name="NoTimeBox" Orientation="Horizontal" Margin="0,0,0,10">
+        <TextBlock Text="Kada" VerticalAlignment="Center" Margin="0,0,10,0"/>
+        <ComboBox x:Name="NoDelay" Width="150" Height="36"/>
+        <CheckBox x:Name="NoForce" Margin="20,0,0,0" VerticalAlignment="Center" Content="Zatvori programe i ako imaju nesačuvan rad"
+                  ToolTip="Bez ovoga Windows može da sačeka korisnika, pa se računar ne ugasi ako je neki dokument ostao nesačuvan."/>
+      </StackPanel>
+      <StackPanel x:Name="NoMsgBox" Margin="0,0,0,4">
+        <TextBlock x:Name="NoMsgL" Text="Poruka korisniku" Style="{StaticResource Label}"/>
+        <TextBox x:Name="NoMsg" Height="36" MaxLength="250"/>
+      </StackPanel>
+      <CheckBox x:Name="NoRelay" Margin="0,2,0,4" Visibility="Collapsed"/>
+      <StackPanel x:Name="NoSureBox" Margin="0,8,0,0" Visibility="Collapsed">
+        <TextBlock x:Name="NoSureL" Style="{StaticResource Label}" TextWrapping="Wrap"/>
+        <TextBox x:Name="NoSure" Height="36" MaxLength="60"/>
+      </StackPanel>
+      <TextBlock x:Name="NoStatus" Margin="0,8,0,0" FontSize="12" TextWrapping="Wrap"/>
+      <TextBox x:Name="NoCmd" Margin="0,8,0,0" IsReadOnly="True" TextWrapping="Wrap" FontFamily="Cascadia Mono, Consolas" FontSize="11.5" Padding="8,6" Visibility="Collapsed"/>
+    </StackPanel>
+    <Border Grid.Row="3" Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="0,1,0,0" Padding="28,16">
+      <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+        <Button x:Name="NoClose" Content="Otkaži" Width="120" Margin="0,0,10,0" IsCancel="True"/>
+        <Button x:Name="NoRun" MinWidth="170" Style="{StaticResource AccentButton}"/>
+      </StackPanel>
+    </Border>
+  </Grid>
+</Window>

@@ -2,6 +2,13 @@
 
 Svaka verzija je opisana i u zaglavlju aplikacije (`src/00-Zaglavlje.ps1`). Najnovija je prva.
 
+## 4.20.0
+
+- **Računari na mreži: radnje na desni klik** (jedan ili više označenih, samo administrator): *Ugasi*, *Restartuj* (odmah ili za 1 - 60 minuta, sa porukom korisniku), *Otkaži zakazano gašenje*, *Upali* (Wake-on-LAN), *Pošalji poruku*, *Podaci o računaru* (ko je prijavljen, od kad je upaljen, model, serijski broj, RAM, diskovi, MAC), *Udaljena radna površina*.
+- **Prikaz Ugašeni**: računari koji su ranije bili upaljeni, a na zadnjem skeniranju se nisu javili, sa vremenom kad su zadnji put viđeni. Pamte se 180 dana (`mreza-racunari.json` u folderu podataka).
+- **Rezervni server** za skeniranje i radnje: koristi se kad se prvi ne javi. Može imati svoj nalog.
+- Zaštita: prije gašenja se provjerava naziv računara na toj adresi; ovaj računar, server baze i serveri za skeniranje se ne mogu ugasiti; ostali serveri samo pojedinačno, uz upisan naziv. Prozor upozorava ko trenutno radi u Pantheonu. Sve ide u audit log.
+
 ## 4.19.0
 
 - **Računari na mreži: skeniranje preko servera.** Lokacije do kojih ovaj računar ne može direktno (npr. preko VPN-a) skenira server na kome je uključen PowerShell Remoting. Uključuje se u *Mreže...*: server, nalog i lozinka (čuva se šifrovana), dugme *Provjeri vezu*.

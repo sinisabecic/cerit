@@ -14,7 +14,7 @@
 $mrezaXaml = Get-CerText 'xaml\mreza.xaml'
 $mrezaSpisakXaml = Get-CerText 'xaml\mrezaSpisak.xaml'
 $NetBigFrom = 1024                                                           # vise adresa od ovoga = veliki opseg (pamte se segmenti)
-$NetKinds = @{ 'Računar' = '#2E9D4F'; 'Uređaj' = '#8A8F98' }
+$NetKinds = @{ 'Računar' = '#2E9D4F'; 'Uređaj' = '#8A8F98'; 'Ugašen' = '#E5484D' }
 $sqlNetSess = Get-CerText 'sql\MrezaSesije.sql'
 
 # ---------- mreze: citanje i provjera unosa ----------
@@ -414,20 +414,26 @@ $NetViaRemote = {
     } finally { $ctl.Cancel = $true; if ($null -ne $ps) { $ps.Dispose() } }
 }
 $NetViaClient = {
-    param($srv, $user, $pass, $remote, $worker, $nets, $opt, $ctl, $q)
-    try {
-        $cred = New-Object System.Management.Automation.PSCredential($user, (ConvertTo-SecureString $pass -AsPlainText -Force))
-        $so = New-PSSessionOption -OpenTimeout 20000 -NoMachineProfile
-        Invoke-Command -ComputerName $srv -Credential $cred -SessionOption $so -ScriptBlock ([scriptblock]::Create($remote)) -ArgumentList $worker, $nets, $opt -ErrorAction Stop | ForEach-Object {
-            $ctl.Linked = $true
-            if ($_.K -eq 'prog') { foreach ($k in 'Done', 'Total', 'Net', 'Full', 'Names') { $ctl[$k] = $_[$k] } } elseif ($_.K) { $q.Enqueue($_) }
+    param($srvs, $remote, $worker, $nets, $opt, $ctl, $q)
+    $errs = New-Object System.Collections.ArrayList
+    foreach ($s in $srvs) {                                                  # 4.20.0: rezervni server - kad se prvi ne javi
+        $ctl.Srv = [string]$s.Srv
+        try {
+            $cred = New-Object System.Management.Automation.PSCredential($s.User, (ConvertTo-SecureString $s.Pass -AsPlainText -Force))
+            $so = New-PSSessionOption -OpenTimeout 15000 -NoMachineProfile
+            Invoke-Command -ComputerName $s.Srv -Credential $cred -SessionOption $so -ScriptBlock ([scriptblock]::Create($remote)) -ArgumentList $worker, $nets, $opt -ErrorAction Stop | ForEach-Object {
+                $ctl.Linked = $true
+                if ($_.K -eq 'prog') { foreach ($k in 'Done', 'Total', 'Net', 'Full', 'Names') { $ctl[$k] = $_[$k] } } elseif ($_.K) { $q.Enqueue($_) }
+            }
+            return @{ Ok = $true; Errs = @() }
+        } catch {
+            $x = $_.Exception; $c = 0
+            try { if ($null -ne $x.ErrorCode) { $c = [int]$x.ErrorCode } } catch { }
+            [void]$errs.Add(@{ Srv = [string]$s.Srv; Error = [string]$x.Message; Code = $c })
+            if ($ctl.Linked) { break }
         }
-        return @{ Ok = $true; Error = ''; Code = 0 }
-    } catch {
-        $x = $_.Exception; $c = 0
-        try { if ($null -ne $x.ErrorCode) { $c = [int]$x.ErrorCode } } catch { }
-        return @{ Ok = $false; Error = [string]$x.Message; Code = $c }
     }
+    return @{ Ok = $false; Errs = $errs.ToArray() }
 }
 # greska veze -> @{ Text (za korisnika); Cmd (komanda koju treba pokrenuti) }
 function Get-NetViaError([string]$srv, [string]$msg, [int]$code) {
@@ -440,15 +446,39 @@ function Get-NetViaError([string]$srv, [string]$msg, [int]$code) {
     if ($msg -match 'cannot be resolved|cannot find the computer|cannot complete the operation|time.?out|timed out|network path') { return @{ Text = "Server $srv se ne javlja. Provjeri VPN i adresu."; Cmd = '' } }
     return @{ Text = "Veza sa serverom ${srv}: $(($msg -replace '\s+', ' ').Trim())"; Cmd = '' }
 }
+# greske svih pokusanih servera -> jedan tekst i jedna komanda (TrustedHosts za sve servere odjednom)
+function Join-NetViaErrors($errs) {
+    $t = New-Object System.Collections.ArrayList; $c = ''; $raw = New-Object System.Collections.ArrayList
+    foreach ($e in $errs) {
+        $x = Get-NetViaError ([string]$e.Srv) ([string]$e.Error) ([int]$e.Code)
+        [void]$t.Add($(if (@($errs).Count -gt 1 -and $e.Srv) { "$($e.Srv): $($x.Text)" } else { $x.Text })); [void]$raw.Add("$($e.Srv) $($e.Error)")
+        if ($x.Cmd) { $c = $x.Cmd -replace "-Value '[^']*'", "-Value '$(@($errs | Where-Object { (Get-NetViaError ([string]$_.Srv) ([string]$_.Error) ([int]$_.Code)).Cmd } | ForEach-Object { $_.Srv }) -join ',')'" }
+    }
+    return @{ Text = ($t -join '  '); Cmd = $c; Raw = ($raw -join ' | ') }
+}
 function Import-NetVia {
     $g = { param($k) (Get-IniValue $ini 'MrezaServer' $k).Trim() }
-    $p = & $g 'LozinkaSifrovana'; $pl = ''
-    if ($p) { $pl = [string](Unprotect-Password $p) }
-    return @{ On = ((& $g 'Ukljuceno') -eq '1'); Server = (& $g 'Server'); User = (& $g 'Nalog'); Pass = $pl }
+    $v = @{ On = ((& $g 'Ukljuceno') -eq '1') }
+    foreach ($n in '', '2') {
+        $p = & $g "Lozinka${n}Sifrovana"
+        $v["Server$n"] = & $g "Server$n"; $v["User$n"] = & $g "Nalog$n"; $v["Pass$n"] = $(if ($p) { [string](Unprotect-Password $p) } else { '' })
+    }
+    return $v
 }
 function Save-NetVia($v) {
-    $enc = ''; if ($v.Pass) { try { $enc = Protect-Password $v.Pass } catch { return $false } }
-    return (Update-IniFile $IniFile ([ordered]@{ 'MrezaServer/Ukljuceno' = $(if ($v.On) { '1' } else { '0' }); 'MrezaServer/Server' = $v.Server; 'MrezaServer/Nalog' = $v.User; 'MrezaServer/LozinkaSifrovana' = $enc }))
+    $u = [ordered]@{ 'MrezaServer/Ukljuceno' = $(if ($v.On) { '1' } else { '0' }) }
+    foreach ($n in '', '2') {
+        $enc = ''; if ($v["Pass$n"]) { try { $enc = Protect-Password $v["Pass$n"] } catch { return $false } }
+        $u["MrezaServer/Server$n"] = $v["Server$n"]; $u["MrezaServer/Nalog$n"] = $v["User$n"]; $u["MrezaServer/Lozinka${n}Sifrovana"] = $enc
+    }
+    return (Update-IniFile $IniFile $u)
+}
+# serveri redom kojim se pokusavaju; rezervni bez naloga koristi nalog prvog
+function Get-NetSrvs($v) {
+    if (-not $v.On -or -not $v.Server -or -not $v.User -or -not $v.Pass) { return @() }
+    $r = @(@{ Srv = $v.Server; User = $v.User; Pass = $v.Pass })
+    if ($v.Server2) { if (-not $v.User2) { $r += @{ Srv = $v.Server2; User = $v.User; Pass = $v.Pass } } elseif ($v.Pass2) { $r += @{ Srv = $v.Server2; User = $v.User2; Pass = $v.Pass2 } } }
+    return $r
 }
 function Get-NetLocalIps {
     $r = New-Object System.Collections.ArrayList
@@ -464,7 +494,7 @@ function Get-NetLocalIps {
 # ---------- podaci tabele ----------
 function New-NetTable {
     $t = New-Object System.Data.DataTable
-    foreach ($c in 'Lokacija', 'IP', 'Naziv', 'Vrsta', 'Korisnik', 'Sistem', 'Opis', 'MAC', 'Izvor', 'Nadjen', 'Vrijeme', 'Boja', 'BojaBg', '_Trazi') { [void]$t.Columns.Add($c, [string]) }
+    foreach ($c in 'Lokacija', 'IP', 'Naziv', 'Vrsta', 'Korisnik', 'Sistem', 'Opis', 'MAC', 'Izvor', 'Nadjen', 'Vrijeme', 'Boja', 'BojaBg', 'Stanje', '_Trazi') { [void]$t.Columns.Add($c, [string]) }
     [void]$t.Columns.Add('Odziv', [int]); [void]$t.Columns.Add('IpN', [long]); [void]$t.Columns.Add('Net', [int]); [void]$t.Columns.Add('Scan', [int])
     return , $t
 }
@@ -482,7 +512,8 @@ function Update-NetRow([string]$ip) {
     # Windows odgovara sa TTL 128 (umanjen za broj rutera), stampaci, kamere, ruteri i telefoni sa 64 ili 255
     $pc = ($null -ne $ad -or $nm.Sess -or ([int]$h.Ttl -gt 64 -and [int]$h.Ttl -le 128) -or ([int]$h.Ttl -eq 0 -and $nm['NetBIOS']))
     $r = $h.Row
-    $r['Naziv'] = $name; $r['Izvor'] = $src
+    if ([string]$r['Naziv'] -and $src -ne 'ranije' -and $name -ne [string]$r['Naziv']) { $r['MAC'] = '' }      # adresu je dobio drugi racunar: stara MAC adresa ne vazi
+    $r['Naziv'] = $name; $r['Izvor'] = $src; $r['Stanje'] = 'da'
     $r['Vrsta'] = $(if ($pc) { 'Računar' } else { 'Uređaj' })
     $r['Boja'] = $NetKinds[[string]$r['Vrsta']]; $r['BojaBg'] = Get-CerTint $r['Boja']
     $r['Korisnik'] = [string]$nm.Users
@@ -493,6 +524,7 @@ function Update-NetRow([string]$ip) {
 function Get-NetCounts {                                                     # Net -> @(racunara, uredjaja)
     $c = @{}
     foreach ($r in $state.Net.Table.Rows) {
+        if ([string]$r['Vrsta'] -eq 'Ugašen') { continue }
         $k = [int]$r['Net']; if (-not $c.ContainsKey($k)) { $c[$k] = @(0, 0) }
         if ([string]$r['Vrsta'] -eq 'Računar') { $c[$k][0]++ } else { $c[$k][1]++ }
     }
@@ -538,9 +570,9 @@ function Update-NetView {
         $s.Cards[$id].Count.Text = $(if ($id -lt 0) { Format-NetCount @($a, $b) } elseif ($s.Busy -and $s.Wait.ContainsKey($id)) { $(if ($s.Active.ContainsKey($id)) { 'skeniram...' } else { 'čeka' }) }
                                      elseif (-not $s.Times.ContainsKey($id)) { 'nije skenirano' } else { Format-NetCount $c[$id] })
     }
-    $eq = [ordered]@{ Lokacija = $(if ($s.Scope -ge 0) { $s.Nets[$s.Scope].Name } else { $null }); Vrsta = $(if ($ntPc.IsChecked -eq $true) { 'Računar' } else { $null }) }
+    $eq = [ordered]@{ Lokacija = $(if ($s.Scope -ge 0) { $s.Nets[$s.Scope].Name } else { $null }); Vrsta = $(if ($ntPc.IsChecked -eq $true) { 'Računar' } elseif ($ntOff.IsChecked -eq $true) { 'Ugašen' } else { $null }); Stanje = $(if ($ntAll.IsChecked -eq $true) { 'da' } else { $null }) }
     try { Set-CerRowFilter $s.Table.DefaultView (Get-CerFilter $ntSearch.Text $eq) } catch { Set-CerRowFilter $s.Table.DefaultView '' }
-    $ntCount.Text = "Prikazano: $($s.Table.DefaultView.Count) od $($s.Table.Rows.Count)"
+    $ntCount.Text = "Prikazano: $($s.Table.DefaultView.Count)"
     $sc = $(if ($s.Scope -ge 0) { @($s.Nets[$s.Scope]) } else { @($s.Nets) })
     Show-Visible $ntFull ([bool]@($sc | Where-Object { $_.Big -and $_.Segs.Count }).Count)
     Show-Visible $ntStop $s.Busy; Show-Visible $ntScan (-not $s.Busy); Show-Visible $ntProgBox $s.Busy
@@ -556,7 +588,7 @@ function Start-NetScan([switch]$Quiet) {
     $full = ($ntFull.IsChecked -eq $true -and $ntFull.Visibility -eq 'Visible')
     $s.ScanId++; $s.Wait = @{}; $s.Active = @{}; $s.Info = @{}
     $tot = [long]0; $totV = [long]0; $arg = New-Object System.Collections.ArrayList
-    $v = $s.Via; $useVia = ($v.On -and $v.Server -and $v.User -and $v.Pass); $loc = @(); if ($useVia) { $loc = @(Get-NetLocalIps) }
+    $srvs = @(Get-NetSrvs $s.Via); $useVia = ($srvs.Count -gt 0); $loc = @(); if ($useVia) { $loc = @(Get-NetLocalIps) }
     foreach ($n in $sc) {
         $est = $(if ($n.Big -and $n.Segs.Count -and -not $full) { [long]254 * $n.Segs.Count } else { $n.Count })
         $isVia = ($useVia -and -not @($loc | Where-Object { $_ -ge $n.From -and $_ -le $n.To }).Count)      # mreza ovog racunara: direktno
@@ -577,9 +609,9 @@ function Start-NetScan([switch]$Quiet) {
     if ($totV -gt 0) {
         $vn = @(foreach ($x in $arg) { if ($x.Via) { $y = $x.Clone(); $y.Via = $false; $y } })
         $vo = @{ Par = $opt.Par; Ms = $opt.Ms; FastMs = $opt.FastMs; NameMs = $opt.NameMs; Full = $full; Ad = $false; Conn = $null; NbPort = $opt.NbPort; Tot = $totV }
-        $s.VCtl = [hashtable]::Synchronized(@{ Done = [long]0; Total = $totV; Net = ''; Full = $false; Names = $false; Linked = $false })
+        $s.VCtl = [hashtable]::Synchronized(@{ Done = [long]0; Total = $totV; Net = ''; Full = $false; Names = $false; Linked = $false; Srv = '' })
         $s.VPs = [PowerShell]::Create()
-        [void]$s.VPs.AddScript($NetViaClient.ToString()).AddArgument($v.Server).AddArgument($v.User).AddArgument($v.Pass).AddArgument($NetViaRemote.ToString()).AddArgument($NetScanWorker.ToString()).AddArgument([object[]]$vn).AddArgument($vo).AddArgument($s.VCtl).AddArgument($s.Q)
+        [void]$s.VPs.AddScript($NetViaClient.ToString()).AddArgument([object[]]$srvs).AddArgument($NetViaRemote.ToString()).AddArgument($NetScanWorker.ToString()).AddArgument([object[]]$vn).AddArgument($vo).AddArgument($s.VCtl).AddArgument($s.Q)
         $s.VH = $s.VPs.BeginInvoke()
     }
     $s.Ps = $ps; $s.Sw = [Diagnostics.Stopwatch]::StartNew(); $s.H = $ps.BeginInvoke(); $s.Busy = $true
@@ -595,7 +627,7 @@ function Update-NetProgress {
     $v = $s.VCtl; $tot = [long]$c.Total; $done = [long]$c.Done; $pre = ''
     if ($null -ne $v) {
         $tot += [long]$v.Total; $done += [long]$v.Done
-        if (-not $v.Linked -and -not $s.VH.IsCompleted) { $ntProg.Value = 0; $ntProgText.Text = "Povezujem se na server $($s.Via.Server)..."; return }
+        if (-not $v.Linked -and -not $s.VH.IsCompleted) { $ntProg.Value = 0; $ntProgText.Text = "Povezujem se na server $($v.Srv)..."; return }
         if (-not $s.VH.IsCompleted) { $c = $v; $pre = 'Preko servera: ' }
     }
     $tot = [Math]::Max([long]1, $tot); $done = [Math]::Min($done, $tot)
@@ -639,7 +671,7 @@ function Receive-NetResults([int]$max = 800) {
                 }
                 Update-NetRow $ip
             }
-            'mac' { if ($s.Hosts.ContainsKey([string]$m.Ip)) { $s.Hosts[[string]$m.Ip].Row['MAC'] = [string]$m.Mac } }
+            'mac' { if (-not $s.Names.ContainsKey([string]$m.Ip)) { $s.Names[[string]$m.Ip] = @{} }; $s.Names[[string]$m.Ip].Mac = [string]$m.Mac; if ($s.Hosts.ContainsKey([string]$m.Ip)) { $s.Hosts[[string]$m.Ip].Row['MAC'] = [string]$m.Mac } }
             'ad' { $s.Ad[[string]$m.Name] = @{ Os = $m.Os; Desc = $m.Desc } }
             'info' { $s.Info[[string]$m.Src] = @{ Ok = [bool]$m.Ok; Text = [string]$m.Text }; if ($m.Src -eq 'AD') { foreach ($ip in @($s.Hosts.Keys)) { Update-NetRow $ip } } }
             'netend' {
@@ -672,9 +704,9 @@ function Update-NetPoll {
     $vErr = $null
     if ($null -ne $s.VPs) {
         $vr = $null
-        try { $o = $s.VPs.EndInvoke($s.VH); if ($null -ne $o -and $o.Count) { $vr = $o[$o.Count - 1] } } catch { $vr = @{ Ok = $false; Error = $_.Exception.Message; Code = 0 } }
-        if ($null -eq $vr) { $vr = @{ Ok = $false; Error = 'veza je prekinuta'; Code = 0 } }
-        if (-not $vr.Ok) { $vErr = Get-NetViaError $s.Via.Server ([string]$vr.Error) ([int]$vr.Code); $vErr.Raw = [string]$vr.Error }
+        try { $o = $s.VPs.EndInvoke($s.VH); if ($null -ne $o -and $o.Count) { $vr = $o[$o.Count - 1] } } catch { $vr = @{ Ok = $false; Errs = @(@{ Srv = ''; Error = $_.Exception.Message; Code = 0 }) } }
+        if ($null -eq $vr) { $vr = @{ Ok = $false; Errs = @(@{ Srv = ''; Error = 'veza je prekinuta'; Code = 0 }) } }
+        if (-not $vr.Ok) { $vErr = Join-NetViaErrors $vr.Errs }
         try { $s.VPs.Dispose() } catch { }
         $s.VPs = $null; $s.VH = $null
     }
@@ -682,6 +714,7 @@ function Update-NetPoll {
     $stop = [bool]$s.Ctl.Cancel; $sec = $s.Sw.Elapsed.TotalSeconds
     if ($s.SegNew) { $s.SegNew = $false; [void](Save-NetCfg); $sel = $s.Scope; Initialize-NetCards; $s.Scope = $sel }
     $ntFull.IsChecked = $false
+    if (-not $stop -and -not $err) { Update-NetKnown }
     Update-NetView
     if (-not $err -and $null -ne $res -and -not $res.Ok) { $err = [string]$res.Error }
     if ($err) { Set-Msg $ntStatus "Skeniranje nije uspjelo: $err" 'err'; Write-AuditLog "MREZA    skeniranje nije uspjelo: $err"; return }
@@ -700,7 +733,70 @@ function Update-NetPoll {
     if ($src.Count) { $t += " Nije dostupno: $($src -join ', ') - nazivi su samo iz ostalih izvora." }
     Set-Msg $ntStatus $t 'muted' -NoToast
     $ntStatus.ToolTip = $(if ($src.Count) { (@(foreach ($k in @($s.Info.Keys)) { if (-not $s.Info[$k].Ok) { "${k}: $($s.Info[$k].Text)" } }) -join "`n") } else { $null })
-    Write-AuditLog "MREZA    skenirano: $($s.Times.Count) lokacija, $($pc.Count) racunara, $($s.Table.Rows.Count - $pc.Count) uredjaja, $([int]$sec) s"
+    Write-AuditLog "MREZA    skenirano: $($s.Times.Count) lokacija, $($pc.Count) racunara, $(@($s.Table.Select("Vrsta = 'Uređaj'")).Count) uredjaja, $([int]$sec) s"
+}
+
+# ---------- ugaseni (4.20.0): racunari koji su ranije bili upaljeni, a na zadnjem skeniranju se nisu javili ----------
+# Pamte se (naziv, zadnja adresa, MAC, sistem, kad su zadnji put vidjeni) u mreza-racunari.json u folderu podataka Cer IT-a; 180 dana.
+function Get-NetKnownFile { return (Join-Path (Get-CerDataDir) 'mreza-racunari.json') }
+function Import-NetKnown {
+    $h = @{}
+    try {
+        $f = Get-NetKnownFile
+        if (Test-Path -LiteralPath $f) {
+            foreach ($x in @([IO.File]::ReadAllText($f, [Text.Encoding]::UTF8) | ConvertFrom-Json)) {
+                if (-not $x.Name -or (ConvertFrom-NetIp ([string]$x.Ip)) -lt 0) { continue }
+                $seen = [datetime]$x.Seen
+                if ($seen -lt (Get-Date).AddDays(-180)) { continue }
+                $h[[string]$x.Name] = @{ Name = [string]$x.Name; Ip = [string]$x.Ip; Mac = [string]$x.Mac; Os = [string]$x.Os; Desc = [string]$x.Desc; Seen = $seen }
+            }
+        }
+    } catch { Write-AuditLog "MREZA    spisak racunara nije procitan: $($_.Exception.Message)" }
+    return $h
+}
+function Save-NetKnown {
+    $s = $state.Net
+    foreach ($ip in @($s.Hosts.Keys)) {
+        $r = $s.Hosts[$ip].Row
+        $n = [string]$r['Naziv']
+        if ([string]$r['Vrsta'] -ne 'Računar' -or -not $n -or [string]$r['Izvor'] -eq 'ranije' -or [int]$r['Scan'] -ne $s.ScanId) { continue }
+        $o = $s.Known[$n]
+        $s.Known[$n] = @{ Name = $n; Ip = $ip; Mac = $(if ([string]$r['MAC']) { [string]$r['MAC'] } elseif ($null -ne $o) { $o.Mac } else { '' })
+                          Os = $(if ([string]$r['Sistem']) { [string]$r['Sistem'] } elseif ($null -ne $o) { $o.Os } else { '' }); Desc = [string]$r['Opis']; Seen = (Get-Date) }
+        if (-not [string]$r['MAC'] -and $s.Known[$n].Mac) { $r['MAC'] = $s.Known[$n].Mac }
+    }
+    try {
+        $f = Get-NetKnownFile; $dir = Split-Path -Parent $f
+        if (-not (Test-Path -LiteralPath $dir)) { [void](New-Item -ItemType Directory -Path $dir -Force) }
+        $a = @($s.Known.Values | Sort-Object { $_.Name } | ForEach-Object { [pscustomobject]@{ Name = $_.Name; Ip = $_.Ip; Mac = $_.Mac; Os = $_.Os; Desc = $_.Desc; Seen = $_.Seen.ToString('s') } })
+        [IO.File]::WriteAllText($f, (ConvertTo-Json -InputObject $a -Depth 3), (New-Object Text.UTF8Encoding($false)))
+    } catch { Write-AuditLog "MREZA    spisak racunara nije sacuvan: $($_.Exception.Message)" }
+}
+function Update-NetKnown { Save-NetKnown; Update-NetOff }
+function Update-NetOff {                                                     # redovi Ugasen: samo lokacije koje su skenirane
+    $s = $state.Net
+    foreach ($r in @($s.OffRows)) { try { $s.Table.Rows.Remove($r) } catch { } }
+    $s.OffRows = @()
+    $on = @{}; $mac = @{}
+    foreach ($h in $s.Hosts.Values) { if ([string]$h.Row['Naziv'] -and [string]$h.Row['Izvor'] -ne 'ranije') { $on[[string]$h.Row['Naziv']] = $true }; if ([string]$h.Row['MAC']) { $mac[[string]$h.Row['MAC']] = $true } }
+    $new = New-Object System.Collections.ArrayList
+    foreach ($k in $s.Known.Values) {
+        if ($on.ContainsKey($k.Name) -or ($k.Mac -and $mac.ContainsKey($k.Mac))) { continue }
+        $n = ConvertFrom-NetIp $k.Ip; $net = $null
+        foreach ($x in $s.Nets) { if ($n -ge $x.From -and $n -le $x.To) { $net = $x; break } }
+        if ($null -eq $net -or -not $s.Times.ContainsKey($net.Id)) { continue }
+        $r = $s.Table.NewRow()
+        $r['Lokacija'] = $net.Name; $r['Net'] = $net.Id; $r['IP'] = $k.Ip; $r['IpN'] = $n; $r['Naziv'] = $k.Name; $r['Vrsta'] = 'Ugašen'; $r['Stanje'] = 'ne'; $r['Scan'] = 0
+        $r['Korisnik'] = ''; $r['Izvor'] = ''; $r['Nadjen'] = ''; $r['MAC'] = $k.Mac; $r['Sistem'] = $k.Os; $r['Opis'] = $k.Desc; $r['Vrijeme'] = $k.Seen.ToString('dd.MM.yyyy. HH:mm')
+        $r['Boja'] = $NetKinds['Ugašen']; $r['BojaBg'] = Get-CerTint $r['Boja']
+        $r['_Trazi'] = ConvertTo-CerSearch "$($net.Name) $($k.Ip) $($k.Name) $($k.Os) $($k.Desc) $($k.Mac)"
+        [void]$s.Table.Rows.Add($r); [void]$new.Add($r)
+    }
+    $s.OffRows = $new.ToArray()
+}
+function Remove-NetKnown($rows) {
+    foreach ($r in @($rows | Where-Object { [string]$_['Vrsta'] -eq 'Ugašen' })) { [void]$state.Net.Known.Remove([string]$r['Naziv']) }
+    Update-NetKnown; Update-NetView
 }
 
 # ---------- spisak mreza (lokacija = opseg), po jedna u redu; moze se zalijepiti iz Excela ----------
@@ -711,16 +807,17 @@ function Show-NetEdit {
     Add-Chrome $w
     $w.Owner = (Get-CerOwner $ntWin)
     $d = @{ Win = $w; Ok = $false }
-    foreach ($n in @('NlText', 'NlInfo', 'NlSave', 'NlVia', 'NlViaBox', 'NlSrv', 'NlUser', 'NlPwd', 'NlPwdL', 'NlTest', 'NlViaMsg', 'NlCmd')) { $d[$n] = $w.FindName($n) }
+    foreach ($n in @('NlText', 'NlInfo', 'NlSave', 'NlVia', 'NlViaBox', 'NlSrv', 'NlUser', 'NlPwd', 'NlPwdL', 'NlTest', 'NlViaMsg', 'NlCmd', 'NlSrv2', 'NlUser2', 'NlPwd2', 'NlPwdL2')) { $d[$n] = $w.FindName($n) }
     $state.NetDlg = $d
     $wid = 0; foreach ($n in $s.Nets) { $wid = [Math]::Max($wid, $n.Name.Length) }
     $d.NlText.Text = (@($s.Nets | ForEach-Object { "$($_.Name.PadRight($wid)) = $($_.Cidr)" }) -join "`r`n")
     $v = $s.Via
-    $d.NlVia.IsChecked = [bool]$v.On; $d.NlSrv.Text = $v.Server; $d.NlUser.Text = $v.User
+    $d.NlVia.IsChecked = [bool]$v.On; $d.NlSrv.Text = $v.Server; $d.NlUser.Text = $v.User; $d.NlSrv2.Text = $v.Server2; $d.NlUser2.Text = $v.User2
+    if ($v.Pass2) { $d.NlPwdL2.Text = 'Lozinka (sačuvana)' }
     if ($v.Pass) { $d.NlPwdL.Text = 'Lozinka (sačuvana)' }
     $d.NlVia.Add_Click({ Update-NetEdit })
-    foreach ($tb in @($d.NlSrv, $d.NlUser)) { $tb.Add_TextChanged({ Update-NetEdit }) }
-    $d.NlPwd.Add_PasswordChanged({ Update-NetEdit })
+    foreach ($tb in @($d.NlSrv, $d.NlUser, $d.NlSrv2, $d.NlUser2)) { $tb.Add_TextChanged({ Update-NetEdit }) }
+    $d.NlPwd.Add_PasswordChanged({ Update-NetEdit }); $d.NlPwd2.Add_PasswordChanged({ Update-NetEdit })
     $d.NlTest.Add_Click({ Start-NetViaTest })
     $d.Timer = New-Object System.Windows.Threading.DispatcherTimer; $d.Timer.Interval = [TimeSpan]::FromMilliseconds(150)
     $d.Timer.Add_Tick({ Update-NetViaTest })
@@ -740,28 +837,36 @@ function Show-NetEdit {
 # unos servera iz prozora; prazna lozinka = ostaje sacuvana (samo za isti server i nalog)
 function Get-NetViaInput {
     $d = $state.NetDlg; $v = $state.Net.Via
-    $n = @{ On = ($d.NlVia.IsChecked -eq $true); Server = $d.NlSrv.Text.Trim(); User = $d.NlUser.Text.Trim(); Pass = [string]$d.NlPwd.Password; Msg = '' }
-    if (-not $n.Pass -and $n.Server -eq $v.Server -and $n.User -eq $v.User) { $n.Pass = [string]$v.Pass }
+    $n = @{ On = ($d.NlVia.IsChecked -eq $true); Msg = '' }
+    foreach ($k in '', '2') {
+        $n["Server$k"] = $d["NlSrv$k"].Text.Trim(); $n["User$k"] = $d["NlUser$k"].Text.Trim(); $n["Pass$k"] = [string]$d["NlPwd$k"].Password
+        if (-not $n["Pass$k"] -and $n["Server$k"] -eq $v["Server$k"] -and $n["User$k"] -eq $v["User$k"]) { $n["Pass$k"] = [string]$v["Pass$k"] }
+    }
     if ($n.Server -notmatch '^[\w.-]+$') { $n.Msg = 'Upiši naziv ili IP adresu servera.' }
     elseif (-not $n.User) { $n.Msg = 'Upiši nalog na serveru (DOMEN\korisnik).' }
     elseif (-not $n.Pass) { $n.Msg = 'Upiši lozinku.' }
+    elseif ($n.Server2 -and $n.Server2 -notmatch '^[\w.-]+$') { $n.Msg = 'Rezervni server: upiši naziv ili IP adresu.' }
+    elseif ($n.Server2 -and $n.User2 -and -not $n.Pass2) { $n.Msg = 'Rezervni server: upiši lozinku za taj nalog.' }
+    if (-not $n.Server2) { $n.User2 = ''; $n.Pass2 = '' } elseif (-not $n.User2) { $n.Pass2 = '' }
     return $n
 }
 function Start-NetViaTest {
     $d = $state.NetDlg; $n = Get-NetViaInput
     if ($null -ne $d.Ps -or $n.Msg) { return }
-    $d.TestSrv = $n.Server
+    $srvs = @(Get-NetSrvs $n)
     $d.Ps = [PowerShell]::Create()
     [void]$d.Ps.AddScript({
-        param($srv, $user, $pass)
-        try {
-            $cred = New-Object System.Management.Automation.PSCredential($user, (ConvertTo-SecureString $pass -AsPlainText -Force))
-            $r = Invoke-Command -ComputerName $srv -Credential $cred -SessionOption (New-PSSessionOption -OpenTimeout 15000 -NoMachineProfile) -ScriptBlock { $env:COMPUTERNAME } -ErrorAction Stop
-            return @{ Ok = $true; Name = [string]$r; Error = ''; Code = 0 }
-        } catch { $c = 0; try { if ($null -ne $_.Exception.ErrorCode) { $c = [int]$_.Exception.ErrorCode } } catch { }; return @{ Ok = $false; Name = ''; Error = [string]$_.Exception.Message; Code = $c } }
-    }.ToString()).AddArgument($n.Server).AddArgument($n.User).AddArgument($n.Pass)
+        param($srvs)
+        foreach ($s in $srvs) {
+            try {
+                $cred = New-Object System.Management.Automation.PSCredential($s.User, (ConvertTo-SecureString $s.Pass -AsPlainText -Force))
+                $r = Invoke-Command -ComputerName $s.Srv -Credential $cred -SessionOption (New-PSSessionOption -OpenTimeout 15000 -NoMachineProfile) -ScriptBlock { $env:COMPUTERNAME } -ErrorAction Stop
+                @{ Ok = $true; Srv = $s.Srv; Name = [string]$r; Error = ''; Code = 0 }
+            } catch { $c = 0; try { if ($null -ne $_.Exception.ErrorCode) { $c = [int]$_.Exception.ErrorCode } } catch { }; @{ Ok = $false; Srv = $s.Srv; Name = ''; Error = [string]$_.Exception.Message; Code = $c } }
+        }
+    }.ToString()).AddArgument([object[]]$srvs)
     $d.H = $d.Ps.BeginInvoke(); $d.NlTest.IsEnabled = $false
-    Show-NetViaMsg "Povezujem se na $($n.Server)..." 'MutedBrush' ''
+    Show-NetViaMsg "Povezujem se: $(@($srvs | ForEach-Object { $_.Srv }) -join ', ')..." 'MutedBrush' ''
     $d.Timer.Start()
 }
 function Show-NetViaMsg([string]$text, [string]$brush, [string]$cmd) {
@@ -772,13 +877,15 @@ function Show-NetViaMsg([string]$text, [string]$brush, [string]$cmd) {
 function Update-NetViaTest {
     $d = $state.NetDlg
     if ($null -eq $d -or $null -eq $d.Ps -or -not $d.H.IsCompleted) { return }
-    $d.Timer.Stop(); $r = $null
-    try { $o = $d.Ps.EndInvoke($d.H); if ($o.Count) { $r = $o[$o.Count - 1] } } catch { $r = @{ Ok = $false; Error = $_.Exception.Message; Code = 0 } }
+    $d.Timer.Stop(); $rs = @()
+    try { $rs = @($d.Ps.EndInvoke($d.H)) } catch { $rs = @(@{ Ok = $false; Srv = ''; Error = $_.Exception.Message; Code = 0 }) }
     try { $d.Ps.Dispose() } catch { }
     $d.Ps = $null; $d.NlTest.IsEnabled = $true
-    if ($null -ne $r -and $r.Ok) { Show-NetViaMsg "Veza radi: $($r.Name)." 'OkBrush' ''; return }
-    $e = Get-NetViaError $d.TestSrv ([string]$r.Error) ([int]$r.Code)
-    Show-NetViaMsg $e.Text 'ErrBrush' $e.Cmd
+    $good = @($rs | Where-Object { $_.Ok } | ForEach-Object { "$($_.Srv) ($($_.Name))" }); $bad = @($rs | Where-Object { -not $_.Ok })
+    $t = $(if ($good.Count) { "Veza radi: $($good -join ', ').  " } else { '' })
+    if ($bad.Count -eq 0) { Show-NetViaMsg $t.Trim() 'OkBrush' ''; return }
+    $e = Join-NetViaErrors $bad
+    Show-NetViaMsg ($t + $(if ($good.Count -and $bad.Count -eq 1) { "$($bad[0].Srv): " }) + $e.Text) $(if ($good.Count) { 'WarnBrush' } else { 'ErrBrush' }) $e.Cmd
 }
 function Update-NetEdit {
     $d = $state.NetDlg
@@ -813,7 +920,7 @@ function Initialize-NetState {
     $s = $state.Net
     for ($i = 0; $i -lt $s.Nets.Count; $i++) { $s.Nets[$i].Id = $i }
     $s.Hosts = @{}; $s.Names = @{}; $s.Times = @{}; $s.Wait = @{}; $s.Scope = -1
-    $s.Table = New-NetTable
+    $s.Table = New-NetTable; $s.OffRows = @()
     $dv = $s.Table.DefaultView; $dv.Sort = 'Net ASC, IpN ASC'
     $ntGrid.ItemsSource = $dv
     Initialize-NetCards
@@ -827,7 +934,7 @@ $ntBtnTheme = $ntWin.FindName('BtnThemeNt'); $ntBtnTheme.Add_Click({ Switch-AppT
 $ntGrid = $ntWin.FindName('GridNt'); $ntStatus = $ntWin.FindName('StatusNt'); $ntCount = $ntWin.FindName('CountNt'); $ntSearch = $ntWin.FindName('TxtSearchNt')
 $ntCards = $ntWin.FindName('CardsNt'); $ntCardsBox = $ntWin.FindName('CardsBoxNt'); $ntGridBox = $ntWin.FindName('GridBoxNt'); $ntEmpty = $ntWin.FindName('EmptyNt')
 $ntScan = $ntWin.FindName('BtnScanNt'); $ntScanText = $ntWin.FindName('ScanTextNt'); $ntStop = $ntWin.FindName('BtnStopNt'); $ntEdit = $ntWin.FindName('BtnNetsNt'); $ntExport = $ntWin.FindName('BtnExportNt')
-$ntPc = $ntWin.FindName('RbPcNt'); $ntAll = $ntWin.FindName('RbAllNt'); $ntFull = $ntWin.FindName('ChkFullNt'); $ntAuto = $ntWin.FindName('CmbAutoNt')
+$ntPc = $ntWin.FindName('RbPcNt'); $ntAll = $ntWin.FindName('RbAllNt'); $ntOff = $ntWin.FindName('RbOffNt'); $ntFull = $ntWin.FindName('ChkFullNt'); $ntAuto = $ntWin.FindName('CmbAutoNt')
 $ntProgBox = $ntWin.FindName('ProgBoxNt'); $ntProg = $ntWin.FindName('ProgNt'); $ntProgText = $ntWin.FindName('ProgTextNt')
 $NetAuto = @(@(0, 'Isključeno'), @(5, 'Svakih 5 min'), @(15, 'Svakih 15 min'), @(30, 'Svakih 30 min'))
 foreach ($x in $NetAuto) { [void]$ntAuto.Items.Add($x[1]) }
@@ -837,9 +944,10 @@ $ntGrid.Columns[1].SortMemberPath = 'IpN'
 [void]$ntGrid.Columns.Add((New-CerBadgeColumn $ntWin 'Vrsta' 'Vrsta' 'Boja' 'BojaBg' 0.8))
 foreach ($c in @(@('Korisnik', 'U Pantheonu', 1.2), @('Sistem', 'Sistem', 1.1), @('Opis', 'Opis (AD)', 1.2), @('MAC', 'MAC adresa', 1.2))) { [void]$ntGrid.Columns.Add((New-CerColumn $ntWin $c[0] $c[1] $c[2])) }
 foreach ($c in @(@('Odziv', 'Ping (ms)', 0.8), @('Izvor', 'Naziv iz', 0.7), @('Nadjen', 'Nađen preko', 0.7))) { [void]$ntGrid.Columns.Add((New-CerColumn $ntWin $c[0] $c[1] $c[2] $false 'Center')) }
-[void]$ntGrid.Columns.Add((New-CerColumn $ntWin 'Vrijeme' 'Viđen' 1.0))
+$ntColSeen = New-CerColumn $ntWin 'Vrijeme' 'Viđen' 1.25
+[void]$ntGrid.Columns.Add($ntColSeen)
 $state.NetCols = Enable-CerColumnChooser $ntWin $ntGrid 'Mreza' $null $null @('Opis', 'Nadjen', 'Vrijeme')
-$state.Net = @{ Nets = @(Import-NetCfg); Busy = $false; Scope = -1; ScanId = 0; Ad = @{}; Info = @{}; Active = @{}; Via = (Import-NetVia); VPs = $null; VH = $null; VCtl = $null; SegNew = $false; Cards = @{}; Table = (New-NetTable); Wait = @{}; Times = @{}; Hosts = @{}; Names = @{}; Ctl = $null; Seen = $false }
+$state.Net = @{ Nets = @(Import-NetCfg); Busy = $false; Scope = -1; ScanId = 0; Ad = @{}; Info = @{}; Active = @{}; Via = (Import-NetVia); VPs = $null; VH = $null; VCtl = $null; Known = (Import-NetKnown); OffRows = @(); SegNew = $false; Cards = @{}; Table = (New-NetTable); Wait = @{}; Times = @{}; Hosts = @{}; Names = @{}; Ctl = $null; Seen = $false }
 $state.Net.Timer = New-Object System.Windows.Threading.DispatcherTimer
 $state.Net.Timer.Interval = [TimeSpan]::FromMilliseconds(200)
 $state.Net.Timer.Add_Tick({ Update-NetPoll })
@@ -854,6 +962,7 @@ Initialize-NetState
 Add-OClearButton $ntSearch $ntWin
 $ntSearch.Add_TextChanged({ Update-NetView })
 $ntPc.Add_Checked({ Update-NetView }); $ntAll.Add_Checked({ Update-NetView })
+$ntOff.Add_Checked({ $ntColSeen.Visibility = 'Visible'; Update-NetView })                       # ugaseni: kad je zadnji put vidjen
 $ntScan.Add_Click({ Start-NetScan })
 $ntStop.Add_Click({ Stop-NetScan })
 $ntEdit.Add_Click({ Show-NetEdit })
