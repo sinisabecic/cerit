@@ -15,9 +15,43 @@
       <TextBlock Text="Mreže po lokacijama" FontSize="20" FontWeight="Bold"/>
       <TextBlock Margin="0,8,0,0" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"
                  Text="Jedna lokacija u redu: naziv, pa mreža. Npr. Magacin = 192.168.1.0/24 ili Prodavnica = 10.1.x.x. Može se zalijepiti i iz Excela (dvije kolone)."/>
-      <TextBox x:Name="NlText" Style="{StaticResource MultiLineBox}" Margin="0,16,0,0" Height="300" TextWrapping="NoWrap" VerticalContentAlignment="Top"
+      <TextBox x:Name="NlText" Style="{StaticResource MultiLineBox}" Margin="0,16,0,0" Height="230" TextWrapping="NoWrap" VerticalContentAlignment="Top"
                VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" FontFamily="Cascadia Mono, Consolas"/>
       <TextBlock x:Name="NlInfo" Margin="0,12,0,0" FontSize="12" TextWrapping="Wrap"/>
+      <!-- 4.19.0: skeniranje preko servera -->
+      <Border Margin="0,16,0,0" Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="1" CornerRadius="12" Padding="16,12">
+        <StackPanel>
+          <CheckBox x:Name="NlVia" Style="{StaticResource SwitchCheck}" Content="Ostale lokacije skeniraj preko servera"/>
+          <TextBlock Margin="0,6,0,0" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"
+                     Text="Za lokacije do kojih ovaj računar ne može direktno (npr. preko VPN-a). Mreža u kojoj je ovaj računar i dalje se skenira direktno."/>
+          <StackPanel x:Name="NlViaBox" Margin="0,12,0,0">
+            <Grid>
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="10"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="10"/>
+                <ColumnDefinition Width="*"/>
+              </Grid.ColumnDefinitions>
+              <StackPanel>
+                <TextBlock Text="Server" Style="{StaticResource Label}"/>
+                <TextBox x:Name="NlSrv" Height="36" MaxLength="120" ToolTip="Naziv ili IP adresa"/>
+              </StackPanel>
+              <StackPanel Grid.Column="2">
+                <TextBlock Text="Nalog" Style="{StaticResource Label}"/>
+                <TextBox x:Name="NlUser" Height="36" MaxLength="120" ToolTip="DOMEN\korisnik ili SERVER\korisnik"/>
+              </StackPanel>
+              <StackPanel Grid.Column="4">
+                <TextBlock x:Name="NlPwdL" Text="Lozinka" Style="{StaticResource Label}"/>
+                <PasswordBox x:Name="NlPwd" Height="36" MaxLength="128" ToolTip="Čuva se šifrovana, samo za tvoj Windows nalog na ovom računaru"/>
+              </StackPanel>
+            </Grid>
+            <Button x:Name="NlTest" Content="Provjeri vezu" Height="34" Padding="14,0" Margin="0,12,0,0" HorizontalAlignment="Left"/>
+            <TextBlock x:Name="NlViaMsg" Margin="0,10,0,0" FontSize="12" TextWrapping="Wrap" Visibility="Collapsed"/>
+            <TextBox x:Name="NlCmd" Margin="0,8,0,0" IsReadOnly="True" TextWrapping="Wrap" FontFamily="Cascadia Mono, Consolas" FontSize="11.5" Padding="8,6" Visibility="Collapsed" ToolTip="Označi i kopiraj"/>
+          </StackPanel>
+        </StackPanel>
+      </Border>
     </StackPanel>
     <Border Grid.Row="1" Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource CardStrokeBrush}"
             BorderThickness="0,1,0,0" Padding="28,16">

@@ -2,6 +2,13 @@
 
 Svaka verzija je opisana i u zaglavlju aplikacije (`src/00-Zaglavlje.ps1`). Najnovija je prva.
 
+## 4.19.0
+
+- **Računari na mreži: skeniranje preko servera.** Lokacije do kojih ovaj računar ne može direktno (npr. preko VPN-a) skenira server na kome je uključen PowerShell Remoting. Uključuje se u *Mreže...*: server, nalog i lozinka (čuva se šifrovana), dugme *Provjeri vezu*.
+- Mreža u kojoj je ovaj računar skenira se i dalje direktno, istovremeno sa ostalima. Na serveru se ništa ne instalira i ne upisuje.
+- Kad Windows ne dozvoljava prijavu na server (TrustedHosts), prozor ispisuje tačnu komandu.
+- Velika mreža: pamte se i segmenti koje prijave Active Directory i Pantheon.
+
 ## 4.18.0
 
 - **Nova stranica: Računari na mreži** (Tim i alati) - koji su računari upaljeni, po lokacijama, sa nazivom računara i ko na njemu radi u Pantheonu.
