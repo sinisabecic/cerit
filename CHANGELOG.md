@@ -2,6 +2,11 @@
 
 Svaka verzija je opisana i u zaglavlju aplikacije (`src/00-Zaglavlje.ps1`). Najnovija je prva.
 
+## 4.22.0
+
+- **Načini dostave: promjena šifre** (`acDelivery`) - u prozoru stavke *Promijeni...* ili desni klik. Mijenja se i u dokumentima, narudžbama, subjektima i ostalim zapisima koji je koriste.
+- Isti postupak kao za šifru kupca: prvo *Provjeri* (spisak tabela i broj zapisa, bez izmjena), pa potvrda. Ako nešto ne uspije, vraća se stara šifra. `_Undo` tabele se ne diraju.
+
 ## 4.21.0
 
 - **Šifarnici: Načini dostave** (`tHE_SetDelMet`, Ctrl+6) - unos novog, izmjena (naziv, aktivan, transport, ATENA), izmjena više označenih, izvoz.

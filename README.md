@@ -11,7 +11,7 @@ CerIT\
 ├─ Pokreni.bat, Testiraj.bat, Build.bat
 ├─ src\                      moduli (učitavaju se redom, po broju u nazivu)
 ├─ xaml\                     izgled prozora (62 fajlova, styles.xaml = zajednički stilovi)
-├─ sql\                      SQL upiti (115 fajlova; mogu se otvoriti i pokrenuti u SSMS-u)
+├─ sql\                      SQL upiti (116 fajlova; mogu se otvoriti i pokrenuti u SSMS-u)
 ├─ resursi\                  šablon za config.ini, ikonica, fontovi Inter (macOS izgled) i Figtree (PDF iz Cer IT-a, 4.6.0) - SIL OFL, CerPdf.cs i CerGif.cs (C#),
 │                            ikonice-sektora.txt (biblioteka ikonica sektora; Lucide, ISC - Lucide-LICENSE.txt),
 │                            CerKod.dll.gz (uređivač koda; AvalonEdit, MIT - AvalonEdit-LICENSE.txt, izvor alati\editor),
@@ -31,7 +31,7 @@ CerIT\
 
 | Modul | Redova | Sadržaj |
 |---|---:|---|
-| `00-Zaglavlje.ps1` | 626 | Opis aplikacije i istorija verzija (samo komentar). |
+| `00-Zaglavlje.ps1` | 627 | Opis aplikacije i istorija verzija (samo komentar). |
 | `01-Osnova.ps1` | 656 | Podrazumijevane vrijednosti, Win32 (runas /netonly, naslovna traka), jedna instanca. |
 | `02-Konfiguracija.ps1` | 833 | config.ini (čitanje, šablon, upis), licenca i dozvole, nalog, lozinka (DPAPI), način prijave Windows / SQL (3.47.0), logotipi; Set-IniSection - zamjena cijele sekcije (3.53.0). |
 | `03-Stilovi.ps1` | 21 | Fluent stilovi svih prozora (xaml/styles.xaml). |
@@ -63,7 +63,7 @@ CerIT\
 | `29-Potpis-u-mejlovima.ps1` | 1087 | Potpis u mejlovima: lijepljenje (Outlook, Word, web), Outlook .htm, slike kao cid, pregled, probni mejl; logo na karticama analitike i baneri (promocije) - slajder (animirani GIF) ili jedan ispod drugog (3.63.0); bez reda linkova ispod slajdera (3.67.0); Preuzmi potpis... - ZIP za ručno podešavanje potpisa (3.68.0). |
 | `30-Podesavanja.ps1` | 924 | Podešavanja (config.ini) i izgled; vrh prozora i Da li ste znali? (4.2.0); zauzeće fajlova zanimljivosti i zaglavlje menija u boji vrha (4.3.0). |
 | `31-Sifarnici.ps1` | 368 | Šifarnici: Korisnici, Objekti, Kupci, Kontakt osobe, SQL prijave, Načini dostave (pregled, kolone, izmjena označenih); telefoni u pretrazi u bilo kom zapisu (3.46.0). |
-| `32-Sifarnici-stavka.ps1` | 2916 | Prozor stavke šifarnika: pregled i izmjena sa provjerama; Korisnici: novi korisnik, aktiviraj / deaktiviraj, obriši (3.46.0); Kontakt osobe: nova kontakt osoba; SQL prijave: forma (3.47.0), izmjena naziva prijave (3.56.0), novo korisničko ime korisnika Pantheona (3.57.0); SQL prijave: uloge u bazi i na serveru kvačicama; Kupci: novi kupac, obriši; Kontakt osobe: obriši (3.48.0); Kupci: nova šifra kupca sa svim vezama (3.59.0). |
+| `32-Sifarnici-stavka.ps1` | 2960 | Prozor stavke šifarnika: pregled i izmjena sa provjerama; Korisnici: novi korisnik, aktiviraj / deaktiviraj, obriši (3.46.0); Kontakt osobe: nova kontakt osoba; SQL prijave: forma (3.47.0), izmjena naziva prijave (3.56.0), novo korisničko ime korisnika Pantheona (3.57.0); SQL prijave: uloge u bazi i na serveru kvačicama; Kupci: novi kupac, obriši; Kontakt osobe: obriši (3.48.0); Kupci: nova šifra kupca sa svim vezama (3.59.0). |
 | `33-Kompanija.ps1` | 4712 | Kompanija: vlastita firma, zaglavlje ispisa, oblici ispisa, sva polja; oblici ispisa - pregled FastReport oblika, nacrti 2027, uređivač XML-a sa pregledom uživo, upis i kopija kao original (4.4.0); kartica Kolone i polja (kolone, redovi i trake ispod stavke, redoslijed, prostor, niža stavka) i klik na pregled = tag u kodu (4.5.0); brisanje oblika sa rezervnom kopijom i vraćanjem, kartica Analiza (performanse za PDF i Excel, Poravnaj u kodu), font po izboru (4.6.0); brisanje zaštićenih uz kvačicu, preimenovanje, nacrt iz koda, zamjena fonta u kodu, vidljiva pretraga, pregled bez pada na jednom polju (4.7.0); kartica Stil polja, tekst se ne siječe pri promjeni fonta i veličine (4.8.0). |
 | `34-Podaci.ps1` | 784 | Problemi i Kontakti u bazi: konekcija, upis, uvoz (XML), Excel, PDF, meniji (Popup), šabloni, e-mail. |
 | `35-Problemi.ps1` | 434 | Problemi i rješenja (dbo._CerIT_Problemi): pretraga, dijalog, uvoz sa ključem, meniji. |
@@ -72,7 +72,7 @@ CerIT\
 | `36-Racunari-radnje.ps1` | 442 | Radnje nad računarima na mreži (4.20.0): gašenje, restart, otkazivanje, Wake-on-LAN, poruka, podaci, udaljena radna površina; zaštita servera, provjera naziva prije gašenja. |
 | `37-Azuriranje.ps1` | 482 | Ažuriranje aplikacije iz baze (dbo._CerIT_Verzije): provjera, zamjena fajla, objava verzije. |
 | `38-Navigacija.ps1` | 2634 | Pretraga cijele aplikacije (polje u traci, Ctrl+K): vrste pretrage (čipovi, Tab), nedavne pretrage, pretraga u bazi dok se kuca (artikli, dokumenti i narudžbenice po broju; 3.56.0), prekidač SQL, gašenje na klik van polja; spisak ID-eva - formatiranje pri lijepljenju, polje u više redova, artikli redom kao u spisku (3.59.0); ident uz Dokumenti / Narudžbenice - svi dokumenti sa artiklom, naziv - prvo Pretraži artikle po nazivu (3.60.0); jedan prozor (stranice na istom mjestu, X = izlaz) i zajednički bočni meni sa Pretraži meni, kartice Početne (3.70.0); stranica modula kao child prozor Početne (3.71.0). |
-| `39-Kontekst-meni.ps1` | 246 | Desni klik: radnje modula za tabele (otvori, dokumenti / narudžbenice / akcije sa artiklom - bilo kad, dokumenti kupca, SQL prijave: promijeni naziv, odjavi, izmjene nad označenim, Artikli: Deaktiviraj / Ukloni sa Webshopa; Kupci: novi / promijeni šifru / obriši; Kontakt osobe: obriši); zajednički meni je u 06. |
+| `39-Kontekst-meni.ps1` | 248 | Desni klik: radnje modula za tabele (otvori, dokumenti / narudžbenice / akcije sa artiklom - bilo kad, dokumenti kupca, SQL prijave: promijeni naziv, odjavi, izmjene nad označenim, Artikli: Deaktiviraj / Ukloni sa Webshopa; Kupci: novi / promijeni šifru / obriši; Kontakt osobe: obriši); zajednički meni je u 06. |
 | `40-Logovi.ps1` | 1406 | Operacije - Logovi (3.55.0): ko je šta radio u Pantheonu - upit sastavljen prema tabelama i indeksima baze (LogMeta.sql: SysLog, Dnevnik događaja, ispisi, novi zapisi, `_Undo` istorija, obrisani ključevi; svaki izvor u TRY / CATCH), uzastopne izmjene = jedna radnja, rečenice, filteri (period, korisnik, dokument, ident), vrste radnji sa brojem, pretraga. |
 | `41-Logovi-detalji.ps1` | 772 | Logovi - detalji radnje: staro → novo po poljima (iz `_Undo`: red istorije = stanje prije, sljedeći red ili zapis = poslije), istorija zapisa, nazivi polja Pantheona; bez lozinki / PIN-ova / slika. |
 | `42-Rucni-SQL.ps1` | 440 | Ručni SQL upit (3.56.0): provjera samo čitanje (SELECT / WITH, bez izmjena, procedura, transakcija, GO; #privremene i @tabele dozvoljene), izvršavanje u pozadini (READ UNCOMMITTED, Poništi, 50.000 redova po rezultatu), prozor sa editorom, rezultatima po karticama, porukama, izvozom i kopiranjem. |

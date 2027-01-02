@@ -224,6 +224,8 @@ foreach ($x in $state.KSec) {
     if ($x.Def.Key -eq 'Dostava') {                                            # 4.21.0
         $items += '-'
         $items += @{ Btn = $kWin.FindName('BtnDelNewK'); T = 'Novi način dostave...' }
+        $items += @{ T = 'Promijeni šifru dostave...'; Show = { param($c) (Test-CerCtxCol $c 'Sifra') -and $c.N -le 1 -and ([string]$c.Item['Sifra']).Trim() }   # 4.22.0
+                     Run = { param($c) Invoke-KDelRename ([string]$c.Item['Sifra']) }; D = 'i u svim dokumentima i zapisima koji je koriste' }
         $items += @{ T = 'Obriši način dostave...'; Show = { param($c) (Test-CerCtxCol $c 'Sifra') -and $c.N -le 1 }; Run = { param($c) Remove-KDel }; D = 'samo ako se nigdje ne koristi; ostale deaktiviraj' }
     }
     if ($x.Def.Key -eq 'SqlPrijave') {

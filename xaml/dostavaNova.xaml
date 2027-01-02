@@ -21,7 +21,7 @@
         </Grid.ColumnDefinitions>
         <StackPanel>
           <TextBlock Text="Šifra *" Style="{StaticResource Label}"/>
-          <TextBox x:Name="KdCode" MaxLength="2" ToolTip="1 ili 2 znaka. Poslije unosa se ne može mijenjati."/>
+          <TextBox x:Name="KdCode" MaxLength="2" ToolTip="1 ili 2 znaka"/>
         </StackPanel>
         <StackPanel Grid.Column="2">
           <TextBlock Text="Naziv *" Style="{StaticResource Label}"/>

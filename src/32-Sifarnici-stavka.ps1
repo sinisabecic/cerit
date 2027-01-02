@@ -123,7 +123,8 @@ $KRec = @{
         Table = 'tHE_SetDelMet'; Key = 'acDelivery'; KeyInt = $false; GridKey = 'Sifra'; NameCol = 'acName'; Noun = 'Način dostave'; Icon = 0xE7C0; Color = '#00897B'
         Sections = @(@{ N = 'Osnovno'; I = 0xE7C0 }, @{ N = 'Korišćenje'; I = 0xE9D2; Stat = $true }, @{ N = 'Evidencija'; I = 0xE81C; Evid = $true })
         Fields = @(
-            @{ Col = 'acDelivery';  L = 'Šifra';     T = 'ro';   S = 'Osnovno' },
+            @{ Col = 'acDelivery';  L = 'Šifra';     T = 'ro';   S = 'Osnovno'
+               Act = @{ T = 'Promijeni...'; Tip = 'Nova šifra načina dostave - mijenja se i u svim dokumentima i zapisima koji je koriste'; Run = { Invoke-KDelRenameRec } } },
             @{ Col = 'acActive';    L = 'Aktivan';   T = 'flag'; S = 'Osnovno'; Bulk = $true },
             @{ Col = 'acName';      L = 'Naziv';     T = 'text'; S = 'Osnovno'; Max = 100; Wide = $true },
             @{ Col = 'acTransport'; L = 'Transport'; T = 'flag'; S = 'Osnovno'; Bulk = $true },
@@ -2263,6 +2264,18 @@ function Remove-KSubj {
 # provjere iste sifre, uz potvrdu). Poslije: red u tabeli Kupci dobije novu sifru, otvoreni prozor kupca se osvjezi.
 $sqlKSubjSifra = Get-CerText 'sql\KSubjSifra.sql'
 $subjSifraXaml = Get-CerText 'xaml\subjSifra.xaml'
+# 4.22.0: isti prozor i za nacin dostave (DostavaSifra.sql)
+$sqlDostavaSifra = Get-CerText 'sql\DostavaSifra.sql'
+$KRenKinds = @{
+    Kupac = @{ Sql = $sqlKSubjSifra; Max = 30; Log = 'SUBJEKAT'; Title = 'Nova šifra kupca'; Of = 'kupca'; Time = 900
+               Sub = 'Šifra se mijenja u šifarniku subjekata i u svim zapisima koji na nju pokazuju (dokumenti, stavke, kontakt osobe...) - kao kad se šifra promijeni u Pantheonu (Šifranti - Subjekti).'
+               Refs = 'dokumenti, stavke, kontakt osobe...'; Warn = 'pretrage, filteri i pravila izvještaja sa starom šifrom treba ispraviti.'; Empty = ''; Tip = '' }
+    Dostava = @{ Sql = $sqlDostavaSifra; Max = 2; Log = 'DOSTAVA'; Title = 'Nova šifra načina dostave'; Of = 'načina dostave'; Time = 7200
+               Sub = 'Šifra se mijenja u šifarniku načina dostave i u svim zapisima koji je koriste (dokumenti, narudžbe, subjekti...).'
+               Refs = 'dokumenti, narudžbe, subjekti...'; Warn = 'ARES procedure, oblike ispisa i upite u kojima piše stara šifra treba ispraviti ručno.'
+               Empty = 'Upiši novu šifru i klikni Provjeri: Cer IT pronađe sve zapise sa ovim načinom dostave (dokumenti, narudžbe, subjekti...) i pokaže šta će se promijeniti. Ništa se ne mijenja dok ne potvrdiš.'
+               Tip = '1 ili 2 znaka; šifra koja već postoji se ne može upisati' }
+}
 $KSubjRefCols = @(
     @{ Path = 'Veza';     Head = 'Tabela . kolona';  W = 1.5; Cell = 'CellLeft';  Hdr = 'HdrLeft' },
     @{ Path = 'Nacin';    Head = 'Kako se mijenja';  W = 1.3; Cell = 'CellLeft';  Hdr = 'HdrLeft' },
@@ -2271,7 +2284,7 @@ $KSubjRefCols = @(
 )
 $KSubjWays = @{
     KASKADA = 'baza, u istoj naredbi (kaskadno)'; PANTHEON = 'Cer IT, po mapi veza Pantheona'; RUCNO = 'Cer IT (strani ključ je isključen)'
-    BLOK = 'strani ključ bez kaskade'; SAM = 'subjekat - subjekat'; NE = 'ne mijenja se'
+    KOLONA = 'Cer IT, po nazivu kolone'; BLOK = 'strani ključ bez kaskade'; SAM = 'šifarnik sam na sebe'; NE = 'ne mijenja se'
     NULA = 'strani ključ briše vezu'; ISTORIJA = 'istorija izmjena - ne mijenja se'
 }
 # "N zapisa u M tabela" (1 zapis / 21 zapis; u 1 tabeli, u 2-4 tabele, u 5+ tabela)
@@ -2286,20 +2299,23 @@ function Get-KSubjRenameParams([string]$old, [string]$new, [bool]$dry) {
               '@dry' = @{ Type = [System.Data.SqlDbType]::Bit; Value = $dry } }
 }
 # Prozor Nova sifra kupca; vraca @{ Old; New; Name } ako je sifra promijenjena, inace $null
-function Show-KSubjRename([string]$code, $owner = $null, $conn = $null) {
+function Show-KSubjRename([string]$code, $owner = $null, $conn = $null, [string]$kind = 'Kupac') {
+    $kd = $KRenKinds[$kind]
     if ($null -eq $conn) { $sec = Get-KSec; $conn = $(if ($null -ne $sec.Conn) { $sec.Conn } else { Get-KConn }) }
     if ($null -eq $conn -or -not $code.Trim()) { return $null }
     if ($null -eq $owner) { $owner = $kWin }
     $w = New-WpfWindow $subjSifraXaml
     Add-Chrome $w
     $w.Owner = (Get-CerOwner $owner)
-    $d = @{ Win = $w; Conn = $conn; Old = $code.Trim(); Checked = ''; CanRun = $false; Done = $false; Busy = $false; Last = $null; Result = $null }
-    foreach ($n in @('SsSub', 'SsOld', 'SsNew', 'SsLen', 'SsCheck', 'SsSummary', 'SsGrid', 'SsEmpty', 'SsEmptyText', 'SsNotes', 'SsMsg', 'SsWhere', 'SsRun', 'SsCancel')) { $d[$n] = $w.FindName($n) }
+    $d = @{ K = $kd; Win = $w; Conn = $conn; Old = $code.Trim(); Checked = ''; CanRun = $false; Done = $false; Busy = $false; Last = $null; Result = $null }
+    foreach ($n in @('SsTitle', 'SsSub', 'SsOld', 'SsNew', 'SsLen', 'SsCheck', 'SsSummary', 'SsGrid', 'SsEmpty', 'SsEmptyText', 'SsNotes', 'SsMsg', 'SsWhere', 'SsRun', 'SsCancel')) { $d[$n] = $w.FindName($n) }
     foreach ($c in $KSubjRefCols) { [void]$d.SsGrid.Columns.Add((New-TextColumn $c $w)) }
     $prev = $state.KSubjSifDlg
     $state.KSubjSifDlg = $d
     $d.SsOld.Text = $d.Old
-    $d.SsSub.Text = 'Šifra se mijenja u šifarniku subjekata i u svim zapisima koji na nju pokazuju (dokumenti, stavke, kontakt osobe...) - kao kad se šifra promijeni u Pantheonu (Šifranti - Subjekti).'
+    $w.Title = "Cer IT - $($kd.Title)"; $d.SsTitle.Text = $kd.Title; $d.SsSub.Text = $kd.Sub; $d.SsNew.MaxLength = $kd.Max
+    if ($kd.Empty) { $d.SsEmptyText.Text = $kd.Empty }
+    if ($kd.Tip) { $d.SsNew.ToolTip = $kd.Tip }
     $d.SsWhere.Text = "Baza $($conn.Database) na serveru $($conn.Server)"
     $d.SsNew.Add_TextChanged({ Update-KSubjRenameUi })
     $d.SsNew.Add_PreviewKeyDown({ param($s, $e) if ($e.Key -eq 'Return') { $e.Handled = $true; Invoke-KSubjRenameCheck } })
@@ -2316,7 +2332,7 @@ function Update-KSubjRenameUi {
     $d = $state.KSubjSifDlg
     if ($null -eq $d) { return }
     $t = $d.SsNew.Text.Trim()
-    $d.SsLen.Text = "$($t.Length) / 30"
+    $d.SsLen.Text = "$($t.Length) / $($d.K.Max)"
     $same = ($d.Checked -ne '' -and $t -ceq $d.Checked)
     $d.SsRun.IsEnabled = ($same -and $d.CanRun -and -not $d.Done -and -not $d.Busy)
     if ($d.Checked -ne '' -and -not $same -and -not $d.Done -and -not $d.Busy) {
@@ -2335,7 +2351,7 @@ function Show-KSubjRenameResult($d, $ds, [bool]$run) {
         $n = [int]$x['Redova']; $own = [int]$x['Vlastiti']; $way = [string]$x['Nacin']
         $st = ([string]$x['Status']).Trim()
         $note = @(([string]$x['Napomena']).Trim(),
-                  $(if ($own -gt 0) { "uključuje i ovog kupca (pokazuje sam na sebe: $own)" }),
+                  $(if ($own -gt 0) { "uključuje i ovaj zapis (pokazuje sam na sebe: $own)" }),
                   $(if ($st) { "$(if ($st -eq 'VRACENO') { 'vraćeno na staro' } elseif ($st -eq 'OK') { 'promijenjeno' } else { 'greška' }): $(([string]$x['Poruka']).Trim())" })) | Where-Object { $_ }
         if (([string]$x['Napomena']).Trim()) { $bad++ }
         $nr = $dt.NewRow()
@@ -2389,7 +2405,7 @@ function Invoke-KSubjRenameCheck {
     Set-Msg $d.SsMsg '' 'muted' -NoToast
     Set-Busy $d.Win $true
     try {
-        try { Invoke-OSql $d.Conn $sqlKSubjSifra (Get-KSubjRenameParams $d.Old $new $true) 'table' 600 }
+        try { Invoke-OSql $d.Conn $d.K.Sql (Get-KSubjRenameParams $d.Old $new $true) 'table' 600 }
         catch { Set-Msg $d.SsMsg ('Greška pri provjeri: ' + $_.Exception.Message) 'err' -NoToast; return }
     } finally { Set-Busy $d.Win $false; $d.Busy = $false; Update-KSubjRenameUi }
     $ds = $state.ORes
@@ -2406,21 +2422,22 @@ function Invoke-KSubjRenameRun {
     if ($new -cne $d.Checked) { Update-KSubjRenameUi; return }
     $s = $d.Last
     $tot = [long]$s['Redova']; $tabs = [int]$s['VezaSaRedovima']
-    $body = "Promijeniti šifru kupca $(Get-OWhere $d.Conn)?`r`n`r`n$($d.Old)  ->  $new`r`n$(([string]$s['Naziv']).Trim())`r`n`r`n" +
-            $(if ($tot -gt 0) { "Mijenja se i $(Format-KSubjCount $tot $tabs) koji pokazuju na ovu šifru (dokumenti, stavke, kontakt osobe...)." }
+    $body = "Promijeniti šifru $($d.K.Of) $(Get-OWhere $d.Conn)?`r`n`r`n$($d.Old)  ->  $new`r`n$(([string]$s['Naziv']).Trim())`r`n`r`n" +
+            $(if ($tot -gt 0) { "Mijenja se i $(Format-KSubjCount $tot $tabs) koji pokazuju na ovu šifru ($($d.K.Refs))." }
               else { 'Nijedan zapis ne pokazuje na ovu šifru - mijenja se samo šifarnik.' }) +
-            "`r`n`r`nAko bilo šta ne uspije, vraća se stara šifra. Novu šifru odmah vide svi korisnici Pantheona; pretrage, filteri i pravila izvještaja sa starom šifrom treba ispraviti."
-    if (-not (Show-Confirm $d.Win 'Nova šifra kupca' $body 'Promijeni šifru' $true)) { return }
+            "`r`n`r`nAko bilo šta ne uspije, vraća se stara šifra. Novu šifru odmah vide svi korisnici Pantheona; $($d.K.Warn)" +
+            $(if ($d.K.Log -eq 'DOSTAVA' -and $tot -ge 5000) { "`r`n`r`nPAŽNJA: mijenja se mnogo zapisa - može da potraje i da za to vrijeme uspori ili zaustavi rad na dokumentima. Najbolje kad niko ne radi u Pantheonu. Ne zatvaraj Cer IT dok se ne završi." } else { '' })
+    if (-not (Show-Confirm $d.Win $d.K.Title $body 'Promijeni šifru' $true)) { return }
     $where = "[$($d.Conn.Server) / $($d.Conn.Database)]"
     $d.Busy = $true; $d.SsCheck.IsEnabled = $false; $d.SsNew.IsReadOnly = $true
     Update-KSubjRenameUi
     Set-Busy $d.Win $true
     try {
-        try { Invoke-OSql $d.Conn $sqlKSubjSifra (Get-KSubjRenameParams $d.Old $new $false) 'table' 900 }
+        try { Invoke-OSql $d.Conn $d.K.Sql (Get-KSubjRenameParams $d.Old $new $false) 'table' $d.K.Time }
         catch {
-            Write-AuditLog "SUBJEKAT $where  nova šifra '$($d.Old)' -> '$new': NEUSPJELO: $($_.Exception.Message)"
+            Write-AuditLog "$($d.K.Log) $where  nova šifra '$($d.Old)' -> '$new': NEUSPJELO: $($_.Exception.Message)"
             $d.Checked = ''; $d.CanRun = $false
-            Set-Msg $d.SsMsg ('Greška: ' + $_.Exception.Message + '  Provjeri kupca u Pantheonu (stara i nova šifra) prije ponovnog pokušaja.') 'err' -NoToast
+            Set-Msg $d.SsMsg ('Greška: ' + $_.Exception.Message + "  Provjeri šifru $($d.K.Of) u Pantheonu (stara i nova) prije ponovnog pokušaja.") 'err' -NoToast
             return
         }
     } finally { Set-Busy $d.Win $false; $d.Busy = $false; $d.SsCheck.IsEnabled = $true; $d.SsNew.IsReadOnly = $false }
@@ -2428,7 +2445,7 @@ function Invoke-KSubjRenameRun {
     $ok = Show-KSubjRenameResult $d $ds $true
     $res = $ds.Tables[0].Rows[0]
     $steps = @(foreach ($x in $ds.Tables[3].Rows) { "$([string]$x['Korak']): $([string]$x['Status'])$(if (([string]$x['Poruka']).Trim()) { ' ' + ([string]$x['Poruka']).Trim() })" })
-    Write-AuditLog ("SUBJEKAT $where  nova šifra '$($d.Old)' -> '$new' ($(([string]$res['Naziv']).Trim())): " +
+    Write-AuditLog ("$($d.K.Log) $where  nova šifra '$($d.Old)' -> '$new' ($(([string]$res['Naziv']).Trim())): " +
                     $(if ($ok) { "OK, zapisa $([string]$res['Redova']) u $([string]$res['VezaSaRedovima']) tabela" } else { 'NEUSPJELO: ' + [string]$res['Poruka'] }) +
                     $(if ($steps.Count) { ' | ' + ($steps -join ' | ') } else { '' }))
     if ([bool]$res['Promijenjeno']) {
@@ -2479,6 +2496,33 @@ function Invoke-KSubjRenameRec {
     $r = $state.KRec
     if ($null -eq $r) { return }
     Invoke-KSubjRename ([string]$r.Key) $r.Win $r.Conn
+}
+# ---------- 4.22.0: nova sifra nacina dostave ----------
+function Invoke-KDelRename([string]$code, $owner = $null, $conn = $null) {
+    if (-not ([string]$code).Trim()) { Set-Msg $kStatus 'Izaberi način dostave u tabeli (klik na red).' 'err'; return }
+    $res = Show-KSubjRename $code $owner $conn 'Dostava'
+    if ($null -eq $res) { return }
+    if ((Get-KSec).Def.Key -eq 'Dostava') {
+        Update-KData
+        $g = (Get-KSec).Grid
+        if ($g.ItemsSource -is [System.Data.DataView]) { foreach ($drv in $g.ItemsSource) { if (([string]$drv['Sifra']).Trim() -ceq $res.New) { $g.SelectedItem = $drv; $g.ScrollIntoView($drv); break } } }
+    }
+    if ($null -ne $state.Gs -and $state.Gs.Cache -is [hashtable]) { $state.Gs.Cache.Clear() }
+    $r = $state.KRec
+    if ($null -ne $r -and $r.Def.Table -eq 'tHE_SetDelMet' -and ([string]$r.Key).Trim() -ceq $res.Old) {
+        $r.Key = $res.New
+        if ($r.Dirty -eq 0) { Import-KRecord }
+        else {
+            foreach ($fx in $r.Fields) { if ($fx.Spec.Col -eq 'acDelivery') { $fx.Orig = $res.New; $fx.Ctrl.Text = $res.New } }
+            $r.RecSub.Text = "Šifra $($res.New)"
+        }
+        Set-Msg $r.RecStatus "Nova šifra: $($res.Old) -> $($res.New)." 'ok' -NoToast
+    }
+    Set-Msg $kStatus "Šifra načina dostave $($res.Name): $($res.Old) -> $($res.New)." 'ok' -NoToast
+}
+function Invoke-KDelRenameRec {
+    $r = $state.KRec
+    if ($null -ne $r) { Invoke-KDelRename ([string]$r.Key) $r.Win $r.Conn }
 }
 # ---------- brisanje kontakt osobe ----------
 function Remove-KCnt {
