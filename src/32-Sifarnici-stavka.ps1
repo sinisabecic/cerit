@@ -118,6 +118,17 @@ $KRec = @{
             @{ Col = 'acDept';      L = 'Odjeljenje';        T = 'ref';  S = 'Posao'; Max = 30; NN = $true; Bulk = $true; Ref = @{ T = 'tHE_SetSubj'; C = 'acSubject'; N = 'acName2'; W = "acDept = 'T'"; What = 'odjeljenjima (subjekti sa oznakom odjeljenje)' } },
             @{ Col = 'acCode';      L = 'Šifra';             T = 'text'; S = 'Posao'; Max = 20; NN = $true })
     }
+    # 4.21.0: nacini dostave. NameCol = kolona naziva za zaglavlje prozora
+    Dostava = @{
+        Table = 'tHE_SetDelMet'; Key = 'acDelivery'; KeyInt = $false; GridKey = 'Sifra'; NameCol = 'acName'; Noun = 'Način dostave'; Icon = 0xE7C0; Color = '#00897B'
+        Sections = @(@{ N = 'Osnovno'; I = 0xE7C0 }, @{ N = 'Korišćenje'; I = 0xE9D2; Stat = $true }, @{ N = 'Evidencija'; I = 0xE81C; Evid = $true })
+        Fields = @(
+            @{ Col = 'acDelivery';  L = 'Šifra';     T = 'ro';   S = 'Osnovno' },
+            @{ Col = 'acActive';    L = 'Aktivan';   T = 'flag'; S = 'Osnovno'; Bulk = $true },
+            @{ Col = 'acName';      L = 'Naziv';     T = 'text'; S = 'Osnovno'; Max = 100; Wide = $true },
+            @{ Col = 'acTransport'; L = 'Transport'; T = 'flag'; S = 'Osnovno'; Bulk = $true },
+            @{ Col = 'acATActive';  L = 'ATENA (web prodavnica)'; T = 'flag'; S = 'Osnovno'; Bulk = $true })
+    }
     # 3.47.0: SQL prijave - bez prozora stavke (forma SQL prijava, Show-KSqlLogin)
     SqlPrijave = @{ Table = ''; Key = 'name'; KeyInt = $false; GridKey = 'Login'; Noun = 'SQL prijava'; Custom = 'sql'; Icon = 0xE72E; Color = '#5B6B7F'; Sections = @(); Fields = @() }
 }
@@ -128,6 +139,7 @@ $sqlKorNt = Get-CerText 'sql\KorNosioci.sql'                                    
 $sqlKorDocs = (Get-CerText 'sql\KorDokumenti.sql').Replace('__NOSIOCI__', $sqlKorNt)
 $korDokXaml = Get-CerText 'xaml\korDok.xaml'
 $sqlKStat = @{
+    Dostava = (Get-CerText 'sql\DostavaStat.sql')
     Kupci = "SET NOCOUNT ON;`n" + $sqlKStatSales + @'
 SELECT
     ISNULL(SUM(CASE WHEN v.v IS NOT NULL AND m.adDate >= @y0 THEN 1 ELSE 0 END), 0)                          AS DokOve,
@@ -526,11 +538,11 @@ function Import-KRecord {
         }
     } finally { $r.Loading = $false }
     # zaglavlje
-    $name = $(if ($rd.Key -eq 'anUserID') { (@($row['acName'], $row['acSurname']) | ForEach-Object { ([string]$_).Trim() } | Where-Object { $_ }) -join ' ' } else { ([string]$row['acName2']).Trim() })
+    $name = $(if ($rd.NameCol) { ([string]$row[$rd.NameCol]).Trim() } elseif ($rd.Key -eq 'anUserID') { (@($row['acName'], $row['acSurname']) | ForEach-Object { ([string]$_).Trim() } | Where-Object { $_ }) -join ' ' } else { ([string]$row['acName2']).Trim() })
     if (-not $name) { $name = [string]$r.Key }
     $r.RecTitle.Text = $name
     $r.Win.Title = "Cer IT - $($rd.Noun): $name"
-    $sub = $(if ($rd.Key -eq 'anUserID') {
+    $sub = $(if ($rd.NameCol) { @("Šifra $($r.Key)") } elseif ($rd.Key -eq 'anUserID') {
                  @("Id $($r.Key)", $(if (([string]$row['acUserId']).Trim()) { 'korisničko ime ' + ([string]$row['acUserId']).Trim() }),
                    $(if (([string]$row['acDept']).Trim()) { 'odjeljenje ' + ([string]$row['acDept']).Trim() }))
              } else {
@@ -600,6 +612,12 @@ function Import-KRecStats {
     $y = (Get-Date).Year
     $items = @()
     switch ($k) {
+        'Dostava' {
+            $a = $ds.Tables[0].Rows[0]
+            $items = @(@('Dokumenata', (& $fmtN $a['Dokumenata'])), @('Zadnji dokument', (& $fmtD $a['ZadnjiDok'])),
+                       @('Narudžbi', (& $fmtN $a['Narudzbi'])), @('Zadnja narudžba', (& $fmtD $a['ZadnjaNar'])),
+                       @('Kupaca sa ovim načinom', (& $fmtN $a['Kupaca'])), @('Dobavljača sa ovim načinom', (& $fmtN $a['Dobavljaca'])))
+        }
         'Kupci' {
             $a = $ds.Tables[0].Rows[0]; $o = $ds.Tables[1].Rows[0]
             $items = @(@("Prodaja $y (sa PDV)", (& $fmtM $a['IznosOve'])), @("Prodajnih dokumenata $y", (& $fmtN $a['DokOve'])),
@@ -1100,7 +1118,7 @@ function Get-KUsrLabel($r) {
 }
 function Update-KUsrUi {
     $k = (Get-KSec).Def.Key
-    foreach ($x in @(@('PanelUsrK', 'Korisnici'), @('PanelCntK', 'Kontakti'), @('PanelSqlK', 'SqlPrijave'), @('PanelBuyK', 'Kupci'))) {      # 3.47.0 / 3.48.0
+    foreach ($x in @(@('PanelUsrK', 'Korisnici'), @('PanelCntK', 'Kontakti'), @('PanelSqlK', 'SqlPrijave'), @('PanelBuyK', 'Kupci'), @('PanelDelK', 'Dostava'))) {      # 3.47.0 / 3.48.0
         $p = $kWin.FindName($x[0])
         if ($null -ne $p) { Show-Visible $p ($k -eq $x[1]) }
     }
@@ -2768,6 +2786,122 @@ Add-CerMenuSep $kSqlMore.Panel
 [void](Add-CerMenuItem $kWin $kSqlMore.Pop $kSqlMore.Panel ([string][char]0xE74D) 'Obriši označene...' 'Prijave i njihovi korisnici u bazama; korisnike Pantheona briše Korisnici' '' { Remove-KSqlLogins })
 $kWin.FindName('BtnSqlDelK').Add_Click({ Remove-KSqlLogins })     # 3.51.0: vise oznacenih ili jedna
 $kWin.FindName('BtnSqlEditK').Add_Click({ $sg = (Get-KSec).Grid; if ($sg.SelectedItem -is [System.Data.DataRowView]) { Show-KSqlLogin ([string]$sg.SelectedItem['Login']) } else { Set-Msg $kStatus 'Izaberi prijavu u tabeli (klik na red).' 'err' } })
+
+# ---------- 4.21.0: nacini dostave (tHE_SetDelMet): novi, obrisi; izmjena je prozor stavke (Show-KRecord) ----------
+$sqlDostavaNova = Get-CerText 'sql\DostavaNova.sql'
+$sqlDostavaDel = Get-CerText 'sql\DostavaBrisanje.sql'
+$dostavaNovaXaml = Get-CerText 'xaml\dostavaNova.xaml'
+function Show-KDelNew {
+    $sec = Get-KSec
+    if ($sec.Def.Key -ne 'Dostava') { return }
+    $conn = $(if ($null -ne $sec.Conn) { $sec.Conn } else { Get-KConn })
+    if ($null -eq $conn) { return }
+    $w = New-WpfWindow $dostavaNovaXaml
+    Add-Chrome $w
+    $w.Owner = (Get-CerOwner $kWin)
+    $d = @{ Win = $w; Conn = $conn; New = ''; Codes = @{} }
+    foreach ($n in @('KdCode', 'KdName', 'KdHint', 'KdActive', 'KdTransport', 'KdAtena', 'KdMsg', 'KdSave')) { $d[$n] = $w.FindName($n) }
+    $v = $sec.Grid.ItemsSource
+    if ($v -is [System.Data.DataView]) { foreach ($r in $v.Table.Rows) { $d.Codes[([string]$r['Sifra']).Trim().ToUpperInvariant()] = ([string]$r['Naziv']).Trim() } }
+    $state.KDelDlg = $d
+    $d.KdCode.Add_TextChanged({ Update-KDelNew }); $d.KdName.Add_TextChanged({ Update-KDelNew })
+    $d.KdSave.Add_Click({ Save-KDelNew })
+    $w.Add_PreviewKeyDown({
+        param($s, $e)
+        if (($e.Key -eq 'S' -and ([System.Windows.Input.Keyboard]::Modifiers -band [System.Windows.Input.ModifierKeys]::Control)) -or $e.Key -eq 'Return') {
+            if ($e.Key -eq 'Return' -and $e.OriginalSource -isnot [System.Windows.Controls.TextBox]) { return }
+            Save-KDelNew; $e.Handled = $true
+        }
+    })
+    $w.Add_ContentRendered({ if ($null -ne $state.KDelDlg) { [void]$state.KDelDlg.KdCode.Focus() } })
+    Update-KDelNew
+    try { [void]$w.ShowDialog() } finally { $state.KDelDlg = $null }
+    if ($d.New) {
+        Update-KData
+        $v = $sec.Grid.ItemsSource
+        if ($v -is [System.Data.DataView]) { foreach ($drv in $v) { if (([string]$drv['Sifra']).Trim() -eq $d.New) { $sec.Grid.SelectedItem = $drv; $sec.Grid.ScrollIntoView($drv); break } } }
+        Set-Msg $kStatus "Način dostave '$($d.New)' je dodat." 'ok'
+    }
+}
+function Update-KDelNew {
+    $d = $state.KDelDlg
+    if ($null -eq $d) { return }
+    $c = $d.KdCode.Text.Trim(); $used = ($c -and $d.Codes.ContainsKey($c.ToUpperInvariant()))
+    $d.KdHint.Text = $(if ($used) { "Šifra $c je zauzeta: $($d.Codes[$c.ToUpperInvariant()])" } elseif ($d.Codes.Count) { "Zauzete šifre: $((@($d.Codes.Keys | Where-Object { $_ } | Sort-Object)) -join ', ')" } else { '' })
+    $d.KdHint.SetResourceReference([System.Windows.Controls.TextBlock]::ForegroundProperty, $(if ($used) { 'ErrBrush' } else { 'MutedBrush' }))
+    $d.KdSave.IsEnabled = ($c -and -not $used -and [bool]$d.KdName.Text.Trim())
+}
+function Get-KDelParams($d, [bool]$dry) {
+    $bit = { param($v) @{ Type = [System.Data.SqlDbType]::Bit; Value = [bool]$v } }
+    return @{
+        '@code' = @{ Type = [System.Data.SqlDbType]::VarChar; Size = 2; Value = $d.KdCode.Text.Trim() }; '@name' = @{ Type = [System.Data.SqlDbType]::VarChar; Size = 100; Value = $d.KdName.Text.Trim() }
+        '@transport' = (& $bit ($d.KdTransport.IsChecked -eq $true)); '@atena' = (& $bit ($d.KdAtena.IsChecked -eq $true)); '@active' = (& $bit ($d.KdActive.IsChecked -eq $true)); '@dry' = (& $bit $dry)
+    }
+}
+function Save-KDelNew {
+    $d = $state.KDelDlg
+    if ($null -eq $d -or -not $d.KdSave.IsEnabled) { return }
+    $code = $d.KdCode.Text.Trim(); $name = $d.KdName.Text.Trim()
+    try { Invoke-OSql $d.Conn $sqlDostavaNova (Get-KDelParams $d $true) 'table' 60 } catch { Set-Msg $d.KdMsg ('Greška pri provjeri: ' + $_.Exception.Message) 'err' -NoToast; return }
+    $chk = $state.ORes.Tables[0].Rows[0]
+    if ([string]$chk['Status'] -ne 'OK') { Set-Msg $d.KdMsg ([string]$chk['Poruka']) 'err' -NoToast; return }
+    $yn = { param($x) if ($x.IsChecked -eq $true) { 'DA' } else { 'NE' } }
+    $same = ([string]$chk['IstiNaziv']).Trim()
+    $body = "Dodati način dostave $(Get-OWhere $d.Conn)?`r`n`r`nŠifra: $code`r`nNaziv: $name`r`nAktivan: $(& $yn $d.KdActive)   ·   Transport: $(& $yn $d.KdTransport)   ·   ATENA: $(& $yn $d.KdAtena)" +
+            $(if ($same) { "`r`n`r`nPAŽNJA: isti naziv već ima šifra $same." } else { '' })
+    if (-not (Show-Confirm $d.Win 'Novi način dostave' $body 'Dodaj' ([bool]$same))) { return }
+    $log = "DOSTAVA  [$($d.Conn.Server) / $($d.Conn.Database)]  novi '$code' ($name)"
+    try { Invoke-OSql $d.Conn $sqlDostavaNova (Get-KDelParams $d $false) 'table' 60 }
+    catch { Write-AuditLog "${log}: NEUSPJELO: $($_.Exception.Message)"; Set-Msg $d.KdMsg ('Greška: ' + $_.Exception.Message) 'err' -NoToast; return }
+    $res = $state.ORes.Tables[0].Rows[0]; $ok = ([string]$res['Status'] -eq 'OK')
+    Write-AuditLog ("${log}: " + $(if ($ok) { 'OK' } else { 'NEUSPJELO: ' + [string]$res['Poruka'] }))
+    if (-not $ok) { Set-Msg $d.KdMsg ([string]$res['Poruka']) 'err' -NoToast; return }
+    $d.New = $code
+    $d.Win.Close()
+}
+function Remove-KDel {
+    $sec = Get-KSec
+    if ($sec.Def.Key -ne 'Dostava') { return }
+    $chkRows = Get-OChecked $sec.Grid
+    if ($chkRows.Count -gt 1) { Set-Msg $kStatus 'Za brisanje označi (ili izaberi) samo jedan način dostave.' 'err'; return }
+    $r = $(if ($chkRows.Count -eq 1) { $chkRows[0] } elseif ($sec.Grid.SelectedItem -is [System.Data.DataRowView]) { $sec.Grid.SelectedItem } else { $null })
+    if ($null -eq $r) { Set-Msg $kStatus 'Izaberi način dostave u tabeli (klik na red).' 'err'; return }
+    $code = ([string]$r['Sifra']).Trim(); $label = "$code - $(([string]$r['Naziv']).Trim())"; $act = (([string]$r['Aktivan']).Trim() -eq 'DA')
+    $prm = { param($dry) @{ '@code' = @{ Type = [System.Data.SqlDbType]::VarChar; Size = 2; Value = $code }; '@dry' = @{ Type = [System.Data.SqlDbType]::Bit; Value = $dry } } }
+    $run = {
+        param($dry)
+        Set-Busy $kWin $true
+        try { Invoke-OSql $sec.Conn $sqlDostavaDel (& $prm $dry) 'table' 300; return $true }
+        catch { Set-Msg $kStatus ('Greška: ' + $_.Exception.Message) 'err'; if (-not $dry) { Write-AuditLog "DOSTAVA  [$($sec.Conn.Server) / $($sec.Conn.Database)]  brisanje '$label' NEUSPJELO: $($_.Exception.Message)" }; return $false }
+        finally { Set-Busy $kWin $false }
+    }
+    if (-not (& $run $true)) { return }
+    if ([string]$state.ORes.Tables[0].Rows[0]['Status'] -eq 'OK') {
+        if (-not (Show-Confirm $kWin 'Načini dostave - obriši' "Obrisati način dostave $label $(Get-OWhere $sec.Conn)?`r`n`r`nNe koristi se ni na jednom dokumentu, narudžbi ni subjektu. Brisanje se ne može poništiti." 'Obriši' $true)) { return }
+        if (-not (& $run $false)) { return }
+    }
+    $res = $state.ORes.Tables[0].Rows[0]
+    if ([string]$res['Status'] -eq 'OK') {
+        Write-AuditLog "DOSTAVA  [$($sec.Conn.Server) / $($sec.Conn.Database)]  obrisan '$code': $([string]$res['Podaci'])"
+        Update-KData
+        Set-Msg $kStatus "Način dostave $label je obrisan." 'ok'
+        return
+    }
+    $names = @{ tHE_Move = 'Dokumenti'; tHE_Order = 'Narudžbe'; tHE_SetSubj = 'Subjekti (kupci, dobavljači)'; tHE_SetSubjType = 'Vrste subjekata' }
+    $why = @(foreach ($x in $state.ORes.Tables[1].Rows) { $n = [string]$x['Stavka']; "$(if ($names.ContainsKey($n)) { $names[$n] } else { $n }): $(if ([int]$x['Broj'] -lt 0) { 'nije provjereno' } elseif ([int]$x['Broj'] -ge 1000) { '1000+' } else { [int]$x['Broj'] })" })
+    $body = "$label`r`n`r`n$([string]$res['Poruka'])" + $(if ($why.Count) { "`r`n`r`n" + ((@($why | Select-Object -First 20)) -join "`r`n") } else { '' })
+    if (-not $why.Count -or -not $act) { Show-CerInfo $kWin 'Način dostave se ne može obrisati' $body $true; return }
+    if (-not (Show-Confirm $kWin 'Način dostave se ne može obrisati' ($body + "`r`n`r`nDeaktivirati ga (Aktivan = NE)?") 'Deaktiviraj' $false)) { return }
+    try {
+        Invoke-OSql $sec.Conn "SET NOCOUNT ON; UPDATE dbo.tHE_SetDelMet SET acActive = 'F', adTimeChg = GETDATE(), anUserChg = ISNULL($CerUidSql, anUserChg) WHERE acDelivery = @code; SELECT @@ROWCOUNT;" @{ '@code' = @{ Type = [System.Data.SqlDbType]::VarChar; Size = 2; Value = $code } } 'scalar' 60
+        Write-AuditLog "DOSTAVA  [$($sec.Conn.Server) / $($sec.Conn.Database)]  '$code' deaktiviran (umjesto brisanja)"
+        Update-KData
+        Set-Msg $kStatus "Način dostave $label je deaktiviran." 'ok'
+    } catch { Set-Msg $kStatus ('Greška: ' + $_.Exception.Message) 'err' }
+}
+$kWin.FindName('BtnDelNewK').Add_Click({ Show-KDelNew })
+$kWin.FindName('BtnDelEditK').Add_Click({ $sg = (Get-KSec).Grid; if ($sg.SelectedItem -is [System.Data.DataRowView]) { Show-KRecord $sg.SelectedItem } else { Set-Msg $kStatus 'Izaberi način dostave u tabeli (klik na red).' 'err' } })
+$kWin.FindName('BtnDelDelK').Add_Click({ Remove-KDel })
 
 # ---------- Plocica "Sifarnici" u Launcheru ----------
 $mBtnSif.Add_Click({

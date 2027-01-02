@@ -2,6 +2,12 @@
 
 Svaka verzija je opisana i u zaglavlju aplikacije (`src/00-Zaglavlje.ps1`). Najnovija je prva.
 
+## 4.21.0
+
+- **Šifarnici: Načini dostave** (`tHE_SetDelMet`, Ctrl+6) - unos novog, izmjena (naziv, aktivan, transport, ATENA), izmjena više označenih, izvoz.
+- Brisanje samo ako se način nigdje ne koristi (provjeravaju se sve tabele sa šifrom dostave i strani ključevi); inače se vidi gdje se koristi i nudi se deaktiviranje.
+- U prozoru stavke kartica *Korišćenje*: broj dokumenata, narudžbi, kupaca i dobavljača. Šifra se poslije unosa ne mijenja.
+
 ## 4.20.1
 
 - **Računari na mreži: poseban nalog za radnje** (*Mreže... - Nalog za radnje*): nalog koji je administrator na računarima, a ne mora imati pravo na serveru. Za vezu sa serverom i skeniranje ostaje nalog servera. Lokalni nalog na računarima se upisuje kao `.\korisnik`.

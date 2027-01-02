@@ -1,0 +1,44 @@
+﻿<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Cer IT - Novi način dostave" Tag="MacNoTitle" Width="520" SizeToContent="Height"
+        WindowStartupLocation="CenterOwner" ResizeMode="NoResize" ShowInTaskbar="False"
+        Background="{DynamicResource BgBrush}" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="13"
+        TextElement.Foreground="{DynamicResource TextBrush}" UseLayoutRounding="True" SnapsToDevicePixels="True">
+  <Window.Resources>__RES__</Window.Resources>
+  <!-- Cer IT 4.21.0: novi nacin dostave (tHE_SetDelMet). Upis: sql\DostavaNova.sql (provjera pa upis); logika: Show-KDelNew. -->
+  <Grid>
+    <Grid.RowDefinitions>
+      <RowDefinition Height="*"/>
+      <RowDefinition Height="Auto"/>
+    </Grid.RowDefinitions>
+    <StackPanel Margin="28,20,28,20">
+      <TextBlock Text="Novi način dostave" FontSize="20" FontWeight="Bold"/>
+      <Grid Margin="0,16,0,0">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="110"/>
+          <ColumnDefinition Width="12"/>
+          <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+        <StackPanel>
+          <TextBlock Text="Šifra *" Style="{StaticResource Label}"/>
+          <TextBox x:Name="KdCode" MaxLength="2" ToolTip="1 ili 2 znaka. Poslije unosa se ne može mijenjati."/>
+        </StackPanel>
+        <StackPanel Grid.Column="2">
+          <TextBlock Text="Naziv *" Style="{StaticResource Label}"/>
+          <TextBox x:Name="KdName" MaxLength="100"/>
+        </StackPanel>
+      </Grid>
+      <TextBlock x:Name="KdHint" Margin="2,6,0,0" FontSize="11.5" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"/>
+      <CheckBox x:Name="KdActive" Margin="0,16,0,0" Content="Aktivan" IsChecked="True"/>
+      <CheckBox x:Name="KdTransport" Margin="0,10,0,0" Content="Transport"/>
+      <CheckBox x:Name="KdAtena" Margin="0,10,0,0" Content="ATENA (web prodavnica)" ToolTip="Polje acATActive: nudi se u Datalabovoj web prodavnici ATENA. Ako je ne koristite, ostavi isključeno."/>
+      <TextBlock x:Name="KdMsg" Margin="0,12,0,0" FontSize="12" TextWrapping="Wrap"/>
+    </StackPanel>
+    <Border Grid.Row="1" Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource CardStrokeBrush}" BorderThickness="0,1,0,0" Padding="28,16">
+      <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+        <Button x:Name="KdCancel" Content="Otkaži" Width="120" Margin="0,0,10,0" IsCancel="True"/>
+        <Button x:Name="KdSave" Width="170" Style="{StaticResource AccentButton}" Content="Dodaj" ToolTip="Ctrl+S"/>
+      </StackPanel>
+    </Border>
+  </Grid>
+</Window>

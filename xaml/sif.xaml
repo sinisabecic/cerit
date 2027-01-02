@@ -87,6 +87,13 @@
                 <TextBlock Text="SQL prijave" VerticalAlignment="Center"/>
               </StackPanel>
             </ListBoxItem>
+            <!-- 4.21.0 -->
+            <ListBoxItem ToolTip="Ctrl+6 - načini dostave (tHE_SetDelMet)">
+              <StackPanel Orientation="Horizontal">
+                <TextBlock FontFamily="{StaticResource IconFont}" Foreground="{DynamicResource AccentBrush}" Text="&#xE7C0;" Width="25" FontSize="14" VerticalAlignment="Center"/>
+                <TextBlock Text="Načini dostave" VerticalAlignment="Center"/>
+              </StackPanel>
+            </ListBoxItem>
           </ListBox>
         </DockPanel>
       </Border>
@@ -165,6 +172,21 @@
                 <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE74D;" HorizontalAlignment="Center" VerticalAlignment="Center"/>
               </Button>
             </StackPanel>
+            <!-- 4.21.0: Nacini dostave - novi, uredi, obrisi -->
+            <StackPanel x:Name="PanelDelK" Orientation="Horizontal" Visibility="Collapsed">
+              <Button x:Name="BtnDelNewK" Style="{StaticResource AccentButton}" Height="36" Padding="14,0" Margin="0,0,8,0" ToolTip="Novi način dostave (tHE_SetDelMet)">
+                <StackPanel Orientation="Horizontal">
+                  <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE710;" Margin="0,1,8,0" VerticalAlignment="Center"/>
+                  <TextBlock Text="Novi način dostave" VerticalAlignment="Center"/>
+                </StackPanel>
+              </Button>
+              <Button x:Name="BtnDelEditK" Height="36" Width="40" Padding="0" Margin="0,0,6,0" ToolTip="Uredi izabrani način dostave (isto kao dvoklik)">
+                <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE70F;" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+              </Button>
+              <Button x:Name="BtnDelDelK" Height="36" Width="40" Padding="0" Margin="0,0,10,0" ToolTip="Obriši izabrani način dostave (samo ako se nigdje ne koristi; ostale deaktiviraj)">
+                <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE74D;" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+              </Button>
+            </StackPanel>
             <!-- 3.47.0: SQL prijave - nova, uredi (lozinka, baza, korisnik, uloga) -->
             <StackPanel x:Name="PanelSqlK" Orientation="Horizontal" Visibility="Collapsed">
               <Button x:Name="BtnSqlNewK" Style="{StaticResource AccentButton}" Height="36" Padding="14,0" Margin="0,0,8,0" ToolTip="Nova SQL prijava (SQL autentifikacija) sa korisnikom u bazi i ulogom za Pantheon">
@@ -229,6 +251,7 @@
             <DataGrid x:Name="GridK2" Visibility="Collapsed"/>
             <DataGrid x:Name="GridK3" Visibility="Collapsed"/>
             <DataGrid x:Name="GridK4" Visibility="Collapsed"/>
+            <DataGrid x:Name="GridK5" Visibility="Collapsed"/>
             <StackPanel x:Name="EmptyK" IsHitTestVisible="False" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,40,0,0">
               <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE8F1;" FontSize="26" HorizontalAlignment="Center" Foreground="{DynamicResource DisabledBrush}"/>
               <TextBlock x:Name="EmptyKText" Margin="0,10,0,0" FontSize="13" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap"

@@ -318,7 +318,7 @@ function Initialize-CerSearchData {
             @{ On = [bool]$Perm.Sifarnici;    N = 'korisnici, objekti i kupci';        Do = { for ($i = 0; $i -lt [Math]::Min(3, $state.KSec.Count); $i++) { Import-CerKSecQuiet $i } } },      # 3.47.0: bez Kontakt osoba i SQL prijava
             @{ On = [bool]$Perm.Operacije;    N = 'izvještaji komercijalistima';       Do = { [void](Get-CerSearchRules) } },
             # 3.56.0: kontakt osobe i SQL prijave (Sifarnici) - greska (npr. bez prava na listu prijava) ne ponavlja ucitavanje
-            @{ On = [bool]$Perm.Sifarnici;    N = 'kontakt osobe i SQL prijave';       Soft = $true; Do = { for ($i = 3; $i -lt [Math]::Min(5, $state.KSec.Count); $i++) { try { Import-CerKSecQuiet $i } catch { } } } }
+            @{ On = [bool]$Perm.Sifarnici;    N = 'kontakt osobe, SQL prijave, načini dostave';       Soft = $true; Do = { for ($i = 3; $i -lt [Math]::Min(6, $state.KSec.Count); $i++) { try { Import-CerKSecQuiet $i } catch { } } } }
         )
         $nOn = @($steps | Where-Object { $_.On }).Count; $k = 0
         foreach ($st in $steps) {
@@ -386,6 +386,7 @@ function Get-CerGsStatic {
         @{ Mod = 'Sifarnici'; T = 'Kupci'; G = 0xE716; K = 'kupci subjekti sifarnik'; Go = { Select-KSection 2 } },
         @{ Mod = 'Sifarnici'; T = 'Kontakt osobe'; G = 0xE77B; K = 'kontakt osobe subjekata telefon email sifarnik'; Go = { Select-KSection 3 } },
         @{ Mod = 'Sifarnici'; T = 'SQL prijave'; G = 0xE72E; K = 'sql prijave login lozinka uloge server sysadmin naziv prijave'; Go = { Select-KSection 4 } },
+        @{ Mod = 'Sifarnici'; T = 'Načini dostave'; G = 0xE7C0; K = 'nacini dostave dostava isporuka transport prevoz sifarnik'; Go = { Select-KSection 5 } },
         @{ Mod = 'Sesije'; T = 'Sesije'; G = 0xE716; K = 'sesije odjava korisnika kill licenca'; Go = { $sTabs.SelectedIndex = 0 } },
         @{ Mod = 'Sesije'; T = 'Automatska odjava (Pantheon)'; G = 0xE916; K = 'automatska odjava'; Go = { $sTabs.SelectedIndex = 1 } },
         @{ Mod = 'Sesije'; T = 'Serverske odjave danas'; G = 0xE81C; K = 'serverske odjave job'; Go = { $sTabs.SelectedIndex = 2 } },
@@ -2159,7 +2160,7 @@ function Initialize-CerSideItems {
     Add-CerSideItem @{ Kind = 'hdr'; T = 'Pantheon' }
     Add-CerSideItem @{ Act = 'mod'; Id = 'Sesije'; Mod = 'Sesije'; T = 'Sesije i odjava'; G = 0xE716; K = 'sesije odjava prijavljeni korisnici'; D = 'Ko je prijavljen u Pantheon, odjava i automatska odjava.'; C = '#7F77DD' }
     Add-CerSideItem @{ Act = 'mod'; Id = 'Zalihe'; Mod = 'Zalihe'; T = 'Negativne zalihe'; G = 0xE719; K = 'negativne zalihe minus skladista'; D = 'Dozvola rada u minusu po skladištima.'; C = '#1D9E75' }
-    foreach ($x in @(@('Sifarnici', 'Šifarnici', 0xE8F1, 'sifarnici', 'Korisnici, objekti, kupci, kontakt osobe i SQL prijave.', '#D85A30', $kNav),
+    foreach ($x in @(@('Sifarnici', 'Šifarnici', 0xE8F1, 'sifarnici', 'Korisnici, objekti, kupci, kontakt osobe, SQL prijave i načini dostave.', '#D85A30', $kNav),
                      @('Kompanija', 'Kompanija', 0xE731, 'kompanija firma', 'Podaci firme, zaglavlje ispisa i oblici ispisa.', '#00897B', $fNav))) {
         Add-CerSideItem @{ Act = 'mod'; Id = $x[0]; Mod = $x[0]; T = $x[1]; G = $x[2]; K = $x[3]; D = $x[4]; C = $x[5]; HasSub = $true }
         foreach ($s in (Get-CerNavItems $x[6])) {

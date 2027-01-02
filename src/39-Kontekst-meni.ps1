@@ -221,6 +221,11 @@ foreach ($x in $state.KSec) {
         $items += @{ T = 'Napravi korisnika Pantheona...'; Show = { param($c) (Test-CerCtxCol $c 'Subjekat') -and $c.N -le 1 -and -not ([string]$c.Item['Prijava']).Trim() -and [int]$c.Item['Rb'] -eq 1 }
                      Run = { param($c) New-KUsrFromContact $c.Item }; D = 'kontakt osoba 1 dobija prijavu (Novi korisnik)' }
     }
+    if ($x.Def.Key -eq 'Dostava') {                                            # 4.21.0
+        $items += '-'
+        $items += @{ Btn = $kWin.FindName('BtnDelNewK'); T = 'Novi način dostave...' }
+        $items += @{ T = 'Obriši način dostave...'; Show = { param($c) (Test-CerCtxCol $c 'Sifra') -and $c.N -le 1 }; Run = { param($c) Remove-KDel }; D = 'samo ako se nigdje ne koristi; ostale deaktiviraj' }
+    }
     if ($x.Def.Key -eq 'SqlPrijave') {
         $items += '-'
         $items += @{ Btn = $kWin.FindName('BtnSqlNewK'); T = 'Nova SQL prijava...' }

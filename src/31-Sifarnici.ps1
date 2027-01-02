@@ -9,6 +9,7 @@ $sqlKWarehouses = Get-CerText 'sql\KWarehouses.sql'
 $sqlKBuyers = Get-CerText 'sql\KBuyers.sql'
 
 $sqlKContacts = Get-CerText 'sql\KContacts.sql'               # 3.47.0: Kontakt osobe
+$sqlKDostava = Get-CerText 'sql\KDostava.sql'                 # 4.21.0: Nacini dostave
 $sqlKSqlLogins = Get-CerText 'sql\KSqlLogins.sql'             # 3.47.0: SQL prijave
 
 # Kolone po sekciji. Base = podrazumijevano prikazana (izbor se pamti u config.ini -> [Sifarnici] <Sekcija>Kolone)
@@ -130,7 +131,19 @@ $KSections = @(
         @{ Path = 'PantheonAktivan';     Head = 'Pantheon aktivan';   W = 0.6; Cell = 'CellCenter'; Hdr = 'HdrCenter' },
         @{ Path = 'Evidencija';          Head = 'Izmjene se upisuju kao'; W = 1.3; Cell = 'CellLeft'; Hdr = 'HdrLeft'; Base = $true; Label = 'Korisnik Pantheona za evidenciju izmjena (prijava ili veza)' },   # 3.49.0
         @{ Path = 'Kreiran';             Head = 'Kreirana';           W = 0.8; Cell = 'CellCenter'; Hdr = 'HdrCenter'; Fmt = 'dd.MM.yyyy' },
-        @{ Path = 'Izmijenjen';          Head = 'Izmijenjena';        W = 0.8; Cell = 'CellCenter'; Hdr = 'HdrCenter'; Fmt = 'dd.MM.yyyy HH:mm' }) }
+        @{ Path = 'Izmijenjen';          Head = 'Izmijenjena';        W = 0.8; Cell = 'CellCenter'; Hdr = 'HdrCenter'; Fmt = 'dd.MM.yyyy HH:mm' }) },
+    # 4.21.0: nacini dostave (tHE_SetDelMet) - unos, izmjena, brisanje
+    @{ Key = 'Dostava'; Title = 'Načini dostave'; Sql = $sqlKDostava; Hint = 'Načini dostave (tHE_SetDelMet) koji se biraju na dokumentima, narudžbama i kod subjekata.'
+       Cols = @(
+        @{ Path = 'Sifra';       Head = 'Šifra';       W = 0.6; Cell = 'CellLeft';   Hdr = 'HdrLeft';   Base = $true },
+        @{ Path = 'Naziv';       Head = 'Naziv';       W = 2.2; Cell = 'CellLeft';   Hdr = 'HdrLeft';   Base = $true },
+        @{ Path = 'Transport';   Head = 'Transport';   W = 0.8; Cell = 'CellCenter'; Hdr = 'HdrCenter'; Base = $true },
+        @{ Path = 'Atena';       Head = 'ATENA (web)'; W = 0.9; Cell = 'CellCenter'; Hdr = 'HdrCenter' },
+        @{ Path = 'Aktivan';     Head = 'Aktivan';     W = 0.7; Cell = 'CellCenter'; Hdr = 'HdrCenter'; Base = $true },
+        @{ Path = 'Unesen';      Head = 'Unesen';      W = 0.8; Cell = 'CellCenter'; Hdr = 'HdrCenter'; Fmt = 'dd.MM.yyyy' },
+        @{ Path = 'UnioKo';      Head = 'Unio';        W = 0.9; Cell = 'CellLeft';   Hdr = 'HdrLeft' },
+        @{ Path = 'Izmijenjen';  Head = 'Izmijenjen';  W = 1.1; Cell = 'CellCenter'; Hdr = 'HdrCenter'; Base = $true; Fmt = 'dd.MM.yyyy HH:mm' },
+        @{ Path = 'IzmijenioKo'; Head = 'Izmijenio';   W = 0.9; Cell = 'CellLeft';   Hdr = 'HdrLeft';   Base = $true }) }
 )
 
 $kWin = New-WpfWindow $sifXaml
@@ -339,7 +352,7 @@ $kWin.Add_PreviewKeyDown({
     if ($ctrl -and $e.Key -eq 'D') { Set-OChecked $sg $false; Update-KCount; $e.Handled = $true; return }
     if ($ctrl -and $e.Key -eq 'F') { [void]$kSearch.Focus(); $kSearch.SelectAll(); $e.Handled = $true; return }
     if ($ctrl -and $e.Key -eq 'E') { $s = Get-KSec; Invoke-ExportGrid $s.Grid $s.Def.Title $kStatus $kWin $s.Conn; $e.Handled = $true; return }
-    if ($ctrl -and $e.Key -in @('D1', 'D2', 'D3', 'D4', 'D5', 'NumPad1', 'NumPad2', 'NumPad3', 'NumPad4', 'NumPad5')) {
+    if ($ctrl -and $e.Key -in @('D1', 'D2', 'D3', 'D4', 'D5', 'D6', 'NumPad1', 'NumPad2', 'NumPad3', 'NumPad4', 'NumPad5', 'NumPad6')) {
         Select-KSection ([int]([string]$e.Key).Substring(([string]$e.Key).Length - 1) - 1); $e.Handled = $true
     }
 })
